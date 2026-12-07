@@ -61,10 +61,10 @@ Jalali dates, Room schema ready for all later features.
 - [x] `AccountRepositoryImplTest` (limit, update/delete) using fake DAO.
 - [x] `SaveAccountUseCaseTest` (normalization, invalid card/BIN/IBAN, edit path).
 - [x] `AddTransactionUseCaseTest` (amount/account/category validation, manual insert).
-- [ ] `./gradlew testDebugUnitTest` green on a machine with JDK 17 + Android SDK 35.
-- [ ] `./gradlew assembleDebug` green.
+- [x] `./gradlew testDebugUnitTest` green — 34 tests, JDK 17 + Android SDK 35.
+- [x] `./gradlew assembleDebug` green — `app-debug.apk` produced.
 - [ ] Manual smoke test on emulator (add account → add transaction → relaunch).
-- [ ] Tag `v0.1.0-phase1`.
+- [ ] Tag `v0.1.0-phase1` after the manual smoke test.
 
 ### Phase 1 acceptance criteria
 - User can add at most 6 accounts; the 7th is blocked with a Persian message.

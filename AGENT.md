@@ -170,7 +170,7 @@ Commit it. It is the migration safety net.
 
 | Phase | Scope | Status |
 |---|---|---|
-| 1 | Foundation, Room, RTL/Persian theme, Jalali, accounts, manual transactions | **DONE** |
+| 1 | Foundation, Room, RTL/Persian theme, Jalali, accounts, manual transactions | **DONE** (34 tests + debug APK verified) |
 | 2 | SMS ingestion + parser + tests + permissions | Not started |
 | 3 | Transfers, charts, biometric, privacy mode, JSON/CSV | Not started |
 | 4 | Budgets, savings goals, 50/30/20 insights | Not started |
