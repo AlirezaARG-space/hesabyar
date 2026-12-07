@@ -66,8 +66,9 @@ Jalali dates, Room schema ready for all later features.
 - [x] `AddTransactionUseCaseTest` (amount/account/category validation, manual insert).
 - [x] `./gradlew testDebugUnitTest` green — 46 tests, JDK 17 + Android SDK 35.
 - [x] `./gradlew assembleDebug` green — `app-debug.apk` produced.
-- [ ] Manual smoke test on emulator (add account → add transaction → relaunch).
-- [ ] Tag `v0.1.0-phase1` after the manual smoke test.
+- [x] Tagged and published `v0.1.0` with the debug APK on GitHub Releases.
+- [x] Published `v0.1.1` (unit switch, amount previews, bidi card fix, bank emblems, icon).
+- [ ] Manual smoke test on emulator/device (add account → add transaction → relaunch).
 
 ### Phase 1 acceptance criteria
 - User can add at most 6 accounts; the 7th is blocked with a Persian message.

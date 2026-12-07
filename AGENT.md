@@ -179,6 +179,9 @@ Commit it. It is the migration safety net.
 | 3 | Transfers, charts, biometric, privacy mode, JSON/CSV | Not started |
 | 4 | Budgets, savings goals, 50/30/20 insights | Not started |
 
+Published GitHub Releases: `v0.1.0` (Phase 1) and `v0.1.1` (unit switch, previews,
+bidi-safe cards, bank emblems, centered icon), each with a debug APK asset.
+
 Detailed task lists and acceptance criteria: **`docs/PHASES.md`**.
 
 ### Phase 1 — completed surface
