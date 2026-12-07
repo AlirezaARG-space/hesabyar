@@ -27,8 +27,9 @@ import ir.hesabyar.app.domain.model.TransactionType
 import ir.hesabyar.app.presentation.theme.expenseColor
 import ir.hesabyar.app.presentation.theme.incomeColor
 import ir.hesabyar.app.presentation.theme.transferColor
+import ir.hesabyar.app.presentation.theme.LocalAmountUnit
 import ir.hesabyar.app.util.JalaliDate
-import ir.hesabyar.app.util.MoneyFormatter
+import ir.hesabyar.app.util.UiMoney
 
 @Composable
 fun TransactionRow(
@@ -105,14 +106,14 @@ fun TransactionRow(
         Spacer(Modifier.width(8.dp))
         Column(horizontalAlignment = Alignment.End) {
             Text(
-                text = "$sign${MoneyFormatter.formatRials(transaction.amountRials, withUnit = false)}"
+                text = "$sign${UiMoney.digits(transaction.amountRials, LocalAmountUnit.current)}"
                     .trim(),
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.SemiBold,
                 color = amountColor,
             )
             Text(
-                text = "تومان",
+                text = LocalAmountUnit.current.labelFa,
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

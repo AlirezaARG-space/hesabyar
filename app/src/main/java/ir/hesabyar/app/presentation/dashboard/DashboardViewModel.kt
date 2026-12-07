@@ -7,7 +7,9 @@ import ir.hesabyar.app.domain.model.Account
 import ir.hesabyar.app.domain.model.Transaction
 import ir.hesabyar.app.domain.model.TransactionType
 import ir.hesabyar.app.domain.repository.AccountRepository
+import ir.hesabyar.app.domain.repository.PreferencesRepository
 import ir.hesabyar.app.domain.repository.TransactionRepository
+import ir.hesabyar.app.util.AmountUnit
 import ir.hesabyar.app.util.JalaliCalendar
 import ir.hesabyar.app.util.JalaliDate
 import kotlinx.coroutines.flow.SharingStarted
@@ -24,12 +26,14 @@ data class DashboardUiState(
     val monthlyIncomeRials: Long = 0L,
     val monthlyExpenseRials: Long = 0L,
     val recentTransactions: List<Transaction> = emptyList(),
+    val amountUnit: AmountUnit = AmountUnit.TOMAN,
 )
 
 @HiltViewModel
 class DashboardViewModel @Inject constructor(
     accountRepository: AccountRepository,
     transactionRepository: TransactionRepository,
+    preferencesRepository: PreferencesRepository,
 ) : ViewModel() {
 
     private val month: JalaliDate = JalaliDate.today()
@@ -39,7 +43,8 @@ class DashboardViewModel @Inject constructor(
         accountRepository.observeAccounts(),
         transactionRepository.observeBetween(monthRange.first, monthRange.last),
         transactionRepository.observeRecent(6),
-    ) { accounts, monthTransactions, recent ->
+        preferencesRepository.amountUnit,
+    ) { accounts, monthTransactions, recent, amountUnit ->
         DashboardUiState(
             isLoading = false,
             accounts = accounts,
@@ -52,6 +57,7 @@ class DashboardViewModel @Inject constructor(
                 .filter { it.type == TransactionType.EXPENSE }
                 .sumOf { it.amountRials },
             recentTransactions = recent,
+            amountUnit = amountUnit,
         )
     }.stateIn(
         scope = viewModelScope,

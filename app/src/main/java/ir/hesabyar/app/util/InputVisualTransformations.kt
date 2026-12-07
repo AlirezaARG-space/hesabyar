@@ -29,7 +29,9 @@ private class DigitGroupingTransformation(
 ) : VisualTransformation {
     override fun filter(text: AnnotatedString): TransformedText {
         val raw = text.text.filter { it.isDigit() }
-        val formatted = format(raw)
+        // Persian digits are bidi-neutral; without isolation the RTL layout flips
+        // groups around separators ("۶۰۳۷ - ۹۹۱۲" -> "۹۹۱۲ - ۶۰۳۷").
+        val formatted = BidiText.isolate(format(raw))
         val mapping = object : OffsetMapping {
             override fun originalToTransformed(offset: Int): Int =
                 originalToTransformedOffset(formatted, offset)

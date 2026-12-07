@@ -36,4 +36,18 @@ class IranianBanksTest {
         assertNull(IranianBanks.detect("60379"))
         assertNull(IranianBanks.detect(""))
     }
+
+    @Test
+    fun `resolves stored account names for the emblem`() {
+        assertEquals("بانک ملت", IranianBanks.byName("بانک ملت")?.nameFa)
+        assertNull(IranianBanks.byName("بانک ناشناخته"))
+    }
+
+    @Test
+    fun `monograms stay short enough for the emblem tile`() {
+        assertEquals("ملت", IranianBanks.monogram("بانک ملت"))
+        assertEquals("سا", IranianBanks.monogram("بانک سامان"))
+        assertEquals("نوین", IranianBanks.monogram("بانک اقتصاد نوین"))
+        assertEquals("نا", IranianBanks.monogram("بانک ناشناخته"))
+    }
 }

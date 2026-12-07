@@ -6,9 +6,12 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import ir.hesabyar.app.domain.model.Account
 import ir.hesabyar.app.domain.repository.AccountRepository
+import ir.hesabyar.app.domain.repository.PreferencesRepository
 import ir.hesabyar.app.domain.usecase.SaveAccountUseCase
+import ir.hesabyar.app.util.AmountUnit
 import ir.hesabyar.app.util.MoneyFormatter
 import ir.hesabyar.app.util.PersianDigits
+import ir.hesabyar.app.util.UiMoney
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -31,24 +34,46 @@ data class AccountFormUiState(
     val error: String? = null,
     val saved: Boolean = false,
     val deleted: Boolean = false,
+    val amountUnit: AmountUnit = AmountUnit.TOMAN,
 )
 
 @HiltViewModel
 class AccountFormViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     private val accountRepository: AccountRepository,
+    preferencesRepository: PreferencesRepository,
     private val saveAccount: SaveAccountUseCase,
 ) : ViewModel() {
 
     private val accountId: Long = savedStateHandle["accountId"] ?: -1L
     private var loadedAccount: Account? = null
+    private var balanceEdited = false
 
     private val _uiState = MutableStateFlow(
-        AccountFormUiState(isEditing = accountId > 0L, isLoading = accountId > 0L),
+        AccountFormUiState(
+            isEditing = accountId > 0L,
+            isLoading = accountId > 0L,
+            amountUnit = preferencesRepository.amountUnit.value,
+        ),
     )
     val uiState = _uiState.asStateFlow()
 
     init {
+        viewModelScope.launch {
+            preferencesRepository.amountUnit.collect { unit ->
+                _uiState.update { state ->
+                    val balance = loadedAccount?.balanceRials
+                    state.copy(
+                        amountUnit = unit,
+                        balanceInput = if (!balanceEdited && balance != null) {
+                            UiMoney.inputValue(balance, unit)
+                        } else {
+                            state.balanceInput
+                        },
+                    )
+                }
+            }
+        }
         if (accountId > 0L) {
             loadAccount()
         }
@@ -72,9 +97,10 @@ class AccountFormViewModel @Inject constructor(
                 colorHex = account.colorHex,
                 iban = account.iban.orEmpty(),
                 accountNumber = account.accountNumber.orEmpty(),
-                balanceInput = (account.balanceRials / 10).toString(),
+                balanceInput = UiMoney.inputValue(account.balanceRials, _uiState.value.amountUnit),
                 smsSenderId = account.smsSenderId.orEmpty(),
                 isActive = account.isActive,
+                amountUnit = _uiState.value.amountUnit,
             )
         }
     }
@@ -99,6 +125,7 @@ class AccountFormViewModel @Inject constructor(
 
     fun onBalanceChange(value: String) {
         val digits = PersianDigits.normalize(value).filter { it.isDigit() }.take(15)
+        balanceEdited = true
         _uiState.update { it.copy(balanceInput = digits, error = null) }
     }
 
@@ -117,6 +144,14 @@ class AccountFormViewModel @Inject constructor(
         viewModelScope.launch {
             _uiState.update { it.copy(isSaving = true, error = null) }
             try {
+                val editedBalanceRials = MoneyFormatter.parseToRials(state.balanceInput, state.amountUnit) ?: 0L
+                val balanceRials = if (state.isEditing && !balanceEdited) {
+                    // Toman display floors odd Rial amounts; keep the stored value exact
+                    // when the user never touched the balance field.
+                    loadedAccount?.balanceRials ?: editedBalanceRials
+                } else {
+                    editedBalanceRials
+                }
                 saveAccount(
                     Account(
                         id = if (state.isEditing) accountId else 0L,
@@ -124,7 +159,7 @@ class AccountFormViewModel @Inject constructor(
                         cardNumber = state.cardNumber,
                         accountNumber = state.accountNumber.ifBlank { null },
                         iban = state.iban.ifBlank { null },
-                        balanceRials = MoneyFormatter.parseToRials(state.balanceInput) ?: 0L,
+                        balanceRials = balanceRials,
                         smsSenderId = state.smsSenderId.ifBlank { null },
                         colorHex = state.colorHex,
                         isActive = state.isActive,

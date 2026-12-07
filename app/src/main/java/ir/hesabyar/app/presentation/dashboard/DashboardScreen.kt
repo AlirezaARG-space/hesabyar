@@ -51,9 +51,11 @@ import ir.hesabyar.app.presentation.components.BankCard
 import ir.hesabyar.app.presentation.components.EmptyState
 import ir.hesabyar.app.presentation.components.SectionHeader
 import ir.hesabyar.app.presentation.components.TransactionRow
+import ir.hesabyar.app.presentation.theme.LocalAmountUnit
 import ir.hesabyar.app.presentation.transactions.AddTransactionSheet
+import ir.hesabyar.app.util.AmountUnit
 import ir.hesabyar.app.util.JalaliDate
-import ir.hesabyar.app.util.MoneyFormatter
+import ir.hesabyar.app.util.UiMoney
 
 @Composable
 fun DashboardScreen(
@@ -191,6 +193,7 @@ private fun NetWorthCard(
     monthlyIncomeRials: Long,
     monthlyExpenseRials: Long,
 ) {
+    val amountUnit = LocalAmountUnit.current
     val gradient = remember {
         Brush.linearGradient(
             listOf(Color(0xFF00695C), Color(0xFF003E38)),
@@ -222,7 +225,7 @@ private fun NetWorthCard(
             }
             Spacer(Modifier.height(4.dp))
             Text(
-                text = MoneyFormatter.formatRials(totalBalanceRials),
+                text = UiMoney.display(totalBalanceRials, amountUnit),
                 style = MaterialTheme.typography.headlineMedium,
                 fontWeight = FontWeight.Bold,
                 color = Color.White,
@@ -237,6 +240,7 @@ private fun NetWorthCard(
                     iconTint = Color(0xFFB9F6CA),
                     sign = "+",
                     icon = Icons.Outlined.ArrowDownward,
+                    amountUnit = amountUnit,
                 )
                 MonthFigure(
                     title = "هزینه این ماه",
@@ -244,6 +248,7 @@ private fun NetWorthCard(
                     iconTint = Color(0xFFFFCDD2),
                     sign = "−",
                     icon = Icons.Outlined.ArrowUpward,
+                    amountUnit = amountUnit,
                 )
             }
         }
@@ -257,6 +262,7 @@ private fun MonthFigure(
     iconTint: Color,
     sign: String,
     icon: androidx.compose.ui.graphics.vector.ImageVector,
+    amountUnit: AmountUnit,
 ) {
     Column {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -274,7 +280,7 @@ private fun MonthFigure(
             )
         }
         Text(
-            text = "$sign ${MoneyFormatter.formatRials(amountRials)}",
+            text = "$sign ${UiMoney.display(amountRials, amountUnit)}",
             style = MaterialTheme.typography.titleSmall,
             color = iconTint,
             fontWeight = FontWeight.SemiBold,

@@ -8,8 +8,10 @@ import ir.hesabyar.app.domain.model.Category
 import ir.hesabyar.app.domain.model.TransactionType
 import ir.hesabyar.app.domain.repository.AccountRepository
 import ir.hesabyar.app.domain.repository.CategoryRepository
+import ir.hesabyar.app.domain.repository.PreferencesRepository
 import ir.hesabyar.app.domain.usecase.AddTransactionUseCase
 import ir.hesabyar.app.domain.usecase.TransactionDraft
+import ir.hesabyar.app.util.AmountUnit
 import ir.hesabyar.app.util.JalaliDate
 import ir.hesabyar.app.util.MoneyFormatter
 import ir.hesabyar.app.util.PersianDigits
@@ -34,6 +36,7 @@ data class AddTransactionUiState(
     val note: String = "",
     val isSaving: Boolean = false,
     val error: String? = null,
+    val amountUnit: AmountUnit = AmountUnit.TOMAN,
 )
 
 sealed interface AddTransactionEvent {
@@ -44,6 +47,7 @@ sealed interface AddTransactionEvent {
 class AddTransactionViewModel @Inject constructor(
     accountRepository: AccountRepository,
     categoryRepository: CategoryRepository,
+    preferencesRepository: PreferencesRepository,
     private val addTransaction: AddTransactionUseCase,
 ) : ViewModel() {
 
@@ -54,6 +58,11 @@ class AddTransactionViewModel @Inject constructor(
     val events = _events.asSharedFlow()
 
     init {
+        viewModelScope.launch {
+            preferencesRepository.amountUnit.collect { unit ->
+                _uiState.update { it.copy(amountUnit = unit) }
+            }
+        }
         viewModelScope.launch {
             accountRepository.observeAccounts().collect { accounts ->
                 _uiState.update { state ->
@@ -124,7 +133,7 @@ class AddTransactionViewModel @Inject constructor(
             _uiState.update { it.copy(error = "ابتدا یک حساب بانکی اضافه کنید.") }
             return
         }
-        val amountRials = MoneyFormatter.parseToRials(state.amountInput)
+        val amountRials = MoneyFormatter.parseToRials(state.amountInput, state.amountUnit)
         if (amountRials == null || amountRials <= 0L) {
             _uiState.update { it.copy(error = "یک مبلغ معتبر وارد کنید.") }
             return

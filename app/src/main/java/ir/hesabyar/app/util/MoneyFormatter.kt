@@ -66,4 +66,8 @@ object MoneyFormatter {
     /** Rial -> Toman round-down, used when prefilling form fields. */
     fun rialsToTomanInput(rials: Long): String =
         if (rials <= 0L) "" else groupInput((rials / 10).toString())
+
+    /** Unit value (Toman or Rial) of a stored Rial amount, floored for Toman. */
+    fun toUnitValue(rials: Long, unit: AmountUnit = AmountUnit.TOMAN): Long =
+        if (unit == AmountUnit.TOMAN) rials / 10 else rials
 }

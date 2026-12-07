@@ -1,6 +1,5 @@
 package ir.hesabyar.app.presentation.components
 
-import android.graphics.Color.parseColor
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -14,12 +13,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.AccountBalance
 import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.CreditCard
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -34,12 +30,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import ir.hesabyar.app.domain.model.Account
+import ir.hesabyar.app.presentation.theme.LocalAmountUnit
+import ir.hesabyar.app.util.BidiText
 import ir.hesabyar.app.util.CardFormatter
-import ir.hesabyar.app.util.MoneyFormatter
 import ir.hesabyar.app.util.PersianDigits
-
-private fun safeColor(hex: String): Color =
-    runCatching { Color(parseColor(hex)) }.getOrDefault(Color(0xFF00695C))
+import ir.hesabyar.app.util.UiMoney
 
 private fun Color.blendWith(other: Color, ratio: Float): Color = Color(
     red = red + (other.red - red) * ratio,
@@ -54,11 +49,12 @@ fun BankCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val base = remember(account.colorHex) { safeColor(account.colorHex) }
+    val base = remember(account.colorHex) { bankColor(account.colorHex) }
     val brush = remember(base) {
         Brush.linearGradient(listOf(base.blendWith(Color.White, 0.14f), base.blendWith(Color.Black, 0.24f)))
     }
     val onCard = Color.White
+    val amountUnit = LocalAmountUnit.current
 
     Box(
         modifier = modifier
@@ -79,19 +75,13 @@ fun BankCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(
-                        modifier = Modifier
-                            .size(34.dp)
-                            .background(Color.White.copy(alpha = 0.18f), CircleShape),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(
-                            imageVector = Icons.Outlined.AccountBalance,
-                            contentDescription = null,
-                            tint = onCard,
-                            modifier = Modifier.size(18.dp),
-                        )
-                    }
+                    BankLogo(
+                        bankName = account.bankName,
+                        colorHex = account.colorHex,
+                        size = 34.dp,
+                        containerColor = Color.White.copy(alpha = 0.18f),
+                        contentColor = onCard,
+                    )
                     Spacer(Modifier.width(10.dp))
                     Text(
                         text = account.bankName,
@@ -110,7 +100,7 @@ fun BankCard(
             }
 
             Text(
-                text = CardFormatter.mask(account.cardNumber),
+                text = BidiText.isolate(CardFormatter.mask(account.cardNumber)),
                 style = MaterialTheme.typography.titleMedium,
                 color = onCard.copy(alpha = 0.92f),
                 letterSpacing = androidx.compose.ui.unit.TextUnit.Unspecified,
@@ -129,7 +119,7 @@ fun BankCard(
                         color = onCard.copy(alpha = 0.7f),
                     )
                     Text(
-                        text = MoneyFormatter.formatRials(account.balanceRials),
+                        text = UiMoney.display(account.balanceRials, amountUnit),
                         style = MaterialTheme.typography.titleMedium,
                         color = onCard,
                         fontWeight = FontWeight.Bold,
@@ -190,26 +180,27 @@ fun BankBadge(
     colorHex: String,
     modifier: Modifier = Modifier,
 ) {
+    val brand = remember(colorHex) { bankColor(colorHex) }
     Surface(
         modifier = modifier,
         shape = RoundedCornerShape(12.dp),
-        color = remember(colorHex) { safeColor(colorHex).copy(alpha = 0.14f) },
+        color = brand.copy(alpha = 0.14f),
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Icon(
-                imageVector = Icons.Outlined.CreditCard,
-                contentDescription = null,
-                tint = remember(colorHex) { safeColor(colorHex) },
-                modifier = Modifier.size(16.dp),
+            BankLogoSmall(
+                bankName = bankName,
+                colorHex = colorHex,
+                modifier = Modifier.size(24.dp),
             )
             Text(
                 text = bankName,
                 style = MaterialTheme.typography.labelMedium,
-                color = remember(colorHex) { safeColor(colorHex) },
+                color = brand,
+                fontWeight = FontWeight.SemiBold,
             )
         }
     }

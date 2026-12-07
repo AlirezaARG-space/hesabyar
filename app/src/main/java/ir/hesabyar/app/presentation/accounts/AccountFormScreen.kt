@@ -49,8 +49,10 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ir.hesabyar.app.domain.bank.IranianBanks
 import ir.hesabyar.app.domain.model.Account
+import ir.hesabyar.app.presentation.components.AmountWordsPreview
 import ir.hesabyar.app.presentation.components.BankBadge
 import ir.hesabyar.app.presentation.components.BankCard
+import ir.hesabyar.app.presentation.components.BankLogo
 import ir.hesabyar.app.util.CardNumberVisualTransformation
 import ir.hesabyar.app.util.MoneyFormatter
 import ir.hesabyar.app.util.ThousandsSeparatorVisualTransformation
@@ -116,7 +118,7 @@ fun AccountFormScreen(
                             account = Account(
                                 bankName = detectedBank.nameFa,
                                 cardNumber = state.cardNumber,
-                                balanceRials = MoneyFormatter.parseToRials(state.balanceInput) ?: 0L,
+                                balanceRials = MoneyFormatter.parseToRials(state.balanceInput, state.amountUnit) ?: 0L,
                                 colorHex = detectedBank.colorHex,
                                 isActive = state.isActive,
                             ),
@@ -161,7 +163,15 @@ fun AccountFormScreen(
                     label = { Text("شماره کارت") },
                     placeholder = { Text("XXXX - XXXX - XXXX - XXXX") },
                     leadingIcon = {
-                        Icon(Icons.Outlined.CreditCard, contentDescription = null)
+                        if (detectedBank != null) {
+                            BankLogo(
+                                bankName = detectedBank.nameFa,
+                                colorHex = detectedBank.colorHex,
+                                size = 28.dp,
+                            )
+                        } else {
+                            Icon(Icons.Outlined.CreditCard, contentDescription = null)
+                        }
                     },
                     visualTransformation = CardNumberVisualTransformation(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
@@ -198,19 +208,24 @@ fun AccountFormScreen(
                 OutlinedTextField(
                     value = state.balanceInput,
                     onValueChange = viewModel::onBalanceChange,
-                    label = { Text("موجودی (تومان)") },
-                    suffix = { Text("تومان") },
+                    label = { Text("موجودی (${state.amountUnit.labelFa})") },
+                    suffix = { Text(state.amountUnit.labelFa) },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     visualTransformation = ThousandsSeparatorVisualTransformation(),
                     supportingText = {
-                        Text(
-                            if (state.isEditing) {
-                                "برای هم‌خوان ماندن با تراکنش‌ها، موجودی را از طریق ثبت تراکنش تغییر دهید."
-                            } else {
-                                "موجودی اولیه کارت را وارد کنید."
-                            },
-                        )
+                        val rials = MoneyFormatter.parseToRials(state.balanceInput, state.amountUnit)
+                        if (rials != null && rials > 0L) {
+                            AmountWordsPreview(amountRials = rials, unit = state.amountUnit)
+                        } else {
+                            Text(
+                                if (state.isEditing) {
+                                    "برای هم‌خوان ماندن با تراکنش‌ها، موجودی را از طریق ثبت تراکنش تغییر دهید."
+                                } else {
+                                    "موجودی اولیه کارت را وارد کنید."
+                                },
+                            )
+                        }
                     },
                     modifier = Modifier.fillMaxWidth(),
                 )

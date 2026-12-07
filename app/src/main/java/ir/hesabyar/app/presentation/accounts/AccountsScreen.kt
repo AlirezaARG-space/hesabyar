@@ -1,8 +1,6 @@
 package ir.hesabyar.app.presentation.accounts
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -14,9 +12,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.AccountBalance
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.CreditCard
 import androidx.compose.material.icons.outlined.Edit
@@ -36,17 +32,19 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ir.hesabyar.app.domain.model.Account
+import ir.hesabyar.app.presentation.components.BankLogo
 import ir.hesabyar.app.presentation.components.EmptyState
+import ir.hesabyar.app.presentation.theme.LocalAmountUnit
+import ir.hesabyar.app.util.BidiText
 import ir.hesabyar.app.util.CardFormatter
-import ir.hesabyar.app.util.MoneyFormatter
 import ir.hesabyar.app.util.PersianDigits
+import ir.hesabyar.app.util.UiMoney
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -148,6 +146,8 @@ private fun AccountListRow(
     account: Account,
     onClick: () -> Unit,
 ) {
+    val amountUnit = LocalAmountUnit.current
+
     Surface(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
@@ -159,20 +159,11 @@ private fun AccountListRow(
             modifier = Modifier.padding(horizontal = 14.dp, vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Box(
-                modifier = Modifier
-                    .size(46.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.primaryContainer),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    imageVector = Icons.Outlined.AccountBalance,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                    modifier = Modifier.size(22.dp),
-                )
-            }
+            BankLogo(
+                bankName = account.bankName,
+                colorHex = account.colorHex,
+                size = 46.dp,
+            )
             Spacer(Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -193,19 +184,19 @@ private fun AccountListRow(
                     }
                 }
                 Text(
-                    text = CardFormatter.mask(account.cardNumber),
+                    text = BidiText.isolate(CardFormatter.mask(account.cardNumber)),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
             Column(horizontalAlignment = Alignment.End) {
                 Text(
-                    text = MoneyFormatter.formatRials(account.balanceRials, withUnit = false),
+                    text = UiMoney.digits(account.balanceRials, amountUnit),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold,
                 )
                 Text(
-                    text = "تومان",
+                    text = amountUnit.labelFa,
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

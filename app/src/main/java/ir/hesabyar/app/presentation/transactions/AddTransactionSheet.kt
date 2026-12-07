@@ -53,8 +53,11 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ir.hesabyar.app.domain.model.TransactionType
+import ir.hesabyar.app.presentation.components.AmountWordsPreview
+import ir.hesabyar.app.presentation.components.BankLogoSmall
 import ir.hesabyar.app.presentation.components.CategoryIcons
 import ir.hesabyar.app.presentation.components.JalaliDatePickerDialog
+import ir.hesabyar.app.util.BidiText
 import ir.hesabyar.app.util.CardFormatter
 import ir.hesabyar.app.util.MoneyFormatter
 
@@ -139,11 +142,19 @@ fun AddTransactionSheet(
                 value = state.amountInput,
                 onValueChange = viewModel::onAmountChange,
                 label = { Text("مبلغ") },
-                suffix = { Text("تومان") },
+                suffix = { Text(state.amountUnit.labelFa) },
                 singleLine = true,
                 textStyle = MaterialTheme.typography.headlineSmall,
                 visualTransformation = ir.hesabyar.app.util.ThousandsSeparatorVisualTransformation(),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                supportingText = {
+                    val rials = MoneyFormatter.parseToRials(state.amountInput, state.amountUnit)
+                    if (rials != null && rials > 0L) {
+                        AmountWordsPreview(amountRials = rials, unit = state.amountUnit)
+                    } else {
+                        Text("مبلغ را به ${state.amountUnit.labelFa} وارد کنید.")
+                    }
+                },
                 modifier = Modifier.fillMaxWidth(),
             )
 
@@ -265,7 +276,7 @@ private fun AccountSelector(
     var expanded by remember { mutableStateOf(false) }
     val selected = state.accounts.firstOrNull { it.id == state.selectedAccountId }
     val label = selected?.let {
-        "${it.bankName} • ${CardFormatter.mask(it.cardNumber)}"
+        "${it.bankName} • ${BidiText.isolate(CardFormatter.mask(it.cardNumber))}"
     } ?: "انتخاب حساب"
 
     ExposedDropdownMenuBox(
@@ -277,6 +288,14 @@ private fun AccountSelector(
             onValueChange = {},
             readOnly = true,
             label = { Text("حساب") },
+            leadingIcon = selected?.let { account ->
+                {
+                    BankLogoSmall(
+                        bankName = account.bankName,
+                        colorHex = account.colorHex,
+                    )
+                }
+            },
             trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
             modifier = Modifier
                 .menuAnchor(MenuAnchorType.PrimaryNotEditable)
@@ -288,11 +307,17 @@ private fun AccountSelector(
         ) {
             state.accounts.filter { it.isActive }.forEach { account ->
                 DropdownMenuItem(
+                    leadingIcon = {
+                        BankLogoSmall(
+                            bankName = account.bankName,
+                            colorHex = account.colorHex,
+                        )
+                    },
                     text = {
                         Column {
                             Text(account.bankName)
                             Text(
-                                text = CardFormatter.mask(account.cardNumber),
+                                text = BidiText.isolate(CardFormatter.mask(account.cardNumber)),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )

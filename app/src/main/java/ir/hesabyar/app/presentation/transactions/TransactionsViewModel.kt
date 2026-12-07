@@ -5,7 +5,9 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import ir.hesabyar.app.domain.model.Transaction
 import ir.hesabyar.app.domain.model.TransactionType
+import ir.hesabyar.app.domain.repository.PreferencesRepository
 import ir.hesabyar.app.domain.repository.TransactionRepository
+import ir.hesabyar.app.util.AmountUnit
 import ir.hesabyar.app.util.JalaliDate
 import ir.hesabyar.app.util.PersianDigits
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -33,11 +35,13 @@ data class TransactionsUiState(
     val expenseRials: Long = 0L,
     val totalCount: Int = 0,
     val isLoading: Boolean = true,
+    val amountUnit: AmountUnit = AmountUnit.TOMAN,
 )
 
 @HiltViewModel
 class TransactionsViewModel @Inject constructor(
     transactionRepository: TransactionRepository,
+    preferencesRepository: PreferencesRepository,
 ) : ViewModel() {
 
     private val filter = MutableStateFlow(TransactionFilter.ALL)
@@ -45,7 +49,8 @@ class TransactionsViewModel @Inject constructor(
     val uiState: StateFlow<TransactionsUiState> = combine(
         transactionRepository.observeAll(),
         filter,
-    ) { transactions, selectedFilter ->
+        preferencesRepository.amountUnit,
+    ) { transactions, selectedFilter, amountUnit ->
         val filtered = when (selectedFilter) {
             TransactionFilter.ALL -> transactions
             TransactionFilter.INCOME -> transactions.filter { it.type == TransactionType.INCOME }
@@ -64,6 +69,7 @@ class TransactionsViewModel @Inject constructor(
             expenseRials = filtered.filter { it.type == TransactionType.EXPENSE }.sumOf { it.amountRials },
             totalCount = filtered.size,
             isLoading = false,
+            amountUnit = amountUnit,
         )
     }.stateIn(
         scope = viewModelScope,

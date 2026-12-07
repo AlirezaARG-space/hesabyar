@@ -35,9 +35,10 @@ Jalali dates, Room schema ready for all later features.
 
 ### 1.3 Domain utilities
 - [x] Persian/Arabic digit normalization + display conversion.
-- [x] Rial storage / Toman display, grouping, parsing, overflow guard.
-- [x] Card grouping, masking, IBAN grouping.
-- [x] Iranian BIN catalogue (13 banks) + longest-prefix detection.
+- [x] Rial storage with user-selectable Toman/Rial display, grouping, parsing, overflow guard.
+- [x] Card grouping, masking, IBAN grouping, bidi-safe rendering.
+- [x] Iranian BIN catalogue (13 banks) + longest-prefix detection + emblem monograms.
+- [x] Persian amount words for input previews («هزار تومان», «پانصد هزار ریال»).
 - [x] Custom Jalali converter: Gregorian↔Jalali, month lengths, leap years, formatting,
       weekday names, month timestamp range.
 - [x] Visual input transformations for card/amount (raw ASCII value, Persian grouped display).
@@ -48,27 +49,32 @@ Jalali dates, Room schema ready for all later features.
 - [x] Dashboard: net worth, active accounts, Jalali month income/expense, card carousel,
       recent transactions, empty states.
 - [x] Accounts: list, count/limit UI, add/edit form, live card preview, auto bank detection,
-      IBAN/account number/SMS sender, active toggle, delete confirmation + cascade warning.
-- [x] Manual transaction bottom sheet: type, amount (Toman), account, category, Jalali date
-      picker, note, validation, saving state.
+      brand-colour bank emblem, IBAN/account number/SMS sender, active toggle, delete
+      confirmation + cascade warning.
+- [x] Manual transaction bottom sheet: type, amount in the selected unit, Persian-words
+      preview, account, category, Jalali date picker, note, validation, saving state.
 - [x] Transactions: day-grouped list, today/yesterday labels, filters, totals, empty state.
-- [x] Settings: privacy statement, display unit, roadmap, version.
+- [x] Settings: privacy statement, Toman/Rial display unit, roadmap, version.
 
 ### 1.5 Quality
 - [x] `JalaliDateTest` (known dates, leap year, decade round-trip, month range, formatting).
 - [x] `IranianBanksTest` (13 BINs, BluBank vs Saman, Persian digits, unknown/short).
-- [x] `CardFormatterTest`, `MoneyFormatterTest`, `PersianDigitsTest`.
+- [x] `CardFormatterTest`, `MoneyFormatterTest`, `PersianDigitsTest`, `UiMoneyTest`,
+      `PersianNumberWordsTest`, `BidiTextTest`.
 - [x] `AccountRepositoryImplTest` (limit, update/delete) using fake DAO.
 - [x] `SaveAccountUseCaseTest` (normalization, invalid card/BIN/IBAN, edit path).
 - [x] `AddTransactionUseCaseTest` (amount/account/category validation, manual insert).
-- [x] `./gradlew testDebugUnitTest` green — 34 tests, JDK 17 + Android SDK 35.
+- [x] `./gradlew testDebugUnitTest` green — 46 tests, JDK 17 + Android SDK 35.
 - [x] `./gradlew assembleDebug` green — `app-debug.apk` produced.
 - [ ] Manual smoke test on emulator (add account → add transaction → relaunch).
 - [ ] Tag `v0.1.0-phase1` after the manual smoke test.
 
 ### Phase 1 acceptance criteria
 - User can add at most 6 accounts; the 7th is blocked with a Persian message.
-- Typing 6 known digits shows the correct bank name/colour; unknown BIN is rejected.
+- Typing 6 known digits shows the correct bank name/colour and emblem; unknown BIN is rejected.
+- Switching Toman/Rial in Settings instantly reformats every amount and money input.
+- Money inputs show the amount in Persian words under the field, in the selected unit.
+- Card numbers render in logical order (no mirrored groups) inside the RTL layout.
 - A manual expense/income persists, adjusts the account balance, and appears on dashboard/list.
 - Jalali month totals are correct; dates render in Persian digits.
 - App is RTL, Vazirmatn everywhere, readable in light and dark themes.

@@ -6,10 +6,12 @@ import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import ir.hesabyar.app.data.repository.AccountRepositoryImpl
 import ir.hesabyar.app.data.repository.CategoryRepositoryImpl
+import ir.hesabyar.app.data.repository.PreferencesRepositoryImpl
 import ir.hesabyar.app.data.repository.SavingsGoalRepositoryImpl
 import ir.hesabyar.app.data.repository.TransactionRepositoryImpl
 import ir.hesabyar.app.domain.repository.AccountRepository
 import ir.hesabyar.app.domain.repository.CategoryRepository
+import ir.hesabyar.app.domain.repository.PreferencesRepository
 import ir.hesabyar.app.domain.repository.SavingsGoalRepository
 import ir.hesabyar.app.domain.repository.TransactionRepository
 import javax.inject.Singleton
@@ -33,4 +35,8 @@ abstract class RepositoryModule {
     @Binds
     @Singleton
     abstract fun bindSavingsGoalRepository(impl: SavingsGoalRepositoryImpl): SavingsGoalRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindPreferencesRepository(impl: PreferencesRepositoryImpl): PreferencesRepository
 }

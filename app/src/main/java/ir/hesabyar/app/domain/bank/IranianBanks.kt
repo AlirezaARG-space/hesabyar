@@ -25,6 +25,24 @@ object IranianBanks {
         BankInfo("بانک آینده", "آینده", "Bank Ayandeh", "#4527A0", listOf("636214")),
     )
 
+    /** Metadata for an already-stored account, matched by its Persian display name. */
+    fun byName(nameFa: String): BankInfo? = all.firstOrNull { it.nameFa == nameFa }
+
+    /** Compact label used by the bank emblem when the full name does not fit. */
+    fun monogram(nameFa: String): String = when (val short = byName(nameFa)?.shortNameFa) {
+        null -> nameFa.removePrefix("بانک ").trim().take(2).ifBlank { "ب" }
+        else -> when (short) {
+            "اقتصاد نوین" -> "نوین"
+            "پاسارگاد" -> "پارس"
+            "پارسیان" -> "پارس"
+            "کشاورزی" -> "کش"
+            "تجارت" -> "تج"
+            "صادرات" -> "صد"
+            "سامان" -> "سا"
+            else -> short
+        }
+    }
+
     /**
      * Returns the bank matching the longest BIN prefix of [cardNumber].
      * Accepts Persian/Arabic digits and separators.

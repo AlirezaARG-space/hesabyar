@@ -17,6 +17,7 @@ import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Payments
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -24,16 +25,25 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ir.hesabyar.app.BuildConfig
+import ir.hesabyar.app.util.AmountUnit
+import ir.hesabyar.app.util.UiMoney
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SettingsScreen() {
+fun SettingsScreen(
+    viewModel: SettingsViewModel = hiltViewModel(),
+) {
+    val amountUnit by viewModel.amountUnit.collectAsStateWithLifecycle()
+
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
@@ -54,10 +64,9 @@ fun SettingsScreen() {
                 subtitle = "همه داده‌ها فقط روی همین دستگاه ذخیره می‌شوند. برنامه هیچ دسترسی اینترنتی ندارد و هیچ اطلاعاتی ارسال نمی‌شود.",
             )
 
-            SettingsCard(
-                icon = Icons.Outlined.Payments,
-                title = "واحد نمایش",
-                subtitle = "تومان — مبالغ به صورت ریال ذخیره می‌شوند تا خطای اعشاری رخ ندهد.",
+            UnitCard(
+                selected = amountUnit,
+                onSelect = viewModel::setAmountUnit,
             )
 
             Text(
@@ -83,6 +92,70 @@ fun SettingsScreen() {
                 icon = Icons.Outlined.Info,
                 title = "درباره حساب‌یار",
                 subtitle = "نسخه ${BuildConfig.VERSION_NAME} — ساخته‌شده با Kotlin، Jetpack Compose و Room. کاملاً آفلاین.",
+            )
+        }
+    }
+}
+
+@Composable
+private fun UnitCard(
+    selected: AmountUnit,
+    onSelect: (AmountUnit) -> Unit,
+) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.surface,
+        tonalElevation = 1.dp,
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Surface(
+                    shape = MaterialTheme.shapes.medium,
+                    color = MaterialTheme.colorScheme.primaryContainer,
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.Payments,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                        modifier = Modifier
+                            .padding(8.dp)
+                            .size(20.dp),
+                    )
+                }
+                Spacer(Modifier.width(12.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "واحد نمایش مبالغ",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    Text(
+                        text = "مبالغ همیشه به ریال ذخیره می‌شوند؛ این تنظیم فقط نمایش و ورود را تغییر می‌دهد.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+            Spacer(Modifier.height(12.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip(
+                    selected = selected == AmountUnit.TOMAN,
+                    onClick = { onSelect(AmountUnit.TOMAN) },
+                    label = { Text("تومان") },
+                )
+                FilterChip(
+                    selected = selected == AmountUnit.RIAL,
+                    onClick = { onSelect(AmountUnit.RIAL) },
+                    label = { Text("ریال") },
+                )
+            }
+            Spacer(Modifier.height(8.dp))
+            Text(
+                text = "نمونه: ${UiMoney.display(1_500_000, AmountUnit.RIAL)} = " +
+                    UiMoney.display(1_500_000, AmountUnit.TOMAN),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
     }

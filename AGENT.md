@@ -89,8 +89,9 @@ concrete build-time reason; the package boundaries already enforce the layers.
 ## 4. Domain rules you must not break
 
 1. **Money is `Long` Rials.** Never store Toman, never use `Double`/`Float` for money.
-   Display/input defaults to Toman (`AmountUnit.TOMAN`); conversion is `/10` or `*10` in
-   `MoneyFormatter`.
+   Display/input defaults to Toman (`AmountUnit.TOMAN`) and the user can switch to Rial in
+   Settings; conversion is `/10` or `*10` in `MoneyFormatter`. Never write the display unit
+   into the database.
 2. **Transaction inserts/updates are atomic with balance changes.** They go through
    `TransactionRepositoryImpl` inside `database.withTransaction {}`. Do not adjust balances
    from ViewModels or use cases.
@@ -111,8 +112,11 @@ concrete build-time reason; the package boundaries already enforce the layers.
 
 ### Money display decision
 
-Internally: Rials. UI: Toman by default, Persian digits, `٬`-style grouping rendered as `,`.
-`formatRials(1_500_000)` → `۱۵۰,۰۰۰ تومان`. Odd Rials are floored **visually only**.
+Internally: Rials. UI: Toman by default with a Settings toggle for Rial, Persian digits,
+`,` grouping. The selected unit flows through `LocalAmountUnit` so every screen and money
+input updates immediately. `UiMoney.display(1_500_000, TOMAN)` → `۱۵۰,۰۰۰ تومان`; money
+inputs also echo the amount in Persian words (`AmountWordsPreview`). Odd Rials are floored
+**visually only**; an untouched balance field keeps its exact stored Rial value.
 
 ### Persian text conventions
 
@@ -170,7 +174,7 @@ Commit it. It is the migration safety net.
 
 | Phase | Scope | Status |
 |---|---|---|
-| 1 | Foundation, Room, RTL/Persian theme, Jalali, accounts, manual transactions | **DONE** (34 tests + debug APK verified) |
+| 1 | Foundation, Room, RTL/Persian theme, Jalali, accounts, manual transactions | **DONE** (46 tests + debug APK verified) |
 | 2 | SMS ingestion + parser + tests + permissions | Not started |
 | 3 | Transfers, charts, biometric, privacy mode, JSON/CSV | Not started |
 | 4 | Budgets, savings goals, 50/30/20 insights | Not started |
@@ -182,26 +186,28 @@ Detailed task lists and acceptance criteria: **`docs/PHASES.md`**.
 - Gradle/version catalog, Hilt, Room v1 with all four entities, DAOs, converters, FKs and indices.
 - Repositories + mappers; atomic balance updates; 6-account limit.
 - BIN catalogue for 13 Iranian banks with longest-prefix matching.
-- Persian digits, card formatting/masking/IBAN, Rial↔Toman helpers.
+- Persian digits, card formatting/masking/IBAN, Rial↔Toman helpers, amount words preview.
 - Custom Jalali calendar: conversion, month lengths, leap years, formatting, month ranges,
   custom date picker, unit tests.
 - Vazirmatn typography, light/dark Material 3 theme, forced RTL.
+- Settings-controlled Toman/Rial display unit (`LocalAmountUnit`) with instant app-wide reformat.
+- Bidi isolation for grouped digits so card numbers never mirror inside the RTL layout.
 - Dashboard: net worth, active-account count, Jalali monthly income/expense, card carousel,
   recent transactions.
 - Accounts: list, add, edit, delete-with-warning, live card preview, auto bank detection,
-  IBAN/account number/SMS sender fields, active toggle, limit UI.
-- Transactions: manual income/expense sheet (account, category, amount in Toman, Jalali date,
-  note), day-grouped list with filters and totals.
+  brand-colour bank emblems (monogram tiles), IBAN/account number/SMS sender fields, active
+  toggle, limit UI.
+- Transactions: manual income/expense sheet (account, category, amount in the selected unit,
+  Persian words preview, Jalali date, note), day-grouped list with filters and totals.
 - Seeded default Persian categories.
-- Settings/roadmap screen with privacy statement.
-- Unit tests: Jalali, BIN, card/money/Persian digits, account limit, save-account,
-  add-transaction.
+- Settings/roadmap screen with privacy statement and display-unit choice.
+- Unit tests: Jalali, BIN, card/money/Persian digits, amount words, bidi isolation, account
+  limit, save-account, add-transaction.
 
 ### Known Phase 1 limitations (intentional)
 
-- Bank **logos** are not bundled; cards use a generic bank glyph + brand colour. Official logos
-  have licensing constraints — decide with the human before adding them.
-- Currency display unit is fixed to Toman; preference UI comes later.
+- Bank **official logos** are not bundled (trademarked). Cards use original brand-colour
+  monogram emblems; swap them for official assets only if the human supplies licensed files.
 - Dashboard analytics are totals only; charts are Phase 3.
 - Balance is editable in the account form. This is for initial/reconciliation use; Phase 2 will
   add an explicit SMS-driven reconciliation flow so edits are traceable.
