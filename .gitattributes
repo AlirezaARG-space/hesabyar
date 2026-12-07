@@ -1,0 +1,11 @@
+* text=auto
+*.kt text
+*.kts text
+*.xml text
+*.md text
+*.toml text
+*.bat text eol=crlf
+gradlew text eol=lf
+*.jar binary
+*.ttf binary
+*.png binary

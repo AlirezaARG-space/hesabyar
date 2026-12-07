@@ -1,0 +1,252 @@
+# AGENT.md — HesabYar (حساب‌یار)
+
+This file is the working contract for any agent or developer continuing this repository.
+Read it before touching code, then follow `docs/PHASES.md`.
+
+---
+
+## 1. Product in one paragraph
+
+HesabYar is a **100% offline, privacy-first personal finance app for Iranian users**.
+It tracks bank accounts, manual income/expenses now, and (from Phase 2) automatically turns
+Iranian bank SMS into transactions. The UI is Persian, fully RTL, uses **Vazirmatn**, the
+**Jalali (Shamsi)** calendar, and stores every amount as **Rials in `Long`**.
+
+**Non-negotiable privacy invariants**
+
+- No `INTERNET` permission, ever.
+- No analytics, crash reporting, ads, telemetry, cloud sync or remote config.
+- No network calls from app code or tests.
+- `android:allowBackup="false"` — the user moves data only through explicit export (Phase 3).
+- SMS content never leaves the device and is never logged in full.
+
+If a requested feature breaks any of these, stop and ask the human.
+
+---
+
+## 2. Stack and pinned versions
+
+| Layer | Choice |
+|---|---|
+| Language | Kotlin 2.0.21, Coroutines + Flow |
+| UI | Jetpack Compose Material 3, Compose BOM 2024.12.01 |
+| Architecture | MVVM + Clean-ish layers (`domain`, `data`, `presentation`) |
+| DI | Dagger Hilt 2.53.1 (KSP) |
+| DB | Room 2.6.1 (KSP), schema export enabled |
+| Navigation | Navigation Compose 2.8.5 |
+| Calendar | Custom `JalaliDate` converter (no third-party lib) |
+| Build | AGP 8.7.3, Gradle 8.11.1, JDK 17, compileSdk 35, minSdk 26 |
+| Charts | Not yet — Vico in Phase 3 |
+| Tests | JUnit 4, `kotlinx-coroutines-test` |
+
+Version catalog: `gradle/libs.versions.toml`. Add dependencies there, never inline versions.
+
+---
+
+## 3. Repository layout
+
+```
+hesabyar/
+├── AGENT.md
+├── README.md
+├── docs/
+│   └── PHASES.md                 # task board: phases, acceptance criteria
+├── gradle/libs.versions.toml
+├── app/
+│   ├── schemas/                  # exported Room schemas (commit these)
+│   └── src/
+│       ├── main/java/ir/hesabyar/app/
+│       │   ├── HesabYarApp.kt    # @HiltAndroidApp + category seeding
+│       │   ├── MainActivity.kt   # edge-to-edge, forced RTL
+│       │   ├── data/
+│       │   │   ├── local/        # Room entities, DAOs, AppDatabase, Converters
+│       │   │   ├── mapper/       # entity <-> domain
+│       │   │   └── repository/   # repository implementations
+│       │   ├── domain/
+│       │   │   ├── bank/         # IranianBanks BIN catalogue
+│       │   │   ├── error/        # typed exceptions
+│       │   │   ├── model/        # Account, Transaction, Category, SavingsGoal
+│       │   │   ├── repository/   # interfaces
+│       │   │   └── usecase/      # SaveAccount, AddTransaction, SeedCategories
+│       │   ├── di/               # Hilt modules
+│       │   ├── presentation/
+│       │   │   ├── accounts/     # list + add/edit form
+│       │   │   ├── components/   # bank card, transaction row, Jalali picker
+│       │   │   ├── dashboard/
+│       │   │   ├── navigation/
+│       │   │   ├── settings/
+│       │   │   ├── theme/        # colors, Vazirmatn typography, shapes
+│       │   │   └── transactions/ # list, filters, add sheet
+│       │   └── util/             # JalaliDate, PersianDigits, formatters
+│       └── test/java/ir/hesabyar/app/   # unit tests + fakes
+```
+
+Single `:app` module is intentional for Phase 1. Do not split into modules until there is a
+concrete build-time reason; the package boundaries already enforce the layers.
+
+---
+
+## 4. Domain rules you must not break
+
+1. **Money is `Long` Rials.** Never store Toman, never use `Double`/`Float` for money.
+   Display/input defaults to Toman (`AmountUnit.TOMAN`); conversion is `/10` or `*10` in
+   `MoneyFormatter`.
+2. **Transaction inserts/updates are atomic with balance changes.** They go through
+   `TransactionRepositoryImpl` inside `database.withTransaction {}`. Do not adjust balances
+   from ViewModels or use cases.
+3. **`MAX_ACCOUNTS = 6`** is enforced in `AccountRepositoryImpl` under a `Mutex`, not only in UI.
+4. **Card numbers are 16 ASCII digits** in the DB. Persian digits and separators are normalised
+   at the input boundary.
+5. **Bank detection is longest-BIN-first.** BluBank (`62198619`, `62198610`) must beat
+   Saman (`621986`). Keep `IranianBanksTest` green.
+6. **Jalali dates are computed, never hardcoded as strings.** `JalaliDate` is pure Kotlin and
+   unit-tested; use it for every date label, grouping and month range.
+7. **Persian UI is forced RTL** in `MainActivity` via `LocalLayoutDirection`. Don't rely on
+   device locale.
+8. **No `INTERNET` permission.** No new dependency may require it at runtime.
+9. **Deleting an account cascades its transactions** (`ON DELETE CASCADE`). The UI warns first.
+10. **Room migrations matter.** v1 is the baseline. From the first schema change onward:
+    bump version, write a `Migration`, add a migration test, commit the exported schema JSON.
+    Never add `fallbackToDestructiveMigration()`.
+
+### Money display decision
+
+Internally: Rials. UI: Toman by default, Persian digits, `٬`-style grouping rendered as `,`.
+`formatRials(1_500_000)` → `۱۵۰,۰۰۰ تومان`. Odd Rials are floored **visually only**.
+
+### Persian text conventions
+
+- UI copy is Persian, informal-but-clear (e.g. «ثبت تراکنش», «موجودی کل»).
+- UI strings currently live inline in composables for speed. When a second locale is added,
+  extract to `strings.xml` — do not partially extract now.
+- Use `PersianDigits.toPersian()` at the display boundary; keep logic in ASCII digits.
+- Use ZWNJ (نیم‌فاصله) in words like «حساب‌ها», «دسته‌بندی», «می‌شود».
+
+---
+
+## 5. Architecture conventions
+
+- **State**: `ViewModel` exposes one immutable `data class ...UiState` as `StateFlow`, produced
+  with `combine`/`map` + `stateIn(WhileSubscribed(5_000))`.
+- **UI**: stateless-ish composables + `collectAsStateWithLifecycle()`. Navigation callbacks are
+  passed down, screens never touch `NavController` directly.
+- **Events**: one-shot results use `MutableSharedFlow` (see `AddTransactionEvent`).
+- **Errors**: domain throws typed `AccountValidationException`, `AccountLimitReachedException`,
+  `TransactionValidationException` with Persian messages; ViewModels catch and surface them.
+  Rethrow `CancellationException`.
+- **Use cases** hold cross-repository/business validation. Repositories own persistence and
+  invariants (limit, atomicity, dedupe).
+- **Fakes over mocks.** New tests should use the fakes in `app/src/test/.../testutil`.
+- **No business logic in composables.** Formatting helpers are fine.
+
+---
+
+## 6. Build, test, run
+
+Requirements: JDK 17, Android SDK 35 + Build Tools 35.
+
+```bash
+# unit tests (must pass before every commit that touches logic)
+./gradlew testDebugUnitTest
+
+# debug APK
+./gradlew assembleDebug
+
+# install on a connected device/emulator
+./gradlew installDebug
+
+# all checks
+./gradlew lintDebug testDebugUnitTest assembleDebug
+```
+
+On Windows use `gradlew.bat`. Open the repo root in Android Studio and let it sync.
+
+Room schema output: `app/schemas/ir.hesabyar.app.data.local.AppDatabase/1.json`.
+Commit it. It is the migration safety net.
+
+---
+
+## 7. Phase status
+
+| Phase | Scope | Status |
+|---|---|---|
+| 1 | Foundation, Room, RTL/Persian theme, Jalali, accounts, manual transactions | **DONE** |
+| 2 | SMS ingestion + parser + tests + permissions | Not started |
+| 3 | Transfers, charts, biometric, privacy mode, JSON/CSV | Not started |
+| 4 | Budgets, savings goals, 50/30/20 insights | Not started |
+
+Detailed task lists and acceptance criteria: **`docs/PHASES.md`**.
+
+### Phase 1 — completed surface
+
+- Gradle/version catalog, Hilt, Room v1 with all four entities, DAOs, converters, FKs and indices.
+- Repositories + mappers; atomic balance updates; 6-account limit.
+- BIN catalogue for 13 Iranian banks with longest-prefix matching.
+- Persian digits, card formatting/masking/IBAN, Rial↔Toman helpers.
+- Custom Jalali calendar: conversion, month lengths, leap years, formatting, month ranges,
+  custom date picker, unit tests.
+- Vazirmatn typography, light/dark Material 3 theme, forced RTL.
+- Dashboard: net worth, active-account count, Jalali monthly income/expense, card carousel,
+  recent transactions.
+- Accounts: list, add, edit, delete-with-warning, live card preview, auto bank detection,
+  IBAN/account number/SMS sender fields, active toggle, limit UI.
+- Transactions: manual income/expense sheet (account, category, amount in Toman, Jalali date,
+  note), day-grouped list with filters and totals.
+- Seeded default Persian categories.
+- Settings/roadmap screen with privacy statement.
+- Unit tests: Jalali, BIN, card/money/Persian digits, account limit, save-account,
+  add-transaction.
+
+### Known Phase 1 limitations (intentional)
+
+- Bank **logos** are not bundled; cards use a generic bank glyph + brand colour. Official logos
+  have licensing constraints — decide with the human before adding them.
+- Currency display unit is fixed to Toman; preference UI comes later.
+- Dashboard analytics are totals only; charts are Phase 3.
+- Balance is editable in the account form. This is for initial/reconciliation use; Phase 2 will
+  add an explicit SMS-driven reconciliation flow so edits are traceable.
+- No transaction edit/delete UI yet (repository already supports delete; UI is Phase 3).
+- `INTERNAL_TRANSFER` exists in the schema and is rejected by the use case until Phase 3.
+
+---
+
+## 8. What to do next (Phase 2 kick-off)
+
+Follow `docs/PHASES.md` → Phase 2. Suggested order:
+
+1. Add `domain/sync/TransactionSyncSource.kt` and `domain/model/ParsedTransaction.kt`.
+2. Implement `SmsParser` + `SmsTextNormalizer` as **pure Kotlin** with no Android imports.
+3. Write tests first using the four sample formats in `PRD` §6, then extend with real bank
+   templates. Parser must never throw on malformed input — return `null`/`ParseResult.Invalid`.
+4. Add `SmsTransactionSyncSource`, a Hilt-enabled `BroadcastReceiver`, and `SmsInboxReader`
+   for manual historical sync (`ContentResolver`, `Telephony.Sms.Inbox`).
+5. Add permissions to the manifest + rationale UI + a "Sync past SMS" action in Settings.
+6. Add `NotificationSyncSource` and `BankApiSyncSource` **stubs** (no implementation, no
+   internet) so the abstraction is proven.
+7. Stop and ask for review before moving to Phase 3.
+
+Do not add SMS permissions before the parser and rationale UI exist.
+
+---
+
+## 9. Definition of done (every phase)
+
+- [ ] Feature works in both light and dark theme, RTL, small (360dp) and large screens.
+- [ ] All money stored as Rials; no floating point.
+- [ ] `./gradlew testDebugUnitTest` green.
+- [ ] `./gradlew assembleDebug` green; lint has no new errors.
+- [ ] New logic has tests (parser regexes require many tests).
+- [ ] Docs updated: this file's phase table + `docs/PHASES.md`.
+- [ ] No new permissions, dependencies, or network access without explicit human approval.
+- [ ] Manual smoke test: add account → add expense → dashboard/list update → relaunch persists.
+
+---
+
+## 10. Git workflow
+
+- Default branch: `main`.
+- Work per phase on a branch: `phase/2-sms-engine`.
+- Conventional commits: `feat:`, `fix:`, `test:`, `docs:`, `chore:`.
+- Never commit `local.properties`, keystores, real bank SMS, card numbers or IBANs.
+- Use fake/synthetic data in tests only.
+- Push and open a PR; the human reviews each phase before the next begins.

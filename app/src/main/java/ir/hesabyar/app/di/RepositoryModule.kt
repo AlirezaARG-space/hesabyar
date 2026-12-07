@@ -1,0 +1,36 @@
+package ir.hesabyar.app.di
+
+import dagger.Binds
+import dagger.Module
+import dagger.hilt.InstallIn
+import dagger.hilt.components.SingletonComponent
+import ir.hesabyar.app.data.repository.AccountRepositoryImpl
+import ir.hesabyar.app.data.repository.CategoryRepositoryImpl
+import ir.hesabyar.app.data.repository.SavingsGoalRepositoryImpl
+import ir.hesabyar.app.data.repository.TransactionRepositoryImpl
+import ir.hesabyar.app.domain.repository.AccountRepository
+import ir.hesabyar.app.domain.repository.CategoryRepository
+import ir.hesabyar.app.domain.repository.SavingsGoalRepository
+import ir.hesabyar.app.domain.repository.TransactionRepository
+import javax.inject.Singleton
+
+@Module
+@InstallIn(SingletonComponent::class)
+abstract class RepositoryModule {
+
+    @Binds
+    @Singleton
+    abstract fun bindAccountRepository(impl: AccountRepositoryImpl): AccountRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindTransactionRepository(impl: TransactionRepositoryImpl): TransactionRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindCategoryRepository(impl: CategoryRepositoryImpl): CategoryRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindSavingsGoalRepository(impl: SavingsGoalRepositoryImpl): SavingsGoalRepository
+}

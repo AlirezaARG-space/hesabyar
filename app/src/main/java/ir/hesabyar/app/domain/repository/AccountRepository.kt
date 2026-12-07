@@ -1,0 +1,16 @@
+package ir.hesabyar.app.domain.repository
+
+import ir.hesabyar.app.domain.model.Account
+import kotlinx.coroutines.flow.Flow
+
+interface AccountRepository {
+    fun observeAccounts(): Flow<List<Account>>
+    fun observeAccount(id: Long): Flow<Account?>
+    suspend fun getAccount(id: Long): Account?
+    suspend fun countAccounts(): Int
+
+    /** @throws ir.hesabyar.app.domain.error.AccountLimitReachedException */
+    suspend fun addAccount(account: Account): Long
+    suspend fun updateAccount(account: Account)
+    suspend fun deleteAccount(account: Account)
+}

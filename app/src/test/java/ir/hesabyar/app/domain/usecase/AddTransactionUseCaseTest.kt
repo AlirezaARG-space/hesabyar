@@ -1,0 +1,167 @@
+package ir.hesabyar.app.domain.usecase
+
+import ir.hesabyar.app.domain.error.TransactionValidationException
+import ir.hesabyar.app.domain.model.Account
+import ir.hesabyar.app.domain.model.Category
+import ir.hesabyar.app.domain.model.TransactionType
+import ir.hesabyar.app.testutil.FakeAccountRepository
+import ir.hesabyar.app.testutil.FakeCategoryRepository
+import ir.hesabyar.app.testutil.FakeTransactionRepository
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class AddTransactionUseCaseTest {
+
+    private val activeAccount = Account(
+        id = 1L,
+        bankName = "بانک ملی ایران",
+        cardNumber = "6037991234567890",
+        colorHex = "#B71C1C",
+        isActive = true,
+    )
+
+    private val expenseCategory = Category(
+        id = 10L,
+        name = "خوراک",
+        iconName = "restaurant",
+        type = TransactionType.EXPENSE,
+    )
+
+    private val incomeCategory = Category(
+        id = 11L,
+        name = "حقوق",
+        iconName = "work",
+        type = TransactionType.INCOME,
+    )
+
+    private fun useCase(
+        accounts: FakeAccountRepository = FakeAccountRepository(listOf(activeAccount)),
+        categories: FakeCategoryRepository = FakeCategoryRepository(
+            listOf(expenseCategory, incomeCategory),
+        ),
+        transactions: FakeTransactionRepository = FakeTransactionRepository(),
+    ) = AddTransactionUseCase(transactions, accounts, categories) to transactions
+
+    @Test
+    fun `rejects a non-positive amount`() = runTest {
+        val (addTransaction, _) = useCase()
+
+        val error = runCatching {
+            addTransaction(
+                TransactionDraft(
+                    accountId = 1L,
+                    type = TransactionType.EXPENSE,
+                    amountRials = 0L,
+                    categoryId = 10L,
+                    timestamp = 1L,
+                ),
+            )
+        }.exceptionOrNull()
+
+        assertTrue(error is TransactionValidationException)
+    }
+
+    @Test
+    fun `rejects a missing account`() = runTest {
+        val (addTransaction, _) = useCase(accounts = FakeAccountRepository())
+
+        val error = runCatching {
+            addTransaction(
+                TransactionDraft(
+                    accountId = 42L,
+                    type = TransactionType.EXPENSE,
+                    amountRials = 100_000L,
+                    categoryId = null,
+                    timestamp = 1L,
+                ),
+            )
+        }.exceptionOrNull()
+
+        assertTrue(error is TransactionValidationException)
+    }
+
+    @Test
+    fun `rejects an inactive account`() = runTest {
+        val (addTransaction, _) = useCase(
+            accounts = FakeAccountRepository(listOf(activeAccount.copy(isActive = false))),
+        )
+
+        val error = runCatching {
+            addTransaction(
+                TransactionDraft(
+                    accountId = 1L,
+                    type = TransactionType.EXPENSE,
+                    amountRials = 100_000L,
+                    categoryId = null,
+                    timestamp = 1L,
+                ),
+            )
+        }.exceptionOrNull()
+
+        assertTrue(error is TransactionValidationException)
+    }
+
+    @Test
+    fun `rejects a category of the wrong type`() = runTest {
+        val (addTransaction, _) = useCase()
+
+        val error = runCatching {
+            addTransaction(
+                TransactionDraft(
+                    accountId = 1L,
+                    type = TransactionType.EXPENSE,
+                    amountRials = 100_000L,
+                    categoryId = incomeCategory.id,
+                    timestamp = 1L,
+                ),
+            )
+        }.exceptionOrNull()
+
+        assertTrue(error is TransactionValidationException)
+    }
+
+    @Test
+    fun `records a valid manual expense`() = runTest {
+        val (addTransaction, transactions) = useCase()
+
+        val id = addTransaction(
+            TransactionDraft(
+                accountId = 1L,
+                type = TransactionType.EXPENSE,
+                amountRials = 15_000_000L,
+                categoryId = expenseCategory.id,
+                timestamp = 1_724_000_000_000L,
+                description = "  ناهار  ",
+            ),
+        )
+
+        assertEquals(1L, id)
+        val stored = transactions.lastAdded
+        assertNotNull(stored)
+        assertEquals(15_000_000L, stored!!.amountRials)
+        assertEquals("ناهار", stored.description)
+        assertTrue(stored.isManual)
+    }
+
+    @Test
+    fun `internal transfers are not enabled in phase one`() = runTest {
+        val (addTransaction, _) = useCase()
+
+        val error = runCatching {
+            addTransaction(
+                TransactionDraft(
+                    accountId = 1L,
+                    type = TransactionType.INTERNAL_TRANSFER,
+                    amountRials = 100_000L,
+                    categoryId = null,
+                    timestamp = 1L,
+                ),
+            )
+        }.exceptionOrNull()
+
+        assertTrue(error is TransactionValidationException)
+    }
+}
