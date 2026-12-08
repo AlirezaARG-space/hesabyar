@@ -45,10 +45,10 @@ object CryptoCatalog {
             sortOrder = 5,
         ),
         CryptoAsset(
-            symbol = "TON",
-            nameFa = "تون‌کوین",
-            nameEn = "Toncoin",
-            colorHex = "#0098EA",
+            symbol = "DOT",
+            nameFa = "پولکادات",
+            nameEn = "Polkadot",
+            colorHex = "#E6007A",
             sortOrder = 6,
         ),
         CryptoAsset(

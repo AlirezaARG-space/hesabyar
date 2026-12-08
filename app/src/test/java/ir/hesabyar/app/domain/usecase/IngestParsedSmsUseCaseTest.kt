@@ -4,6 +4,7 @@ import ir.hesabyar.app.domain.model.Account
 import ir.hesabyar.app.domain.model.ParsedTransaction
 import ir.hesabyar.app.domain.model.TransactionType
 import ir.hesabyar.app.testutil.FakeAccountRepository
+import ir.hesabyar.app.testutil.FakePreferencesRepository
 import ir.hesabyar.app.testutil.FakeReconciliationRepository
 import ir.hesabyar.app.testutil.FakeSmsInboxRepository
 import ir.hesabyar.app.testutil.FakeTransactionRepository
@@ -19,7 +20,7 @@ class IngestParsedSmsUseCaseTest {
         id = 1L,
         bankName = "بانک ملی ایران",
         cardNumber = "6037991234567890",
-        smsSenderId = "9830009417",
+        smsSenderIds = listOf("9830009417"),
         balanceRials = 10_000_000L,
         colorHex = "#B71C1C",
     )
@@ -47,12 +48,14 @@ class IngestParsedSmsUseCaseTest {
         val inbox: FakeSmsInboxRepository,
         val reconciliations: FakeReconciliationRepository,
         val accounts: FakeAccountRepository,
+        val preferences: FakePreferencesRepository,
     )
 
     private fun fixture(accounts: List<Account> = listOf(melli)): Fixture {
         val transactionRepository = FakeTransactionRepository()
         val inbox = FakeSmsInboxRepository()
         val reconciliations = FakeReconciliationRepository()
+        val preferences = FakePreferencesRepository()
         val accountRepository = FakeAccountRepository(accounts)
         return Fixture(
             useCase = IngestParsedSmsUseCase(
@@ -60,11 +63,13 @@ class IngestParsedSmsUseCaseTest {
                 transactionRepository = transactionRepository,
                 smsInboxRepository = inbox,
                 reconciliationRepository = reconciliations,
+                preferencesRepository = preferences,
             ),
             transactions = transactionRepository,
             inbox = inbox,
             reconciliations = reconciliations,
             accounts = accountRepository,
+            preferences = preferences,
         )
     }
 
@@ -104,12 +109,35 @@ class IngestParsedSmsUseCaseTest {
     }
 
     @Test
-    fun `no accounts queues the SMS`() = runTest {
+    fun `unknown sender is ignored and never stored`() = runTest {
+        val fixture = fixture()
+        val result = fixture.useCase(parsed().copy(sender = "9830001111"))
+
+        assertTrue(result is SmsIngestResult.Ignored)
+        assertEquals(0, fixture.inbox.stored().size)
+        assertEquals(0, fixture.transactions.count())
+        // The bank-like unknown sender is offered in Settings instead of being imported.
+        assertEquals("9830001111", fixture.preferences.detectedSenders.value.single().sender)
+    }
+
+    @Test
+    fun `personal message from an unknown sender is not suggested`() = runTest {
+        val fixture = fixture()
+        val result = fixture.useCase(
+            parsed().copy(sender = "09121234567", bankName = null, balanceRials = 1L),
+        )
+
+        assertTrue(result is SmsIngestResult.Ignored)
+        assertTrue(fixture.preferences.detectedSenders.value.isEmpty())
+    }
+
+    @Test
+    fun `no accounts ignores the SMS`() = runTest {
         val fixture = fixture(emptyList())
         val result = fixture.useCase(parsed())
 
-        assertTrue(result is SmsIngestResult.Queued)
-        assertEquals(1, fixture.inbox.stored().size)
+        assertTrue(result is SmsIngestResult.Ignored)
+        assertEquals(0, fixture.inbox.stored().size)
     }
 
     @Test

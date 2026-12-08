@@ -41,6 +41,8 @@ data class AssetHolding(
 
 data class FinanceUiState(
     val holdings: List<AssetHolding> = emptyList(),
+    /** Coins shown in the "popular" row: priced coins plus anything the user actually holds. */
+    val popular: List<AssetHolding> = emptyList(),
     val wallets: List<CryptoWallet> = emptyList(),
     val totalValueToman: BigDecimal = BigDecimal.ZERO,
     val totalValueUsd: BigDecimal = BigDecimal.ZERO,
@@ -117,6 +119,11 @@ class FinanceViewModel @Inject constructor(
         }
         FinanceUiState(
             holdings = holdings,
+            popular = if (priceState.prices.isEmpty()) {
+                holdings
+            } else {
+                holdings.filter { it.priceToman != null || it.wallets.isNotEmpty() }
+            },
             wallets = wallets,
             totalValueToman = holdings.fold(BigDecimal.ZERO) { acc, h -> acc + h.valueToman },
             totalValueUsd = holdings.fold(BigDecimal.ZERO) { acc, h -> acc + h.valueUsd },
@@ -143,7 +150,10 @@ class FinanceViewModel @Inject constructor(
                 is PriceRefreshResult.Success ->
                     eventsFlow.emit("قیمت‌ها به‌روز شد (${result.updated} ارز).")
                 is PriceRefreshResult.Failed ->
-                    eventsFlow.emit("به‌روزرسانی قیمت ناموفق بود؛ آخرین قیمت‌های ذخیره‌شده نمایش داده می‌شود.")
+                    eventsFlow.emit(
+                        "به‌روزرسانی قیمت ناموفق بود (${result.message})؛ " +
+                            "آخرین قیمت‌های ذخیره‌شده نمایش داده می‌شود.",
+                    )
             }
         }
     }

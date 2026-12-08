@@ -6,12 +6,14 @@ import ir.hesabyar.app.domain.bank.IranianBanks
  * Best-effort sender-ID catalogue for Iranian bank SMS.
  *
  * Sender IDs are not standardised across operators and banks add new ones regularly, so
- * this table is only a *hint*. The parser always falls back to detecting the bank name
- * (or BIN) inside the message body, which is authoritative.
+ * this table is only a **suggestion** shown next to the sender field. The real source of
+ * truth is the sender ID the user sees in their own inbox — Settings lists every sender of
+ * a bank-like message that no account claims, and adding it takes one tap.
  */
 object BankSmsSenders {
 
     private val bySender: Map<String, String> = mapOf(
+        "09830009417" to "بانک ملی ایران",
         "9830009417" to "بانک ملی ایران",
         "9830009418" to "بانک ملی ایران",
         "9830009419" to "بانک ملی ایران",
@@ -29,11 +31,32 @@ object BankSmsSenders {
         "9830009999" to "بانک کشاورزی",
     )
 
+    /**
+     * One representative ID per supported bank, offered as a tappable suggestion. They are
+     * examples, not a guarantee: the user should confirm the sender shown in their inbox.
+     */
+    private val suggestions: Map<String, List<String>> = mapOf(
+        "بانک ملی ایران" to listOf("09830009417", "9830009418", "9830009419"),
+        "بانک ملت" to listOf("9830001111"),
+        "بانک سامان" to listOf("9830002222"),
+        "بلوبانک" to listOf("9830003333"),
+        "بانک پاسارگاد" to listOf("9830004444"),
+        "بانک تجارت" to listOf("9830005555"),
+        "بانک صادرات" to listOf("9830006666"),
+        "بانک پارسیان" to listOf("9830007777"),
+        "بانک سپه" to listOf("9830008888"),
+        "بانک کشاورزی" to listOf("9830009999"),
+    )
+
     fun nameFor(sender: String): String? {
         val digits = sender.filter { it.isDigit() }
         if (digits.isEmpty()) return null
         return bySender[digits] ?: bySender[digits.takeLast(10)]
     }
+
+    /** Suggested sender IDs for a detected bank, empty when the bank is unknown. */
+    fun suggestionsFor(bankName: String?): List<String> =
+        suggestions[bankName].orEmpty()
 
     /** All known bank display names, for filtering historical inbox rows. */
     fun knownBankNames(): Set<String> = bySender.values.toSet()

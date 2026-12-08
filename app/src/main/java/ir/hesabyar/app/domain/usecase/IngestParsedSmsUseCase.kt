@@ -5,9 +5,11 @@ import ir.hesabyar.app.domain.model.Reconciliation
 import ir.hesabyar.app.domain.model.Transaction
 import ir.hesabyar.app.domain.model.UnassignedSms
 import ir.hesabyar.app.domain.repository.AccountRepository
+import ir.hesabyar.app.domain.repository.PreferencesRepository
 import ir.hesabyar.app.domain.repository.ReconciliationRepository
 import ir.hesabyar.app.domain.repository.SmsInboxRepository
 import ir.hesabyar.app.domain.repository.TransactionRepository
+import ir.hesabyar.app.domain.sms.BankMessageHeuristics
 import ir.hesabyar.app.domain.sms.SmsAccountRouter
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -24,6 +26,12 @@ sealed interface SmsIngestResult {
     data class Queued(val inboxId: Long, val reason: String) : SmsIngestResult
 
     data class Rejected(val reason: String) : SmsIngestResult
+
+    /**
+     * The message was parsed but belongs to no account (unknown sender, or no accounts).
+     * It is not stored anywhere; a bank-like unknown sender is remembered as a suggestion.
+     */
+    data class Ignored(val reason: String) : SmsIngestResult
 }
 
 /**
@@ -38,6 +46,7 @@ class IngestParsedSmsUseCase @Inject constructor(
     private val transactionRepository: TransactionRepository,
     private val smsInboxRepository: SmsInboxRepository,
     private val reconciliationRepository: ReconciliationRepository,
+    private val preferencesRepository: PreferencesRepository,
 ) {
 
     suspend operator fun invoke(
@@ -53,7 +62,23 @@ class IngestParsedSmsUseCase @Inject constructor(
         return when (val routing = SmsAccountRouter.route(parsed, accounts)) {
             is SmsAccountRouter.Result.Matched ->
                 insertTransaction(parsed, routing.account.id, autoApplyBalance)
-            is SmsAccountRouter.Result.Unassigned -> queue(parsed, receivedAt, routing.reason)
+            SmsAccountRouter.Result.UnknownSender -> {
+                if (BankMessageHeuristics.isLikelyBankMessage(parsed)) {
+                    preferencesRepository.rememberDetectedSender(parsed.sender, parsed.bankName)
+                }
+                SmsIngestResult.Ignored("شناسهٔ فرستنده در هیچ حسابی ثبت نشده است.")
+            }
+            SmsAccountRouter.Result.NoAccounts -> {
+                if (BankMessageHeuristics.isLikelyBankMessage(parsed)) {
+                    preferencesRepository.rememberDetectedSender(parsed.sender, parsed.bankName)
+                }
+                SmsIngestResult.Ignored("حساب فعالی برای ثبت این تراکنش وجود ندارد.")
+            }
+            is SmsAccountRouter.Result.Ambiguous -> queue(
+                parsed = parsed,
+                receivedAt = receivedAt,
+                reason = "چند حساب همین شناسهٔ فرستنده را دارند؛ حساب را انتخاب کنید.",
+            )
         }
     }
 

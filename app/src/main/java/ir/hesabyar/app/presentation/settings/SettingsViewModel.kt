@@ -3,16 +3,23 @@ package ir.hesabyar.app.presentation.settings
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import ir.hesabyar.app.domain.model.Account
+import ir.hesabyar.app.domain.repository.AccountRepository
 import ir.hesabyar.app.domain.repository.PreferencesRepository
 import ir.hesabyar.app.domain.repository.ReconciliationRepository
 import ir.hesabyar.app.domain.repository.SmsInboxRepository
+import ir.hesabyar.app.domain.sms.SmsSenderIds
 import ir.hesabyar.app.domain.usecase.HistoricalSmsSyncUseCase
+import ir.hesabyar.app.domain.usecase.SaveAccountUseCase
 import ir.hesabyar.app.domain.usecase.SmsSyncSummary
 import ir.hesabyar.app.util.AmountUnit
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
@@ -31,11 +38,26 @@ class SettingsViewModel @Inject constructor(
     smsInboxRepository: SmsInboxRepository,
     reconciliationRepository: ReconciliationRepository,
     private val historicalSmsSync: HistoricalSmsSyncUseCase,
+    private val accountRepository: AccountRepository,
+    private val saveAccount: SaveAccountUseCase,
 ) : ViewModel() {
 
     val amountUnit: StateFlow<AmountUnit> = preferencesRepository.amountUnit
 
     val autoApplySmsBalance: StateFlow<Boolean> = preferencesRepository.autoApplySmsBalance
+
+    /** Senders of bank-like messages that no account claims yet. */
+    val detectedSenders = preferencesRepository.detectedSenders
+
+    val accounts: StateFlow<List<Account>> = accountRepository.observeAccounts()
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = emptyList(),
+        )
+
+    private val messagesFlow = MutableSharedFlow<String>(extraBufferCapacity = 4)
+    val messages: SharedFlow<String> = messagesFlow.asSharedFlow()
 
     val pendingReviewCount: StateFlow<Int> = combine(
         smsInboxRepository.observeCount(),
@@ -56,6 +78,31 @@ class SettingsViewModel @Inject constructor(
 
     fun setAutoApplySmsBalance(enabled: Boolean) {
         preferencesRepository.setAutoApplySmsBalance(enabled)
+    }
+
+    /** Adds a detected sender ID to an account and removes it from the suggestion list. */
+    fun addSenderToAccount(sender: String, accountId: Long) {
+        viewModelScope.launch {
+            val account = accountRepository.getAccount(accountId) ?: return@launch
+            if (account.smsSenderIds.any { SmsSenderIds.matches(it, sender) }) {
+                preferencesRepository.forgetDetectedSender(sender)
+                messagesFlow.emit("این شناسه از قبل روی «${account.bankName}» ثبت شده بود.")
+                return@launch
+            }
+            try {
+                saveAccount(account.copy(smsSenderIds = account.smsSenderIds + sender))
+                preferencesRepository.forgetDetectedSender(sender)
+                messagesFlow.emit("شناسه به «${account.bankName}» اضافه شد.")
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Throwable) {
+                messagesFlow.emit(error.message ?: "افزودن شناسه ناموفق بود.")
+            }
+        }
+    }
+
+    fun forgetSender(sender: String) {
+        viewModelScope.launch { preferencesRepository.forgetDetectedSender(sender) }
     }
 
     fun syncHistoricalSms() {

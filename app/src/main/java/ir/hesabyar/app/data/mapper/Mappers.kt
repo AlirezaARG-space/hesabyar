@@ -17,6 +17,7 @@ import ir.hesabyar.app.domain.model.Reconciliation
 import ir.hesabyar.app.domain.model.SavingsGoal
 import ir.hesabyar.app.domain.model.Transaction
 import ir.hesabyar.app.domain.model.UnassignedSms
+import ir.hesabyar.app.domain.sms.SmsSenderIds
 
 fun AccountEntity.toDomain(): Account = Account(
     id = id,
@@ -25,7 +26,7 @@ fun AccountEntity.toDomain(): Account = Account(
     accountNumber = accountNumber,
     iban = iban,
     balanceRials = balanceRials,
-    smsSenderId = smsSenderId,
+    smsSenderIds = SmsSenderIds.parse(smsSenderIdsCsv),
     colorHex = colorHex,
     isActive = isActive,
 )
@@ -37,7 +38,7 @@ fun Account.toEntity(): AccountEntity = AccountEntity(
     accountNumber = accountNumber,
     iban = iban,
     balanceRials = balanceRials,
-    smsSenderId = smsSenderId,
+    smsSenderIdsCsv = SmsSenderIds.format(smsSenderIds),
     colorHex = colorHex,
     isActive = isActive,
 )

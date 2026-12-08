@@ -6,85 +6,49 @@ import ir.hesabyar.app.domain.model.ParsedTransaction
 /**
  * Decides which account a parsed bank SMS belongs to.
  *
- * Order of evidence:
- * 1. exact/contains sender ID match,
- * 2. last four digits of card / account / IBAN,
- * 3. bank name,
- * 4. a single active account (no ambiguity).
+ * The sender ID is the **only** way in: each account lists the sender IDs it accepts, and a
+ * message whose sender matches nothing is dropped. This is deliberate — matching on bank
+ * name or "the only account" previously imported personal card receipts and carrier
+ * messages.
  *
- * If evidence still points at more than one account, the SMS is **not** silently
- * assigned; it is queued in the review inbox instead.
+ * When two accounts share a sender, the card's last four digits can still disambiguate; if
+ * they cannot, the message is queued for the user instead of being guessed.
  */
 object SmsAccountRouter {
 
     sealed interface Result {
         data class Matched(val account: Account) : Result
-        data class Unassigned(val reason: String) : Result
+
+        /** No active account accepts this sender, so the message must be ignored. */
+        data object UnknownSender : Result
+
+        /** The sender belongs to several accounts and last-four digits did not settle it. */
+        data class Ambiguous(val candidates: List<Account>) : Result
+
+        /** The user has no active accounts. */
+        data object NoAccounts : Result
     }
 
     fun route(parsed: ParsedTransaction, accounts: List<Account>): Result {
         val active = accounts.filter { it.isActive }
-        if (active.isEmpty()) {
-            return Result.Unassigned("حساب فعالی برای ثبت این تراکنش وجود ندارد.")
-        }
-        if (active.size == 1) {
-            return Result.Matched(active.single())
-        }
+        if (active.isEmpty()) return Result.NoAccounts
 
-        val bySender = active.filter { account ->
-            val senderId = account.smsSenderId?.trim().orEmpty()
-            senderId.isNotEmpty() && senderMatches(senderId, parsed.sender)
+        val candidates = active.filter { account ->
+            account.smsSenderIds.any { SmsSenderIds.matches(it, parsed.sender) }
         }
-        var candidates = bySender
+        if (candidates.isEmpty()) return Result.UnknownSender
+        if (candidates.size == 1) return Result.Matched(candidates.single())
 
-        if (candidates.isEmpty()) {
-            candidates = byLastFour(parsed.lastFour, active)
-        }
-        if (candidates.isEmpty()) {
-            candidates = byBank(parsed.bankName, active)
-        }
-        if (candidates.isEmpty()) {
-            candidates = active
-        }
+        val byLastFour = candidates.filter { it.matchesLastFour(parsed.lastFour) }
+        if (byLastFour.size == 1) return Result.Matched(byLastFour.single())
 
-        if (candidates.size > 1 && parsed.lastFour != null) {
-            val refined = byLastFour(parsed.lastFour, candidates)
-            if (refined.size == 1) return Result.Matched(refined.single())
-        }
-        if (candidates.size > 1 && parsed.bankName != null) {
-            val refined = byBank(parsed.bankName, candidates)
-            if (refined.size == 1) return Result.Matched(refined.single())
-        }
-
-        return if (candidates.size == 1) {
-            Result.Matched(candidates.single())
-        } else {
-            Result.Unassigned(
-                "حساب این پیامک به‌طور قطعی مشخص نشد؛ لطفاً حساب را دستی انتخاب کنید.",
-            )
-        }
+        return Result.Ambiguous(candidates)
     }
 
-    private fun senderMatches(stored: String, incoming: String): Boolean {
-        val a = stored.filter { it.isDigit() }
-        val b = incoming.filter { it.isDigit() }
-        if (a.isEmpty() || b.isEmpty()) {
-            return stored.equals(incoming, ignoreCase = true)
-        }
-        return a == b || a.contains(b) || b.contains(a)
-    }
-
-    private fun byLastFour(lastFour: String?, accounts: List<Account>): List<Account> {
-        if (lastFour.isNullOrBlank()) return emptyList()
-        return accounts.filter { account ->
-            account.cardNumber.endsWith(lastFour) ||
-                account.accountNumber?.endsWith(lastFour) == true ||
-                account.iban?.endsWith(lastFour) == true
-        }
-    }
-
-    private fun byBank(bankName: String?, accounts: List<Account>): List<Account> {
-        if (bankName.isNullOrBlank()) return emptyList()
-        return accounts.filter { it.bankName == bankName }
+    private fun Account.matchesLastFour(lastFour: String?): Boolean {
+        if (lastFour.isNullOrBlank()) return false
+        return cardNumber.endsWith(lastFour) ||
+            accountNumber?.endsWith(lastFour) == true ||
+            iban?.endsWith(lastFour) == true
     }
 }

@@ -1,5 +1,6 @@
 package ir.hesabyar.app.domain.repository
 
+import ir.hesabyar.app.domain.model.DetectedSender
 import ir.hesabyar.app.util.AmountUnit
 import kotlinx.coroutines.flow.StateFlow
 
@@ -19,7 +20,21 @@ interface PreferencesRepository {
      */
     val autoApplySmsBalance: StateFlow<Boolean>
 
+    /**
+     * Senders of bank-like messages that no account claims yet. Only the sender address and
+     * the bank name parsed from the body are kept — never the message text.
+     */
+    val detectedSenders: StateFlow<List<DetectedSender>>
+
     fun setAmountUnit(unit: AmountUnit)
 
     fun setAutoApplySmsBalance(enabled: Boolean)
+
+    /** Records (or bumps) a sender that no account matched. */
+    suspend fun rememberDetectedSender(sender: String, bankName: String?)
+
+    /** Removes a sender from the suggestion list, e.g. after it was added to an account. */
+    suspend fun forgetDetectedSender(sender: String)
+
+    suspend fun clearDetectedSenders()
 }

@@ -21,19 +21,24 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Payments
 import androidx.compose.material.icons.outlined.Sms
 import androidx.compose.material.icons.outlined.Sync
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -55,6 +60,8 @@ import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ir.hesabyar.app.BuildConfig
+import ir.hesabyar.app.domain.model.Account
+import ir.hesabyar.app.domain.model.DetectedSender
 import ir.hesabyar.app.domain.usecase.SmsSyncSummary
 import ir.hesabyar.app.util.AmountUnit
 import ir.hesabyar.app.util.PersianDigits
@@ -70,6 +77,15 @@ fun SettingsScreen(
     val autoApplySmsBalance by viewModel.autoApplySmsBalance.collectAsStateWithLifecycle()
     val pendingReviewCount by viewModel.pendingReviewCount.collectAsStateWithLifecycle()
     val syncState by viewModel.syncState.collectAsStateWithLifecycle()
+    val detectedSenders by viewModel.detectedSenders.collectAsStateWithLifecycle()
+    val accounts by viewModel.accounts.collectAsStateWithLifecycle()
+
+    val snackbarHostState = remember { SnackbarHostState() }
+    var senderToAttach by remember { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(viewModel) {
+        viewModel.messages.collect { message -> snackbarHostState.showSnackbar(message) }
+    }
 
     val context = LocalContext.current
     var hasSmsPermission by remember { mutableStateOf(context.hasSmsPermissions()) }
@@ -88,6 +104,7 @@ fun SettingsScreen(
         topBar = {
             TopAppBar(title = { Text("تنظیمات", fontWeight = FontWeight.Bold) })
         },
+        snackbarHost = { SnackbarHost(snackbarHostState) },
     ) { padding ->
         Column(
             modifier = Modifier
@@ -122,6 +139,13 @@ fun SettingsScreen(
                 onReview = onNavigateToSmsReview,
             )
 
+            DetectedSendersCard(
+                senders = detectedSenders,
+                hasAccounts = accounts.isNotEmpty(),
+                onAdd = { senderToAttach = it },
+                onIgnore = viewModel::forgetSender,
+            )
+
             UnitCard(
                 selected = amountUnit,
                 onSelect = viewModel::setAmountUnit,
@@ -152,6 +176,145 @@ fun SettingsScreen(
                 title = "درباره حساب‌یار",
                 subtitle = "نسخه ${BuildConfig.VERSION_NAME} — ساخته‌شده با Kotlin، Jetpack Compose و Room. آفلاین به‌صورت پیش‌فرض؛ تنها اتصال، قیمت ارز از نوبیتکس است.",
             )
+        }
+    }
+
+    val pendingSender = senderToAttach
+    if (pendingSender != null) {
+        AlertDialog(
+            onDismissRequest = { senderToAttach = null },
+            title = { Text("افزودن شناسهٔ فرستنده") },
+            text = {
+                Column {
+                    Text(
+                        text = "شناسه «$pendingSender» به کدام حساب اضافه شود؟ پیامک‌های بعدی این حساب با همین شناسه ثبت می‌شوند.",
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    if (accounts.isEmpty()) {
+                        Text(
+                            text = "هنوز حسابی نساخته‌اید. ابتدا در بخش حساب‌ها یک حساب اضافه کنید.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                    } else {
+                        accounts.forEach { account ->
+                            TextButton(
+                                onClick = {
+                                    viewModel.addSenderToAccount(pendingSender, account.id)
+                                    senderToAttach = null
+                                },
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Column(modifier = Modifier.fillMaxWidth()) {
+                                    Text(
+                                        text = account.bankName,
+                                        style = MaterialTheme.typography.titleSmall,
+                                    )
+                                    Text(
+                                        text = "کارت •••• ${PersianDigits.toPersian(account.lastFourDigits)}",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {},
+            dismissButton = {
+                TextButton(onClick = { senderToAttach = null }) { Text("انصراف") }
+            },
+        )
+    }
+}
+
+@Composable
+private fun DetectedSendersCard(
+    senders: List<DetectedSender>,
+    hasAccounts: Boolean,
+    onAdd: (String) -> Unit,
+    onIgnore: (String) -> Unit,
+) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.surface,
+        tonalElevation = 1.dp,
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Surface(
+                    shape = MaterialTheme.shapes.medium,
+                    color = MaterialTheme.colorScheme.secondaryContainer,
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.Sms,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                        modifier = Modifier
+                            .padding(8.dp)
+                            .size(20.dp),
+                    )
+                }
+                Spacer(Modifier.width(12.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "شناسه‌های فرستندهٔ شناسایی‌شده",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    Text(
+                        text = "پیامک‌های بانکی از این شماره‌ها آمده اما به هیچ حسابی وصل نیستند.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+
+            Spacer(Modifier.height(10.dp))
+            if (senders.isEmpty()) {
+                Text(
+                    text = "فعلاً شناسهٔ جدیدی پیدا نشده است. اگر پیامک بانکی ثبت نشد، شناسهٔ فرستنده " +
+                        "را در فرم همان حساب وارد کنید.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            } else {
+                senders.forEach { sender ->
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = sender.sender,
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                            Text(
+                                text = buildString {
+                                    sender.bankName?.let { append(it).append(" · ") }
+                                    append(
+                                        "${PersianDigits.toPersian(sender.messageCount)} پیامک",
+                                    )
+                                },
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        TextButton(
+                            onClick = { onAdd(sender.sender) },
+                            enabled = hasAccounts,
+                        ) { Text("افزودن به حساب") }
+                        IconButton(onClick = { onIgnore(sender.sender) }) {
+                            Icon(
+                                imageVector = Icons.Outlined.Close,
+                                contentDescription = "نادیده گرفتن",
+                                modifier = Modifier.size(18.dp),
+                            )
+                        }
+                    }
+                }
+            }
         }
     }
 }
@@ -211,9 +374,9 @@ private fun SmsAutomationCard(
             Spacer(Modifier.height(12.dp))
             Text(
                 text = if (hasPermission) {
-                    "پیامک‌های مبهم برای بررسی نگه داشته می‌شوند و مغایرت موجودی هرگز بی‌صدا اعمال نمی‌شود. بدون این دسترسی، ثبت دستی کامل کار می‌کند."
+                    "فقط پیامک‌هایی ثبت می‌شوند که شناسهٔ فرستنده‌شان روی یک حساب ثبت شده باشد؛ در نتیجه پیامک اپراتور یا رسیدهای شخصی وارد نمی‌شوند."
                 } else {
-                    "برنامه فقط پیامک‌هایی را که ساختار تراکنش بانکی دارند پردازش می‌کند و متن کامل پیامک را ذخیره یا ارسال نمی‌کند. رد کردن اجازه، ثبت دستی را محدود نمی‌کند."
+                    "برای ثبت خودکار، شناسهٔ فرستندهٔ بانک را در فرم حساب وارد کنید. رد کردن اجازه، ثبت دستی را محدود نمی‌کند."
                 },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -313,8 +476,13 @@ private fun SmsAutomationCard(
 
 private fun SmsSyncSummary.toPersianSummary(): String {
     fun p(value: Int) = PersianDigits.toPersian(value)
-    return "بررسی‌شده: ${p(scanned)} · ثبت‌شده: ${p(inserted)} · تکراری: ${p(duplicates)} · " +
-        "در انتظار بررسی: ${p(queued)} · نامعتبر: ${p(ignored + failed)}"
+    val base = "بررسی‌شده: ${p(scanned)} · ثبت‌شده: ${p(inserted)} · تکراری: ${p(duplicates)} · " +
+        "در انتظار بررسی: ${p(queued)} · نادیده‌گرفته: ${p(ignored + failed)}"
+    return if (ignored > 0) {
+        "$base\nاگر پیامک بانکی نادیده مانده، شناسهٔ فرستندهٔ آن را در بخش «شناسه‌های فرستنده» به حساب اضافه کنید."
+    } else {
+        base
+    }
 }
 
 @Composable

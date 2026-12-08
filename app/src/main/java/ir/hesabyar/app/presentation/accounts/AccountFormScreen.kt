@@ -3,6 +3,8 @@ package ir.hesabyar.app.presentation.accounts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -19,6 +21,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.CreditCard
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -49,6 +52,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ir.hesabyar.app.domain.bank.IranianBanks
 import ir.hesabyar.app.domain.model.Account
+import ir.hesabyar.app.domain.sms.BankSmsSenders
 import ir.hesabyar.app.presentation.components.AmountWordsPreview
 import ir.hesabyar.app.presentation.components.BankBadge
 import ir.hesabyar.app.presentation.components.BankCard
@@ -57,7 +61,7 @@ import ir.hesabyar.app.util.CardNumberVisualTransformation
 import ir.hesabyar.app.util.MoneyFormatter
 import ir.hesabyar.app.util.ThousandsSeparatorVisualTransformation
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun AccountFormScreen(
     onBack: () -> Unit,
@@ -231,13 +235,44 @@ fun AccountFormScreen(
                 )
 
                 OutlinedTextField(
-                    value = state.smsSenderId,
-                    onValueChange = viewModel::onSmsSenderChange,
-                    label = { Text("شناسه فرستنده پیامک (اختیاری)") },
-                    singleLine = true,
-                    supportingText = { Text("مثلاً 9830009417 یا BankMelli — در فاز پیامک استفاده می‌شود.") },
+                    value = state.smsSenderIdsInput,
+                    onValueChange = viewModel::onSmsSenderIdsChange,
+                    label = { Text("شناسه‌های فرستنده پیامک") },
+                    minLines = 1,
+                    maxLines = 3,
+                    supportingText = {
+                        if (state.smsSenderIdsInput.isBlank()) {
+                            Text(
+                                text = "بدون شناسهٔ فرستنده، پیامک‌های بانکی این حساب ثبت نمی‌شوند.",
+                                color = MaterialTheme.colorScheme.error,
+                            )
+                        } else {
+                            Text("فقط پیامک‌هایی که از این شناسه‌ها بیایند ثبت می‌شوند؛ چند شناسه را با کاما جدا کنید.")
+                        }
+                    },
                     modifier = Modifier.fillMaxWidth(),
                 )
+
+                val suggestedSenders = BankSmsSenders.suggestionsFor(
+                    detectedBank?.nameFa ?: state.bankName,
+                )
+                if (suggestedSenders.isNotEmpty()) {
+                    Text(
+                        text = "پیشنهادی (از پیامک‌های خودتان تأیید کنید):",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        suggestedSenders.forEach { sender ->
+                            AssistChip(
+                                onClick = { viewModel.addSmsSender(sender) },
+                                label = { Text(sender) },
+                            )
+                        }
+                    }
+                }
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),

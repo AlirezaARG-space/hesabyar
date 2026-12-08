@@ -4,6 +4,7 @@ import ir.hesabyar.app.domain.bank.IranianBanks
 import ir.hesabyar.app.domain.error.AccountValidationException
 import ir.hesabyar.app.domain.model.Account
 import ir.hesabyar.app.domain.repository.AccountRepository
+import ir.hesabyar.app.domain.sms.SmsSenderIds
 import ir.hesabyar.app.util.PersianDigits
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -42,7 +43,8 @@ class SaveAccountUseCase @Inject constructor(
             colorHex = bank.colorHex,
             iban = iban,
             accountNumber = account.accountNumber?.trim()?.ifEmpty { null },
-            smsSenderId = account.smsSenderId?.trim()?.ifEmpty { null },
+            smsSenderIds = account.smsSenderIds.mapNotNull { SmsSenderIds.normalize(it) }
+                .distinctBy { it.lowercase() },
             balanceRials = account.balanceRials.coerceAtLeast(0L),
         )
 

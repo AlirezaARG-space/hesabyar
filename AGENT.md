@@ -15,7 +15,7 @@ Iranian bank SMS into transactions. The UI is Persian, fully RTL, uses **Vazirma
 **Non-negotiable privacy invariants**
 
 - Exactly one network capability: optional crypto prices from the public Nobitex API
-  (`https://api.nobitex.ir`), added in 0.3.0 with explicit human approval. No other host,
+  (`https://apiv2.nobitex.ir`), added in 0.3.0 with explicit human approval. No other host,
   SDK or endpoint may be added without asking again.
 - No accounts, analytics, crash reporting, ads, telemetry, cloud sync or remote config.
 - Network requests must contain **no personal data** — only public coin symbols.
@@ -189,7 +189,7 @@ Commit it. It is the migration safety net.
 |---|---|---|
 | 1 | Foundation, Room, RTL/Persian theme, Jalali, accounts, manual transactions | **DONE** (46 tests + debug APK verified) |
 | 2 | SMS ingestion + parser + tests + permissions + reconciliation | **DONE** (117 tests + debug APK verified) |
-| 2.5 | Crypto live prices (Nobitex), Toman/USD switch, offline cache | **DONE** (130 tests + debug APK verified) |
+| 2.5 | Crypto live prices (Nobitex), Toman/USD switch, offline cache | **DONE** (141 tests + debug APK verified) |
 | 3 | Transfers, charts, biometric, privacy mode, JSON/CSV | Not started |
 | 4 | Budgets, savings goals, 50/30/20 insights | Not started |
 
@@ -200,8 +200,8 @@ this is the app's only network call and sends no personal data.
 
 Published GitHub Releases: `v0.1.0` (Phase 1), `v0.1.1` (unit switch, previews,
 bidi-safe cards, bank emblems, centered icon), `v0.2.0` (Phase 2 SMS engine), `v0.2.1`
-(SMS recall + auto balance + install guide), and `v0.3.0` (live crypto prices), each with
-a debug APK asset.
+(SMS recall + auto balance + install guide), `v0.3.0` (live crypto prices), and `v0.4.0`
+(sender-ID-only SMS import + working Nobitex batch fetch), each with a debug APK asset.
 
 Detailed task lists and acceptance criteria: **`docs/PHASES.md`**.
 
@@ -219,7 +219,7 @@ Detailed task lists and acceptance criteria: **`docs/PHASES.md`**.
 - Dashboard: net worth, active-account count, Jalali monthly income/expense, card carousel,
   recent transactions.
 - Accounts: list, add, edit, delete-with-warning, live card preview, auto bank detection,
-  brand-colour bank emblems (monogram tiles), IBAN/account number/SMS sender fields, active
+  brand-colour bank emblems (monogram tiles), IBAN/account number/multiple SMS sender IDs, active
   toggle, limit UI.
 - Transactions: manual income/expense sheet (account, category, amount in the selected unit,
   Persian words preview, Jalali date, note), day-grouped list with filters and totals.
@@ -236,8 +236,11 @@ Detailed task lists and acceptance criteria: **`docs/PHASES.md`**.
 - 45 parser/normalizer tests including the four PRD samples, Toman↔Rial, Persian digits,
   Arabic yeh/kaf, ZWNJ, dot/tab separators, duplicates, huge/zero/negative amounts,
   promo/OTP, dates, salary and available-balance wording.
-- `SmsAccountRouter` (sender → last4 → bank → single-account) and unassigned inbox queue;
-  ambiguous SMS is never silently assigned.
+- `SmsAccountRouter` matches **only** on the sender IDs registered on an account (several per
+  account, comma-separated in the existing `smsSenderId` column); last-four digits only break
+  a tie between accounts that share a sender. Unknown senders are ignored, never imported;
+  bank-like unknown senders appear in Settings as one-tap suggestions. Ambiguous SMS is never
+  silently assigned.
 - `IngestParsedSmsUseCase` inserts non-manual transactions with `rawSmsHash`, queues
   unassigned SMS, and reconciles the bank-reported balance. Auto-apply of the reported
   balance is **on by default** (auditable, toggleable) so a historical import ends with the
@@ -247,8 +250,9 @@ Detailed task lists and acceptance criteria: **`docs/PHASES.md`**.
   (`RECEIVE_SMS`, `READ_SMS`, telephony optional), runtime permission rationale and
   "open app settings" fallback in Settings.
 - Historical inbox import (`SmsInboxReader` + `HistoricalSmsSyncUseCase`) parses every
-  message locally and keeps bank-like ones (known sender, bank name, balance/card hint, or
-  numeric short code), last 365 days, with progress/summary in Settings.
+  message locally and ingests only messages whose sender ID is registered on an account;
+  unknown senders are dropped (a bank-like one is offered as a Settings suggestion), last
+  365 days, with progress/summary in Settings.
 - Review screen for unassigned SMS and balance reconciliations; unresolved reconciliations
   still require an explicit user action.
 - `TransactionSyncSource` abstraction + `SmsSyncSource`, `NotificationSyncSource` and
@@ -268,11 +272,10 @@ Detailed task lists and acceptance criteria: **`docs/PHASES.md`**.
   add an explicit SMS-driven reconciliation flow so edits are traceable.
 - No transaction edit/delete UI yet (repository already supports delete; UI is Phase 3).
 - `INTERNAL_TRANSFER` exists in the schema and is rejected by the use case until Phase 3.
-- Crypto prices are never fetched. Holdings and their Rial value are manual; "connect
-  wallet" is a UI stub that explains the feature is not available yet.
-- Historical SMS import parses every message locally but only ingests bank-like ones
-  (known sender, bank name, balance/card hint, or numeric short code); unrelated personal
-  messages are never stored.
+- Crypto prices come only from the public Nobitex stats endpoint; holdings and wallet
+  balances are manual. "Connect wallet" remains a UI stub until an API is approved.
+- Historical SMS import parses every message locally but ingests only messages whose sender
+  ID is registered on an account; unrelated personal messages are ignored and never stored.
 
 ---
 

@@ -13,13 +13,13 @@ class SmsAccountRouterTest {
         id: Long,
         bank: String = "بانک ملی ایران",
         card: String = "6037991234567890",
-        sender: String? = null,
+        senders: List<String> = emptyList(),
         active: Boolean = true,
     ) = Account(
         id = id,
         bankName = bank,
         cardNumber = card,
-        smsSenderId = sender,
+        smsSenderIds = senders,
         colorHex = "#B71C1C",
         isActive = active,
     )
@@ -42,78 +42,69 @@ class SmsAccountRouterTest {
     )
 
     @Test
-    fun `single active account is matched`() {
-        val result = SmsAccountRouter.route(parsed(), listOf(account(1)))
-        assertTrue(result is SmsAccountRouter.Result.Matched)
-        assertEquals(1L, (result as SmsAccountRouter.Result.Matched).account.id)
-    }
-
-    @Test
-    fun `sender id matches the right account`() {
+    fun `sender id routes to its account`() {
         val accounts = listOf(
-            account(1, card = "6037991111111111", sender = "9830009417"),
-            account(2, card = "6104332222222222", sender = "9830001111", bank = "بانک ملت"),
+            account(1, senders = listOf("09830009417")),
+            account(2, bank = "بانک ملت", card = "6104332222222222", senders = listOf("9830001111")),
         )
         val result = SmsAccountRouter.route(parsed(), accounts)
         assertEquals(1L, (result as SmsAccountRouter.Result.Matched).account.id)
     }
 
     @Test
-    fun `last four digits disambiguate when sender is missing`() {
+    fun `account with no sender ids is never matched`() {
+        val accounts = listOf(account(1))
+        assertTrue(SmsAccountRouter.route(parsed(), accounts) is SmsAccountRouter.Result.UnknownSender)
+    }
+
+    @Test
+    fun `unknown sender is rejected even with a matching bank name`() {
+        val accounts = listOf(account(1, senders = listOf("9830001111")))
+        val result = SmsAccountRouter.route(parsed(), accounts)
+        assertTrue(result is SmsAccountRouter.Result.UnknownSender)
+    }
+
+    @Test
+    fun `matching last four disambiguates a shared sender`() {
         val accounts = listOf(
-            account(1, card = "6037991111111111"),
-            account(2, card = "6037992222221234"),
+            account(1, card = "6037991111111111", senders = listOf("9830009417")),
+            account(2, card = "6037992222221234", senders = listOf("9830009417")),
         )
         val result = SmsAccountRouter.route(parsed(lastFour = "1234"), accounts)
         assertEquals(2L, (result as SmsAccountRouter.Result.Matched).account.id)
     }
 
     @Test
-    fun `unique bank name is used when no other hint exists`() {
+    fun `shared sender without last four is ambiguous`() {
         val accounts = listOf(
-            account(1, bank = "بانک ملی ایران"),
-            account(2, bank = "بانک ملت", card = "6104332222222222"),
-        )
-        val result = SmsAccountRouter.route(parsed(), accounts)
-        assertEquals(1L, (result as SmsAccountRouter.Result.Matched).account.id)
-    }
-
-    @Test
-    fun `ambiguous accounts are not silently assigned`() {
-        val accounts = listOf(
-            account(1, card = "6037991111111111"),
-            account(2, card = "6037992222222222"),
+            account(1, card = "6037991111111111", senders = listOf("9830009417")),
+            account(2, card = "6037992222222222", senders = listOf("9830009417")),
         )
         val result = SmsAccountRouter.route(parsed(lastFour = null), accounts)
-        assertTrue(result is SmsAccountRouter.Result.Unassigned)
+        assertTrue(result is SmsAccountRouter.Result.Ambiguous)
+        assertEquals(2, (result as SmsAccountRouter.Result.Ambiguous).candidates.size)
     }
 
     @Test
-    fun `inactive accounts are ignored`() {
+    fun `inactive account does not claim its sender`() {
         val accounts = listOf(
-            account(1, active = false),
-            account(2, bank = "بانک ملت", card = "6104332222222222"),
+            account(1, senders = listOf("9830009417"), active = false),
+            account(2, bank = "بانک ملت", card = "6104332222222222", senders = listOf("9830001111")),
         )
-        val result = SmsAccountRouter.route(
-            parsed(bank = "بانک ملت", sender = "9830001111"),
-            accounts,
-        )
-        assertEquals(2L, (result as SmsAccountRouter.Result.Matched).account.id)
+        val result = SmsAccountRouter.route(parsed(), accounts)
+        assertTrue(result is SmsAccountRouter.Result.UnknownSender)
     }
 
     @Test
-    fun `no active accounts returns unassigned`() {
+    fun `no active accounts returns no accounts`() {
         val result = SmsAccountRouter.route(parsed(), listOf(account(1, active = false)))
-        assertTrue(result is SmsAccountRouter.Result.Unassigned)
+        assertTrue(result is SmsAccountRouter.Result.NoAccounts)
     }
 
     @Test
-    fun `sender match plus last four refines a shared sender`() {
-        val accounts = listOf(
-            account(1, card = "6037991111111111", sender = "9830009417"),
-            account(2, card = "6037992222221234", sender = "9830009417"),
-        )
-        val result = SmsAccountRouter.route(parsed(lastFour = "1234"), accounts)
-        assertEquals(2L, (result as SmsAccountRouter.Result.Matched).account.id)
+    fun `several sender ids on one account all route to it`() {
+        val accounts = listOf(account(1, senders = listOf("9830001111", "09830009417")))
+        val result = SmsAccountRouter.route(parsed(sender = "09830009417"), accounts)
+        assertEquals(1L, (result as SmsAccountRouter.Result.Matched).account.id)
     }
 }

@@ -243,7 +243,7 @@ fun FinanceScreen(
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                     contentPadding = PaddingValues(horizontal = 2.dp),
                 ) {
-                    items(state.holdings, key = { it.asset.id }) { holding ->
+                    items(state.popular, key = { it.asset.id }) { holding ->
                         CoinCard(
                             holding = holding,
                             priceUnit = state.priceUnit,

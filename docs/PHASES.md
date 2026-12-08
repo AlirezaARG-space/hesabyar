@@ -116,10 +116,16 @@ correct on realistic Iranian formats and never double-counts.
       cases — 39 parser/normalizer tests, all green.
 
 ### 2.3 Account routing
-- [x] Match incoming sender to `AccountEntity.smsSenderId` (exact/contains).
-- [x] If multiple accounts or no sender match, match last-4-digit hint.
+- [x] Match incoming sender to the sender IDs stored on `AccountEntity.smsSenderId`
+      (comma-separated list; each account may have several).
+- [x] A message is imported **only** when its sender matches an account; bank name,
+      "only account" and generic short-code heuristics never route on their own.
+- [x] If several accounts share a sender, the last-4-digit hint breaks the tie.
+- [x] Unknown senders are ignored and never stored; bank-like unknown senders are offered as
+      one-tap suggestions in Settings.
 - [x] If still ambiguous: stored in `sms_inbox` review queue; never silently assigned.
-- [x] `SmsAccountRouterTest` covers sender, last4, bank, inactive and ambiguous cases.
+- [x] `SmsAccountRouterTest` + `SmsSenderIdsTest` cover sender, multiple senders, last4,
+      inactive, unknown-sender and ambiguous cases.
 
 ### 2.4 Receiver & ingestion
 - [x] `RECEIVE_SMS` / `READ_SMS` in manifest; telephony declared optional.
@@ -131,7 +137,8 @@ correct on realistic Iranian formats and never double-counts.
 ### 2.5 Historical sync
 - [x] `SmsInboxReader` using `ContentResolver` + `Telephony.Sms.Inbox.CONTENT_URI`,
       projection limited to `_id, address, body, date`, paged.
-- [x] Filter to known bank senders + last 365 days; skip already-hashed rows.
+- [x] Ingest only messages whose sender ID is registered on an account; skip already-hashed
+      rows and record bank-like unknown senders as suggestions instead of importing them.
 - [x] Settings action «همگام‌سازی پیامک‌های قبلی» with progress + result summary.
 - [x] Runtime permission flow: rationale card, denied state, "open settings" deep link,
       never crash on denial.
@@ -152,10 +159,19 @@ correct on realistic Iranian formats and never double-counts.
 - [x] Update `AGENT.md` phase table; release `v0.2.0`.
 
 ### 2.8 Bonus — offline digital assets
-- [x] `Finance` tab: seeded popular coins (BTC, ETH, USDT, TON, …).
+- [x] `Finance` tab: seeded popular coins (BTC, ETH, USDT, DOT, …).
 - [x] Manual wallet add/edit/delete, decimal amounts, optional manual Rial value.
-- [x] "اتصال کیف پول" stub explains the feature is not available yet; no network.
+- [x] "اتصال کیف پول" stub explains the feature is not available yet; no exchange login.
 - [x] `SaveCryptoWalletUseCaseTest` covers validation and update paths.
+
+### 2.9 Live prices and sender-ID-only SMS (0.3.0 / 0.4.0)
+- [x] Public Nobitex stats from `apiv2.nobitex.ir`, Toman/USD switch, cached last prices.
+- [x] Batch requests split on failure so one unknown symbol cannot hide the rest; USD derived
+      from `usdt-rls`; `dayChange` treated as a percentage; invalid TON replaced by DOT.
+- [x] Sender ID list on each account (comma-separated, no schema migration); routing uses the
+      sender only, with last-four digits as a tie-breaker.
+- [x] Unknown senders ignored and never stored; bank-like unknown senders offered in Settings.
+- [x] Account form shows per-bank sender suggestions (e.g. Bank Melli `09830009417`).
 
 ### Phase 2 acceptance criteria
 - A bank SMS creates exactly one transaction, assigns the correct account, and updates balance.

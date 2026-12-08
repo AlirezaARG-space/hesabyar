@@ -1,5 +1,6 @@
 package ir.hesabyar.app.data.local.entity
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
@@ -15,7 +16,12 @@ data class AccountEntity(
     val accountNumber: String? = null,
     val iban: String? = null,
     val balanceRials: Long = 0L,
-    val smsSenderId: String? = null,
+    /**
+     * Comma-separated sender IDs. The column keeps its historical name so the schema (and
+     * therefore an existing database) does not need a migration.
+     */
+    @ColumnInfo(name = "smsSenderId")
+    val smsSenderIdsCsv: String? = null,
     val colorHex: String,
     val isActive: Boolean = true,
 )

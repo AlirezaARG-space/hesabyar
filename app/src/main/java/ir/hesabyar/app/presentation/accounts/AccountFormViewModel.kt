@@ -7,6 +7,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import ir.hesabyar.app.domain.model.Account
 import ir.hesabyar.app.domain.repository.AccountRepository
 import ir.hesabyar.app.domain.repository.PreferencesRepository
+import ir.hesabyar.app.domain.sms.SmsSenderIds
 import ir.hesabyar.app.domain.usecase.SaveAccountUseCase
 import ir.hesabyar.app.util.AmountUnit
 import ir.hesabyar.app.util.MoneyFormatter
@@ -28,7 +29,7 @@ data class AccountFormUiState(
     val iban: String = "",
     val accountNumber: String = "",
     val balanceInput: String = "",
-    val smsSenderId: String = "",
+    val smsSenderIdsInput: String = "",
     val isActive: Boolean = true,
     val isSaving: Boolean = false,
     val error: String? = null,
@@ -98,7 +99,7 @@ class AccountFormViewModel @Inject constructor(
                 iban = account.iban.orEmpty(),
                 accountNumber = account.accountNumber.orEmpty(),
                 balanceInput = UiMoney.inputValue(account.balanceRials, _uiState.value.amountUnit),
-                smsSenderId = account.smsSenderId.orEmpty(),
+                smsSenderIdsInput = account.smsSenderIds.joinToString(", "),
                 isActive = account.isActive,
                 amountUnit = _uiState.value.amountUnit,
             )
@@ -129,8 +130,20 @@ class AccountFormViewModel @Inject constructor(
         _uiState.update { it.copy(balanceInput = digits, error = null) }
     }
 
-    fun onSmsSenderChange(value: String) {
-        _uiState.update { it.copy(smsSenderId = value.take(40)) }
+    fun onSmsSenderIdsChange(value: String) {
+        _uiState.update { it.copy(smsSenderIdsInput = value.take(400)) }
+    }
+
+    /** Appends a suggested sender ID, ignoring one that is already present. */
+    fun addSmsSender(sender: String) {
+        _uiState.update { state ->
+            val current = SmsSenderIds.parse(state.smsSenderIdsInput)
+            if (current.any { SmsSenderIds.matches(it, sender) }) {
+                state
+            } else {
+                state.copy(smsSenderIdsInput = (current + sender).joinToString(", "))
+            }
+        }
     }
 
     fun onActiveChange(value: Boolean) {
@@ -160,7 +173,7 @@ class AccountFormViewModel @Inject constructor(
                         accountNumber = state.accountNumber.ifBlank { null },
                         iban = state.iban.ifBlank { null },
                         balanceRials = balanceRials,
-                        smsSenderId = state.smsSenderId.ifBlank { null },
+                        smsSenderIds = SmsSenderIds.parse(state.smsSenderIdsInput),
                         colorHex = state.colorHex,
                         isActive = state.isActive,
                     ),

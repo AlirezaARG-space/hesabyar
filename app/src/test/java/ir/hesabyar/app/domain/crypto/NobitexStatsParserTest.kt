@@ -21,17 +21,25 @@ class NobitexStatsParserTest {
 
         assertEquals(2, stats.size)
         assertEquals(BigDecimal("45000000000"), stats["btc-rls"]!!.latest)
-        // dayChange is deliberately ignored; percent is derived from dayOpen.
-        assertEquals(-2.1739, stats["btc-rls"]!!.dayChangePercent!!, 0.001)
+        // dayChange is a percentage in the Nobitex response.
+        assertEquals(-1.5, stats["btc-rls"]!!.dayChangePercent!!, 0.001)
         assertEquals(BigDecimal("600000"), stats["usdt-rls"]!!.latest)
-        assertNull(stats["usdt-rls"]!!.dayChangePercent)
+        assertEquals(0.2, stats["usdt-rls"]!!.dayChangePercent!!, 0.001)
     }
 
     @Test
-    fun `prefers explicit dayChangePercent over dayOpen`() {
-        val body = """{"stats":{"btc-rls":{"latest":"110","dayOpen":"100","dayChangePercent":"7.5"}}}"""
+    fun `prefers dayChange over dayChangePercent and dayOpen`() {
+        val body = """{"stats":{"btc-rls":{"latest":"110","dayOpen":"100","dayChange":"5","dayChangePercent":"7.5"}}}"""
         val stat = NobitexStatsParser.parse(body)["btc-rls"]!!
-        assertEquals(7.5, stat.dayChangePercent!!, 0.0001)
+        assertEquals(5.0, stat.dayChangePercent!!, 0.0001)
+    }
+
+    @Test
+    fun `implausible dayChange falls back to dayOpen`() {
+        // A raw absolute change would be far outside the plausible percentage range.
+        val body = """{"stats":{"btc-rls":{"latest":"110","dayOpen":"100","dayChange":"250"}}}"""
+        val stat = NobitexStatsParser.parse(body)["btc-rls"]!!
+        assertEquals(10.0, stat.dayChangePercent!!, 0.0001)
     }
 
     @Test
@@ -39,7 +47,7 @@ class NobitexStatsParserTest {
         val body = """{"stats":{"eth-usdt":{"latest":3500.25,"dayChange":2.5,"dayChangePercent":-1.25}}}"""
         val stats = NobitexStatsParser.parse(body)
         assertEquals(BigDecimal("3500.25"), stats["eth-usdt"]!!.latest)
-        assertEquals(-1.25, stats["eth-usdt"]!!.dayChangePercent!!, 0.0001)
+        assertEquals(2.5, stats["eth-usdt"]!!.dayChangePercent!!, 0.0001)
     }
 
     @Test
