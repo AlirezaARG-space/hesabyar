@@ -2,13 +2,21 @@ package ir.hesabyar.app.data.mapper
 
 import ir.hesabyar.app.data.local.entity.AccountEntity
 import ir.hesabyar.app.data.local.entity.CategoryEntity
+import ir.hesabyar.app.data.local.entity.CryptoAssetEntity
+import ir.hesabyar.app.data.local.entity.CryptoWalletEntity
+import ir.hesabyar.app.data.local.entity.ReconciliationEntity
 import ir.hesabyar.app.data.local.entity.SavingsGoalEntity
+import ir.hesabyar.app.data.local.entity.SmsInboxEntity
 import ir.hesabyar.app.data.local.entity.TransactionEntity
 import ir.hesabyar.app.data.local.entity.TransactionWithDetails
 import ir.hesabyar.app.domain.model.Account
 import ir.hesabyar.app.domain.model.Category
+import ir.hesabyar.app.domain.model.CryptoAsset
+import ir.hesabyar.app.domain.model.CryptoWallet
+import ir.hesabyar.app.domain.model.Reconciliation
 import ir.hesabyar.app.domain.model.SavingsGoal
 import ir.hesabyar.app.domain.model.Transaction
+import ir.hesabyar.app.domain.model.UnassignedSms
 
 fun AccountEntity.toDomain(): Account = Account(
     id = id,
@@ -97,4 +105,100 @@ fun SavingsGoal.toEntity(): SavingsGoalEntity = SavingsGoalEntity(
     targetAmountRials = targetAmountRials,
     currentAmountRials = currentAmountRials,
     deadlineTimestamp = deadlineTimestamp,
+)
+
+fun SmsInboxEntity.toDomain(): UnassignedSms = UnassignedSms(
+    id = id,
+    amountRials = amountRials,
+    type = type,
+    timestamp = timestamp,
+    bankName = bankName,
+    sender = sender,
+    lastFour = lastFour,
+    balanceRials = balanceRials,
+    hash = hash,
+    confidence = confidence,
+    receivedAt = receivedAt,
+    reason = reason,
+    bodyPreview = bodyPreview,
+)
+
+fun UnassignedSms.toEntity(): SmsInboxEntity = SmsInboxEntity(
+    id = id,
+    amountRials = amountRials,
+    type = type,
+    timestamp = timestamp,
+    bankName = bankName,
+    sender = sender,
+    lastFour = lastFour,
+    balanceRials = balanceRials,
+    hash = hash,
+    confidence = confidence,
+    receivedAt = receivedAt,
+    reason = reason,
+    bodyPreview = bodyPreview,
+)
+
+fun ReconciliationEntity.toDomain(): Reconciliation = Reconciliation(
+    id = id,
+    accountId = accountId,
+    transactionId = transactionId,
+    parsedBalanceRials = parsedBalanceRials,
+    currentBalanceRials = currentBalanceRials,
+    observedAt = observedAt,
+    resolvedAt = resolvedAt,
+    resolution = resolution,
+)
+
+fun Reconciliation.toEntity(): ReconciliationEntity = ReconciliationEntity(
+    id = id,
+    accountId = accountId,
+    transactionId = transactionId,
+    parsedBalanceRials = parsedBalanceRials,
+    currentBalanceRials = currentBalanceRials,
+    observedAt = observedAt,
+    resolvedAt = resolvedAt,
+    resolution = resolution,
+)
+
+fun CryptoAssetEntity.toDomain(): CryptoAsset = CryptoAsset(
+    id = id,
+    symbol = symbol,
+    nameFa = nameFa,
+    nameEn = nameEn,
+    colorHex = colorHex,
+    sortOrder = sortOrder,
+    isPopular = isPopular,
+)
+
+fun CryptoAsset.toEntity(): CryptoAssetEntity = CryptoAssetEntity(
+    id = id,
+    symbol = symbol,
+    nameFa = nameFa,
+    nameEn = nameEn,
+    colorHex = colorHex,
+    sortOrder = sortOrder,
+    isPopular = isPopular,
+)
+
+fun CryptoWalletEntity.toDomain(): CryptoWallet = CryptoWallet(
+    id = id,
+    assetId = assetId,
+    label = label,
+    amount = amount,
+    valueRials = valueRials,
+    address = address,
+    isConnected = isConnected,
+    updatedAt = updatedAt,
+)
+
+fun CryptoWallet.toEntity(): CryptoWalletEntity = CryptoWalletEntity(
+    id = id,
+    assetId = assetId,
+    label = label,
+    amount = amount,
+    valueRials = valueRials,
+    address = address,
+    isConnected = isConnected,
+    updatedAt = updatedAt,
 )

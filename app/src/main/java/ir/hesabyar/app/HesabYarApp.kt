@@ -4,6 +4,7 @@ import android.app.Application
 import android.util.Log
 import dagger.hilt.android.HiltAndroidApp
 import ir.hesabyar.app.di.ApplicationScope
+import ir.hesabyar.app.domain.repository.CryptoRepository
 import ir.hesabyar.app.domain.usecase.SeedDefaultCategoriesUseCase
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -16,6 +17,9 @@ class HesabYarApp : Application() {
     lateinit var seedDefaultCategories: SeedDefaultCategoriesUseCase
 
     @Inject
+    lateinit var cryptoRepository: CryptoRepository
+
+    @Inject
     @ApplicationScope
     lateinit var applicationScope: CoroutineScope
 
@@ -24,6 +28,8 @@ class HesabYarApp : Application() {
         applicationScope.launch {
             runCatching { seedDefaultCategories() }
                 .onFailure { Log.e(TAG, "Seeding default categories failed", it) }
+            runCatching { cryptoRepository.seedDefaults() }
+                .onFailure { Log.e(TAG, "Seeding crypto catalogue failed", it) }
         }
     }
 

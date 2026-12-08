@@ -7,6 +7,7 @@ interface AccountRepository {
     fun observeAccounts(): Flow<List<Account>>
     fun observeAccount(id: Long): Flow<Account?>
     suspend fun getAccount(id: Long): Account?
+    suspend fun getAccounts(): List<Account>
     suspend fun countAccounts(): Int
 
     /** @throws ir.hesabyar.app.domain.error.AccountLimitReachedException */

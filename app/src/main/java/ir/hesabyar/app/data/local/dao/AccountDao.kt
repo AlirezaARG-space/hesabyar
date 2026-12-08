@@ -20,8 +20,14 @@ interface AccountDao {
     @Query("SELECT * FROM accounts WHERE id = :id")
     suspend fun getById(id: Long): AccountEntity?
 
+    @Query("SELECT * FROM accounts ORDER BY isActive DESC, id ASC")
+    suspend fun getAll(): List<AccountEntity>
+
     @Query("SELECT COUNT(*) FROM accounts")
     suspend fun count(): Int
+
+    @Query("UPDATE accounts SET balanceRials = :balanceRials WHERE id = :accountId")
+    suspend fun setBalance(accountId: Long, balanceRials: Long)
 
     @Insert
     suspend fun insert(account: AccountEntity): Long

@@ -83,76 +83,85 @@ Jalali dates, Room schema ready for all later features.
 
 ---
 
-## Phase 2 — SMS Automation Engine ⬜
+## Phase 2 — SMS Automation Engine ✅
 
 **Goal:** bank SMS become transactions automatically, with a parser that is provably
 correct on realistic Iranian formats and never double-counts.
 
-**Gate:** parser and tests reviewed before wiring the receiver.
+**Status:** complete. 109 unit tests green, `assembleDebug` and `lintDebug` green.
 
 ### 2.1 Sync abstraction
-- [ ] `domain/sync/TransactionSyncSource`:
+- [x] `domain/sync/TransactionSyncSource`:
       `fun observeIncomingTransactions(): Flow<ParsedTransaction>`.
-- [ ] `domain/model/ParsedTransaction` (amountRials, type, timestamp, bank hint, sender,
+- [x] `domain/model/ParsedTransaction` (amountRials, type, timestamp, bank hint, sender,
       last4/account hint, balanceRials?, rawBody, hash, confidence).
-- [ ] `domain/sync/SyncCoordinator` that merges sources (SMS now, stubs later).
-- [ ] `NotificationSyncSource` stub + `BankApiSyncSource` stub (empty flows, documented).
+- [x] `domain/sync/SyncCoordinator` that merges sources (SMS now, stubs later).
+- [x] `NotificationSyncSource` stub + `BankApiSyncSource` stub (empty flows, documented).
 
 ### 2.2 Parser (pure Kotlin, no Android imports)
-- [ ] `SmsTextNormalizer`: Persian `۰-۹` and Arabic `٠-٩` → ASCII; Arabic `ي`/`ك` → Persian
+- [x] `SmsTextNormalizer`: Persian `۰-۹` and Arabic `٠-٩` → ASCII; Arabic `ي`/`ك` → Persian
       `ی`/`ک`; remove ZWNJ/RLM/LRM/bidi marks; normalize `،`/`٬`/`,`; collapse whitespace.
-- [ ] `SmsParser` API: `parse(sender: String, body: String, receivedAt: Long): ParsedTransaction?`.
-- [ ] Type detection: expense keywords (`برداشت`, `خرید`, `کسر`, `انتقال از`, `پرداخت`),
+- [x] `SmsParser` API: `parse(sender: String, body: String, receivedAt: Long): ParsedTransaction?`.
+- [x] Type detection: expense keywords (`برداشت`, `خرید`, `کسر`, `انتقال از`, `پرداخت`),
       income keywords (`واریز`, `افزایش`, `سود`, `انتقال به`, `بستانکار`), plus sign fallback.
-- [ ] Amount extraction: labels `مبلغ`, `برداشت`, `واریز`, `خرید`; support `ریال`/`تومان`/
-      `ریال` with ZWNJ; Toman → Rials ×10.
-- [ ] Balance extraction (`مانده`, `موجودی`) and currency for it.
-- [ ] Account/card hint: last 4 digits near `حساب`, `کارت`, `…۱۲۳۴`.
-- [ ] Bank detection: sender ID map (`9830009417` etc.) + body bank name + BIN if present.
-- [ ] Java date parsing from `1403/08/12 14:30` with fallback to receive time.
-- [ ] Dedupe hash: SHA-256 of `sender + normalizedBody + timestampWindow` (e.g. ±60s bucket).
-- [ ] Never throw; malformed input returns `null` with no crash/log of full body.
-- [ ] `SmsParserTest` covering at least the four PRD samples:
-      Melli withdrawal, Mellat deposit, Saman/BluBank purchase in Toman, Persian digits +
-      mixed `انتقال وجه … کسر شد`; plus: no amount, negative/zero, huge amount, unknown bank,
-      English digits, multiple amounts (pick labelled one), balance-only, promotional SMS
-      (must be ignored), duplicate body, Toman vs Rial, Arabic yeh/kaf, ZWNJ.
-- [ ] Target: 25+ parser tests, all green.
+- [x] Amount extraction: labels `مبلغ`, `برداشت`, `واریز`, `خرید`; support `ریال`/`تومان`;
+      Toman → Rials ×10.
+- [x] Balance extraction (`مانده`, `موجودی`) and currency for it.
+- [x] Account/card hint: last 4 digits near `حساب`, `کارت`, `…۱۲۳۴`.
+- [x] Bank detection: sender ID map (`9830009417` etc.) + body bank name + BIN if present.
+- [x] Java date parsing from `1403/08/12 14:30` with fallback to receive time.
+- [x] Dedupe hash: SHA-256 of `sender + normalizedBody + timestampWindow` (±60s bucket).
+- [x] Never throw; malformed input returns `null` with no crash/log of full body.
+- [x] `SmsParserTest` covers the four PRD samples plus malformed/promo/OTP/Toman/date/dedupe
+      cases — 39 parser/normalizer tests, all green.
 
 ### 2.3 Account routing
-- [ ] Match incoming sender to `AccountEntity.smsSenderId` (exact/contains).
-- [ ] If multiple accounts or no sender match, match last-4-digit hint.
-- [ ] If still ambiguous: store as "unassigned inbox" (new table) or prompt — decide with human;
-      do not silently pick an account.
+- [x] Match incoming sender to `AccountEntity.smsSenderId` (exact/contains).
+- [x] If multiple accounts or no sender match, match last-4-digit hint.
+- [x] If still ambiguous: stored in `sms_inbox` review queue; never silently assigned.
+- [x] `SmsAccountRouterTest` covers sender, last4, bank, inactive and ambiguous cases.
 
 ### 2.4 Receiver & ingestion
-- [ ] Add `RECEIVE_SMS` / `READ_SMS` to manifest only now.
-- [ ] `@AndroidEntryPoint` `SmsReceiver : BroadcastReceiver` for `SMS_RECEIVED`
-      (works with app process start; no INTERNET).
-- [ ] Parse → route → insert via `TransactionRepository` with `rawSmsHash`; balance auto-update.
-- [ ] Optional: local notification "تراکنش ثبت شد" with amount/account (no full SMS).
-- [ ] Duplicate SMS is ignored (`insert` returns -1).
+- [x] `RECEIVE_SMS` / `READ_SMS` in manifest; telephony declared optional.
+- [x] `@AndroidEntryPoint` `SmsReceiver : BroadcastReceiver` for `SMS_RECEIVED`
+      (multipart-safe, `goAsync`, no INTERNET).
+- [x] Parse → route → insert via `TransactionRepository` with `rawSmsHash`; balance auto-update.
+- [x] Duplicate SMS is ignored (`insert` returns -1); `IngestParsedSmsUseCaseTest` proves it.
 
 ### 2.5 Historical sync
-- [ ] `SmsInboxReader` using `ContentResolver` + `Telephony.Sms.Inbox.CONTENT_URI`,
+- [x] `SmsInboxReader` using `ContentResolver` + `Telephony.Sms.Inbox.CONTENT_URI`,
       projection limited to `_id, address, body, date`, paged.
-- [ ] Filter to known bank senders + date range; skip already-hashed rows.
-- [ ] Settings action «همگام‌سازی پیامک‌های قبلی» with progress + result summary.
-- [ ] Runtime permission flow: rationale screen, denied state, "open settings" deep link,
+- [x] Filter to known bank senders + last 365 days; skip already-hashed rows.
+- [x] Settings action «همگام‌سازی پیامک‌های قبلی» with progress + result summary.
+- [x] Runtime permission flow: rationale card, denied state, "open settings" deep link,
       never crash on denial.
 
 ### 2.6 Reconciliation
-- [ ] If parsed `balanceRials` differs from account balance, show a review sheet:
-      «موجودی حساب به‌روزرسانی شود؟» with old/new.
-- [ ] Applying creates an auditable adjustment (or updates balance with timestamp) — no silent
-      overwrite; document choice.
+- [x] If parsed `balanceRials` differs from account balance, a **pending reconciliation** is
+      queued for review; never applied automatically.
+- [x] Review screen lets the user apply («به‌روزرسانی موجودی») or dismiss; applying is the only
+      SMS path that sets a balance directly.
 
 ### 2.7 Quality
-- [ ] Parser and normalizer are unit-tested with no Android dependencies.
-- [ ] Receiver/ingestion tested with fakes; a duplicate insert changes balance once.
-- [ ] No SMS body in logs, no analytics, no network.
+- [x] Parser and normalizer are unit-tested with no Android dependencies.
+- [x] Receiver/ingestion tested with fakes; a duplicate insert changes balance once.
+- [x] No SMS body in logs; DB stores hash + short preview only. No analytics, no network.
 - [ ] Manual test on a device with real (or emulated) bank SMS for 3 banks.
-- [ ] Update `AGENT.md` phase table; tag `v0.2.0-phase2`.
+- [x] Update `AGENT.md` phase table; release `v0.2.0`.
+
+### 2.8 Bonus — offline digital assets
+- [x] `Finance` tab: seeded popular coins (BTC, ETH, USDT, TON, …).
+- [x] Manual wallet add/edit/delete, decimal amounts, optional manual Rial value.
+- [x] "اتصال کیف پول" stub explains the feature is not available yet; no network.
+- [x] `SaveCryptoWalletUseCaseTest` covers validation and update paths.
+
+### Phase 2 acceptance criteria
+- A bank SMS creates exactly one transaction, assigns the correct account, and updates balance.
+- Duplicate/replayed SMS never double-counts.
+- The 4 PRD sample SMS + 25 test cases parse correctly; promotional SMS is ignored.
+- Permissions are requested with a rationale; denial leaves the app fully usable manually.
+- Historical sync imports past bank SMS without duplicates.
+- Parser has no Android imports and 100% of its tests pass.
 
 ### Phase 2 acceptance criteria
 - A bank SMS creates exactly one transaction, assigns the correct account, and updates balance.

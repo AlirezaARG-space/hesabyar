@@ -2,10 +2,17 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <!--
-      Phase 1 deliberately declares no SMS permissions. RECEIVE_SMS / READ_SMS are
-      added in Phase 2 together with the parser, receiver and permission rationale UI.
-      The app has no INTERNET permission and never will: 100% offline by design.
+      Phase 2 SMS automation. Both permissions are requested at runtime with a rationale;
+      denying them leaves manual entry fully usable. The app has no INTERNET permission
+      and never will: 100% offline by design.
     -->
+    <uses-permission android:name="android.permission.RECEIVE_SMS" />
+    <uses-permission android:name="android.permission.READ_SMS" />
+
+    <!-- SMS is optional; tablets/ChromeOS without telephony can still use manual entry. -->
+    <uses-feature
+        android:name="android.hardware.telephony"
+        android:required="false" />
 
     <application
         android:name=".HesabYarApp"
@@ -25,6 +32,15 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <receiver
+            android:name=".data.sms.SmsReceiver"
+            android:exported="true"
+            android:permission="android.permission.BROADCAST_SMS">
+            <intent-filter android:priority="999">
+                <action android:name="android.provider.Telephony.SMS_RECEIVED" />
+            </intent-filter>
+        </receiver>
     </application>
 
 </manifest>

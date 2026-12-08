@@ -8,9 +8,13 @@ import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import ir.hesabyar.app.data.local.AppDatabase
+import ir.hesabyar.app.data.local.MIGRATION_1_2
 import ir.hesabyar.app.data.local.dao.AccountDao
 import ir.hesabyar.app.data.local.dao.CategoryDao
+import ir.hesabyar.app.data.local.dao.CryptoDao
+import ir.hesabyar.app.data.local.dao.ReconciliationDao
 import ir.hesabyar.app.data.local.dao.SavingsGoalDao
+import ir.hesabyar.app.data.local.dao.SmsInboxDao
 import ir.hesabyar.app.data.local.dao.TransactionDao
 import javax.inject.Singleton
 
@@ -21,7 +25,9 @@ object DatabaseModule {
     @Provides
     @Singleton
     fun provideDatabase(@ApplicationContext context: Context): AppDatabase =
-        Room.databaseBuilder(context, AppDatabase::class.java, "hesabyar.db").build()
+        Room.databaseBuilder(context, AppDatabase::class.java, "hesabyar.db")
+            .addMigrations(MIGRATION_1_2)
+            .build()
 
     @Provides
     fun provideAccountDao(database: AppDatabase): AccountDao = database.accountDao()
@@ -34,4 +40,14 @@ object DatabaseModule {
 
     @Provides
     fun provideSavingsGoalDao(database: AppDatabase): SavingsGoalDao = database.savingsGoalDao()
+
+    @Provides
+    fun provideSmsInboxDao(database: AppDatabase): SmsInboxDao = database.smsInboxDao()
+
+    @Provides
+    fun provideReconciliationDao(database: AppDatabase): ReconciliationDao =
+        database.reconciliationDao()
+
+    @Provides
+    fun provideCryptoDao(database: AppDatabase): CryptoDao = database.cryptoDao()
 }

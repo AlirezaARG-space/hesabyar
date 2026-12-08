@@ -59,22 +59,28 @@ hesabyar/
 │       │   ├── HesabYarApp.kt    # @HiltAndroidApp + category seeding
 │       │   ├── MainActivity.kt   # edge-to-edge, forced RTL
 │       │   ├── data/
-│       │   │   ├── local/        # Room entities, DAOs, AppDatabase, Converters
+│       │   │   ├── local/        # Room entities, DAOs, AppDatabase, Converters, migrations
 │       │   │   ├── mapper/       # entity <-> domain
-│       │   │   └── repository/   # repository implementations
+│       │   │   ├── repository/   # repository implementations
+│       │   │   └── sms/          # SmsReceiver, SmsInboxReader (Android boundary)
 │       │   ├── domain/
 │       │   │   ├── bank/         # IranianBanks BIN catalogue
+│       │   │   ├── crypto/       # offline coin catalogue
 │       │   │   ├── error/        # typed exceptions
-│       │   │   ├── model/        # Account, Transaction, Category, SavingsGoal
+│       │   │   ├── model/        # Account, Transaction, Category, Crypto*, SMS models
 │       │   │   ├── repository/   # interfaces
-│       │   │   └── usecase/      # SaveAccount, AddTransaction, SeedCategories
+│       │   │   ├── sms/          # normalizer, parser, router (pure Kotlin)
+│       │   │   ├── sync/         # TransactionSyncSource + stubs + coordinator
+│       │   │   └── usecase/      # manual + SMS ingestion + crypto wallet use cases
 │       │   ├── di/               # Hilt modules
 │       │   ├── presentation/
 │       │   │   ├── accounts/     # list + add/edit form
 │       │   │   ├── components/   # bank card, transaction row, Jalali picker
 │       │   │   ├── dashboard/
+│       │   │   ├── finance/      # offline digital-asset wallets
 │       │   │   ├── navigation/
-│       │   │   ├── settings/
+│       │   │   ├── settings/     # permissions, historical sync, unit, roadmap
+│       │   │   ├── sms/          # unassigned SMS + reconciliation review
 │       │   │   ├── theme/        # colors, Vazirmatn typography, shapes
 │       │   │   └── transactions/ # list, filters, add sheet
 │       │   └── util/             # JalaliDate, PersianDigits, formatters
@@ -103,12 +109,14 @@ concrete build-time reason; the package boundaries already enforce the layers.
 6. **Jalali dates are computed, never hardcoded as strings.** `JalaliDate` is pure Kotlin and
    unit-tested; use it for every date label, grouping and month range.
 7. **Persian UI is forced RTL** in `MainActivity` via `LocalLayoutDirection`. Don't rely on
-   device locale.
+   device locale for layout. The launcher label is localized by resource qualifier:
+   `values/strings.xml` = `HesabYar`, `values-fa/strings.xml` = `حساب‌یار`.
 8. **No `INTERNET` permission.** No new dependency may require it at runtime.
 9. **Deleting an account cascades its transactions** (`ON DELETE CASCADE`). The UI warns first.
-10. **Room migrations matter.** v1 is the baseline. From the first schema change onward:
-    bump version, write a `Migration`, add a migration test, commit the exported schema JSON.
-    Never add `fallbackToDestructiveMigration()`.
+10. **Room migrations matter.** v1 is the original baseline; v2 adds SMS review,
+    reconciliation and crypto tables via `MIGRATION_1_2`. For every schema change:
+    bump version, write a `Migration`, add/execute a migration check, commit the exported
+    schema JSON (`1.json`, `2.json`, …). Never add `fallbackToDestructiveMigration()`.
 
 ### Money display decision
 
@@ -175,12 +183,16 @@ Commit it. It is the migration safety net.
 | Phase | Scope | Status |
 |---|---|---|
 | 1 | Foundation, Room, RTL/Persian theme, Jalali, accounts, manual transactions | **DONE** (46 tests + debug APK verified) |
-| 2 | SMS ingestion + parser + tests + permissions | Not started |
+| 2 | SMS ingestion + parser + tests + permissions + reconciliation | **DONE** (109 tests + debug APK verified) |
 | 3 | Transfers, charts, biometric, privacy mode, JSON/CSV | Not started |
 | 4 | Budgets, savings goals, 50/30/20 insights | Not started |
 
-Published GitHub Releases: `v0.1.0` (Phase 1) and `v0.1.1` (unit switch, previews,
-bidi-safe cards, bank emblems, centered icon), each with a debug APK asset.
+Additional offline module delivered with Phase 2: **Finance → digital assets** (popular
+coins, manual holdings, optional manual Rial value, future wallet-connection stub).
+
+Published GitHub Releases: `v0.1.0` (Phase 1), `v0.1.1` (unit switch, previews,
+bidi-safe cards, bank emblems, centered icon), and `v0.2.0` (Phase 2 SMS engine,
+localized app name, offline crypto/finance section), each with a debug APK asset.
 
 Detailed task lists and acceptance criteria: **`docs/PHASES.md`**.
 
@@ -207,6 +219,32 @@ Detailed task lists and acceptance criteria: **`docs/PHASES.md`**.
 - Unit tests: Jalali, BIN, card/money/Persian digits, amount words, bidi isolation, account
   limit, save-account, add-transaction.
 
+### Phase 2 — completed surface
+
+- Pure-Kotlin `SmsTextNormalizer` (Persian/Arabic digits, yeh/kaf, ZWNJ/bidi marks,
+  separators) and `SmsParser` (type/amount/balance/date/account hints, bank detection,
+  promotional/OTP filtering, SHA-256 dedupe hash, never throws).
+- 39 parser/normalizer tests including the four PRD samples, Toman↔Rial, Persian digits,
+  Arabic yeh/kaf, ZWNJ, duplicates, huge/zero/negative amounts, promo/OTP, dates.
+- `SmsAccountRouter` (sender → last4 → bank → single-account) and unassigned inbox queue;
+  ambiguous SMS is never silently assigned.
+- `IngestParsedSmsUseCase` inserts non-manual transactions with `rawSmsHash`, queues
+  unassigned SMS, and creates a **pending reconciliation** when the bank balance differs.
+- `SmsReceiver` (`@AndroidEntryPoint`, multipart-safe, `goAsync`), manifest permissions
+  (`RECEIVE_SMS`, `READ_SMS`, telephony optional), runtime permission rationale and
+  "open app settings" fallback in Settings.
+- Historical inbox import (`SmsInboxReader` + `HistoricalSmsSyncUseCase`) limited to known
+  bank senders, last 365 days, with progress/summary in Settings.
+- Review screen for unassigned SMS and balance reconciliations; applying a reconciliation
+  is an explicit user action and the only SMS path that may set a balance directly.
+- `TransactionSyncSource` abstraction + `SmsSyncSource`, `NotificationSyncSource` and
+  `BankApiSyncSource` stubs (empty flows, no network).
+- Room v2 migration adds `sms_inbox`, `reconciliations`, `crypto_assets`, `crypto_wallets`;
+  exported schema `2.json` committed.
+- Localized launcher label: `HesabYar` (default/English) and `حساب‌یار` (`values-fa`).
+- Offline Finance tab: seeded popular coins (BTC, ETH, USDT, …), manual decimal holdings,
+  optional manual Rial value, edit/delete, and a documented "connect wallet later" stub.
+
 ### Known Phase 1 limitations (intentional)
 
 - Bank **official logos** are not bundled (trademarked). Cards use original brand-colour
@@ -216,25 +254,25 @@ Detailed task lists and acceptance criteria: **`docs/PHASES.md`**.
   add an explicit SMS-driven reconciliation flow so edits are traceable.
 - No transaction edit/delete UI yet (repository already supports delete; UI is Phase 3).
 - `INTERNAL_TRANSFER` exists in the schema and is rejected by the use case until Phase 3.
+- Crypto prices are never fetched. Holdings and their Rial value are manual; "connect
+  wallet" is a UI stub that explains the feature is not available yet.
+- Historical SMS import only scans known bank sender IDs/names; unknown senders are ignored
+  by design so unrelated personal messages are never parsed.
 
 ---
 
-## 8. What to do next (Phase 2 kick-off)
+## 8. What to do next (Phase 3 kick-off)
 
-Follow `docs/PHASES.md` → Phase 2. Suggested order:
+Phase 2 is complete and awaiting review. Follow `docs/PHASES.md` → Phase 3:
 
-1. Add `domain/sync/TransactionSyncSource.kt` and `domain/model/ParsedTransaction.kt`.
-2. Implement `SmsParser` + `SmsTextNormalizer` as **pure Kotlin** with no Android imports.
-3. Write tests first using the four sample formats in `PRD` §6, then extend with real bank
-   templates. Parser must never throw on malformed input — return `null`/`ParseResult.Invalid`.
-4. Add `SmsTransactionSyncSource`, a Hilt-enabled `BroadcastReceiver`, and `SmsInboxReader`
-   for manual historical sync (`ContentResolver`, `Telephony.Sms.Inbox`).
-5. Add permissions to the manifest + rationale UI + a "Sync past SMS" action in Settings.
-6. Add `NotificationSyncSource` and `BankApiSyncSource` **stubs** (no implementation, no
-   internet) so the abstraction is proven.
-7. Stop and ask for review before moving to Phase 3.
+1. Internal transfers with atomic source/destination balance updates.
+2. Transaction detail/edit/delete UI (repository already supports delete).
+3. Vico/Compose charts, Jalali month switcher, category breakdown.
+4. Optional biometric lock + privacy mode.
+5. JSON backup/restore and CSV export (SAF only, no storage permission, no cloud).
 
-Do not add SMS permissions before the parser and rationale UI exist.
+Keep the Phase 2 invariants: no INTERNET, no raw SMS logging, no silent balance overwrite,
+and parser tests must stay green. Do not start Phase 3 until the human reviews this phase.
 
 ---
 

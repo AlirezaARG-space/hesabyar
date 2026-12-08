@@ -1,0 +1,101 @@
+package ir.hesabyar.app.data.local
+
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
+
+/**
+ * v1 -> v2: SMS review inbox, reconciliation queue, and the offline crypto/finance tables.
+ *
+ * Every statement matches the exported schema in `app/schemas/.../2.json`; Room validates
+ * the result at open time, so drift fails loudly instead of losing data.
+ */
+val MIGRATION_1_2 = object : Migration(1, 2) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS `sms_inbox` (
+                `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                `amountRials` INTEGER NOT NULL,
+                `type` TEXT NOT NULL,
+                `timestamp` INTEGER NOT NULL,
+                `bankName` TEXT,
+                `sender` TEXT NOT NULL,
+                `lastFour` TEXT,
+                `balanceRials` INTEGER,
+                `hash` TEXT NOT NULL,
+                `confidence` REAL NOT NULL,
+                `receivedAt` INTEGER NOT NULL,
+                `reason` TEXT NOT NULL,
+                `bodyPreview` TEXT NOT NULL
+            )
+            """.trimIndent(),
+        )
+        db.execSQL(
+            "CREATE UNIQUE INDEX IF NOT EXISTS `index_sms_inbox_hash` ON `sms_inbox` (`hash`)",
+        )
+
+        db.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS `reconciliations` (
+                `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                `accountId` INTEGER NOT NULL,
+                `transactionId` INTEGER,
+                `parsedBalanceRials` INTEGER NOT NULL,
+                `currentBalanceRials` INTEGER NOT NULL,
+                `observedAt` INTEGER NOT NULL,
+                `resolvedAt` INTEGER,
+                `resolution` TEXT,
+                FOREIGN KEY(`accountId`) REFERENCES `accounts`(`id`)
+                    ON UPDATE NO ACTION ON DELETE CASCADE
+            )
+            """.trimIndent(),
+        )
+        db.execSQL(
+            "CREATE INDEX IF NOT EXISTS `index_reconciliations_accountId` " +
+                "ON `reconciliations` (`accountId`)",
+        )
+        db.execSQL(
+            "CREATE INDEX IF NOT EXISTS `index_reconciliations_transactionId` " +
+                "ON `reconciliations` (`transactionId`)",
+        )
+
+        db.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS `crypto_assets` (
+                `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                `symbol` TEXT NOT NULL,
+                `nameFa` TEXT NOT NULL,
+                `nameEn` TEXT NOT NULL,
+                `colorHex` TEXT NOT NULL,
+                `sortOrder` INTEGER NOT NULL,
+                `isPopular` INTEGER NOT NULL
+            )
+            """.trimIndent(),
+        )
+        db.execSQL(
+            "CREATE UNIQUE INDEX IF NOT EXISTS `index_crypto_assets_symbol` " +
+                "ON `crypto_assets` (`symbol`)",
+        )
+
+        db.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS `crypto_wallets` (
+                `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                `assetId` INTEGER NOT NULL,
+                `label` TEXT NOT NULL,
+                `amount` TEXT NOT NULL,
+                `valueRials` INTEGER,
+                `address` TEXT,
+                `isConnected` INTEGER NOT NULL,
+                `updatedAt` INTEGER NOT NULL,
+                FOREIGN KEY(`assetId`) REFERENCES `crypto_assets`(`id`)
+                    ON UPDATE NO ACTION ON DELETE CASCADE
+            )
+            """.trimIndent(),
+        )
+        db.execSQL(
+            "CREATE INDEX IF NOT EXISTS `index_crypto_wallets_assetId` " +
+                "ON `crypto_wallets` (`assetId`)",
+        )
+    }
+}

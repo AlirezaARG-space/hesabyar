@@ -1,5 +1,13 @@
 package ir.hesabyar.app.presentation.settings
 
+import android.Manifest
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -16,33 +24,62 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Payments
+import androidx.compose.material.icons.outlined.Sms
+import androidx.compose.material.icons.outlined.Sync
+import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ir.hesabyar.app.BuildConfig
+import ir.hesabyar.app.domain.usecase.SmsSyncSummary
 import ir.hesabyar.app.util.AmountUnit
+import ir.hesabyar.app.util.PersianDigits
 import ir.hesabyar.app.util.UiMoney
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(
+    onNavigateToSmsReview: () -> Unit,
     viewModel: SettingsViewModel = hiltViewModel(),
 ) {
     val amountUnit by viewModel.amountUnit.collectAsStateWithLifecycle()
+    val pendingReviewCount by viewModel.pendingReviewCount.collectAsStateWithLifecycle()
+    val syncState by viewModel.syncState.collectAsStateWithLifecycle()
+
+    val context = LocalContext.current
+    var hasSmsPermission by remember { mutableStateOf(context.hasSmsPermissions()) }
+    val permissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestMultiplePermissions(),
+    ) {
+        hasSmsPermission = context.hasSmsPermissions()
+    }
+
+    LaunchedEffect(Unit) {
+        hasSmsPermission = context.hasSmsPermissions()
+    }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -64,6 +101,23 @@ fun SettingsScreen(
                 subtitle = "همه داده‌ها فقط روی همین دستگاه ذخیره می‌شوند. برنامه هیچ دسترسی اینترنتی ندارد و هیچ اطلاعاتی ارسال نمی‌شود.",
             )
 
+            SmsAutomationCard(
+                hasPermission = hasSmsPermission,
+                pendingReviewCount = pendingReviewCount,
+                syncState = syncState,
+                onRequestPermission = {
+                    permissionLauncher.launch(
+                        arrayOf(
+                            Manifest.permission.RECEIVE_SMS,
+                            Manifest.permission.READ_SMS,
+                        ),
+                    )
+                },
+                onOpenSettings = context::openAppSettings,
+                onSync = viewModel::syncHistoricalSms,
+                onReview = onNavigateToSmsReview,
+            )
+
             UnitCard(
                 selected = amountUnit,
                 onSelect = viewModel::setAmountUnit,
@@ -77,7 +131,8 @@ fun SettingsScreen(
 
             RoadmapRow(
                 title = "فاز ۲ — خودکارسازی پیامک",
-                subtitle = "خواندن پیامک‌های بانکی، تشخیص درآمد/هزینه، حذف تکراری‌ها و آزمون‌های کامل پارسر.",
+                subtitle = "خواندن پیامک‌های بانکی، تشخیص درآمد/هزینه، حذف تکراری‌ها و بررسی پیامک‌های مبهم.",
+                status = "فعال",
             )
             RoadmapRow(
                 title = "فاز ۳ — تحلیل و امنیت",
@@ -95,6 +150,141 @@ fun SettingsScreen(
             )
         }
     }
+}
+
+@Composable
+private fun SmsAutomationCard(
+    hasPermission: Boolean,
+    pendingReviewCount: Int,
+    syncState: SmsSyncUiState,
+    onRequestPermission: () -> Unit,
+    onOpenSettings: () -> Unit,
+    onSync: () -> Unit,
+    onReview: () -> Unit,
+) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.surface,
+        tonalElevation = 1.dp,
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Surface(
+                    shape = MaterialTheme.shapes.medium,
+                    color = MaterialTheme.colorScheme.primaryContainer,
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.Sms,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                        modifier = Modifier
+                            .padding(8.dp)
+                            .size(20.dp),
+                    )
+                }
+                Spacer(Modifier.width(12.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "پیامک‌های بانکی",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    Text(
+                        text = if (hasPermission) {
+                            "فعال است؛ تراکنش‌های بانکی خودکار ثبت می‌شوند."
+                        } else {
+                            "برای ثبت خودکار، اجازه پیامک لازم است."
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+
+            Spacer(Modifier.height(12.dp))
+            Text(
+                text = if (hasPermission) {
+                    "پیامک‌های مبهم برای بررسی نگه داشته می‌شوند و مغایرت موجودی هرگز بی‌صدا اعمال نمی‌شود. بدون این دسترسی، ثبت دستی کامل کار می‌کند."
+                } else {
+                    "برنامه فقط پیامک بانک‌های شناخته‌شده را می‌خواند و متن کامل پیامک را ذخیره یا ارسال نمی‌کند. رد کردن اجازه، ثبت دستی را محدود نمی‌کند."
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+
+            Spacer(Modifier.height(12.dp))
+            if (!hasPermission) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(onClick = onRequestPermission) {
+                        Text("فعال‌سازی دسترسی")
+                    }
+                    OutlinedButton(onClick = onOpenSettings) {
+                        Text("تنظیمات برنامه")
+                    }
+                }
+            } else {
+                Button(
+                    onClick = onSync,
+                    enabled = !syncState.isSyncing,
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.Sync,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp),
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Text("همگام‌سازی پیامک‌های قبلی")
+                }
+
+                if (syncState.isSyncing) {
+                    Spacer(Modifier.height(10.dp))
+                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        text = "در حال بررسی پیامک‌های بانکی…",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+
+                syncState.summary?.let { summary ->
+                    Spacer(Modifier.height(10.dp))
+                    Text(
+                        text = summary.toPersianSummary(),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+
+                syncState.error?.let { error ->
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        text = error,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
+
+                Spacer(Modifier.height(10.dp))
+                OutlinedButton(onClick = onReview) {
+                    Text(
+                        if (pendingReviewCount > 0) {
+                            "بررسی پیامک‌ها (${PersianDigits.toPersian(pendingReviewCount)})"
+                        } else {
+                            "بررسی پیامک‌ها"
+                        },
+                    )
+                }
+            }
+        }
+    }
+}
+
+private fun SmsSyncSummary.toPersianSummary(): String {
+    fun p(value: Int) = PersianDigits.toPersian(value)
+    return "بررسی‌شده: ${p(scanned)} · ثبت‌شده: ${p(inserted)} · تکراری: ${p(duplicates)} · " +
+        "در انتظار بررسی: ${p(queued)} · نامعتبر: ${p(ignored + failed)}"
 }
 
 @Composable
@@ -206,7 +396,11 @@ private fun SettingsCard(
 }
 
 @Composable
-private fun RoadmapRow(title: String, subtitle: String) {
+private fun RoadmapRow(
+    title: String,
+    subtitle: String,
+    status: String = "در انتظار",
+) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
@@ -222,12 +416,20 @@ private fun RoadmapRow(title: String, subtitle: String) {
                 )
                 Surface(
                     shape = MaterialTheme.shapes.small,
-                    color = MaterialTheme.colorScheme.secondaryContainer,
+                    color = if (status == "فعال") {
+                        MaterialTheme.colorScheme.primaryContainer
+                    } else {
+                        MaterialTheme.colorScheme.secondaryContainer
+                    },
                 ) {
                     Text(
-                        text = "در انتظار",
+                        text = status,
                         style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSecondaryContainer,
+                        color = if (status == "فعال") {
+                            MaterialTheme.colorScheme.onPrimaryContainer
+                        } else {
+                            MaterialTheme.colorScheme.onSecondaryContainer
+                        },
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
                     )
                 }
@@ -240,4 +442,24 @@ private fun RoadmapRow(title: String, subtitle: String) {
             )
         }
     }
+}
+
+private fun Context.hasSmsPermissions(): Boolean {
+    val receive = ContextCompat.checkSelfPermission(
+        this,
+        Manifest.permission.RECEIVE_SMS,
+    ) == PackageManager.PERMISSION_GRANTED
+    val read = ContextCompat.checkSelfPermission(
+        this,
+        Manifest.permission.READ_SMS,
+    ) == PackageManager.PERMISSION_GRANTED
+    return receive && read
+}
+
+private fun Context.openAppSettings() {
+    val intent = Intent(
+        Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+        Uri.fromParts("package", packageName, null),
+    ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    startActivity(intent)
 }

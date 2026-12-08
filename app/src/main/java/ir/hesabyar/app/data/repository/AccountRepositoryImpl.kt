@@ -30,6 +30,9 @@ class AccountRepositoryImpl @Inject constructor(
 
     override suspend fun getAccount(id: Long): Account? = accountDao.getById(id)?.toDomain()
 
+    override suspend fun getAccounts(): List<Account> =
+        accountDao.getAll().map { it.toDomain() }
+
     override suspend fun countAccounts(): Int = accountDao.count()
 
     override suspend fun addAccount(account: Account): Long = writeMutex.withLock {

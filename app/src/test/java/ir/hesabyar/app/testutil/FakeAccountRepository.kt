@@ -25,6 +25,8 @@ class FakeAccountRepository(
     override suspend fun getAccount(id: Long): Account? =
         state.value.firstOrNull { it.id == id }
 
+    override suspend fun getAccounts(): List<Account> = state.value
+
     override suspend fun countAccounts(): Int = state.value.size
 
     override suspend fun addAccount(account: Account): Long {

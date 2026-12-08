@@ -22,7 +22,15 @@ class FakeAccountDao : AccountDao {
     override suspend fun getById(id: Long): AccountEntity? =
         state.value.firstOrNull { it.id == id }
 
+    override suspend fun getAll(): List<AccountEntity> = state.value
+
     override suspend fun count(): Int = state.value.size
+
+    override suspend fun setBalance(accountId: Long, balanceRials: Long) {
+        state.update { list ->
+            list.map { if (it.id == accountId) it.copy(balanceRials = balanceRials) else it }
+        }
+    }
 
     override suspend fun insert(account: AccountEntity): Long {
         val stored = account.copy(id = nextId++)

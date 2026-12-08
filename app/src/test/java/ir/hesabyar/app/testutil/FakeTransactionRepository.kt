@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.update
 class FakeTransactionRepository : TransactionRepository {
 
     private val state = MutableStateFlow<List<Transaction>>(emptyList())
+    private val seenHashes = mutableSetOf<String>()
     private var nextId = 1L
     var lastAdded: Transaction? = null
         private set
@@ -22,6 +23,8 @@ class FakeTransactionRepository : TransactionRepository {
     ): Flow<List<Transaction>> = state
 
     override suspend fun add(transaction: Transaction): Long {
+        val hash = transaction.rawSmsHash
+        if (hash != null && !seenHashes.add(hash)) return -1L
         val id = nextId++
         val stored = transaction.copy(id = id)
         lastAdded = stored

@@ -1,0 +1,141 @@
+package ir.hesabyar.app.domain.usecase
+
+import ir.hesabyar.app.domain.model.Account
+import ir.hesabyar.app.domain.model.ParsedTransaction
+import ir.hesabyar.app.domain.model.TransactionType
+import ir.hesabyar.app.testutil.FakeAccountRepository
+import ir.hesabyar.app.testutil.FakeReconciliationRepository
+import ir.hesabyar.app.testutil.FakeSmsInboxRepository
+import ir.hesabyar.app.testutil.FakeTransactionRepository
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class IngestParsedSmsUseCaseTest {
+
+    private val melli = Account(
+        id = 1L,
+        bankName = "بانک ملی ایران",
+        cardNumber = "6037991234567890",
+        smsSenderId = "9830009417",
+        balanceRials = 10_000_000L,
+        colorHex = "#B71C1C",
+    )
+
+    private fun parsed(
+        amount: Long = 1_500_000L,
+        balance: Long? = null,
+        hash: String = "hash-1",
+    ) = ParsedTransaction(
+        amountRials = amount,
+        type = TransactionType.EXPENSE,
+        timestamp = 1_700_000_000_000L,
+        bankName = "بانک ملی ایران",
+        sender = "9830009417",
+        lastFour = "7890",
+        balanceRials = balance,
+        rawBody = "برداشت: 1,500,000 ریال",
+        hash = hash,
+        confidence = 0.9f,
+    )
+
+    private data class Fixture(
+        val useCase: IngestParsedSmsUseCase,
+        val transactions: FakeTransactionRepository,
+        val inbox: FakeSmsInboxRepository,
+        val reconciliations: FakeReconciliationRepository,
+    )
+
+    private fun fixture(accounts: List<Account> = listOf(melli)): Fixture {
+        val transactionRepository = FakeTransactionRepository()
+        val inbox = FakeSmsInboxRepository()
+        val reconciliations = FakeReconciliationRepository()
+        return Fixture(
+            useCase = IngestParsedSmsUseCase(
+                accountRepository = FakeAccountRepository(accounts),
+                transactionRepository = transactionRepository,
+                smsInboxRepository = inbox,
+                reconciliationRepository = reconciliations,
+            ),
+            transactions = transactionRepository,
+            inbox = inbox,
+            reconciliations = reconciliations,
+        )
+    }
+
+    @Test
+    fun `matched SMS inserts one non-manual transaction with its hash`() = runTest {
+        val fixture = fixture()
+        val result = fixture.useCase(parsed())
+
+        assertTrue(result is SmsIngestResult.Inserted)
+        val stored = fixture.transactions.lastAdded!!
+        assertEquals(1L, stored.accountId)
+        assertEquals(1_500_000L, stored.amountRials)
+        assertEquals(TransactionType.EXPENSE, stored.type)
+        assertEquals("hash-1", stored.rawSmsHash)
+        assertFalse(stored.isManual)
+    }
+
+    @Test
+    fun `duplicate SMS is not inserted twice`() = runTest {
+        val fixture = fixture()
+        fixture.useCase(parsed())
+        val second = fixture.useCase(parsed())
+
+        assertTrue(second is SmsIngestResult.Duplicate)
+        assertEquals(1, fixture.transactions.count())
+    }
+
+    @Test
+    fun `ambiguous SMS is queued for review`() = runTest {
+        val second = melli.copy(id = 2L, cardNumber = "6037992222222222")
+        val fixture = fixture(listOf(melli, second))
+        val result = fixture.useCase(parsed().copy(lastFour = null))
+
+        assertTrue(result is SmsIngestResult.Queued)
+        assertEquals(1, fixture.inbox.stored().size)
+        assertEquals(0, fixture.transactions.count())
+    }
+
+    @Test
+    fun `no accounts queues the SMS`() = runTest {
+        val fixture = fixture(emptyList())
+        val result = fixture.useCase(parsed())
+
+        assertTrue(result is SmsIngestResult.Queued)
+        assertEquals(1, fixture.inbox.stored().size)
+    }
+
+    @Test
+    fun `reported balance mismatch creates a reconciliation`() = runTest {
+        val fixture = fixture()
+        val result = fixture.useCase(parsed(balance = 99_000_000L))
+
+        assertTrue(result is SmsIngestResult.Inserted)
+        assertTrue((result as SmsIngestResult.Inserted).reconciliationQueued)
+        assertEquals(1, fixture.reconciliations.stored().size)
+    }
+
+    @Test
+    fun `reported balance equal to local balance does not create a reconciliation`() = runTest {
+        // The fake transaction repository does not apply balance deltas, so use the
+        // account's stored balance as the reported balance.
+        val fixture = fixture()
+        val result = fixture.useCase(parsed(balance = 10_000_000L))
+
+        assertTrue(result is SmsIngestResult.Inserted)
+        assertFalse((result as SmsIngestResult.Inserted).reconciliationQueued)
+        assertTrue(fixture.reconciliations.stored().isEmpty())
+    }
+
+    @Test
+    fun `non-positive amount is rejected`() = runTest {
+        val fixture = fixture()
+        val result = fixture.useCase(parsed(amount = 0L))
+        assertTrue(result is SmsIngestResult.Rejected)
+        assertEquals(0, fixture.transactions.count())
+    }
+}

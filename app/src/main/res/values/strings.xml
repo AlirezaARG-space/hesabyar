@@ -1,3 +1,4 @@
 <resources>
-    <string name="app_name">حساب‌یار</string>
+    <!-- Default (English) launcher label. Persian devices use values-fa/strings.xml. -->
+    <string name="app_name">HesabYar</string>
 </resources>

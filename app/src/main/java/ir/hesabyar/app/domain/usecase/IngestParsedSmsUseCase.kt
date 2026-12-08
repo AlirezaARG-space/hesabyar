@@ -1,0 +1,138 @@
+package ir.hesabyar.app.domain.usecase
+
+import ir.hesabyar.app.domain.model.ParsedTransaction
+import ir.hesabyar.app.domain.model.Reconciliation
+import ir.hesabyar.app.domain.model.Transaction
+import ir.hesabyar.app.domain.model.UnassignedSms
+import ir.hesabyar.app.domain.repository.AccountRepository
+import ir.hesabyar.app.domain.repository.ReconciliationRepository
+import ir.hesabyar.app.domain.repository.SmsInboxRepository
+import ir.hesabyar.app.domain.repository.TransactionRepository
+import ir.hesabyar.app.domain.sms.SmsAccountRouter
+import javax.inject.Inject
+import javax.inject.Singleton
+
+sealed interface SmsIngestResult {
+    data class Inserted(
+        val transactionId: Long,
+        val accountId: Long,
+        val reconciliationQueued: Boolean,
+    ) : SmsIngestResult
+
+    data class Duplicate(val hash: String) : SmsIngestResult
+
+    data class Queued(val inboxId: Long, val reason: String) : SmsIngestResult
+
+    data class Rejected(val reason: String) : SmsIngestResult
+}
+
+/**
+ * Routes a parsed SMS to an account and persists it atomically through the repository.
+ *
+ * Unassigned messages are queued for manual review; a bank balance that differs from the
+ * computed balance creates a pending reconciliation instead of silently overwriting it.
+ */
+@Singleton
+class IngestParsedSmsUseCase @Inject constructor(
+    private val accountRepository: AccountRepository,
+    private val transactionRepository: TransactionRepository,
+    private val smsInboxRepository: SmsInboxRepository,
+    private val reconciliationRepository: ReconciliationRepository,
+) {
+
+    suspend operator fun invoke(
+        parsed: ParsedTransaction,
+        receivedAt: Long = System.currentTimeMillis(),
+    ): SmsIngestResult {
+        if (parsed.amountRials <= 0L) {
+            return SmsIngestResult.Rejected("مبلغ پیامک معتبر نیست.")
+        }
+
+        val accounts = accountRepository.getAccounts()
+        return when (val routing = SmsAccountRouter.route(parsed, accounts)) {
+            is SmsAccountRouter.Result.Matched -> insertTransaction(parsed, routing.account.id)
+            is SmsAccountRouter.Result.Unassigned -> queue(parsed, receivedAt, routing.reason)
+        }
+    }
+
+    private suspend fun insertTransaction(
+        parsed: ParsedTransaction,
+        accountId: Long,
+    ): SmsIngestResult {
+        val transactionId = transactionRepository.add(
+            Transaction(
+                accountId = accountId,
+                type = parsed.type,
+                amountRials = parsed.amountRials,
+                timestamp = parsed.timestamp,
+                description = parsed.bankName?.let { "تراکنش پیامکی — $it" } ?: "تراکنش پیامکی",
+                rawSmsHash = parsed.hash,
+                isManual = false,
+            ),
+        )
+        if (transactionId == -1L) {
+            return SmsIngestResult.Duplicate(parsed.hash)
+        }
+
+        var reconciliationQueued = false
+        val reportedBalance = parsed.balanceRials
+        if (reportedBalance != null) {
+            val updated = accountRepository.getAccount(accountId)
+            if (updated != null && updated.balanceRials != reportedBalance) {
+                reconciliationRepository.add(
+                    Reconciliation(
+                        accountId = accountId,
+                        transactionId = transactionId,
+                        parsedBalanceRials = reportedBalance,
+                        currentBalanceRials = updated.balanceRials,
+                        observedAt = System.currentTimeMillis(),
+                    ),
+                )
+                reconciliationQueued = true
+            }
+        }
+
+        return SmsIngestResult.Inserted(
+            transactionId = transactionId,
+            accountId = accountId,
+            reconciliationQueued = reconciliationQueued,
+        )
+    }
+
+    private suspend fun queue(
+        parsed: ParsedTransaction,
+        receivedAt: Long,
+        reason: String,
+    ): SmsIngestResult {
+        val preview = parsed.rawBody
+            .replace(WHITESPACE, " ")
+            .trim()
+            .take(MAX_PREVIEW)
+        val id = smsInboxRepository.add(
+            UnassignedSms(
+                amountRials = parsed.amountRials,
+                type = parsed.type,
+                timestamp = parsed.timestamp,
+                bankName = parsed.bankName,
+                sender = parsed.sender,
+                lastFour = parsed.lastFour,
+                balanceRials = parsed.balanceRials,
+                hash = parsed.hash,
+                confidence = parsed.confidence,
+                receivedAt = receivedAt,
+                reason = reason,
+                bodyPreview = preview,
+            ),
+        )
+        return if (id == -1L) {
+            SmsIngestResult.Duplicate(parsed.hash)
+        } else {
+            SmsIngestResult.Queued(id, reason)
+        }
+    }
+
+    private companion object {
+        const val MAX_PREVIEW = 160
+        val WHITESPACE = Regex("\\s+")
+    }
+}
