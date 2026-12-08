@@ -8,7 +8,7 @@ cloud sync. The UI is Persian and fully RTL, uses the **Vazirmatn** font and the
 network capability is the optional live crypto price feed from the public Nobitex API;
 everything else works without internet.
 
-> Status: **Phase 2 (SMS automation) is complete.** Version 0.4.0 requires an explicit SMS
+> Status: **Phase 2 (SMS automation) is complete.** Version 0.5.0 requires an explicit SMS
 > sender ID on every account, ships the bank SMS parser, runtime permissions, historical SMS
 > sync, the review queue for ambiguous SMS / balance mismatches, and the **Digital assets**
 > section with **live Nobitex prices and a Toman/USD switch**. The launcher label follows the
@@ -28,11 +28,15 @@ everything else works without internet.
 
 ## Phase 2 features
 
-- Persian SMS parser: income/expense detection, Rial/Toman amounts, balance, Jalali date,
-  last four card/account digits and bank; ignores promotional SMS and OTP codes
-- **Sender-ID-only import:** each account stores one or more SMS sender IDs, and a message is
-  ingested only when its sender matches one of them. SIM-carrier messages and personal card
-  receipts are never imported
+- Persian SMS parser: income/expense detection (`برداشت`, `خرید`, `انتقال` …), Rial/Toman
+  amounts, balance, Jalali date **and time**, last four card digits, last five account digits
+  and bank; ignores promotional SMS and OTP codes
+- **Sender-ID-first import:** each account stores one or more SMS sender IDs (spaces and
+  dashes inside a number are fine), and a message is ingested only when its sender matches
+  one of them. SIM-carrier messages and personal card receipts are never imported
+- **Account-number fallback:** if a bank rotates its short code, a bank-like message whose
+  last five `شماره حساب` digits match exactly one account is still accepted; the same suffix
+  breaks ties between accounts that share a sender
 - Unknown bank-like senders are listed in Settings with one-tap "add to account"; the raw SMS
   body is never stored
 - SHA-256 duplicate hashing — one SMS yields at most one transaction
@@ -110,7 +114,7 @@ If the **Install anyway** button does not appear:
 | 4 | Monthly budgets, savings goals, 50/30/20 insights | ⏳ |
 
 Full details: [`docs/PHASES.md`](docs/PHASES.md) — developer/agent guide:
-[`AGENT.md`](AGENT.md). Release notes: [`release-notes-0.4.0.md`](release-notes-0.4.0.md).
+[`AGENT.md`](AGENT.md). Release notes: [`release-notes-0.5.0.md`](release-notes-0.5.0.md).
 
 ## Project layout
 

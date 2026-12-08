@@ -26,6 +26,37 @@ class SmsSenderIdsTest {
     }
 
     @Test
+    fun `parse keeps digit groups of one sender together`() {
+        assertEquals(listOf("09830009417"), SmsSenderIds.parse("0983 000 9417"))
+        assertEquals(listOf("09830009417"), SmsSenderIds.parse("0983-000-9417"))
+        assertEquals(
+            listOf("09830009417", "09830009418"),
+            SmsSenderIds.parse("0983 000 9417، 0983 000 9418"),
+        )
+    }
+
+    @Test
+    fun `legacy space-split ids are repaired`() {
+        assertEquals(listOf("09830009417"), SmsSenderIds.parse("0983,000,9417"))
+        assertEquals(listOf("9830009417"), SmsSenderIds.parse("9830,009,417"))
+    }
+
+    @Test
+    fun `parse splits space separated complete ids`() {
+        assertEquals(
+            listOf("9830009417", "9830001111"),
+            SmsSenderIds.parse("9830009417 9830001111"),
+        )
+    }
+
+    @Test
+    fun `matches ignores spaces and dashes`() {
+        assertTrue(SmsSenderIds.matches("09830009417", "0983 000 9417"))
+        assertTrue(SmsSenderIds.matches("0983-000-9417", "09830009417"))
+        assertTrue(SmsSenderIds.matches("09830009417", "+98 983 000 9417"))
+    }
+
+    @Test
     fun `parse drops blanks and duplicates`() {
         assertEquals(listOf("1234"), SmsSenderIds.parse("1234, 1234, ,"))
         assertTrue(SmsSenderIds.parse(null).isEmpty())

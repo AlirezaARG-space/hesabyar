@@ -173,6 +173,17 @@ correct on realistic Iranian formats and never double-counts.
 - [x] Unknown senders ignored and never stored; bank-like unknown senders offered in Settings.
 - [x] Account form shows per-bank sender suggestions (e.g. Bank Melli `09830009417`).
 
+### 2.10 Real-phone SMS reliability (0.5.0)
+- [x] Sender IDs are not split on spaces: `0983 000 9417` is one ID, and lists saved by
+      0.4.0 with space-split fragments are repaired on load.
+- [x] `ParsedTransaction.accountSuffix` records the last five digits of `شماره حساب`; the
+      router uses it to break shared-sender ties and as a bank-like fallback for rotated
+      short codes.
+- [x] Parser accepts `ساعت`-prefixed and dash-joined times, two-digit Jalali years, a time on
+      a separate line, plain `انتقال`/`خرید`/`برداشت`/`شارژ`/`قبض`, and label-adjacent
+      amounts without a currency unit (treated as Rials).
+- [x] Promotional filtering still rejects messages that only mention `خرید`.
+
 ### Phase 2 acceptance criteria
 - A bank SMS creates exactly one transaction, assigns the correct account, and updates balance.
 - Duplicate/replayed SMS never double-counts.

@@ -27,13 +27,16 @@ object SmsParser {
         if (isPromotional(text)) return null
 
         val balance = findBalance(text)
-        val selected = selectAmount(text, balance?.second) ?: return null
+        val selected = selectAmount(text, balance?.second)
+            ?: selectBareAmount(text, balance?.second)
+            ?: return null
         if (selected.amount.valueRials <= 0L) return null
         if (isNegated(text, selected.amount.start)) return null
 
         val type = detectType(text, selected.label) ?: return null
         val bankName = detectBank(sender, text)
-        val lastFour = extractLastFour(text)
+        val accountSuffix = extractAccountSuffix(text)
+        val lastFour = extractLastFour(text, accountSuffix)
         val date = extractTimestamp(text, receivedAt)
 
         val hash = sha256(
@@ -50,6 +53,7 @@ object SmsParser {
         if (bankName != null) confidence += 0.20f
         if (balance != null) confidence += 0.15f
         if (lastFour != null) confidence += 0.10f
+        if (accountSuffix != null) confidence += 0.05f
         if (date.fromMessage) confidence += 0.10f
 
         return ParsedTransaction(
@@ -63,6 +67,7 @@ object SmsParser {
             rawBody = body,
             hash = hash,
             confidence = confidence.coerceAtMost(1f),
+            accountSuffix = accountSuffix,
         )
     }
 
@@ -125,6 +130,30 @@ object SmsParser {
         return scored
             .sortedWith(compareByDescending<SelectedAmount> { it.score }.thenBy { it.amount.start })
             .firstOrNull()
+    }
+
+    /**
+     * Fallback for messages that omit the currency unit. The value is treated as Rials —
+     * the convention used by Iranian bank SMS — and only numbers attached to a known
+     * transaction label qualify, so dates, card/account numbers and balances stay out.
+     */
+    private fun selectBareAmount(text: String, balanceRange: IntRange?): SelectedAmount? {
+        for (match in BARE_AMOUNT.findAll(text)) {
+            val digits = match.groupValues[2].filter { it.isDigit() }
+            if (digits.length < 3) continue
+            val value = digits.toLongOrNull() ?: continue
+            if (value <= 0L) continue
+            val overlapsBalance = balanceRange != null &&
+                match.range.first <= balanceRange.last &&
+                match.range.last >= balanceRange.first
+            if (overlapsBalance) continue
+            return SelectedAmount(
+                amount = AmountMatch(value, "ریال", match.range.first, match.range.last + 1),
+                label = match.groupValues[1],
+                score = 0,
+            )
+        }
+        return null
     }
 
     private fun overlaps(amount: AmountMatch, range: IntRange): Boolean =
@@ -190,15 +219,45 @@ object SmsParser {
 
     // ------------------------------------------------------------------ hints
 
-    private fun extractLastFour(text: String): String? {
+    private fun extractLastFour(text: String, accountSuffix: String?): String? {
         MASKED_DIGITS.find(text)?.let { match ->
             val trailing = match.groupValues[2].filter { it.isDigit() }
             if (trailing.length >= 2) return trailing.takeLast(4)
         }
 
-        ACCOUNT_LABEL.find(text)?.let { match ->
+        // An unmasked 16-digit card number, when the bank prints the whole thing.
+        CARD_16.find(text)?.value?.let { return it.takeLast(4) }
+
+        CARD_LABEL.find(text)?.let { match ->
             val digits = match.groupValues[1].filter { it.isDigit() }
             if (digits.length >= 2) return digits.takeLast(4)
+        }
+
+        return accountSuffix?.takeLast(4)
+    }
+
+    /**
+     * Last five digits of the account number, e.g. `شماره حساب: 1234567890` -> `67890`.
+     *
+     * Banks also print a masked form (`حساب: 0105...89`); in that case the visible digits
+     * are all we have, and [extractLastFour] still gets a usable hint from them.
+     */
+    private fun extractAccountSuffix(text: String): String? {
+        for (match in ACCOUNT_LABEL.findAll(text)) {
+            val prefix = text.substring(maxOf(0, match.range.first - 16), match.range.first)
+            if (prefix.contains("موجودی") || prefix.contains("مانده") ||
+                prefix.contains("باقی‌مانده") || prefix.contains("باقیمانده") ||
+                prefix.contains("قابل برداشت")
+            ) {
+                continue
+            }
+            // `به حساب 25,000,000 ریال` names the amount, not an account number.
+            val after = text.substring(minOf(text.length, match.range.last + 1)).trimStart()
+            if (after.startsWith("ریال") || after.startsWith("تومان") || after.startsWith("تومن")) {
+                continue
+            }
+            val digits = match.groupValues[1].filter { it.isDigit() }
+            if (digits.length >= 2) return digits.takeLast(ACCOUNT_SUFFIX_LENGTH)
         }
         return null
     }
@@ -208,15 +267,30 @@ object SmsParser {
     private fun extractTimestamp(text: String, fallback: Long): ParsedDate {
         val match = JALALI_DATE.find(text) ?: return ParsedDate(fallback, fromMessage = false)
         val values = match.groupValues
-        val year = values[1].toIntOrNull() ?: return ParsedDate(fallback, false)
+        val rawYear = values[1].toIntOrNull() ?: return ParsedDate(fallback, false)
+        // Two-digit years (`03/08/12`) are common; they belong to the 1400s.
+        val year = when (rawYear) {
+            in 1300..1500 -> rawYear
+            in 0..99 -> 1400 + rawYear
+            else -> return ParsedDate(fallback, false)
+        }
         val month = values[2].toIntOrNull() ?: return ParsedDate(fallback, false)
         val day = values[3].toIntOrNull() ?: return ParsedDate(fallback, false)
-        if (year !in 1300..1500 || month !in 1..12) return ParsedDate(fallback, false)
+        if (month !in 1..12) return ParsedDate(fallback, false)
         if (day !in 1..JalaliCalendar.daysInMonth(year, month)) return ParsedDate(fallback, false)
 
-        val hour = values[4].toIntOrNull()?.coerceIn(0, 23) ?: 0
-        val minute = values[5].toIntOrNull()?.coerceIn(0, 59) ?: 0
-        val second = values[6].toIntOrNull()?.coerceIn(0, 59) ?: 0
+        // Time may sit next to the date (`1403/08/12-14:30`), after the word ساعت, or on
+        // its own line; fall back to the first clock-looking value anywhere in the message.
+        val time = if (values[4].isNotBlank()) {
+            Triple(values[4], values[5], values[6])
+        } else {
+            TIME_ONLY.find(text)?.let {
+                Triple(it.groupValues[1], it.groupValues[2], it.groupValues[3])
+            }
+        }
+        val hour = time?.first?.toIntOrNull()?.coerceIn(0, 23) ?: 0
+        val minute = time?.second?.toIntOrNull()?.coerceIn(0, 59) ?: 0
+        val second = time?.third?.toIntOrNull()?.coerceIn(0, 59) ?: 0
 
         val startOfDay = JalaliDate(year, month, day).startOfDayMillis()
         return ParsedDate(
@@ -262,16 +336,34 @@ object SmsParser {
     )
 
     private val JALALI_DATE = Regex(
-        """(\d{4})\s*[/\-.]\s*(\d{1,2})\s*[/\-.]\s*(\d{1,2})(?:\s+(\d{1,2}):(\d{2})(?::(\d{2}))?)?""",
+        """(\d{2,4})\s*[/\-.]\s*(\d{1,2})\s*[/\-.]\s*(\d{1,2})""" +
+            """(?:[\s\-–—]*(?:ساعت)?[\s\-–—]*(\d{1,2}):(\d{2})(?::(\d{2}))?)?""",
     )
+
+    private val TIME_ONLY = Regex("""(\d{1,2}):(\d{2})(?::(\d{2}))?""")
 
     private val CARD_16 = Regex("""(?<!\d)\d{16}(?!\d)""")
 
     private val MASKED_DIGITS = Regex("""(\d{2,8})[\s.\u2026*xX•\-]{2,}(\d{2,6})""")
 
-    private val ACCOUNT_LABEL = Regex(
-        """(?:حساب|کارت)\s*(?:شماره)?\s*[:=]?\s*(\d{4,26})""",
+    private val CARD_LABEL = Regex(
+        """کارت\s*(?:شماره)?\s*[:=]?\s*(\d{4,26})""",
     )
+
+    // Possessive quantifiers stop the engine backtracking a long account number down to
+    // a short "amount" when the text after it turns out to be a currency word.
+    private val ACCOUNT_LABEL = Regex(
+        """(?:شماره\s*حساب|حساب)\s*(?:شماره)?\s*(?:شما)?\s*[:=]?\s*""" +
+            """((?:\d{4,26}+)|(?:\d{2,5}+(?:[\s\-]\d{2,5}+){1,5}+))""",
+    )
+
+    /** Fallback for SMS that say `مبلغ: 1,500,000` without a ریال/تومان suffix. */
+    private val BARE_AMOUNT = Regex(
+        """(مبلغ|برداشت|خرید|انتقال|پرداخت|واریز|کسر|افزایش)\s*[:=]?\s*""" +
+            """(\d(?:[\d,.\s]*\d)?)(?!\s*[/\-:]\s*\d)""",
+    )
+
+    private const val ACCOUNT_SUFFIX_LENGTH = 5
 
     private val AMOUNT_LABELS = listOf(
         "انتقال وجه",
@@ -280,11 +372,14 @@ object SmsParser {
         "خرید اینترنتی",
         "پرداخت اینترنتی",
         "کارت به کارت",
+        "خرید شارژ",
+        "برداشت نقدی",
         "مبلغ",
         "برداشت",
         "واریز",
         "خرید",
         "پرداخت",
+        "انتقال",
         "کسر",
         "افزایش",
         "سود",
@@ -293,7 +388,7 @@ object SmsParser {
         "بدهکار",
     )
 
-    private val EXPENSE_LABELS = setOf("برداشت", "خرید", "پرداخت", "کسر", "بدهکار")
+    private val EXPENSE_LABELS = setOf("برداشت", "خرید", "پرداخت", "انتقال", "کسر", "بدهکار")
     private val INCOME_LABELS = setOf("واریز", "افزایش", "سود", "دریافت", "بستانکار")
 
     private val EXPENSE_KEYWORDS = mapOf(
@@ -303,6 +398,9 @@ object SmsParser {
         "پرداخت" to 2,
         "انتقال از" to 2,
         "بدهکار" to 2,
+        "شارژ" to 2,
+        "قبض" to 1,
+        "انتقال" to 1,
         "کاهش" to 1,
         "هزینه" to 1,
         "کارمزد" to 1,
@@ -317,6 +415,7 @@ object SmsParser {
         "بستانکار" to 2,
         "دریافت" to 2,
         "درآمد" to 2,
+        "واریزی" to 2,
         "عودت" to 2,
         "برگشت" to 2,
         "بازگشت وجه" to 2,
@@ -358,8 +457,13 @@ object SmsParser {
         "مانده",
         "موجودی",
         "تراکنش",
+        // Generic "خرید" appears in promotions too, so require the transaction phrasing.
         "خرید از",
+        "خرید شارژ",
+        "خرید اینترنتی",
         "پرداخت",
-        "انتقال وجه",
+        "انتقال",
+        "شارژ",
+        "قبض",
     )
 }

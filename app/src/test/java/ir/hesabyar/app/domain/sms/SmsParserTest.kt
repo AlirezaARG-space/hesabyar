@@ -147,6 +147,15 @@ class SmsParserTest {
         assertEquals(TransactionType.INCOME, parsed.type)
     }
 
+    @Test
+    fun `amount without a currency unit defaults to rials`() {
+        val body = "برداشت: 1,500,000\nشماره حساب: 1234567890\n1403/08/12 14:30"
+        val parsed = SmsParser.parse("1000", body, receivedAt)!!
+        assertEquals(1_500_000L, parsed.amountRials)
+        assertEquals(TransactionType.EXPENSE, parsed.type)
+        assertEquals("67890", parsed.accountSuffix)
+    }
+
     // ------------------------------------------------------------ type rules
 
     @Test
@@ -166,6 +175,25 @@ class SmsParserTest {
     @Test
     fun `bill payment is expense`() {
         val parsed = SmsParser.parse("1000", "پرداخت قبض: 2,000,000 ریال", receivedAt)!!
+        assertEquals(TransactionType.EXPENSE, parsed.type)
+    }
+
+    @Test
+    fun `plain transfer keyword is expense`() {
+        val parsed = SmsParser.parse("1000", "انتقال 2,000,000 ریال", receivedAt)!!
+        assertEquals(TransactionType.EXPENSE, parsed.type)
+        assertEquals(2_000_000L, parsed.amountRials)
+    }
+
+    @Test
+    fun `transfer to the account is income`() {
+        val parsed = SmsParser.parse("1000", "انتقال به حساب شما: 2,000,000 ریال", receivedAt)!!
+        assertEquals(TransactionType.INCOME, parsed.type)
+    }
+
+    @Test
+    fun `mobile charge purchase is expense`() {
+        val parsed = SmsParser.parse("1000", "خرید شارژ 500,000 ریال", receivedAt)!!
         assertEquals(TransactionType.EXPENSE, parsed.type)
     }
 
@@ -238,6 +266,34 @@ class SmsParserTest {
         assertEquals("3456", parsed.lastFour)
     }
 
+    @Test
+    fun `account number provides last five digits`() {
+        val body = "برداشت: 1,500,000 ریال\nشماره حساب: 1234567890"
+        val parsed = SmsParser.parse("1000", body, receivedAt)!!
+        assertEquals("67890", parsed.accountSuffix)
+    }
+
+    @Test
+    fun `spaced account number provides last five digits`() {
+        val body = "خرید 100,000 ریال\nشماره حساب: 123 456 7890"
+        val parsed = SmsParser.parse("1000", body, receivedAt)!!
+        assertEquals("67890", parsed.accountSuffix)
+    }
+
+    @Test
+    fun `account number grouped with mixed space lengths parses`() {
+        val body = "خرید 25,000 ریال\nشماره حساب: 12 345 67890"
+        val parsed = SmsParser.parse("1000", body, receivedAt)!!
+        assertEquals("67890", parsed.accountSuffix)
+    }
+
+    @Test
+    fun `balance amount is not mistaken for the account number`() {
+        val body = "برداشت: 1,500,000 ریال\nموجودی حساب: 9,900,000 ریال"
+        val parsed = SmsParser.parse("1000", body, receivedAt)!!
+        assertNull(parsed.accountSuffix)
+    }
+
     // ----------------------------------------------------------------- dates
 
     @Test
@@ -261,6 +317,40 @@ class SmsParserTest {
         assertEquals(1403, date.year)
         assertEquals(8, date.month)
         assertEquals(12, date.day)
+    }
+
+    @Test
+    fun `date followed by saat keyword still reads the time`() {
+        val body = "برداشت: 1,500,000 ریال\n1403/08/12 ساعت 14:30"
+        val parsed = SmsParser.parse("1000", body, receivedAt)!!
+        val hour = Instant.ofEpochMilli(parsed.timestamp).atZone(ZoneId.systemDefault()).hour
+        assertEquals(14, hour)
+    }
+
+    @Test
+    fun `dash separated date and time parse`() {
+        val body = "برداشت: 1,500,000 ریال\n1403/08/12-09:05"
+        val parsed = SmsParser.parse("1000", body, receivedAt)!!
+        val hour = Instant.ofEpochMilli(parsed.timestamp).atZone(ZoneId.systemDefault()).hour
+        assertEquals(9, hour)
+    }
+
+    @Test
+    fun `two digit Jalali year parses as 1400s`() {
+        val body = "برداشت: 1,500,000 ریال\n03/08/12 09:05"
+        val parsed = SmsParser.parse("1000", body, receivedAt)!!
+        val date = JalaliDate.fromEpochMillis(parsed.timestamp)
+        assertEquals(1403, date.year)
+        assertEquals(8, date.month)
+        assertEquals(12, date.day)
+    }
+
+    @Test
+    fun `time on the next line is still used`() {
+        val body = "برداشت: 1,500,000 ریال\n1403/08/12\nساعت 21:15"
+        val parsed = SmsParser.parse("1000", body, receivedAt)!!
+        val hour = Instant.ofEpochMilli(parsed.timestamp).atZone(ZoneId.systemDefault()).hour
+        assertEquals(21, hour)
     }
 
     // ------------------------------------------------------------ dedupe hash

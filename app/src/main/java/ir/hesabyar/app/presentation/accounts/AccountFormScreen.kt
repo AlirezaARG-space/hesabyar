@@ -203,9 +203,12 @@ fun AccountFormScreen(
                 OutlinedTextField(
                     value = state.accountNumber,
                     onValueChange = viewModel::onAccountNumberChange,
-                    label = { Text("شماره حساب (اختیاری)") },
+                    label = { Text("شماره حساب یا ۵ رقم آخر (اختیاری)") },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    supportingText = {
+                        Text("۵ رقم آخر شماره حسابی که در پیامک بانک می‌آید، برای تطبیق همین حساب استفاده می‌شود.")
+                    },
                     modifier = Modifier.fillMaxWidth(),
                 )
 
@@ -238,6 +241,7 @@ fun AccountFormScreen(
                     value = state.smsSenderIdsInput,
                     onValueChange = viewModel::onSmsSenderIdsChange,
                     label = { Text("شناسه‌های فرستنده پیامک") },
+                    placeholder = { Text("مثلاً 0983 000 9417") },
                     minLines = 1,
                     maxLines = 3,
                     supportingText = {
@@ -247,7 +251,10 @@ fun AccountFormScreen(
                                 color = MaterialTheme.colorScheme.error,
                             )
                         } else {
-                            Text("فقط پیامک‌هایی که از این شناسه‌ها بیایند ثبت می‌شوند؛ چند شناسه را با کاما جدا کنید.")
+                            Text(
+                                "فقط پیامک‌هایی که از این شناسه‌ها بیایند ثبت می‌شوند؛ چند شناسه را با کاما جدا کنید. " +
+                                    "فاصله و خط تیره داخل شماره مشکلی ایجاد نمی‌کند.",
+                            )
                         }
                     },
                     modifier = Modifier.fillMaxWidth(),

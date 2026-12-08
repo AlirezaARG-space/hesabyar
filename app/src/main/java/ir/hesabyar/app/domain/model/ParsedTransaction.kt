@@ -17,4 +17,10 @@ data class ParsedTransaction(
     val rawBody: String,
     val hash: String,
     val confidence: Float,
+    /**
+     * Last five digits of the account number (`شماره حساب`) printed in the message, when
+     * present. Used to pick the right account when a sender ID belongs to more than one,
+     * and as a fallback for banks that rotate their SMS short codes.
+     */
+    val accountSuffix: String? = null,
 )

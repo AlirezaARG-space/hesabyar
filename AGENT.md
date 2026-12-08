@@ -189,7 +189,7 @@ Commit it. It is the migration safety net.
 |---|---|---|
 | 1 | Foundation, Room, RTL/Persian theme, Jalali, accounts, manual transactions | **DONE** (46 tests + debug APK verified) |
 | 2 | SMS ingestion + parser + tests + permissions + reconciliation | **DONE** (117 tests + debug APK verified) |
-| 2.5 | Crypto live prices (Nobitex), Toman/USD switch, offline cache | **DONE** (141 tests + debug APK verified) |
+| 2.5 | Crypto live prices (Nobitex), Toman/USD switch, offline cache | **DONE** (162 tests + debug APK verified) |
 | 3 | Transfers, charts, biometric, privacy mode, JSON/CSV | Not started |
 | 4 | Budgets, savings goals, 50/30/20 insights | Not started |
 
@@ -200,8 +200,10 @@ this is the app's only network call and sends no personal data.
 
 Published GitHub Releases: `v0.1.0` (Phase 1), `v0.1.1` (unit switch, previews,
 bidi-safe cards, bank emblems, centered icon), `v0.2.0` (Phase 2 SMS engine), `v0.2.1`
-(SMS recall + auto balance + install guide), `v0.3.0` (live crypto prices), and `v0.4.0`
-(sender-ID-only SMS import + working Nobitex batch fetch), each with a debug APK asset.
+(SMS recall + auto balance + install guide), `v0.3.0` (live crypto prices), `v0.4.0`
+(sender-ID-only SMS import + working Nobitex batch fetch), and `v0.5.0` (space-safe sender
+IDs, account-number suffix matching, broader date/keyword parsing), each with a debug APK
+asset.
 
 Detailed task lists and acceptance criteria: **`docs/PHASES.md`**.
 

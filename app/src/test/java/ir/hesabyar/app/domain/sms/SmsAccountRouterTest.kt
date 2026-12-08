@@ -13,12 +13,14 @@ class SmsAccountRouterTest {
         id: Long,
         bank: String = "بانک ملی ایران",
         card: String = "6037991234567890",
+        accountNumber: String? = null,
         senders: List<String> = emptyList(),
         active: Boolean = true,
     ) = Account(
         id = id,
         bankName = bank,
         cardNumber = card,
+        accountNumber = accountNumber,
         smsSenderIds = senders,
         colorHex = "#B71C1C",
         isActive = active,
@@ -28,6 +30,7 @@ class SmsAccountRouterTest {
         sender: String = "9830009417",
         bank: String? = "بانک ملی ایران",
         lastFour: String? = null,
+        accountSuffix: String? = null,
     ) = ParsedTransaction(
         amountRials = 1_500_000L,
         type = TransactionType.EXPENSE,
@@ -39,6 +42,7 @@ class SmsAccountRouterTest {
         rawBody = "برداشت: 1,500,000 ریال",
         hash = "hash",
         confidence = 0.8f,
+        accountSuffix = accountSuffix,
     )
 
     @Test
@@ -72,6 +76,46 @@ class SmsAccountRouterTest {
         )
         val result = SmsAccountRouter.route(parsed(lastFour = "1234"), accounts)
         assertEquals(2L, (result as SmsAccountRouter.Result.Matched).account.id)
+    }
+
+    @Test
+    fun `account number suffix disambiguates a shared sender`() {
+        val accounts = listOf(
+            account(1, card = "6037991111111111", accountNumber = "1111123456", senders = listOf("9830009417")),
+            account(2, card = "6037992222222222", accountNumber = "2222267890", senders = listOf("9830009417")),
+        )
+        val result = SmsAccountRouter.route(parsed(accountSuffix = "67890"), accounts)
+        assertEquals(2L, (result as SmsAccountRouter.Result.Matched).account.id)
+    }
+
+    @Test
+    fun `rotated sender is routed by account suffix when the message is bank-like`() {
+        val accounts = listOf(account(1, accountNumber = "1234567890"))
+        val result = SmsAccountRouter.route(
+            parsed(sender = "9830077000", accountSuffix = "67890"),
+            accounts,
+        )
+        assertEquals(1L, (result as SmsAccountRouter.Result.Matched).account.id)
+    }
+
+    @Test
+    fun `personal message with an account suffix but no bank identity stays unknown`() {
+        val accounts = listOf(account(1, accountNumber = "1234567890"))
+        val result = SmsAccountRouter.route(
+            parsed(sender = "09121234567", bank = null, accountSuffix = "67890"),
+            accounts,
+        )
+        assertTrue(result is SmsAccountRouter.Result.UnknownSender)
+    }
+
+    @Test
+    fun `suffix shorter than five digits does not open the fallback`() {
+        val accounts = listOf(account(1, accountNumber = "1234567890"))
+        val result = SmsAccountRouter.route(
+            parsed(sender = "9830077000", accountSuffix = "7890"),
+            accounts,
+        )
+        assertTrue(result is SmsAccountRouter.Result.UnknownSender)
     }
 
     @Test

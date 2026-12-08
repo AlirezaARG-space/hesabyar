@@ -109,6 +109,18 @@ class IngestParsedSmsUseCaseTest {
     }
 
     @Test
+    fun `rotated sender is routed by the account number suffix`() = runTest {
+        val withAccountNumber = melli.copy(accountNumber = "1234567890")
+        val fixture = fixture(listOf(withAccountNumber))
+        val result = fixture.useCase(
+            parsed().copy(sender = "9830077000", accountSuffix = "67890"),
+        )
+
+        assertTrue(result is SmsIngestResult.Inserted)
+        assertEquals(1, fixture.transactions.count())
+    }
+
+    @Test
     fun `unknown sender is ignored and never stored`() = runTest {
         val fixture = fixture()
         val result = fixture.useCase(parsed().copy(sender = "9830001111"))
