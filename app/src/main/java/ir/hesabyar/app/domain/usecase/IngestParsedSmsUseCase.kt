@@ -99,6 +99,11 @@ class IngestParsedSmsUseCase @Inject constructor(
             ),
         )
         if (transactionId == -1L) {
+            // Re-sync of an already imported message. Do not add a second transaction, but
+            // still let the bank's reported balance correct the account: installs coming
+            // from 0.5.0 have all their messages stored already, so this is the only way
+            // `مانده` can reach the balance without deleting the history.
+            applyBalanceOnly(parsed, accountId, autoApplyBalance)
             return SmsIngestResult.Duplicate(parsed.hash)
         }
 
@@ -141,6 +146,23 @@ class IngestParsedSmsUseCase @Inject constructor(
             accountId = accountId,
             reconciliationQueued = reconciliationQueued,
         )
+    }
+
+    /**
+     * Applies only the reported balance for an SMS whose transaction already exists.
+     * Historical sync walks messages oldest-first, so the newest `مانده` always wins.
+     */
+    private suspend fun applyBalanceOnly(
+        parsed: ParsedTransaction,
+        accountId: Long,
+        autoApplyBalance: Boolean,
+    ) {
+        if (!autoApplyBalance) return
+        val reported = parsed.balanceRials ?: return
+        val current = accountRepository.getAccount(accountId) ?: return
+        if (current.balanceRials != reported) {
+            accountRepository.setBalance(accountId, reported)
+        }
     }
 
     private suspend fun queue(

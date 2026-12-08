@@ -189,6 +189,29 @@ class IngestParsedSmsUseCaseTest {
     }
 
     @Test
+    fun `duplicate SMS still applies the latest reported balance`() = runTest {
+        val fixture = fixture()
+        // First import happened on 0.5.0: transaction stored, balance never applied.
+        fixture.useCase(parsed(balance = 320_791_083L), autoApplyBalance = false)
+
+        // Re-sync on the fixed build recognises the duplicate but still trusts `مانده`.
+        val result = fixture.useCase(parsed(balance = 9_391_083L), autoApplyBalance = true)
+
+        assertTrue(result is SmsIngestResult.Duplicate)
+        assertEquals(1, fixture.transactions.count())
+        assertEquals(9_391_083L, fixture.accounts.stored().single().balanceRials)
+    }
+
+    @Test
+    fun `duplicate SMS does not change balance when auto apply is off`() = runTest {
+        val fixture = fixture()
+        fixture.useCase(parsed(balance = 320_791_083L), autoApplyBalance = false)
+        fixture.useCase(parsed(balance = 9_391_083L), autoApplyBalance = false)
+
+        assertEquals(10_000_000L, fixture.accounts.stored().single().balanceRials)
+    }
+
+    @Test
     fun `auto apply off still queues a pending reconciliation`() = runTest {
         val fixture = fixture()
         fixture.useCase(parsed(balance = 99_000_000L), autoApplyBalance = false)

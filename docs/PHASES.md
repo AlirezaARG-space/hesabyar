@@ -192,6 +192,12 @@ correct on realistic Iranian formats and never double-counts.
 - [x] `MMDD-HH:MM` lines (`0916-22:33`) are parsed with the year taken from the receive time.
 - [x] 5-digit `حساب:87007` lines already yield account suffix `87007`.
 
+### 2.12 Balance from re-sync (0.5.2)
+- [x] An already-imported SMS (duplicate hash) now still applies its reported `مانده` when
+      auto balance is on. Historical sync runs oldest-first, so the newest message wins.
+- [x] Fixes upgrades from 0.5.0, where every message was stored without balance and a
+      re-sync could never repair the total.
+
 ### Phase 2 acceptance criteria
 - A bank SMS creates exactly one transaction, assigns the correct account, and updates balance.
 - Duplicate/replayed SMS never double-counts.
