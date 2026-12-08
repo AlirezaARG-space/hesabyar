@@ -35,6 +35,8 @@ class SettingsViewModel @Inject constructor(
 
     val amountUnit: StateFlow<AmountUnit> = preferencesRepository.amountUnit
 
+    val autoApplySmsBalance: StateFlow<Boolean> = preferencesRepository.autoApplySmsBalance
+
     val pendingReviewCount: StateFlow<Int> = combine(
         smsInboxRepository.observeCount(),
         reconciliationRepository.observePendingCount(),
@@ -50,6 +52,10 @@ class SettingsViewModel @Inject constructor(
 
     fun setAmountUnit(unit: AmountUnit) {
         preferencesRepository.setAmountUnit(unit)
+    }
+
+    fun setAutoApplySmsBalance(enabled: Boolean) {
+        preferencesRepository.setAutoApplySmsBalance(enabled)
     }
 
     fun syncHistoricalSms() {

@@ -224,19 +224,24 @@ Detailed task lists and acceptance criteria: **`docs/PHASES.md`**.
 - Pure-Kotlin `SmsTextNormalizer` (Persian/Arabic digits, yeh/kaf, ZWNJ/bidi marks,
   separators) and `SmsParser` (type/amount/balance/date/account hints, bank detection,
   promotional/OTP filtering, SHA-256 dedupe hash, never throws).
-- 39 parser/normalizer tests including the four PRD samples, Toman↔Rial, Persian digits,
-  Arabic yeh/kaf, ZWNJ, duplicates, huge/zero/negative amounts, promo/OTP, dates.
+- 45 parser/normalizer tests including the four PRD samples, Toman↔Rial, Persian digits,
+  Arabic yeh/kaf, ZWNJ, dot/tab separators, duplicates, huge/zero/negative amounts,
+  promo/OTP, dates, salary and available-balance wording.
 - `SmsAccountRouter` (sender → last4 → bank → single-account) and unassigned inbox queue;
   ambiguous SMS is never silently assigned.
 - `IngestParsedSmsUseCase` inserts non-manual transactions with `rawSmsHash`, queues
-  unassigned SMS, and creates a **pending reconciliation** when the bank balance differs.
+  unassigned SMS, and reconciles the bank-reported balance. Auto-apply of the reported
+  balance is **on by default** (auditable, toggleable) so a historical import ends with the
+  true bank balance instead of double-counting past activity; turning it off leaves a
+  pending reconciliation for manual approval.
 - `SmsReceiver` (`@AndroidEntryPoint`, multipart-safe, `goAsync`), manifest permissions
   (`RECEIVE_SMS`, `READ_SMS`, telephony optional), runtime permission rationale and
   "open app settings" fallback in Settings.
-- Historical inbox import (`SmsInboxReader` + `HistoricalSmsSyncUseCase`) limited to known
-  bank senders, last 365 days, with progress/summary in Settings.
-- Review screen for unassigned SMS and balance reconciliations; applying a reconciliation
-  is an explicit user action and the only SMS path that may set a balance directly.
+- Historical inbox import (`SmsInboxReader` + `HistoricalSmsSyncUseCase`) parses every
+  message locally and keeps bank-like ones (known sender, bank name, balance/card hint, or
+  numeric short code), last 365 days, with progress/summary in Settings.
+- Review screen for unassigned SMS and balance reconciliations; unresolved reconciliations
+  still require an explicit user action.
 - `TransactionSyncSource` abstraction + `SmsSyncSource`, `NotificationSyncSource` and
   `BankApiSyncSource` stubs (empty flows, no network).
 - Room v2 migration adds `sms_inbox`, `reconciliations`, `crypto_assets`, `crypto_wallets`;
@@ -256,8 +261,9 @@ Detailed task lists and acceptance criteria: **`docs/PHASES.md`**.
 - `INTERNAL_TRANSFER` exists in the schema and is rejected by the use case until Phase 3.
 - Crypto prices are never fetched. Holdings and their Rial value are manual; "connect
   wallet" is a UI stub that explains the feature is not available yet.
-- Historical SMS import only scans known bank sender IDs/names; unknown senders are ignored
-  by design so unrelated personal messages are never parsed.
+- Historical SMS import parses every message locally but only ingests bank-like ones
+  (known sender, bank name, balance/card hint, or numeric short code); unrelated personal
+  messages are never stored.
 
 ---
 
@@ -271,8 +277,9 @@ Phase 2 is complete and awaiting review. Follow `docs/PHASES.md` → Phase 3:
 4. Optional biometric lock + privacy mode.
 5. JSON backup/restore and CSV export (SAF only, no storage permission, no cloud).
 
-Keep the Phase 2 invariants: no INTERNET, no raw SMS logging, no silent balance overwrite,
-and parser tests must stay green. Do not start Phase 3 until the human reviews this phase.
+Keep the Phase 2 invariants: no raw SMS logging, every balance change is auditable (auto-
+apply is opt-out, not silent), and parser tests must stay green. Do not start Phase 3 until
+the human reviews this phase.
 
 ---
 

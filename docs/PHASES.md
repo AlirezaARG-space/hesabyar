@@ -138,9 +138,11 @@ correct on realistic Iranian formats and never double-counts.
 
 ### 2.6 Reconciliation
 - [x] If parsed `balanceRials` differs from account balance, a **pending reconciliation** is
-      queued for review; never applied automatically.
-- [x] Review screen lets the user apply («به‌روزرسانی موجودی») or dismiss; applying is the only
-      SMS path that sets a balance directly.
+      queued for review when auto-apply is off; never applied silently without a record.
+- [x] Auto-apply of the bank-reported balance is on by default (auditable, toggleable): it
+      keeps the balance equal to the bank after a historical import, which would otherwise
+      double-count past activity. Turning it off leaves items for manual approval in the
+      review screen.
 
 ### 2.7 Quality
 - [x] Parser and normalizer are unit-tested with no Android dependencies.

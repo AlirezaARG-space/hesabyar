@@ -35,6 +35,10 @@ class AccountRepositoryImpl @Inject constructor(
 
     override suspend fun countAccounts(): Int = accountDao.count()
 
+    override suspend fun setBalance(accountId: Long, balanceRials: Long) {
+        accountDao.setBalance(accountId, balanceRials)
+    }
+
     override suspend fun addAccount(account: Account): Long = writeMutex.withLock {
         if (accountDao.count() >= MAX_ACCOUNTS) {
             throw AccountLimitReachedException(MAX_ACCOUNTS)

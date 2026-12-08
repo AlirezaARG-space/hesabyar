@@ -252,10 +252,13 @@ object SmsParser {
     private const val LABEL_WINDOW = 48
     private const val HEX = "0123456789abcdef"
 
-    private val CURRENCY_AMOUNT = Regex("""(\d(?:[\d,\s]*\d)?)\s*(ریال|تومان|تومن)""")
+    // Dots are also accepted as thousands separators: "1.234.567 ریال" is common.
+    private val CURRENCY_AMOUNT = Regex("""(\d(?:[\d,.\s]*\d)?)\s*(ریال|تومان|تومن)""")
 
     private val BALANCE = Regex(
-        """(?:مانده|موجودی|باقیمانده)\s*(?:حساب|کارت)?\s*(?:شما)?\s*[:=]?\s*(\d(?:[\d,\s]*\d)?)\s*(ریال|تومان|تومن)""",
+        """(?:مانده|موجودی|باقیمانده)(?:\s*(?:حساب|کارت))?(?:\s*شما)?""" +
+            """(?:\s*(?:قابل\s*برداشت|قابل\s*استفاده|در\s*دسترس))?""" +
+            """\s*[:=]?\s*(\d(?:[\d,.\s]*\d)?)\s*(ریال|تومان|تومن)""",
     )
 
     private val JALALI_DATE = Regex(
@@ -264,7 +267,7 @@ object SmsParser {
 
     private val CARD_16 = Regex("""(?<!\d)\d{16}(?!\d)""")
 
-    private val MASKED_DIGITS = Regex("""(\d{2,8})[\s.\u2026*xX•]{2,}(\d{2,6})""")
+    private val MASKED_DIGITS = Regex("""(\d{2,8})[\s.\u2026*xX•\-]{2,}(\d{2,6})""")
 
     private val ACCOUNT_LABEL = Regex(
         """(?:حساب|کارت)\s*(?:شماره)?\s*[:=]?\s*(\d{4,26})""",
@@ -272,6 +275,11 @@ object SmsParser {
 
     private val AMOUNT_LABELS = listOf(
         "انتقال وجه",
+        "برداشت وجه",
+        "واریز وجه",
+        "خرید اینترنتی",
+        "پرداخت اینترنتی",
+        "کارت به کارت",
         "مبلغ",
         "برداشت",
         "واریز",
@@ -310,6 +318,10 @@ object SmsParser {
         "دریافت" to 2,
         "درآمد" to 2,
         "عودت" to 2,
+        "برگشت" to 2,
+        "بازگشت وجه" to 2,
+        "حقوق" to 2,
+        "یارانه" to 2,
         "به حساب" to 1,
     )
 

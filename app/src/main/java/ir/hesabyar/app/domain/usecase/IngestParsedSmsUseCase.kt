@@ -43,6 +43,7 @@ class IngestParsedSmsUseCase @Inject constructor(
     suspend operator fun invoke(
         parsed: ParsedTransaction,
         receivedAt: Long = System.currentTimeMillis(),
+        autoApplyBalance: Boolean = false,
     ): SmsIngestResult {
         if (parsed.amountRials <= 0L) {
             return SmsIngestResult.Rejected("مبلغ پیامک معتبر نیست.")
@@ -50,7 +51,8 @@ class IngestParsedSmsUseCase @Inject constructor(
 
         val accounts = accountRepository.getAccounts()
         return when (val routing = SmsAccountRouter.route(parsed, accounts)) {
-            is SmsAccountRouter.Result.Matched -> insertTransaction(parsed, routing.account.id)
+            is SmsAccountRouter.Result.Matched ->
+                insertTransaction(parsed, routing.account.id, autoApplyBalance)
             is SmsAccountRouter.Result.Unassigned -> queue(parsed, receivedAt, routing.reason)
         }
     }
@@ -58,6 +60,7 @@ class IngestParsedSmsUseCase @Inject constructor(
     private suspend fun insertTransaction(
         parsed: ParsedTransaction,
         accountId: Long,
+        autoApplyBalance: Boolean,
     ): SmsIngestResult {
         val transactionId = transactionRepository.add(
             Transaction(
@@ -79,16 +82,32 @@ class IngestParsedSmsUseCase @Inject constructor(
         if (reportedBalance != null) {
             val updated = accountRepository.getAccount(accountId)
             if (updated != null && updated.balanceRials != reportedBalance) {
-                reconciliationRepository.add(
-                    Reconciliation(
-                        accountId = accountId,
-                        transactionId = transactionId,
-                        parsedBalanceRials = reportedBalance,
-                        currentBalanceRials = updated.balanceRials,
-                        observedAt = System.currentTimeMillis(),
-                    ),
-                )
-                reconciliationQueued = true
+                if (autoApplyBalance) {
+                    // Opt-in: trust the bank's reported balance, but keep an audit record.
+                    accountRepository.setBalance(accountId, reportedBalance)
+                    reconciliationRepository.add(
+                        Reconciliation(
+                            accountId = accountId,
+                            transactionId = transactionId,
+                            parsedBalanceRials = reportedBalance,
+                            currentBalanceRials = updated.balanceRials,
+                            observedAt = System.currentTimeMillis(),
+                            resolvedAt = System.currentTimeMillis(),
+                            resolution = RESOLUTION_AUTO_APPLIED,
+                        ),
+                    )
+                } else {
+                    reconciliationRepository.add(
+                        Reconciliation(
+                            accountId = accountId,
+                            transactionId = transactionId,
+                            parsedBalanceRials = reportedBalance,
+                            currentBalanceRials = updated.balanceRials,
+                            observedAt = System.currentTimeMillis(),
+                        ),
+                    )
+                    reconciliationQueued = true
+                }
             }
         }
 
@@ -133,6 +152,7 @@ class IngestParsedSmsUseCase @Inject constructor(
 
     private companion object {
         const val MAX_PREVIEW = 160
+        const val RESOLUTION_AUTO_APPLIED = "AUTO_APPLIED"
         val WHITESPACE = Regex("\\s+")
     }
 }

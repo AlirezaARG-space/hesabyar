@@ -286,4 +286,54 @@ class SmsParserTest {
         val parsed = SmsParser.parse("1000", "برداشت: 1,500,000 ریال", receivedAt)!!
         assertTrue(parsed.confidence in 0f..1f)
     }
+
+    // ------------------------------------------------- real-world format extras
+
+    @Test
+    fun `dot thousands separators parse`() {
+        val body = "برداشت: 1.500.000 ریال\nمانده: 45.200.000 ریال"
+        val parsed = SmsParser.parse("1000", body, receivedAt)!!
+        assertEquals(1_500_000L, parsed.amountRials)
+        assertEquals(45_200_000L, parsed.balanceRials)
+    }
+
+    @Test
+    fun `available balance wording parses`() {
+        val body = "واریز 2,000,000 ریال\nموجودی قابل برداشت: 12,000,000 ریال"
+        val parsed = SmsParser.parse("1000", body, receivedAt)!!
+        assertEquals(2_000_000L, parsed.amountRials)
+        assertEquals(12_000_000L, parsed.balanceRials)
+        assertEquals(TransactionType.INCOME, parsed.type)
+    }
+
+    @Test
+    fun `salary deposit is detected as income`() {
+        val body = "واریز حقوق 35,000,000 ریال به حساب شما"
+        val parsed = SmsParser.parse("1000", body, receivedAt)!!
+        assertEquals(TransactionType.INCOME, parsed.type)
+        assertEquals(35_000_000L, parsed.amountRials)
+    }
+
+    @Test
+    fun `masked card with dashes provides last four digits`() {
+        val body = "خرید 100,000 ریال\nکارت 6104-****-1234"
+        val parsed = SmsParser.parse("1000", body, receivedAt)!!
+        assertEquals("1234", parsed.lastFour)
+    }
+
+    @Test
+    fun `withdrawal with amount after verb parses as expense`() {
+        val body = "از حساب شما 250,000 ریال برداشت شد"
+        val parsed = SmsParser.parse("1000", body, receivedAt)!!
+        assertEquals(250_000L, parsed.amountRials)
+        assertEquals(TransactionType.EXPENSE, parsed.type)
+    }
+
+    @Test
+    fun `tab-separated fields parse`() {
+        val body = "خرید\t350,000 ریال\tمانده\t1,000,000 ریال"
+        val parsed = SmsParser.parse("1000", body, receivedAt)!!
+        assertEquals(350_000L, parsed.amountRials)
+        assertEquals(1_000_000L, parsed.balanceRials)
+    }
 }

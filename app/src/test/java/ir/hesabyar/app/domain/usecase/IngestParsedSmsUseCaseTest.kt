@@ -46,15 +46,17 @@ class IngestParsedSmsUseCaseTest {
         val transactions: FakeTransactionRepository,
         val inbox: FakeSmsInboxRepository,
         val reconciliations: FakeReconciliationRepository,
+        val accounts: FakeAccountRepository,
     )
 
     private fun fixture(accounts: List<Account> = listOf(melli)): Fixture {
         val transactionRepository = FakeTransactionRepository()
         val inbox = FakeSmsInboxRepository()
         val reconciliations = FakeReconciliationRepository()
+        val accountRepository = FakeAccountRepository(accounts)
         return Fixture(
             useCase = IngestParsedSmsUseCase(
-                accountRepository = FakeAccountRepository(accounts),
+                accountRepository = accountRepository,
                 transactionRepository = transactionRepository,
                 smsInboxRepository = inbox,
                 reconciliationRepository = reconciliations,
@@ -62,6 +64,7 @@ class IngestParsedSmsUseCaseTest {
             transactions = transactionRepository,
             inbox = inbox,
             reconciliations = reconciliations,
+            accounts = accountRepository,
         )
     }
 
@@ -129,6 +132,29 @@ class IngestParsedSmsUseCaseTest {
         assertTrue(result is SmsIngestResult.Inserted)
         assertFalse((result as SmsIngestResult.Inserted).reconciliationQueued)
         assertTrue(fixture.reconciliations.stored().isEmpty())
+    }
+
+    @Test
+    fun `auto apply sets the account balance from the reported value and records audit`() = runTest {
+        val fixture = fixture()
+        val result = fixture.useCase(parsed(balance = 99_000_000L), autoApplyBalance = true)
+
+        assertTrue(result is SmsIngestResult.Inserted)
+        assertFalse((result as SmsIngestResult.Inserted).reconciliationQueued)
+        assertEquals(99_000_000L, fixture.accounts.stored().single().balanceRials)
+        // An audit row exists but is already resolved, so it is not pending review.
+        val audit = fixture.reconciliations.stored().single()
+        assertEquals("AUTO_APPLIED", audit.resolution)
+        assertFalse(audit.isPending)
+    }
+
+    @Test
+    fun `auto apply off still queues a pending reconciliation`() = runTest {
+        val fixture = fixture()
+        fixture.useCase(parsed(balance = 99_000_000L), autoApplyBalance = false)
+
+        assertEquals(10_000_000L, fixture.accounts.stored().single().balanceRials)
+        assertTrue(fixture.reconciliations.stored().single().isPending)
     }
 
     @Test

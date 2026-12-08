@@ -10,6 +10,9 @@ interface AccountRepository {
     suspend fun getAccounts(): List<Account>
     suspend fun countAccounts(): Int
 
+    /** Sets the account balance directly (used when applying a bank-reported balance). */
+    suspend fun setBalance(accountId: Long, balanceRials: Long)
+
     /** @throws ir.hesabyar.app.domain.error.AccountLimitReachedException */
     suspend fun addAccount(account: Account): Long
     suspend fun updateAccount(account: Account)

@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.provider.Telephony
 import dagger.hilt.android.AndroidEntryPoint
+import ir.hesabyar.app.domain.repository.PreferencesRepository
 import ir.hesabyar.app.domain.sms.SmsParser
 import ir.hesabyar.app.domain.sync.SmsSyncSource
 import ir.hesabyar.app.domain.usecase.IngestParsedSmsUseCase
@@ -29,6 +30,9 @@ class SmsReceiver : BroadcastReceiver() {
     @Inject
     lateinit var smsSyncSource: SmsSyncSource
 
+    @Inject
+    lateinit var preferencesRepository: PreferencesRepository
+
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != Telephony.Sms.Intents.SMS_RECEIVED_ACTION) return
 
@@ -45,7 +49,11 @@ class SmsReceiver : BroadcastReceiver() {
             try {
                 val parsed = SmsParser.parse(sender, body, timestamp) ?: return@launch
                 smsSyncSource.emit(parsed)
-                ingest(parsed, System.currentTimeMillis())
+                ingest(
+                    parsed = parsed,
+                    receivedAt = System.currentTimeMillis(),
+                    autoApplyBalance = preferencesRepository.autoApplySmsBalance.value,
+                )
             } finally {
                 pendingResult.finish()
             }

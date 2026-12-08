@@ -29,6 +29,12 @@ class FakeAccountRepository(
 
     override suspend fun countAccounts(): Int = state.value.size
 
+    override suspend fun setBalance(accountId: Long, balanceRials: Long) {
+        state.update { list ->
+            list.map { if (it.id == accountId) it.copy(balanceRials = balanceRials) else it }
+        }
+    }
+
     override suspend fun addAccount(account: Account): Long {
         addCalls++
         val id = (state.value.maxOfOrNull { it.id } ?: 0L) + 1L

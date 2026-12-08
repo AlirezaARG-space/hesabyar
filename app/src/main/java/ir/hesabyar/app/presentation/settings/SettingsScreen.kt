@@ -35,6 +35,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -66,6 +67,7 @@ fun SettingsScreen(
     viewModel: SettingsViewModel = hiltViewModel(),
 ) {
     val amountUnit by viewModel.amountUnit.collectAsStateWithLifecycle()
+    val autoApplySmsBalance by viewModel.autoApplySmsBalance.collectAsStateWithLifecycle()
     val pendingReviewCount by viewModel.pendingReviewCount.collectAsStateWithLifecycle()
     val syncState by viewModel.syncState.collectAsStateWithLifecycle()
 
@@ -105,6 +107,8 @@ fun SettingsScreen(
                 hasPermission = hasSmsPermission,
                 pendingReviewCount = pendingReviewCount,
                 syncState = syncState,
+                autoApplySmsBalance = autoApplySmsBalance,
+                onAutoApplySmsBalanceChange = viewModel::setAutoApplySmsBalance,
                 onRequestPermission = {
                     permissionLauncher.launch(
                         arrayOf(
@@ -157,6 +161,8 @@ private fun SmsAutomationCard(
     hasPermission: Boolean,
     pendingReviewCount: Int,
     syncState: SmsSyncUiState,
+    autoApplySmsBalance: Boolean,
+    onAutoApplySmsBalanceChange: (Boolean) -> Unit,
     onRequestPermission: () -> Unit,
     onOpenSettings: () -> Unit,
     onSync: () -> Unit,
@@ -207,11 +213,35 @@ private fun SmsAutomationCard(
                 text = if (hasPermission) {
                     "پیامک‌های مبهم برای بررسی نگه داشته می‌شوند و مغایرت موجودی هرگز بی‌صدا اعمال نمی‌شود. بدون این دسترسی، ثبت دستی کامل کار می‌کند."
                 } else {
-                    "برنامه فقط پیامک بانک‌های شناخته‌شده را می‌خواند و متن کامل پیامک را ذخیره یا ارسال نمی‌کند. رد کردن اجازه، ثبت دستی را محدود نمی‌کند."
+                    "برنامه فقط پیامک‌هایی را که ساختار تراکنش بانکی دارند پردازش می‌کند و متن کامل پیامک را ذخیره یا ارسال نمی‌کند. رد کردن اجازه، ثبت دستی را محدود نمی‌کند."
                 },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+
+            Spacer(Modifier.height(12.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "ثبت خودکار ماندهٔ بانک",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    Text(
+                        text = if (autoApplySmsBalance) {
+                            "پیامکِ دارای مانده، موجودی حساب را مستقیماً تنظیم می‌کند (با ثبت سابقه)."
+                        } else {
+                            "غیرفعال است؛ مغایرت موجودی برای تأیید شما در صندوق بررسی می‌ماند."
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Switch(
+                    checked = autoApplySmsBalance,
+                    onCheckedChange = onAutoApplySmsBalanceChange,
+                )
+            }
 
             Spacer(Modifier.height(12.dp))
             if (!hasPermission) {
