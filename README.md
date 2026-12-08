@@ -1,106 +1,117 @@
-# حساب‌یار (HesabYar)
+# HesabYar (حساب‌یار)
 
-**دستیار مالی شخصی و کاملاً آفلاین برای کاربران ایرانی.**
+**A privacy-first personal finance app for Iranian users — offline by default.**
 
-حساب‌یار موجودی حساب‌های بانکی، درآمدها و هزینه‌ها را روی خود دستگاه نگه می‌دارد؛ بدون
-اینترنت، بدون حساب کاربری، بدون همگام‌سازی ابری. رابط کاربری فارسی و راست‌به‌چپ با فونت
-وزیرمتن و تقویم جلالی است و همه مبالغ به صورت **ریال** ذخیره و به **تومان** نمایش داده
-می‌شوند.
+HesabYar keeps bank balances, income and expenses on the device itself: no user account, no
+cloud sync. The UI is Persian and fully RTL, uses the **Vazirmatn** font and the **Jalali
+(Shamsi)** calendar, and stores every amount as **Rials** while displaying **Toman**. The only
+network capability is the optional live crypto price feed from the public Nobitex API;
+everything else works without internet.
 
-> وضعیت: **فاز ۲ (خودکارسازی پیامک) کامل شده است.** نسخهٔ ۰.۲.۰ شامل پارسر پیامک بانکی،
-> مجوزهای زمان اجرا، همگام‌سازی پیامک‌های قبلی، بررسی پیامک‌های مبهم/مغایرت موجودی و
-> بخش آفلاین «دارایی دیجیتال» است. نام برنامه با زبان دستگاه هماهنگ می‌شود
-> (`HesabYar` / `حساب‌یار`).
+> Status: **Phase 2 (SMS automation) is complete.** Version 0.3.0 ships the bank SMS parser,
+> runtime permissions, historical SMS sync, the review queue for ambiguous SMS / balance
+> mismatches, and the **Digital assets** section with **live Nobitex prices and a Toman/USD
+> switch**. The launcher label follows the device language (`HesabYar` / `حساب‌یار`).
 
-## قابلیت‌های فاز ۱
+## Phase 1 features
 
-- مدیریت تا ۶ حساب بانکی با تشخیص خودکار بانک از ۶ رقم اول کارت (۱۳ بانک)
-- کارت گرافیکی با رنگ بانک، ماسک شماره کارت، موجودی و شماره حساب
-- ثبت دستی درآمد و هزینه: حساب، دسته‌بندی، مبلغ، تاریخ جلالی، توضیح
-- فهرست تراکنش‌ها به تفکیک روز با فیلتر درآمد/هزینه و جمع‌ها
-- داشبورد: موجودی کل، درآمد/هزینه ماه جاری، کارت‌ها، تراکنش‌های اخیر
-- تقویم جلالی اختصاصی (تبدیل، طول ماه، سال کبیسه، انتخاب تاریخ)
-- تم روشن/تیره، RTL اجباری، فونت وزیرمتن
-- پایگاه داده Room با چهار موجودیت آماده برای فازهای بعد
-- آزمون‌های واحد برای تقویم، تشخیص بانک، قالب‌بندی پول/کارت و منطق دامنه
+- Up to 6 bank accounts with automatic bank detection from the first 6 card digits (13 banks)
+- Graphical card with bank color, masked card number, balance and account number
+- Manual income/expense entry: account, category, amount, Jalali date, note
+- Transaction list grouped by day with income/expense filters and totals
+- Dashboard: total balance, current-month income/expense, cards, recent transactions
+- Custom Jalali calendar (conversion, month lengths, leap years, date picker)
+- Light/dark theme, forced RTL, Vazirmatn font
+- Room database with entities ready for later phases
+- Unit tests for calendar, bank detection, money/card formatting and domain logic
 
-## قابلیت‌های فاز ۲
+## Phase 2 features
 
-- پارسر فارسی پیامک بانکی: تشخیص برداشت/واریز، مبلغ ریال/تومان، مانده، تاریخ جلالی،
-  چهار رقم آخر کارت/حساب و بانک؛ نادیده گرفتن پیامک تبلیغاتی و رمز پویا
-- حذف تکراری با هش SHA-256؛ یک پیامک فقط یک تراکنش می‌سازد
-- دریافت زندهٔ پیامک با مجوز زمان اجرا و توضیح شفاف؛ رد مجوز، ثبت دستی را محدود نمی‌کند
-- همگام‌سازی پیامک‌های قبلی (۳۶۵ روز، پردازش محلی پیامک‌های بانکی) با خلاصهٔ نتیجه
-- تنظیم خودکار موجودی حساب از «مانده» گزارش‌شده در پیامک (قابل خاموش‌کردن؛ همهٔ تغییرات
-  برای حسابرسی ثبت می‌شوند)
-- صندوق بررسی پیامک‌های بدون حساب و مغایرت موجودی؛ پیامک مبهم هرگز بی‌صدا به حسابی نسبت
-  داده نمی‌شود
-- بخش «دارایی دیجیتال»: بیت‌کوین، تتر و ارزهای محبوب، ثبت دستی مقدار و ارزش ریالی،
-  ویرایش/حذف و دکمهٔ «اتصال کیف پول» به‌عنوان قابلیت آینده (بدون اینترنت)
+- Persian SMS parser: income/expense detection, Rial/Toman amounts, balance, Jalali date,
+  last four card/account digits and bank; ignores promotional SMS and OTP codes
+- SHA-256 duplicate hashing — one SMS yields at most one transaction
+- Live SMS reception with a runtime permission and clear rationale; denying it never blocks
+  manual entry
+- Historical SMS import (365 days, processed locally) with a result summary
+- Automatic account balance from the "balance" reported in SMS (can be turned off; every
+  change is recorded for audit)
+- Review queue for SMS without a matching account and for balance mismatches; an ambiguous
+  SMS is never silently assigned to an account
+- **Digital assets**: Bitcoin, Tether and other popular coins; manual amount and Rial value,
+  edit/delete
+- **Live prices from the public Nobitex API** (no key, no login), Toman/USD switch, a refresh
+  button, and a local cache of the last prices for offline use
+- "Connect wallet" is price-only for now: prices are read, coin amounts stay manual (no API
+  keys, no exchange login)
 
-## حریم خصوصی
+## Privacy
 
-- برنامه مجوز `INTERNET` ندارد.
-- هیچ تحلیل‌گر، تبلیغ، گزارش خرابی یا همگام‌سازی ابری وجود ندارد.
-- پشتیبان‌گیری خودکار سیستم غیرفعال است؛ انتقال داده فقط با خروجی صریح کاربر (فاز ۳).
-- محتوای پیامک‌ها (فاز ۲) فقط روی دستگاه پردازش می‌شود.
+- `INTERNET` exists solely to fetch public coin prices from `api.nobitex.ir`. No account,
+  transaction or SMS data is ever sent; a request contains only coin symbols and the quote
+  currency (Rial/USDT).
+- No analytics, ads, crash reporting or cloud sync.
+- System auto-backup is disabled; data leaves the device only through an explicit export
+  (Phase 3).
+- SMS content (Phase 2) is processed entirely on-device and never stored or logged in full.
+- Offline, the assets section shows the last cached prices and the rest of the app works
+  normally.
 
-## فناوری‌ها
+## Tech stack
 
 Kotlin · Jetpack Compose (Material 3) · Hilt · Room · Coroutines/Flow · Navigation Compose
 · Gradle Kotlin DSL · JUnit 4
 
-## اجرا
+## Run
 
 ```bash
-# نیازمند JDK 17 و Android SDK 35
+# Requires JDK 17 and Android SDK 35
 ./gradlew testDebugUnitTest
 ./gradlew assembleDebug
 ./gradlew installDebug
 ```
 
-یا پوشه پروژه را در Android Studio باز کنید.
+Or open the project folder in Android Studio.
 
-## نصب APK و Play Protect
+## Installing the APK and Play Protect
 
-این پروژه بدون کلید انتشار تجاری، به‌صورت **debug** منتشر می‌شود؛ اندروید و Play Protect
-گاهی نصب چنین APKهایی را با هشدار «برنامه ناشناس/ممکن است خطرناک باشد» متوقف می‌کنند.
-این هشدار به امضای debug و مجوز پیامک مربوط است، نه به کد برنامه.
+Releases are **debug** builds (the project has no commercial release key), so Android and
+Play Protect sometimes stop the install with an "unknown app / may be harmful" warning. That
+warning comes from the debug signature and the SMS permission, not from the app's code.
 
-اگر دکمهٔ «Install anyway» نمایش داده نشد:
+If the **Install anyway** button does not appear:
 
-1. **اجازهٔ نصب از منبع**: تنظیمات → برنامه‌ها → دسترسی ویژه → نصب برنامه‌های ناشناس →
-   مرورگر یا فایل‌منیجری که APK را باز می‌کند را فعال کنید.
-2. **خاموش‌کردن موقت اسکن Play Protect**: فروشگاه Play → تصویر پروفایل → Play Protect →
-   چرخ‌دنده → «Scan apps with Play Protect» را موقتاً خاموش کنید؛ پس از نصب دوباره روشن
-   کنید.
-3. **گوشی‌های شیائومی/MIUI**: «MIUI Optimization» و «Install via USB» را در Developer
-   options فعال/غیرفعال کنید و نصب را دوباره امتحان کنید.
-4. **از طریق کامپیوتر**: `adb install -r app-debug.apk` معمولاً Play Protect را دور می‌زند.
-5. اگر پیام «Restricted setting» دیدید، در تنظیمات همان برنامه (مرورگر/فایل‌منیجر) گزینهٔ
-   «Allow restricted settings» را فعال کنید.
+1. **Allow installs from this source**: Settings → Apps → Special access → Install unknown
+   apps → enable it for the browser or file manager opening the APK.
+2. **Temporarily disable Play Protect scanning**: Play Store → profile → Play Protect → gear
+   icon → turn off "Scan apps with Play Protect", install, then turn it back on.
+3. **Xiaomi/MIUI devices**: toggle "MIUI Optimization" and "Install via USB" in Developer
+   options and retry.
+4. **From a computer**: `adb install -r app-debug.apk` usually bypasses Play Protect.
+5. If you see "Restricted setting", enable "Allow restricted settings" in that app's
+   settings page (browser / file manager).
 
-> برای انتشار عمومی، ساخت یک APK امضاشده با کلید انتشار (release signing) هشدارها را
-> کم می‌کند. این پروژه فعلاً فقط APK دیباگ منتشر می‌کند.
+> For public distribution, a **release-signed** APK (release build type + signing key)
+> reduces these warnings. This project currently publishes debug APKs only.
 
-## نقشه راه
+## Roadmap
 
-| فاز | محتوا | وضعیت |
+| Phase | Scope | Status |
 |---|---|---|
-| ۱ | پایه، Room، تم فارسی/RTL، تقویم جلالی، حساب‌ها، ثبت دستی | ✅ |
-| ۲ | خواندن پیامک بانکی، پارسر فارسی، حذف تکراری، مجوزها، آزمون‌ها | ✅ |
-| ۳ | انتقال داخلی، نمودار، قفل بیومتریک، حالت حریم خصوصی، JSON/CSV | ⏳ |
-| ۴ | بودجه ماهانه، قلک پس‌انداز، بینش ۵۰/۳۰/۲۰ | ⏳ |
+| 1 | Foundation, Room, Persian/RTL theme, Jalali, accounts, manual entry | ✅ |
+| 2 | Bank SMS parsing, Persian parser, dedupe, permissions, tests | ✅ |
+| 2.5 | Live crypto prices (Nobitex), Toman/USD switch, offline cache | ✅ |
+| 3 | Internal transfers, charts, biometric lock, privacy mode, JSON/CSV | ⏳ |
+| 4 | Monthly budgets, savings goals, 50/30/20 insights | ⏳ |
 
-جزئیات کامل: [`docs/PHASES.md`](docs/PHASES.md) — راهنمای توسعه‌دهنده/ایجنت:
+Full details: [`docs/PHASES.md`](docs/PHASES.md) — developer/agent guide:
 [`AGENT.md`](AGENT.md).
 
-## ساختار سریع
+## Project layout
 
 ```
 app/src/main/java/ir/hesabyar/app/
-├── data/          Room، DAO، mapper، repository
-├── domain/        مدل‌ها، قراردادها، use caseها، کاتالوگ بانک
-├── presentation/  Compose UI، ViewModelها، تم، ناوبری
-└── util/          تقویم جلالی، اعداد فارسی، قالب‌بندی پول و کارت
+├── data/          Room, DAOs, mappers, repositories, remote price source
+├── domain/        models, contracts, use cases, bank catalog
+├── presentation/  Compose UI, ViewModels, theme, navigation
+└── util/          Jalali calendar, Persian digits, money/card/price formatting
 ```

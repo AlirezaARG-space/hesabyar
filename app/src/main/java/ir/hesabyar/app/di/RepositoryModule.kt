@@ -6,6 +6,7 @@ import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import ir.hesabyar.app.data.repository.AccountRepositoryImpl
 import ir.hesabyar.app.data.repository.CategoryRepositoryImpl
+import ir.hesabyar.app.data.repository.CryptoPriceRepositoryImpl
 import ir.hesabyar.app.data.repository.CryptoRepositoryImpl
 import ir.hesabyar.app.data.repository.PreferencesRepositoryImpl
 import ir.hesabyar.app.data.repository.ReconciliationRepositoryImpl
@@ -14,6 +15,7 @@ import ir.hesabyar.app.data.repository.SmsInboxRepositoryImpl
 import ir.hesabyar.app.data.repository.TransactionRepositoryImpl
 import ir.hesabyar.app.domain.repository.AccountRepository
 import ir.hesabyar.app.domain.repository.CategoryRepository
+import ir.hesabyar.app.domain.repository.CryptoPriceRepository
 import ir.hesabyar.app.domain.repository.CryptoRepository
 import ir.hesabyar.app.domain.repository.PreferencesRepository
 import ir.hesabyar.app.domain.repository.ReconciliationRepository
@@ -59,4 +61,10 @@ abstract class RepositoryModule {
     @Binds
     @Singleton
     abstract fun bindCryptoRepository(impl: CryptoRepositoryImpl): CryptoRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindCryptoPriceRepository(
+        impl: CryptoPriceRepositoryImpl,
+    ): CryptoPriceRepository
 }

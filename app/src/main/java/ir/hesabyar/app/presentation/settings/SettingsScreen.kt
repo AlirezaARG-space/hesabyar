@@ -100,7 +100,7 @@ fun SettingsScreen(
             SettingsCard(
                 icon = Icons.Outlined.Lock,
                 title = "حریم خصوصی",
-                subtitle = "همه داده‌ها فقط روی همین دستگاه ذخیره می‌شوند. برنامه هیچ دسترسی اینترنتی ندارد و هیچ اطلاعاتی ارسال نمی‌شود.",
+                subtitle = "همهٔ داده‌ها فقط روی همین دستگاه ذخیره می‌شوند. تنها اتصال شبکه، دریافت قیمت لحظه‌ای ارزهای دیجیتال از نوبیتکس است؛ هیچ حساب، تحلیل‌گر یا همگام‌سازی ابری وجود ندارد.",
             )
 
             SmsAutomationCard(
@@ -150,7 +150,7 @@ fun SettingsScreen(
             SettingsCard(
                 icon = Icons.Outlined.Info,
                 title = "درباره حساب‌یار",
-                subtitle = "نسخه ${BuildConfig.VERSION_NAME} — ساخته‌شده با Kotlin، Jetpack Compose و Room. کاملاً آفلاین.",
+                subtitle = "نسخه ${BuildConfig.VERSION_NAME} — ساخته‌شده با Kotlin، Jetpack Compose و Room. آفلاین به‌صورت پیش‌فرض؛ تنها اتصال، قیمت ارز از نوبیتکس است.",
             )
         }
     }

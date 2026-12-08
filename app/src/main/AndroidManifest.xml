@@ -2,12 +2,17 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <!--
-      Phase 2 SMS automation. Both permissions are requested at runtime with a rationale;
-      denying them leaves manual entry fully usable. The app has no INTERNET permission
-      and never will: 100% offline by design.
+      SMS automation. Both permissions are requested at runtime with a rationale;
+      denying them leaves manual entry fully usable.
     -->
     <uses-permission android:name="android.permission.RECEIVE_SMS" />
     <uses-permission android:name="android.permission.READ_SMS" />
+
+    <!--
+      Optional online price refresh for the Finance section (Nobitex public API only).
+      Everything else works offline; no account, analytics or cloud sync exists.
+    -->
+    <uses-permission android:name="android.permission.INTERNET" />
 
     <!-- SMS is optional; tablets/ChromeOS without telephony can still use manual entry. -->
     <uses-feature

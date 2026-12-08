@@ -7,16 +7,20 @@ Read it before touching code, then follow `docs/PHASES.md`.
 
 ## 1. Product in one paragraph
 
-HesabYar is a **100% offline, privacy-first personal finance app for Iranian users**.
+HesabYar is a **privacy-first, offline-by-default personal finance app for Iranian users**.
 It tracks bank accounts, manual income/expenses now, and (from Phase 2) automatically turns
 Iranian bank SMS into transactions. The UI is Persian, fully RTL, uses **Vazirmatn**, the
 **Jalali (Shamsi)** calendar, and stores every amount as **Rials in `Long`**.
 
 **Non-negotiable privacy invariants**
 
-- No `INTERNET` permission, ever.
-- No analytics, crash reporting, ads, telemetry, cloud sync or remote config.
-- No network calls from app code or tests.
+- Exactly one network capability: optional crypto prices from the public Nobitex API
+  (`https://api.nobitex.ir`), added in 0.3.0 with explicit human approval. No other host,
+  SDK or endpoint may be added without asking again.
+- No accounts, analytics, crash reporting, ads, telemetry, cloud sync or remote config.
+- Network requests must contain **no personal data** — only public coin symbols.
+- All price logic has an offline path: cached last-known prices, and every non-crypto feature
+  works with no connectivity.
 - `android:allowBackup="false"` — the user moves data only through explicit export (Phase 3).
 - SMS content never leaves the device and is never logged in full.
 
@@ -65,7 +69,7 @@ hesabyar/
 │       │   │   └── sms/          # SmsReceiver, SmsInboxReader (Android boundary)
 │       │   ├── domain/
 │       │   │   ├── bank/         # IranianBanks BIN catalogue
-│       │   │   ├── crypto/       # offline coin catalogue
+│       │   │   ├── crypto/       # coin catalogue + price math
 │       │   │   ├── error/        # typed exceptions
 │       │   │   ├── model/        # Account, Transaction, Category, Crypto*, SMS models
 │       │   │   ├── repository/   # interfaces
@@ -77,7 +81,7 @@ hesabyar/
 │       │   │   ├── accounts/     # list + add/edit form
 │       │   │   ├── components/   # bank card, transaction row, Jalali picker
 │       │   │   ├── dashboard/
-│       │   │   ├── finance/      # offline digital-asset wallets
+│       │   │   ├── finance/      # digital-asset wallets + live prices
 │       │   │   ├── navigation/
 │       │   │   ├── settings/     # permissions, historical sync, unit, roadmap
 │       │   │   ├── sms/          # unassigned SMS + reconciliation review
@@ -111,7 +115,8 @@ concrete build-time reason; the package boundaries already enforce the layers.
 7. **Persian UI is forced RTL** in `MainActivity` via `LocalLayoutDirection`. Don't rely on
    device locale for layout. The launcher label is localized by resource qualifier:
    `values/strings.xml` = `HesabYar`, `values-fa/strings.xml` = `حساب‌یار`.
-8. **No `INTERNET` permission.** No new dependency may require it at runtime.
+8. **One network path only.** `INTERNET` exists solely for Nobitex public price reads in
+   `data/remote/`. No other dependency may perform network I/O; keep unit tests hermetic.
 9. **Deleting an account cascades its transactions** (`ON DELETE CASCADE`). The UI warns first.
 10. **Room migrations matter.** v1 is the original baseline; v2 adds SMS review,
     reconciliation and crypto tables via `MIGRATION_1_2`. For every schema change:
@@ -183,16 +188,20 @@ Commit it. It is the migration safety net.
 | Phase | Scope | Status |
 |---|---|---|
 | 1 | Foundation, Room, RTL/Persian theme, Jalali, accounts, manual transactions | **DONE** (46 tests + debug APK verified) |
-| 2 | SMS ingestion + parser + tests + permissions + reconciliation | **DONE** (109 tests + debug APK verified) |
+| 2 | SMS ingestion + parser + tests + permissions + reconciliation | **DONE** (117 tests + debug APK verified) |
+| 2.5 | Crypto live prices (Nobitex), Toman/USD switch, offline cache | **DONE** (130 tests + debug APK verified) |
 | 3 | Transfers, charts, biometric, privacy mode, JSON/CSV | Not started |
 | 4 | Budgets, savings goals, 50/30/20 insights | Not started |
 
-Additional offline module delivered with Phase 2: **Finance → digital assets** (popular
-coins, manual holdings, optional manual Rial value, future wallet-connection stub).
+Additional module delivered with Phase 2: **Finance → digital assets** (popular coins,
+manual holdings, optional manual Rial value, wallet-connection stub). 0.3.0 adds live
+public prices from Nobitex with a Toman/USD switch and a `SharedPreferences` price cache;
+this is the app's only network call and sends no personal data.
 
 Published GitHub Releases: `v0.1.0` (Phase 1), `v0.1.1` (unit switch, previews,
-bidi-safe cards, bank emblems, centered icon), and `v0.2.0` (Phase 2 SMS engine,
-localized app name, offline crypto/finance section), each with a debug APK asset.
+bidi-safe cards, bank emblems, centered icon), `v0.2.0` (Phase 2 SMS engine), `v0.2.1`
+(SMS recall + auto balance + install guide), and `v0.3.0` (live crypto prices), each with
+a debug APK asset.
 
 Detailed task lists and acceptance criteria: **`docs/PHASES.md`**.
 

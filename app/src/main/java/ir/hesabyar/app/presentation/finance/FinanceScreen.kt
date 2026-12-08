@@ -18,19 +18,23 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AccountBalanceWallet
 import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.CloudOff
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Link
+import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material.icons.outlined.Wifi
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -57,9 +61,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import ir.hesabyar.app.domain.crypto.CryptoValueCalculator
+import ir.hesabyar.app.domain.model.CoinPrice
 import ir.hesabyar.app.domain.model.CryptoAsset
 import ir.hesabyar.app.domain.model.CryptoWallet
 import ir.hesabyar.app.domain.usecase.CryptoWalletDraft
@@ -68,8 +73,11 @@ import ir.hesabyar.app.presentation.components.SectionHeader
 import ir.hesabyar.app.presentation.theme.LocalAmountUnit
 import ir.hesabyar.app.util.AmountUnit
 import ir.hesabyar.app.util.BidiText
+import ir.hesabyar.app.util.JalaliDate
 import ir.hesabyar.app.util.MoneyFormatter
 import ir.hesabyar.app.util.PersianDigits
+import ir.hesabyar.app.util.PriceFormatter
+import ir.hesabyar.app.util.PriceUnit
 import ir.hesabyar.app.util.UiMoney
 import java.math.BigDecimal
 import kotlinx.coroutines.flow.collectLatest
@@ -90,6 +98,10 @@ fun FinanceScreen(
         viewModel.events.collectLatest { message ->
             snackbarHostState.showSnackbar(message)
         }
+    }
+
+    LaunchedEffect(Unit) {
+        viewModel.refreshIfStale()
     }
 
     Scaffold(
@@ -130,7 +142,14 @@ fun FinanceScreen(
                         )
                         Spacer(Modifier.height(6.dp))
                         Text(
-                            text = UiMoney.display(state.totalValueRials, unit),
+                            text = PriceFormatter.display(
+                                if (state.priceUnit == PriceUnit.TOMAN) {
+                                    state.totalValueToman
+                                } else {
+                                    state.totalValueUsd
+                                },
+                                state.priceUnit,
+                            ),
                             style = MaterialTheme.typography.headlineSmall,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -142,6 +161,50 @@ fun FinanceScreen(
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onPrimaryContainer,
                         )
+                        Spacer(Modifier.height(10.dp))
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            FilterChip(
+                                selected = state.priceUnit == PriceUnit.TOMAN,
+                                onClick = { viewModel.setPriceUnit(PriceUnit.TOMAN) },
+                                label = { Text("تومان") },
+                            )
+                            FilterChip(
+                                selected = state.priceUnit == PriceUnit.USD,
+                                onClick = { viewModel.setPriceUnit(PriceUnit.USD) },
+                                label = { Text("دلار") },
+                            )
+                            Spacer(Modifier.weight(1f))
+                            TextButton(
+                                onClick = viewModel::refreshPrices,
+                                enabled = !state.isRefreshing,
+                            ) {
+                                if (state.isRefreshing) {
+                                    CircularProgressIndicator(
+                                        modifier = Modifier.size(16.dp),
+                                        strokeWidth = 2.dp,
+                                    )
+                                } else {
+                                    Icon(
+                                        imageVector = Icons.Outlined.Refresh,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(18.dp),
+                                    )
+                                }
+                                Spacer(Modifier.width(4.dp))
+                                Text("به‌روزرسانی")
+                            }
+                        }
+                        state.lastUpdated?.let { timestamp ->
+                            Spacer(Modifier.height(4.dp))
+                            Text(
+                                text = "آخرین قیمت: ${JalaliDate.fromEpochMillis(timestamp).formatNumeric()}",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                            )
+                        }
                     }
                 }
             }
@@ -157,14 +220,15 @@ fun FinanceScreen(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Icon(
-                            imageVector = Icons.Outlined.CloudOff,
+                            imageVector = Icons.Outlined.Wifi,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(22.dp),
                         )
                         Spacer(Modifier.width(10.dp))
                         Text(
-                            text = "قیمت‌ها از اینترنت دریافت نمی‌شوند. مقدار ارز و ارزش ریالی را دستی وارد کنید.",
+                            text = "قیمت‌ها به‌صورت آنلاین از نوبیتکس به‌روز می‌شوند. بدون اینترنت، " +
+                                "آخرین قیمت ذخیره‌شده نمایش داده می‌شود و مقدار ارزها دستی است.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -182,6 +246,7 @@ fun FinanceScreen(
                     items(state.holdings, key = { it.asset.id }) { holding ->
                         CoinCard(
                             holding = holding,
+                            priceUnit = state.priceUnit,
                             onClick = {
                                 editorTarget = WalletEditorTarget(assetId = holding.asset.id)
                             },
@@ -217,7 +282,8 @@ fun FinanceScreen(
                     EmptyState(
                         icon = Icons.Outlined.AccountBalanceWallet,
                         title = "هنوز کیف پولی اضافه نشده",
-                        subtitle = "مقدار تتر، بیت‌کوین یا هر ارز دیگری را دستی وارد کنید. اتصال کیف پول در آینده اضافه می‌شود.",
+                        subtitle = "مقدار تتر، بیت‌کوین یا هر ارز دیگری را دستی وارد کنید. قیمت لحظه‌ای " +
+                            "به‌صورت خودکار از نوبیتکس خوانده می‌شود.",
                         actionText = "افزودن کیف پول",
                         onAction = {
                             val assetId = state.holdings.firstOrNull()?.asset?.id ?: 0L
@@ -231,7 +297,8 @@ fun FinanceScreen(
                     WalletRow(
                         wallet = wallet,
                         asset = asset,
-                        unit = unit,
+                        price = asset?.let { state.prices[it.symbol] },
+                        priceUnit = state.priceUnit,
                         onEdit = {
                             editorTarget = WalletEditorTarget(
                                 assetId = wallet.assetId,
@@ -294,6 +361,7 @@ private data class WalletEditorTarget(
 @Composable
 private fun CoinCard(
     holding: AssetHolding,
+    priceUnit: PriceUnit,
     onClick: () -> Unit,
 ) {
     val color = assetColor(holding.asset.colorHex)
@@ -332,7 +400,19 @@ private fun CoinCard(
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(6.dp))
+            Text(
+                text = PriceFormatter.display(
+                    if (priceUnit == PriceUnit.TOMAN) holding.priceToman else holding.priceUsd,
+                    priceUnit,
+                ),
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.primary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Spacer(Modifier.height(4.dp))
             Text(
                 text = BidiText.isolate(
                     "${PersianDigits.toPersian(holding.totalAmount)} ${holding.asset.symbol}",
@@ -350,11 +430,24 @@ private fun CoinCard(
 private fun WalletRow(
     wallet: CryptoWallet,
     asset: CryptoAsset?,
-    unit: AmountUnit,
+    price: CoinPrice?,
+    priceUnit: PriceUnit,
     onEdit: () -> Unit,
     onDelete: () -> Unit,
 ) {
     val color = assetColor(asset?.colorHex ?: "#607D8B")
+    val amount = wallet.amount.toBigDecimalOrNull() ?: BigDecimal.ZERO
+    val priceValue = price?.let {
+        if (priceUnit == PriceUnit.TOMAN) it.priceToman else it.priceUsd
+    }
+    val valueText = if (priceValue != null) {
+        PriceFormatter.display(amount.multiply(priceValue), priceUnit)
+    } else {
+        wallet.valueRials?.let {
+            PriceFormatter.display(CryptoValueCalculator.manualToman(it), PriceUnit.TOMAN) + " (دستی)"
+        }
+    }
+
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
@@ -394,9 +487,9 @@ private fun WalletRow(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                wallet.valueRials?.let { value ->
+                valueText?.let { text ->
                     Text(
-                        text = UiMoney.display(value, unit),
+                        text = text,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.primary,
                     )
@@ -499,7 +592,7 @@ private fun WalletEditorDialog(
                 OutlinedTextField(
                     value = valueInput,
                     onValueChange = { valueInput = MoneyFormatter.groupInput(it) },
-                    label = { Text("ارزش ریالی (اختیاری)") },
+                    label = { Text("ارزش ریالی دستی (اختیاری)") },
                     suffix = { Text(unit.labelFa) },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
