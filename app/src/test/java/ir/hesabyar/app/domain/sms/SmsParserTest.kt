@@ -380,6 +380,62 @@ class SmsParserTest {
     // ------------------------------------------------- real-world format extras
 
     @Test
+    fun `melli withdrawal with trailing minus is an expense`() {
+        val body = """
+            بانك ملي ايران
+            برداشت:4,750,000-
+            حساب:87007
+            مانده:320,791,083
+            0916-22:33
+        """.trimIndent()
+
+        val parsed = SmsParser.parse("09830009417", body, receivedAt)!!
+
+        assertEquals(4_750_000L, parsed.amountRials)
+        assertEquals(TransactionType.EXPENSE, parsed.type)
+        assertEquals(320_791_083L, parsed.balanceRials)
+        assertEquals("87007", parsed.accountSuffix)
+        val date = JalaliDate.fromEpochMillis(parsed.timestamp)
+        assertEquals(9, date.month)
+        assertEquals(16, date.day)
+        val time = Instant.ofEpochMilli(parsed.timestamp).atZone(ZoneId.systemDefault())
+        assertEquals(22, time.hour)
+        assertEquals(33, time.minute)
+    }
+
+    @Test
+    fun `melli transfer with trailing plus is income`() {
+        val body = """
+            بانك ملي ايران
+            انتقال:7,000,000+
+            حساب:87007
+            مانده:9,391,083
+            0917-09:58
+        """.trimIndent()
+
+        val parsed = SmsParser.parse("09830009417", body, receivedAt)!!
+
+        assertEquals(7_000_000L, parsed.amountRials)
+        assertEquals(TransactionType.INCOME, parsed.type)
+        assertEquals(9_391_083L, parsed.balanceRials)
+        assertEquals("87007", parsed.accountSuffix)
+        val date = JalaliDate.fromEpochMillis(parsed.timestamp)
+        assertEquals(9, date.month)
+        assertEquals(17, date.day)
+        val time = Instant.ofEpochMilli(parsed.timestamp).atZone(ZoneId.systemDefault())
+        assertEquals(9, time.hour)
+        assertEquals(58, time.minute)
+    }
+
+    @Test
+    fun `trailing sign decides direction for currency amounts too`() {
+        val expense = SmsParser.parse("1000", "برداشت: 1,500,000 ریال-", receivedAt)!!
+        assertEquals(TransactionType.EXPENSE, expense.type)
+        val income = SmsParser.parse("1000", "انتقال: 1,500,000 ریال+", receivedAt)!!
+        assertEquals(TransactionType.INCOME, income.type)
+    }
+
+    @Test
     fun `dot thousands separators parse`() {
         val body = "برداشت: 1.500.000 ریال\nمانده: 45.200.000 ریال"
         val parsed = SmsParser.parse("1000", body, receivedAt)!!

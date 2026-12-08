@@ -26,14 +26,14 @@ object SmsParser {
         if (text.length < 4) return null
         if (isPromotional(text)) return null
 
-        val balance = findBalance(text)
+        val balance = findBalance(text) ?: findBareBalance(text)
         val selected = selectAmount(text, balance?.second)
             ?: selectBareAmount(text, balance?.second)
             ?: return null
         if (selected.amount.valueRials <= 0L) return null
         if (isNegated(text, selected.amount.start)) return null
 
-        val type = detectType(text, selected.label) ?: return null
+        val type = detectType(text, selected.label, selected.sign) ?: return null
         val bankName = detectBank(sender, text)
         val accountSuffix = extractAccountSuffix(text)
         val lastFour = extractLastFour(text, accountSuffix)
@@ -83,6 +83,7 @@ object SmsParser {
     private data class SelectedAmount(
         val amount: AmountMatch,
         val label: String?,
+        val sign: Char?,
         val score: Int,
     )
 
@@ -96,17 +97,30 @@ object SmsParser {
         }.toList()
 
     private fun findBalance(text: String): Pair<Long, IntRange>? {
-        val match = BALANCE.findAll(text).firstOrNull { candidate ->
-            // "افزایش موجودی: ..." / "کاهش موجودی: ..." describe the transaction itself,
-            // not a running balance, so they must not swallow the amount.
-            val prefix = text.substring(maxOf(0, candidate.range.first - 12), candidate.range.first)
-            !prefix.contains("افزایش") && !prefix.contains("کاهش") &&
-                !prefix.contains("واریز") && !prefix.contains("برداشت")
-        } ?: return null
+        val match = BALANCE.findAll(text).firstOrNull { isRealBalance(text, it) } ?: return null
         val raw = match.groupValues[1].filter { it.isDigit() }.toLongOrNull() ?: return null
         val rials = toRials(raw, match.groupValues[2]) ?: return null
         if (rials <= 0L) return null
         return rials to match.range
+    }
+
+    /**
+     * Bank Melli and several other banks print `مانده: 320,791,083` with no currency
+     * unit; those amounts are in Rials, like the transaction amount on the line above.
+     */
+    private fun findBareBalance(text: String): Pair<Long, IntRange>? {
+        val match = BARE_BALANCE.findAll(text).firstOrNull { isRealBalance(text, it) } ?: return null
+        val raw = match.groupValues[1].filter { it.isDigit() }.toLongOrNull() ?: return null
+        if (raw <= 0L) return null
+        return raw to match.range
+    }
+
+    private fun isRealBalance(text: String, match: MatchResult): Boolean {
+        // "افزایش موجودی: ..." / "کاهش موجودی: ..." describe the transaction itself,
+        // not a running balance, so they must not swallow the amount.
+        val prefix = text.substring(maxOf(0, match.range.first - 12), match.range.first)
+        return !prefix.contains("افزایش") && !prefix.contains("کاهش") &&
+            !prefix.contains("واریز") && !prefix.contains("برداشت")
     }
 
     private fun selectAmount(text: String, balanceRange: IntRange?): SelectedAmount? {
@@ -124,7 +138,7 @@ object SmsParser {
                 labelAfter != null -> 50 + labelAfter.length
                 else -> 0
             }
-            SelectedAmount(amount, label, score)
+            SelectedAmount(amount, label, signAfter(text, amount.end), score)
         }
 
         return scored
@@ -141,6 +155,8 @@ object SmsParser {
         for (match in BARE_AMOUNT.findAll(text)) {
             val digits = match.groupValues[2].filter { it.isDigit() }
             if (digits.length < 3) continue
+            // `برداشت 1403/08/12` names a date, not an amount.
+            if (looksLikeDateTail(text, match.range.last + 1)) continue
             val value = digits.toLongOrNull() ?: continue
             if (value <= 0L) continue
             val overlapsBalance = balanceRange != null &&
@@ -150,10 +166,20 @@ object SmsParser {
             return SelectedAmount(
                 amount = AmountMatch(value, "ریال", match.range.first, match.range.last + 1),
                 label = match.groupValues[1],
+                sign = signAfter(text, match.range.last + 1),
                 score = 0,
             )
         }
         return null
+    }
+
+    private fun looksLikeDateTail(text: String, index: Int): Boolean {
+        var i = index
+        while (i < text.length && text[i] == ' ') i++
+        if (i >= text.length || text[i] !in "/-:.") return false
+        var j = i + 1
+        while (j < text.length && text[j] == ' ') j++
+        return j < text.length && text[j].isDigit()
     }
 
     private fun overlaps(amount: AmountMatch, range: IntRange): Boolean =
@@ -171,6 +197,17 @@ object SmsParser {
             .maxByOrNull { it.length }
     }
 
+    /**
+     * Bank SMS encode the direction as a trailing sign: `برداشت:4,750,000-` and
+     * `انتقال:7,000,000+`. The sign wins over keywords because `انتقال` is used for
+     * both outgoing and incoming transfers.
+     */
+    private fun signAfter(text: String, index: Int): Char? {
+        var i = index
+        while (i < text.length && text[i] == ' ') i++
+        return if (i < text.length && text[i] in "+-−") text[i] else null
+    }
+
     private fun isNegated(text: String, start: Int): Boolean {
         val prefix = text.substring(maxOf(0, start - 3), start)
         return prefix.contains('-') || prefix.contains('−') || prefix.contains("منفی")
@@ -183,7 +220,13 @@ object SmsParser {
 
     // ------------------------------------------------------------------- type
 
-    private fun detectType(text: String, amountLabel: String?): TransactionType? {
+    private fun detectType(text: String, amountLabel: String?, sign: Char?): TransactionType? {
+        // A trailing sign is explicit and unambiguous; it overrides keywords.
+        when (sign) {
+            '+' -> return TransactionType.INCOME
+            '-', '−' -> return TransactionType.EXPENSE
+        }
+
         val expense = EXPENSE_KEYWORDS.entries.sumOf { (keyword, weight) ->
             if (text.contains(keyword)) weight else 0
         }
@@ -265,7 +308,12 @@ object SmsParser {
     private data class ParsedDate(val timestamp: Long, val fromMessage: Boolean)
 
     private fun extractTimestamp(text: String, fallback: Long): ParsedDate {
-        val match = JALALI_DATE.find(text) ?: return ParsedDate(fallback, fromMessage = false)
+        JALALI_DATE.find(text)?.let { return parseFullDate(it, text, fallback) }
+        SHORT_MONTH_DAY_TIME.find(text)?.let { return parseMonthDayTime(it, fallback) }
+        return ParsedDate(fallback, fromMessage = false)
+    }
+
+    private fun parseFullDate(match: MatchResult, text: String, fallback: Long): ParsedDate {
         val values = match.groupValues
         val rawYear = values[1].toIntOrNull() ?: return ParsedDate(fallback, false)
         // Two-digit years (`03/08/12`) are common; they belong to the 1400s.
@@ -288,15 +336,37 @@ object SmsParser {
                 Triple(it.groupValues[1], it.groupValues[2], it.groupValues[3])
             }
         }
+        return ParsedDate(
+            timestamp = timestampAt(year, month, day, time),
+            fromMessage = true,
+        )
+    }
+
+    /**
+     * Bank Melli prints the date as `MMDD-HH:MM` (`0916-22:33`) without a year; the
+     * year comes from the SMS receive time.
+     */
+    private fun parseMonthDayTime(match: MatchResult, fallback: Long): ParsedDate {
+        val month = match.groupValues[1].toIntOrNull() ?: return ParsedDate(fallback, false)
+        val day = match.groupValues[2].toIntOrNull() ?: return ParsedDate(fallback, false)
+        val year = JalaliDate.fromEpochMillis(fallback).year
+        if (month !in 1..12) return ParsedDate(fallback, false)
+        if (day !in 1..JalaliCalendar.daysInMonth(year, month)) return ParsedDate(fallback, false)
+        val time = Triple(match.groupValues[3], match.groupValues[4], match.groupValues[5])
+        return ParsedDate(timestampAt(year, month, day, time), fromMessage = true)
+    }
+
+    private fun timestampAt(
+        year: Int,
+        month: Int,
+        day: Int,
+        time: Triple<String, String, String>?,
+    ): Long {
         val hour = time?.first?.toIntOrNull()?.coerceIn(0, 23) ?: 0
         val minute = time?.second?.toIntOrNull()?.coerceIn(0, 59) ?: 0
         val second = time?.third?.toIntOrNull()?.coerceIn(0, 59) ?: 0
-
-        val startOfDay = JalaliDate(year, month, day).startOfDayMillis()
-        return ParsedDate(
-            timestamp = startOfDay + hour * 3_600_000L + minute * 60_000L + second * 1_000L,
-            fromMessage = true,
-        )
+        return JalaliDate(year, month, day).startOfDayMillis() +
+            hour * 3_600_000L + minute * 60_000L + second * 1_000L
     }
 
     // -------------------------------------------------------------- filtering
@@ -335,9 +405,20 @@ object SmsParser {
             """\s*[:=]?\s*(\d(?:[\d,.\s]*\d)?)\s*(ریال|تومان|تومن)""",
     )
 
+    private val BARE_BALANCE = Regex(
+        """(?:مانده|موجودی|باقیمانده)(?:\s*(?:حساب|کارت))?(?:\s*شما)?""" +
+            """(?:\s*(?:قابل\s*برداشت|قابل\s*استفاده|در\s*دسترس))?""" +
+            """\s*[:=]?\s*(\d[\d,.]*)""",
+    )
+
     private val JALALI_DATE = Regex(
         """(\d{2,4})\s*[/\-.]\s*(\d{1,2})\s*[/\-.]\s*(\d{1,2})""" +
             """(?:[\s\-–—]*(?:ساعت)?[\s\-–—]*(\d{1,2}):(\d{2})(?::(\d{2}))?)?""",
+    )
+
+    /** `MMDD-HH:MM`, e.g. `0916-22:33`; the year is implied by the receive time. */
+    private val SHORT_MONTH_DAY_TIME = Regex(
+        """(?<![\d/.\-])(\d{2})(\d{2})-(\d{2}):(\d{2})(?::(\d{2}))?""",
     )
 
     private val TIME_ONLY = Regex("""(\d{1,2}):(\d{2})(?::(\d{2}))?""")
@@ -360,7 +441,7 @@ object SmsParser {
     /** Fallback for SMS that say `مبلغ: 1,500,000` without a ریال/تومان suffix. */
     private val BARE_AMOUNT = Regex(
         """(مبلغ|برداشت|خرید|انتقال|پرداخت|واریز|کسر|افزایش)\s*[:=]?\s*""" +
-            """(\d(?:[\d,.\s]*\d)?)(?!\s*[/\-:]\s*\d)""",
+            """(\d[\d,.]*)""",
     )
 
     private const val ACCOUNT_SUFFIX_LENGTH = 5

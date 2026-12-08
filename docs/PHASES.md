@@ -184,6 +184,14 @@ correct on realistic Iranian formats and never double-counts.
       amounts without a currency unit (treated as Rials).
 - [x] Promotional filtering still rejects messages that only mention `خرید`.
 
+### 2.11 Bank Melli signed amounts (0.5.1)
+- [x] A trailing `+`/`-` after the amount decides income/expense and overrides keywords, so
+      `انتقال:7,000,000+` is income while `برداشت:4,750,000-` is expense.
+- [x] `مانده:` amounts without `ریال`/`تومان` are read as Rials, so bare-amount SMS still
+      update the account balance.
+- [x] `MMDD-HH:MM` lines (`0916-22:33`) are parsed with the year taken from the receive time.
+- [x] 5-digit `حساب:87007` lines already yield account suffix `87007`.
+
 ### Phase 2 acceptance criteria
 - A bank SMS creates exactly one transaction, assigns the correct account, and updates balance.
 - Duplicate/replayed SMS never double-counts.
