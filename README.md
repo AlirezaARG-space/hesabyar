@@ -8,7 +8,7 @@ cloud sync. The UI is Persian and fully RTL, uses the **Vazirmatn** font and the
 network capability is the optional live crypto price feed from the public Nobitex API;
 everything else works without internet.
 
-> Status: **Phase 2 (SMS automation) is complete.** Version 0.5.2 requires an explicit SMS
+> Status: **Phase 2 (SMS automation) is complete.** Version 0.5.3 requires an explicit SMS
 > sender ID on every account, ships the bank SMS parser, runtime permissions, historical SMS
 > sync, the review queue for ambiguous SMS / balance mismatches, and the **Digital assets**
 > section with **live Nobitex prices and a Toman/USD switch**. The launcher label follows the
@@ -114,7 +114,7 @@ If the **Install anyway** button does not appear:
 | 4 | Monthly budgets, savings goals, 50/30/20 insights | ⏳ |
 
 Full details: [`docs/PHASES.md`](docs/PHASES.md) — developer/agent guide:
-[`AGENT.md`](AGENT.md). Release notes: [`release-notes-0.5.2.md`](release-notes-0.5.2.md).
+[`AGENT.md`](AGENT.md). Release notes: [`release-notes-0.5.3.md`](release-notes-0.5.3.md).
 
 ## Project layout
 

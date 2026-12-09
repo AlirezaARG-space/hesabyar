@@ -19,6 +19,10 @@ data class InboxSms(
  *
  * Only the four columns the parser needs are projected. Messages are never logged and
  * the caller is responsible for filtering to known bank senders.
+ *
+ * The query walks newest-first and is then reversed, so [MAX_MESSAGES] truncates the
+ * oldest part of the window. An inbox with more messages than the cap would otherwise
+ * hide today's SMS behind months of older ones.
  */
 @Singleton
 class SmsInboxReader @Inject constructor(
@@ -34,7 +38,8 @@ class SmsInboxReader @Inject constructor(
             )
             val selection = "${Telephony.Sms.DATE} BETWEEN ? AND ?"
             val selectionArgs = arrayOf(fromTimestamp.toString(), toTimestamp.toString())
-            val sortOrder = "${Telephony.Sms.DATE} ASC"
+            // Newest first: the MAX_MESSAGES cap must drop old messages, never today's.
+            val sortOrder = "${Telephony.Sms.DATE} DESC"
 
             val messages = mutableListOf<InboxSms>()
             try {
@@ -62,10 +67,11 @@ class SmsInboxReader @Inject constructor(
             } catch (_: RuntimeException) {
                 return@withContext emptyList()
             }
-            messages
+            // Ingest expects oldest-first so the newest `مانده` is applied last.
+            messages.asReversed()
         }
 
     private companion object {
-        const val MAX_MESSAGES = 2_000
+        const val MAX_MESSAGES = 5_000
     }
 }

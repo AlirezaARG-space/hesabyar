@@ -112,7 +112,8 @@ class SettingsViewModel @Inject constructor(
             try {
                 val now = System.currentTimeMillis()
                 val from = now - LOOKBACK_DAYS * 24L * 60L * 60L * 1000L
-                val summary = historicalSmsSync(from, now)
+                // Network-stamped SMS can be a little ahead of the device clock.
+                val summary = historicalSmsSync(from, now + SYNC_GRACE_MS)
                 syncStateFlow.value = SmsSyncUiState(isSyncing = false, summary = summary)
             } catch (cancelled: CancellationException) {
                 throw cancelled
@@ -133,5 +134,6 @@ class SettingsViewModel @Inject constructor(
 
     private companion object {
         const val LOOKBACK_DAYS = 365L
+        const val SYNC_GRACE_MS = 5L * 60L * 1000L
     }
 }

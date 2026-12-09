@@ -198,6 +198,13 @@ correct on realistic Iranian formats and never double-counts.
 - [x] Fixes upgrades from 0.5.0, where every message was stored without balance and a
       re-sync could never repair the total.
 
+### 2.13 Newest messages are never truncated (0.5.3)
+- [x] The inbox query now walks newest-first and is reversed before ingest, so the
+      5,000-message cap drops the oldest SMS instead of hiding recent months.
+- [x] Sync window allows a five-minute clock-skew grace after `now`.
+- [x] Regression scenario: an inbox with thousands of messages still imports today's
+      bank SMS and leaves the newest `مانده` on the account.
+
 ### Phase 2 acceptance criteria
 - A bank SMS creates exactly one transaction, assigns the correct account, and updates balance.
 - Duplicate/replayed SMS never double-counts.
