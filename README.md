@@ -42,7 +42,8 @@ everything else works without internet.
 - SHA-256 duplicate hashing — one SMS yields at most one transaction
 - Live SMS reception with a runtime permission and clear rationale; denying it never blocks
   manual entry
-- Historical SMS import (365 days, processed locally) with a result summary
+- Historical SMS import (entire inbox from the first message, processed locally) with a
+  result summary
 - Automatic account balance from the "balance" reported in SMS (can be turned off; every
   change is recorded for audit)
 - Review queue for SMS without a matching account and for balance mismatches; an ambiguous

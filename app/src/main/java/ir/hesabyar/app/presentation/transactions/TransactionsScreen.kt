@@ -37,6 +37,7 @@ import ir.hesabyar.app.presentation.components.TransactionDayHeader
 import ir.hesabyar.app.presentation.components.TransactionRow
 import ir.hesabyar.app.presentation.theme.expenseColor
 import ir.hesabyar.app.presentation.theme.incomeColor
+import ir.hesabyar.app.util.AmountUnit
 import ir.hesabyar.app.util.MoneyFormatter
 import ir.hesabyar.app.util.PersianDigits
 
@@ -74,12 +75,14 @@ fun TransactionsScreen(
                     SummaryCard(
                         title = "جمع درآمد",
                         amountRials = state.incomeRials,
+                        unit = state.amountUnit,
                         color = incomeColor,
                         modifier = Modifier.weight(1f),
                     )
                     SummaryCard(
                         title = "جمع هزینه",
                         amountRials = state.expenseRials,
+                        unit = state.amountUnit,
                         color = expenseColor,
                         modifier = Modifier.weight(1f),
                     )
@@ -147,6 +150,7 @@ fun TransactionsScreen(
 private fun SummaryCard(
     title: String,
     amountRials: Long,
+    unit: AmountUnit,
     color: androidx.compose.ui.graphics.Color,
     modifier: Modifier = Modifier,
 ) {
@@ -163,7 +167,7 @@ private fun SummaryCard(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Text(
-                text = MoneyFormatter.formatRials(amountRials),
+                text = MoneyFormatter.formatRials(amountRials, unit),
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.SemiBold,
                 color = color,

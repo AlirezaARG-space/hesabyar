@@ -1,6 +1,6 @@
 package ir.hesabyar.app.domain.usecase
 
-import ir.hesabyar.app.data.sms.SmsInboxReader
+import ir.hesabyar.app.data.sms.SmsInboxSource
 import ir.hesabyar.app.domain.repository.PreferencesRepository
 import ir.hesabyar.app.domain.sms.SmsParser
 import javax.inject.Inject
@@ -18,19 +18,24 @@ data class SmsSyncSummary(
 /**
  * One-shot historical import. The receiver handles live SMS; this handles the inbox.
  *
- * Every message is parsed locally and only ingested when its sender ID is registered on an
- * account. Messages from unknown senders are dropped — they are never stored — and a
- * bank-like unknown sender is remembered as a suggestion in Settings.
+ * The whole inbox is scanned, from the first message the device received up to now, so an
+ * account that was added later still gets its full history backfilled. Every message is
+ * parsed locally and only ingested when its sender ID is registered on an account (or, as a
+ * fallback, when its account suffix matches one). Messages from unknown senders are dropped
+ * — they are never stored — and a bank-like unknown sender is remembered as a suggestion in
+ * Settings.
  */
 @Singleton
 class HistoricalSmsSyncUseCase @Inject constructor(
-    private val reader: SmsInboxReader,
+    private val reader: SmsInboxSource,
     private val ingest: IngestParsedSmsUseCase,
     private val preferencesRepository: PreferencesRepository,
 ) {
 
-    suspend operator fun invoke(fromTimestamp: Long, toTimestamp: Long): SmsSyncSummary {
-        val messages = reader.read(fromTimestamp, toTimestamp)
+    suspend operator fun invoke(nowMillis: Long = System.currentTimeMillis()): SmsSyncSummary {
+        // Epoch 0 is before any real SMS timestamp, so nothing in the inbox is skipped.
+        // The small grace window keeps network-stamped SMS that are ahead of the clock.
+        val messages = reader.read(0L, nowMillis + SYNC_GRACE_MS)
         val autoApplyBalance = preferencesRepository.autoApplySmsBalance.value
         var summary = SmsSyncSummary(scanned = messages.size)
 
@@ -53,5 +58,9 @@ class HistoricalSmsSyncUseCase @Inject constructor(
             }
         }
         return summary
+    }
+
+    private companion object {
+        const val SYNC_GRACE_MS = 5L * 60L * 1000L
     }
 }

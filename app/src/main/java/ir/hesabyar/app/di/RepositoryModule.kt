@@ -13,6 +13,8 @@ import ir.hesabyar.app.data.repository.ReconciliationRepositoryImpl
 import ir.hesabyar.app.data.repository.SavingsGoalRepositoryImpl
 import ir.hesabyar.app.data.repository.SmsInboxRepositoryImpl
 import ir.hesabyar.app.data.repository.TransactionRepositoryImpl
+import ir.hesabyar.app.data.sms.SmsInboxReader
+import ir.hesabyar.app.data.sms.SmsInboxSource
 import ir.hesabyar.app.domain.repository.AccountRepository
 import ir.hesabyar.app.domain.repository.CategoryRepository
 import ir.hesabyar.app.domain.repository.CryptoPriceRepository
@@ -51,6 +53,10 @@ abstract class RepositoryModule {
     @Binds
     @Singleton
     abstract fun bindSmsInboxRepository(impl: SmsInboxRepositoryImpl): SmsInboxRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindSmsInboxSource(impl: SmsInboxReader): SmsInboxSource
 
     @Binds
     @Singleton

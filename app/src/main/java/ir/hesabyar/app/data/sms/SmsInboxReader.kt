@@ -14,22 +14,29 @@ data class InboxSms(
     val date: Long,
 )
 
+/** Read access to the device inbox, injectable so historical sync can be unit-tested. */
+interface SmsInboxSource {
+    /** Messages in [fromTimestamp]..[toTimestamp], oldest first. */
+    suspend fun read(fromTimestamp: Long, toTimestamp: Long): List<InboxSms>
+}
+
 /**
  * Reads the device SMS inbox through `ContentResolver`.
  *
- * Only the four columns the parser needs are projected. Messages are never logged and
+ * Only the three columns the parser needs are projected. Messages are never logged and
  * the caller is responsible for filtering to known bank senders.
  *
- * The query walks newest-first and is then reversed, so [MAX_MESSAGES] truncates the
- * oldest part of the window. An inbox with more messages than the cap would otherwise
- * hide today's SMS behind months of older ones.
+ * Every message in the requested range is returned: the historical import starts at the
+ * first message the device ever received, so truncating the result would silently lose
+ * older transactions. The query walks newest-first and is then reversed, because ingest
+ * expects oldest-first so the newest `مانده` wins.
  */
 @Singleton
 class SmsInboxReader @Inject constructor(
     @ApplicationContext private val context: Context,
-) {
+) : SmsInboxSource {
 
-    suspend fun read(fromTimestamp: Long, toTimestamp: Long): List<InboxSms> =
+    override suspend fun read(fromTimestamp: Long, toTimestamp: Long): List<InboxSms> =
         withContext(Dispatchers.IO) {
             val projection = arrayOf(
                 Telephony.Sms.ADDRESS,
@@ -38,7 +45,6 @@ class SmsInboxReader @Inject constructor(
             )
             val selection = "${Telephony.Sms.DATE} BETWEEN ? AND ?"
             val selectionArgs = arrayOf(fromTimestamp.toString(), toTimestamp.toString())
-            // Newest first: the MAX_MESSAGES cap must drop old messages, never today's.
             val sortOrder = "${Telephony.Sms.DATE} DESC"
 
             val messages = mutableListOf<InboxSms>()
@@ -54,7 +60,7 @@ class SmsInboxReader @Inject constructor(
                     val bodyIndex = cursor.getColumnIndexOrThrow(Telephony.Sms.BODY)
                     val dateIndex = cursor.getColumnIndexOrThrow(Telephony.Sms.DATE)
 
-                    while (cursor.moveToNext() && messages.size < MAX_MESSAGES) {
+                    while (cursor.moveToNext()) {
                         val address = cursor.getString(addressIndex) ?: continue
                         val body = cursor.getString(bodyIndex) ?: continue
                         val date = cursor.getLong(dateIndex)
@@ -70,8 +76,4 @@ class SmsInboxReader @Inject constructor(
             // Ingest expects oldest-first so the newest `مانده` is applied last.
             messages.asReversed()
         }
-
-    private companion object {
-        const val MAX_MESSAGES = 5_000
-    }
 }

@@ -97,7 +97,7 @@ class AccountFormViewModel @Inject constructor(
                 bankName = account.bankName,
                 colorHex = account.colorHex,
                 iban = account.iban.orEmpty(),
-                accountNumber = account.accountNumber.orEmpty(),
+                accountNumber = account.accountNumber.orEmpty().takeLast(ACCOUNT_SUFFIX_DIGITS),
                 balanceInput = UiMoney.inputValue(account.balanceRials, _uiState.value.amountUnit),
                 smsSenderIdsInput = account.smsSenderIds.joinToString(", "),
                 isActive = account.isActive,
@@ -120,8 +120,8 @@ class AccountFormViewModel @Inject constructor(
     }
 
     fun onAccountNumberChange(value: String) {
-        val digits = PersianDigits.normalize(value).filter { it.isDigit() }.take(30)
-        _uiState.update { it.copy(accountNumber = digits) }
+        val digits = PersianDigits.normalize(value).filter { it.isDigit() }.take(ACCOUNT_SUFFIX_DIGITS)
+        _uiState.update { it.copy(accountNumber = digits, error = null) }
     }
 
     fun onBalanceChange(value: String) {
@@ -153,6 +153,12 @@ class AccountFormViewModel @Inject constructor(
     fun save() {
         val state = _uiState.value
         if (state.isSaving) return
+        if (state.accountNumber.length != ACCOUNT_SUFFIX_DIGITS) {
+            _uiState.update {
+                it.copy(error = "۵ رقم آخر شماره حساب را کامل وارد کنید.")
+            }
+            return
+        }
 
         viewModelScope.launch {
             _uiState.update { it.copy(isSaving = true, error = null) }
@@ -170,7 +176,7 @@ class AccountFormViewModel @Inject constructor(
                         id = if (state.isEditing) accountId else 0L,
                         bankName = state.bankName.orEmpty(),
                         cardNumber = state.cardNumber,
-                        accountNumber = state.accountNumber.ifBlank { null },
+                        accountNumber = state.accountNumber,
                         iban = state.iban.ifBlank { null },
                         balanceRials = balanceRials,
                         smsSenderIds = SmsSenderIds.parse(state.smsSenderIdsInput),
@@ -210,5 +216,10 @@ class AccountFormViewModel @Inject constructor(
 
     fun clearError() {
         _uiState.update { it.copy(error = null) }
+    }
+
+    private companion object {
+        /** Account SMS are matched on the last five digits of the account number. */
+        const val ACCOUNT_SUFFIX_DIGITS = 5
     }
 }

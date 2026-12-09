@@ -61,6 +61,9 @@ import ir.hesabyar.app.util.CardNumberVisualTransformation
 import ir.hesabyar.app.util.MoneyFormatter
 import ir.hesabyar.app.util.ThousandsSeparatorVisualTransformation
 
+/** Account SMS carry only the last five digits of the account number. */
+private const val ACCOUNT_SUFFIX_DIGITS = 5
+
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun AccountFormScreen(
@@ -203,11 +206,25 @@ fun AccountFormScreen(
                 OutlinedTextField(
                     value = state.accountNumber,
                     onValueChange = viewModel::onAccountNumberChange,
-                    label = { Text("شماره حساب یا ۵ رقم آخر (اختیاری)") },
+                    label = { Text("۵ رقم آخر شماره حساب") },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    isError = state.accountNumber.isNotEmpty() &&
+                        state.accountNumber.length != ACCOUNT_SUFFIX_DIGITS,
                     supportingText = {
-                        Text("۵ رقم آخر شماره حسابی که در پیامک بانک می‌آید، برای تطبیق همین حساب استفاده می‌شود.")
+                        if (state.accountNumber.isNotEmpty() &&
+                            state.accountNumber.length != ACCOUNT_SUFFIX_DIGITS
+                        ) {
+                            Text(
+                                text = "شماره حساب باید ۵ رقم باشد.",
+                                color = MaterialTheme.colorScheme.error,
+                            )
+                        } else {
+                            Text(
+                                "همان ۵ رقمی که در پیامک بانک بعد از «شماره حساب» می‌آید؛ " +
+                                    "برای تطبیق تراکنش‌ها با همین حساب لازم است.",
+                            )
+                        }
                     },
                     modifier = Modifier.fillMaxWidth(),
                 )

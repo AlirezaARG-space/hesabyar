@@ -21,7 +21,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.NavController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -64,6 +64,27 @@ private val bottomNavItems = listOf(
     BottomNavItem(AppDestination.Settings, "تنظیمات", Icons.Outlined.Settings),
 )
 
+/**
+ * Switches between the five top-level tabs.
+ *
+ * The tabs stay flat on top of the dashboard: every switch pops back to the dashboard and
+ * then pushes the selected tab, so a tab press always ends on that tab.
+ *
+ * `saveState`/`restoreState` is deliberately not used here. Navigation 2.8 records the
+ * popped tab's saved state under the destination passed to `popUpTo`, so navigating back to
+ * the start destination with `restoreState = true` re-opened the tab that had just been
+ * popped. That made the dashboard tab unresponsive after opening transactions from the
+ * dashboard's "مشاهده همه".
+ */
+private fun NavController.navigateToTab(route: String) {
+    if (currentDestination?.route == route) return
+    val startRoute = AppDestination.Dashboard.route
+    navigate(route) {
+        popUpTo(startRoute) { inclusive = route == startRoute }
+        launchSingleTop = true
+    }
+}
+
 @Composable
 fun AppNavHost() {
     val navController = rememberNavController()
@@ -89,15 +110,7 @@ fun AppNavHost() {
                     bottomNavItems.forEach { item ->
                         NavigationBarItem(
                             selected = currentRoute == item.destination.route,
-                            onClick = {
-                                navController.navigate(item.destination.route) {
-                                    popUpTo(navController.graph.findStartDestination().id) {
-                                        saveState = true
-                                    }
-                                    launchSingleTop = true
-                                    restoreState = true
-                                }
-                            },
+                            onClick = { navController.navigateToTab(item.destination.route) },
                             icon = { Icon(item.icon, contentDescription = item.label) },
                             label = { Text(item.label) },
                         )
@@ -114,14 +127,10 @@ fun AppNavHost() {
             composable(AppDestination.Dashboard.route) {
                 DashboardScreen(
                     onNavigateToAccounts = {
-                        navController.navigate(AppDestination.Accounts.route) {
-                            launchSingleTop = true
-                        }
+                        navController.navigateToTab(AppDestination.Accounts.route)
                     },
                     onNavigateToTransactions = {
-                        navController.navigate(AppDestination.Transactions.route) {
-                            launchSingleTop = true
-                        }
+                        navController.navigateToTab(AppDestination.Transactions.route)
                     },
                     onAddAccount = addAccount,
                     onEditAccount = editAccount,

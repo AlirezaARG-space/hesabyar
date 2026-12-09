@@ -110,10 +110,8 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch {
             syncStateFlow.value = SmsSyncUiState(isSyncing = true)
             try {
-                val now = System.currentTimeMillis()
-                val from = now - LOOKBACK_DAYS * 24L * 60L * 60L * 1000L
-                // Network-stamped SMS can be a little ahead of the device clock.
-                val summary = historicalSmsSync(from, now + SYNC_GRACE_MS)
+                // Imports every message the device ever received from a registered sender.
+                val summary = historicalSmsSync()
                 syncStateFlow.value = SmsSyncUiState(isSyncing = false, summary = summary)
             } catch (cancelled: CancellationException) {
                 throw cancelled
@@ -130,10 +128,5 @@ class SettingsViewModel @Inject constructor(
         if (!syncStateFlow.value.isSyncing) {
             syncStateFlow.value = SmsSyncUiState()
         }
-    }
-
-    private companion object {
-        const val LOOKBACK_DAYS = 365L
-        const val SYNC_GRACE_MS = 5L * 60L * 1000L
     }
 }

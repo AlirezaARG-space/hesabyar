@@ -205,10 +205,12 @@ bidi-safe cards, bank emblems, centered icon), `v0.2.0` (Phase 2 SMS engine), `v
 IDs, account-number suffix matching, broader date/keyword parsing), `v0.5.1` (trailing
 `+`/`-` direction, bare Rial balances, Bank Melli `MMDD-HH:MM` dates), `v0.5.2`
 (re-sync applies the latest `مانده` even for already imported SMS), `v0.5.3` (historical
-sync reads the newest inbox messages first instead of stopping months back), and `v0.5.4`
+sync reads the newest inbox messages first instead of stopping months back), `v0.5.4`
 (Bank Melli `حواله پل` / `انتقالی` / `خریداینترنتی` / `خرید شارژ` labels, sign-based fallback
-for unknown labels, and balance-derived direction for unsigned transfers), each with a
-debug APK asset.
+for unknown labels, and balance-derived direction for unsigned transfers), and `v0.5.5`
+(required five-digit account suffix, reliable dashboard tab from any screen, all-time import
+from every registered sender, and Rial-aware transactions summary), each with a debug APK
+asset.
 
 Detailed task lists and acceptance criteria: **`docs/PHASES.md`**.
 
@@ -258,8 +260,9 @@ Detailed task lists and acceptance criteria: **`docs/PHASES.md`**.
   "open app settings" fallback in Settings.
 - Historical inbox import (`SmsInboxReader` + `HistoricalSmsSyncUseCase`) parses every
   message locally and ingests only messages whose sender ID is registered on an account;
-  unknown senders are dropped (a bank-like one is offered as a Settings suggestion), last
-  365 days, with progress/summary in Settings.
+  unknown senders are dropped (a bank-like one is offered as a Settings suggestion). The
+  import starts at the very first message on the device and covers every sender registered
+  on any account, with progress/summary in Settings.
 - Review screen for unassigned SMS and balance reconciliations; unresolved reconciliations
   still require an explicit user action.
 - `TransactionSyncSource` abstraction + `SmsSyncSource`, `NotificationSyncSource` and

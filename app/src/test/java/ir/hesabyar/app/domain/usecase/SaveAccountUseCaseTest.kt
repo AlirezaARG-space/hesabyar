@@ -19,6 +19,7 @@ class SaveAccountUseCaseTest {
             Account(
                 bankName = "",
                 cardNumber = "۶۰۳۷ - ۹۹۱۲ - ۳۴۵۶ - ۷۸۹۰",
+                accountNumber = "۵۴۳۲۱",
                 iban = " ir820170000000123456789012 ",
                 colorHex = "#000000",
             ),
@@ -30,6 +31,54 @@ class SaveAccountUseCaseTest {
         assertEquals("بانک ملی ایران", saved.bankName)
         assertEquals("#B71C1C", saved.colorHex)
         assertEquals("IR820170000000123456789012", saved.iban)
+        assertEquals("54321", saved.accountNumber)
+    }
+
+    @Test
+    fun `rejects a new account without the account suffix`() = runTest {
+        val repository = FakeAccountRepository()
+        val useCase = SaveAccountUseCase(repository)
+
+        val error = runCatching {
+            useCase(Account(bankName = "", cardNumber = "6037991234567890", colorHex = "#000000"))
+        }.exceptionOrNull()
+
+        assertTrue(error is AccountValidationException)
+        assertEquals(0, repository.addCalls)
+    }
+
+    @Test
+    fun `keeps only the last five digits of a longer account number`() = runTest {
+        val repository = FakeAccountRepository()
+        val useCase = SaveAccountUseCase(repository)
+
+        useCase(
+            Account(
+                bankName = "",
+                cardNumber = "6037991234567890",
+                accountNumber = "0102030405",
+                colorHex = "#000000",
+            ),
+        )
+
+        assertEquals("30405", repository.stored().single().accountNumber)
+    }
+
+    @Test
+    fun `allows updating a legacy account that has no suffix yet`() = runTest {
+        val repository = FakeAccountRepository()
+        val useCase = SaveAccountUseCase(repository)
+
+        useCase(
+            Account(
+                id = 7L,
+                bankName = "",
+                cardNumber = "6037991234567890",
+                colorHex = "#000000",
+            ),
+        )
+
+        assertEquals(1, repository.updateCalls)
     }
 
     @Test
@@ -63,6 +112,7 @@ class SaveAccountUseCaseTest {
                 Account(
                     bankName = "",
                     cardNumber = "6037991234567890",
+                    accountNumber = "54321",
                     iban = "IR123",
                     colorHex = "#000000",
                 ),
@@ -77,7 +127,12 @@ class SaveAccountUseCaseTest {
         val repository = FakeAccountRepository()
         val useCase = SaveAccountUseCase(repository)
         val id = useCase(
-            Account(bankName = "", cardNumber = "6037991234567890", colorHex = "#000000"),
+            Account(
+                bankName = "",
+                cardNumber = "6037991234567890",
+                accountNumber = "54321",
+                colorHex = "#000000",
+            ),
         )
 
         useCase(
@@ -85,6 +140,7 @@ class SaveAccountUseCaseTest {
                 id = id,
                 bankName = "",
                 cardNumber = "6104331234567890",
+                accountNumber = "54321",
                 colorHex = "#000000",
                 balanceRials = 1_000_000L,
             ),

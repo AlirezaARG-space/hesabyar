@@ -37,12 +37,24 @@ class SaveAccountUseCase @Inject constructor(
             throw AccountValidationException("شماره شبا باید با IR شروع شود و ۲۴ رقم داشته باشد.")
         }
 
+        val accountSuffix = account.accountNumber
+            ?.let { PersianDigits.normalize(it).filter { ch -> ch.isDigit() } }
+            ?.ifEmpty { null }
+        if (accountSuffix != null && accountSuffix.length < ACCOUNT_SUFFIX_DIGITS) {
+            throw AccountValidationException("۵ رقم آخر شماره حساب باید ۵ رقم باشد.")
+        }
+        // The suffix is required for every new account; older rows are still editable so
+        // that adding a sender from Settings keeps working until the user fills it in.
+        if (accountSuffix == null && account.id == 0L) {
+            throw AccountValidationException("وارد کردن ۵ رقم آخر شماره حساب الزامی است.")
+        }
+
         val normalized = account.copy(
             cardNumber = digits,
             bankName = bank.nameFa,
             colorHex = bank.colorHex,
             iban = iban,
-            accountNumber = account.accountNumber?.trim()?.ifEmpty { null },
+            accountNumber = accountSuffix?.takeLast(ACCOUNT_SUFFIX_DIGITS),
             smsSenderIds = account.smsSenderIds.mapNotNull { SmsSenderIds.normalize(it) }
                 .distinctBy { it.lowercase() },
             balanceRials = account.balanceRials.coerceAtLeast(0L),
@@ -54,5 +66,9 @@ class SaveAccountUseCase @Inject constructor(
             accountRepository.updateAccount(normalized)
             normalized.id
         }
+    }
+
+    private companion object {
+        const val ACCOUNT_SUFFIX_DIGITS = 5
     }
 }
