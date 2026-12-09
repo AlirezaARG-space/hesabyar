@@ -3,6 +3,7 @@ package ir.hesabyar.app.domain.usecase
 import ir.hesabyar.app.domain.model.ParsedTransaction
 import ir.hesabyar.app.domain.model.Reconciliation
 import ir.hesabyar.app.domain.model.Transaction
+import ir.hesabyar.app.domain.model.TransactionType
 import ir.hesabyar.app.domain.model.UnassignedSms
 import ir.hesabyar.app.domain.repository.AccountRepository
 import ir.hesabyar.app.domain.repository.PreferencesRepository
@@ -87,10 +88,11 @@ class IngestParsedSmsUseCase @Inject constructor(
         accountId: Long,
         autoApplyBalance: Boolean,
     ): SmsIngestResult {
+        val type = resolveType(parsed, accountId)
         val transactionId = transactionRepository.add(
             Transaction(
                 accountId = accountId,
-                type = parsed.type,
+                type = type,
                 amountRials = parsed.amountRials,
                 timestamp = parsed.timestamp,
                 description = parsed.bankName?.let { "تراکنش پیامکی — $it" } ?: "تراکنش پیامکی",
@@ -146,6 +148,23 @@ class IngestParsedSmsUseCase @Inject constructor(
             accountId = accountId,
             reconciliationQueued = reconciliationQueued,
         )
+    }
+
+    /**
+     * Unsigned SMS can be ambiguous (`انتقال` is used for both directions). When the bank
+     * reports a balance and its difference from the account's current balance equals the
+     * transaction amount, that difference is stronger evidence than the keyword.
+     */
+    private suspend fun resolveType(parsed: ParsedTransaction, accountId: Long): TransactionType {
+        if (parsed.signProvided) return parsed.type
+        val reported = parsed.balanceRials ?: return parsed.type
+        val current = accountRepository.getAccount(accountId)?.balanceRials ?: return parsed.type
+        val delta = reported - current
+        return when (delta) {
+            parsed.amountRials -> TransactionType.INCOME
+            -parsed.amountRials -> TransactionType.EXPENSE
+            else -> parsed.type
+        }
     }
 
     /**

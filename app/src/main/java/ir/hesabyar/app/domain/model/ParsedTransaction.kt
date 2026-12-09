@@ -23,4 +23,9 @@ data class ParsedTransaction(
      * and as a fallback for banks that rotate their SMS short codes.
      */
     val accountSuffix: String? = null,
+    /**
+     * True when the direction came from an explicit trailing `+`/`-`. Unsigned messages
+     * can be cross-checked against the bank's reported balance during ingest.
+     */
+    val signProvided: Boolean = false,
 )

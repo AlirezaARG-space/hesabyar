@@ -204,8 +204,10 @@ bidi-safe cards, bank emblems, centered icon), `v0.2.0` (Phase 2 SMS engine), `v
 (sender-ID-only SMS import + working Nobitex batch fetch), `v0.5.0` (space-safe sender
 IDs, account-number suffix matching, broader date/keyword parsing), `v0.5.1` (trailing
 `+`/`-` direction, bare Rial balances, Bank Melli `MMDD-HH:MM` dates), `v0.5.2`
-(re-sync applies the latest `مانده` even for already imported SMS), and `v0.5.3` (historical
-sync reads the newest inbox messages first instead of stopping months back), each with a
+(re-sync applies the latest `مانده` even for already imported SMS), `v0.5.3` (historical
+sync reads the newest inbox messages first instead of stopping months back), and `v0.5.4`
+(Bank Melli `حواله پل` / `انتقالی` / `خریداینترنتی` / `خرید شارژ` labels, sign-based fallback
+for unknown labels, and balance-derived direction for unsigned transfers), each with a
 debug APK asset.
 
 Detailed task lists and acceptance criteria: **`docs/PHASES.md`**.

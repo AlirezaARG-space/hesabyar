@@ -383,18 +383,18 @@ class SmsParserTest {
     fun `melli withdrawal with trailing minus is an expense`() {
         val body = """
             بانك ملي ايران
-            برداشت:4,750,000-
-            حساب:87007
-            مانده:320,791,083
+            برداشت:1,234,000-
+            حساب:54321
+            مانده:45,678,900
             0916-22:33
         """.trimIndent()
 
         val parsed = SmsParser.parse("09830009417", body, receivedAt)!!
 
-        assertEquals(4_750_000L, parsed.amountRials)
+        assertEquals(1_234_000L, parsed.amountRials)
         assertEquals(TransactionType.EXPENSE, parsed.type)
-        assertEquals(320_791_083L, parsed.balanceRials)
-        assertEquals("87007", parsed.accountSuffix)
+        assertEquals(45_678_900L, parsed.balanceRials)
+        assertEquals("54321", parsed.accountSuffix)
         val date = JalaliDate.fromEpochMillis(parsed.timestamp)
         assertEquals(9, date.month)
         assertEquals(16, date.day)
@@ -407,18 +407,18 @@ class SmsParserTest {
     fun `melli transfer with trailing plus is income`() {
         val body = """
             بانك ملي ايران
-            انتقال:7,000,000+
-            حساب:87007
-            مانده:9,391,083
+            انتقال:3,210,000+
+            حساب:54321
+            مانده:7,654,321
             0917-09:58
         """.trimIndent()
 
         val parsed = SmsParser.parse("09830009417", body, receivedAt)!!
 
-        assertEquals(7_000_000L, parsed.amountRials)
+        assertEquals(3_210_000L, parsed.amountRials)
         assertEquals(TransactionType.INCOME, parsed.type)
-        assertEquals(9_391_083L, parsed.balanceRials)
-        assertEquals("87007", parsed.accountSuffix)
+        assertEquals(7_654_321L, parsed.balanceRials)
+        assertEquals("54321", parsed.accountSuffix)
         val date = JalaliDate.fromEpochMillis(parsed.timestamp)
         assertEquals(9, date.month)
         assertEquals(17, date.day)
@@ -433,6 +433,74 @@ class SmsParserTest {
         assertEquals(TransactionType.EXPENSE, expense.type)
         val income = SmsParser.parse("1000", "انتقال: 1,500,000 ریال+", receivedAt)!!
         assertEquals(TransactionType.INCOME, income.type)
+    }
+
+    @Test
+    fun `paylink label with trailing plus parses as income`() {
+        val body = """
+            بانك ملي ايران
+            حواله پل:1,250,000+
+            حساب:54321
+            مانده:4,500,000
+            0905-21:35
+        """.trimIndent()
+
+        val parsed = SmsParser.parse("09830009417", body, receivedAt)!!
+
+        assertEquals(1_250_000L, parsed.amountRials)
+        assertEquals(TransactionType.INCOME, parsed.type)
+        assertEquals(4_500_000L, parsed.balanceRials)
+        assertTrue(parsed.signProvided)
+    }
+
+    @Test
+    fun `internal transfer label with trailing plus parses as income`() {
+        val body = "بانك ملي ايران\nانتقالي:2,000,000+\nحساب:54321\nمانده:12,000,000\n0917-06:35"
+
+        val parsed = SmsParser.parse("09830009417", body, receivedAt)!!
+
+        assertEquals(2_000_000L, parsed.amountRials)
+        assertEquals(TransactionType.INCOME, parsed.type)
+    }
+
+    @Test
+    fun `online purchase label without spaces parses as expense`() {
+        val body = "بانك ملي ايران\nخريداينترنتي:3,400,000-\nحساب:54321\nمانده:8,600,000\n0917-06:49"
+
+        val parsed = SmsParser.parse("09830009417", body, receivedAt)!!
+
+        assertEquals(3_400_000L, parsed.amountRials)
+        assertEquals(TransactionType.EXPENSE, parsed.type)
+        assertEquals(8_600_000L, parsed.balanceRials)
+    }
+
+    @Test
+    fun `unknown label with a trailing sign still parses`() {
+        val body = "بانك ملي ايران\nحواله جديد:12,000,000-\nحساب:54321\nمانده:8,000,000\n0905-10:00"
+
+        val parsed = SmsParser.parse("09830009417", body, receivedAt)!!
+
+        assertEquals(12_000_000L, parsed.amountRials)
+        assertEquals(TransactionType.EXPENSE, parsed.type)
+        assertTrue(parsed.signProvided)
+    }
+
+    @Test
+    fun `charge purchase label parses as expense`() {
+        val body = "بانك ملي ايران\nخريد شارژ:789,000-\nحساب:54321\nمانده:5,432,100\n0612-01:10"
+
+        val parsed = SmsParser.parse("09830009417", body, receivedAt)!!
+
+        assertEquals(789_000L, parsed.amountRials)
+        assertEquals(TransactionType.EXPENSE, parsed.type)
+        assertTrue(parsed.signProvided)
+    }
+
+    @Test
+    fun `date dash is never read as a signed amount`() {
+        val body = "بانك ملي ايران\nمانده:8,765,432\n0917-09:58"
+
+        assertNull(SmsParser.parse("09830009417", body, receivedAt))
     }
 
     @Test

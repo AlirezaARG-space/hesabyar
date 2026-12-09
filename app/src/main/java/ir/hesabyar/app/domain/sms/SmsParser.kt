@@ -29,6 +29,7 @@ object SmsParser {
         val balance = findBalance(text) ?: findBareBalance(text)
         val selected = selectAmount(text, balance?.second)
             ?: selectBareAmount(text, balance?.second)
+            ?: selectSignedAmount(text, balance?.second)
             ?: return null
         if (selected.amount.valueRials <= 0L) return null
         if (isNegated(text, selected.amount.start)) return null
@@ -68,6 +69,7 @@ object SmsParser {
             hash = hash,
             confidence = confidence.coerceAtMost(1f),
             accountSuffix = accountSuffix,
+            signProvided = selected.sign != null,
         )
     }
 
@@ -167,6 +169,32 @@ object SmsParser {
                 amount = AmountMatch(value, "ریال", match.range.first, match.range.last + 1),
                 label = match.groupValues[1],
                 sign = signAfter(text, match.range.last + 1),
+                score = 0,
+            )
+        }
+        return null
+    }
+
+    /**
+     * Final fallback for banks that invent new labels (`حواله پل`, `انتقالی`,
+     * `خریداینترنتی`, …): a bare number carrying an explicit trailing sign is an amount
+     * regardless of the word before it. The sign must not be followed by a digit, which
+     * keeps the dash inside `0917-09:58` and `1405/04/01` from looking like a minus.
+     */
+    private fun selectSignedAmount(text: String, balanceRange: IntRange?): SelectedAmount? {
+        for (match in SIGNED_BARE_AMOUNT.findAll(text)) {
+            val digits = match.groupValues[1].filter { it.isDigit() }
+            if (digits.length < 3) continue
+            val value = digits.toLongOrNull() ?: continue
+            if (value <= 0L) continue
+            val overlapsBalance = balanceRange != null &&
+                match.range.first <= balanceRange.last &&
+                match.range.last >= balanceRange.first
+            if (overlapsBalance) continue
+            return SelectedAmount(
+                amount = AmountMatch(value, "ریال", match.range.first, match.range.last + 1),
+                label = null,
+                sign = match.groupValues[2][0],
                 score = 0,
             )
         }
@@ -440,9 +468,15 @@ object SmsParser {
 
     /** Fallback for SMS that say `مبلغ: 1,500,000` without a ریال/تومان suffix. */
     private val BARE_AMOUNT = Regex(
-        """(مبلغ|برداشت|خرید|انتقال|پرداخت|واریز|کسر|افزایش)\s*[:=]?\s*""" +
-            """(\d[\d,.]*)""",
+        """(حواله\s*پل|حواله|خرید\s*اینترنتی|خرید|انتقالی|انتقال|برداشت|پرداخت|واریز|کسر|افزایش|مبلغ)""" +
+            """\s*[:=]?\s*(\d[\d,.]*)""",
     )
+
+    /**
+     * A bare number with a trailing sign, used when the bank invents a label the parser
+     * does not know yet. Signed amounts are unambiguous, so the label can be ignored.
+     */
+    private val SIGNED_BARE_AMOUNT = Regex("""(\d[\d,.]*)\s*([+\-−])(?!\s*\d)""")
 
     private const val ACCOUNT_SUFFIX_LENGTH = 5
 
@@ -451,16 +485,20 @@ object SmsParser {
         "برداشت وجه",
         "واریز وجه",
         "خرید اینترنتی",
+        "خریداینترنتی",
         "پرداخت اینترنتی",
         "کارت به کارت",
         "خرید شارژ",
         "برداشت نقدی",
+        "حواله پل",
         "مبلغ",
         "برداشت",
         "واریز",
         "خرید",
         "پرداخت",
+        "انتقالی",
         "انتقال",
+        "حواله",
         "کسر",
         "افزایش",
         "سود",
@@ -469,7 +507,10 @@ object SmsParser {
         "بدهکار",
     )
 
-    private val EXPENSE_LABELS = setOf("برداشت", "خرید", "پرداخت", "انتقال", "کسر", "بدهکار")
+    private val EXPENSE_LABELS = setOf(
+        "برداشت", "خرید", "خرید اینترنتی", "خریداینترنتی", "پرداخت", "انتقال",
+        "انتقالی", "حواله", "حواله پل", "کسر", "بدهکار",
+    )
     private val INCOME_LABELS = setOf("واریز", "افزایش", "سود", "دریافت", "بستانکار")
 
     private val EXPENSE_KEYWORDS = mapOf(

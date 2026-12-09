@@ -186,11 +186,11 @@ correct on realistic Iranian formats and never double-counts.
 
 ### 2.11 Bank Melli signed amounts (0.5.1)
 - [x] A trailing `+`/`-` after the amount decides income/expense and overrides keywords, so
-      `انتقال:7,000,000+` is income while `برداشت:4,750,000-` is expense.
+      `انتقال:3,210,000+` is income while `برداشت:1,234,000-` is expense.
 - [x] `مانده:` amounts without `ریال`/`تومان` are read as Rials, so bare-amount SMS still
       update the account balance.
 - [x] `MMDD-HH:MM` lines (`0916-22:33`) are parsed with the year taken from the receive time.
-- [x] 5-digit `حساب:87007` lines already yield account suffix `87007`.
+- [x] 5-digit `حساب:54321` lines already yield account suffix `54321`.
 
 ### 2.12 Balance from re-sync (0.5.2)
 - [x] An already-imported SMS (duplicate hash) now still applies its reported `مانده` when
@@ -204,6 +204,16 @@ correct on realistic Iranian formats and never double-counts.
 - [x] Sync window allows a five-minute clock-skew grace after `now`.
 - [x] Regression scenario: an inbox with thousands of messages still imports today's
       bank SMS and leaves the newest `مانده` on the account.
+
+### 2.14 Real Bank Melli label coverage (0.5.4)
+- [x] Bare amounts are recognised after `حواله پل`, `انتقالی`, `خریداینترنتی` (with or
+      without the space) and `خرید شارژ`, in addition to the labels already supported.
+- [x] A bare number followed by `+`/`-` is accepted as the amount even when the label is
+      unknown, with a guard so date dashes (`0917-09:58`) are never read as a sign.
+- [x] Unsigned transfers (`انتقال`) take their direction from the bank's reported balance
+      when the delta equals the amount; the explicit sign always wins.
+- [x] Verified against a real Bank Melli thread: the non-transaction account-opening notice
+      is the only ignored message, and every transaction message is imported.
 
 ### Phase 2 acceptance criteria
 - A bank SMS creates exactly one transaction, assigns the correct account, and updates balance.
