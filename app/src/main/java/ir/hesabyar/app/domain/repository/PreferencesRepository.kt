@@ -1,6 +1,7 @@
 package ir.hesabyar.app.domain.repository
 
 import ir.hesabyar.app.domain.model.DetectedSender
+import ir.hesabyar.app.domain.security.LockSecret
 import ir.hesabyar.app.util.AmountUnit
 import kotlinx.coroutines.flow.StateFlow
 
@@ -26,8 +27,17 @@ interface PreferencesRepository {
      */
     val detectedSenders: StateFlow<List<DetectedSender>>
 
-    /** Optional biometric/device-credential lock, applied on launch and on return. */
+    /** Optional app lock. The in-app password is the primary method; see below. */
     val appLockEnabled: StateFlow<Boolean>
+
+    /** True once an app password hash exists, so the lock can actually be unlocked. */
+    val appPasswordConfigured: StateFlow<Boolean>
+
+    /** Fingerprint/face shortcut offered on the lock screen, in addition to the password. */
+    val biometricUnlockEnabled: StateFlow<Boolean>
+
+    /** In-app 3x3 pattern shortcut offered on the lock screen, in addition to the password. */
+    val patternUnlockEnabled: StateFlow<Boolean>
 
     /** Masks every amount on display (forms stay editable). Default off. */
     val privacyMode: StateFlow<Boolean>
@@ -43,6 +53,21 @@ interface PreferencesRepository {
     fun setAutoApplySmsBalance(enabled: Boolean)
 
     fun setAppLockEnabled(enabled: Boolean)
+
+    /** Stores a salted hash of the mandatory app password. */
+    fun setAppLockPassword(secret: LockSecret)
+
+    fun verifyAppLockPassword(password: String): Boolean
+
+    /** Stores or clears the optional pattern shortcut. */
+    fun setAppLockPattern(secret: LockSecret?)
+
+    fun verifyAppLockPattern(pattern: List<Int>): Boolean
+
+    fun setBiometricUnlockEnabled(enabled: Boolean)
+
+    /** Removes the password, pattern and shortcut flags when the lock is turned off. */
+    fun clearAppLockCredentials()
 
     fun setPrivacyMode(enabled: Boolean)
 

@@ -68,8 +68,8 @@ import ir.hesabyar.app.presentation.components.BankBadge
 import ir.hesabyar.app.presentation.components.BankCard
 import ir.hesabyar.app.presentation.components.BankLogo
 import ir.hesabyar.app.presentation.components.toPersianSummary
+import ir.hesabyar.app.presentation.security.AppLockSetupDialog
 import ir.hesabyar.app.presentation.security.BiometricAuthenticator
-import ir.hesabyar.app.presentation.security.findFragmentActivity
 import ir.hesabyar.app.util.CardNumberVisualTransformation
 import ir.hesabyar.app.util.MoneyFormatter
 import ir.hesabyar.app.util.ThousandsSeparatorVisualTransformation
@@ -88,9 +88,8 @@ fun OnboardingScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
-    val activity = remember(context) { context.findFragmentActivity() }
-    val biometricsAvailable = remember(context) { BiometricAuthenticator.isAvailable(context) }
-    var securityError by remember { mutableStateOf<String?>(null) }
+    val biometricsAvailable = remember(context) { BiometricAuthenticator.isBiometricAvailable(context) }
+    var showLockSetup by remember { mutableStateOf(false) }
     var hasSmsPermission by remember { mutableStateOf(context.hasSmsPermissions()) }
     val smsPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestMultiplePermissions(),
@@ -132,22 +131,7 @@ fun OnboardingScreen(
                 OnboardingStep.SECURITY -> SecurityStep(
                     lockAlreadyEnabled = state.lockEnabled,
                     biometricsAvailable = biometricsAvailable,
-                    error = securityError,
-                    onEnableLock = {
-                        securityError = null
-                        if (activity == null || !biometricsAvailable) {
-                            securityError = "روی این دستگاه اثر انگشت یا رمز ورود تنظیم نشده است."
-                        } else {
-                            BiometricAuthenticator.prompt(
-                                activity = activity,
-                                title = "قفل حساب‌یار",
-                                subtitle = "برای فعال‌سازی قفل، هویت خود را تأیید کنید.",
-                                onSuccess = { viewModel.finishSecurityStep(true) },
-                                onCancel = {},
-                                onError = { securityError = it },
-                            )
-                        }
-                    },
+                    onEnableLock = { showLockSetup = true },
                     onSkip = { viewModel.finishSecurityStep(false) },
                     onBack = viewModel::backToName,
                 )
@@ -192,6 +176,22 @@ fun OnboardingScreen(
                 )
             }
         }
+    }
+
+    if (showLockSetup) {
+        AppLockSetupDialog(
+            title = "قفل حساب‌یار",
+            description = "برای قفل برنامه یک رمز تعیین کنید. رمز اجباری است و فقط به‌صورت هش " +
+                "ذخیره می‌شود؛ اثر انگشت و الگو میانبرهای اختیاری‌اند.",
+            submitLabel = "فعال‌سازی قفل",
+            biometricAvailable = biometricsAvailable,
+            onDismiss = { showLockSetup = false },
+            onSubmit = { password, biometric, pattern ->
+                if (viewModel.configureLock(password, biometric, pattern)) {
+                    showLockSetup = false
+                }
+            },
+        )
     }
 }
 
@@ -270,7 +270,6 @@ private fun NameStep(
 private fun SecurityStep(
     lockAlreadyEnabled: Boolean,
     biometricsAvailable: Boolean,
-    error: String?,
     onEnableLock: () -> Unit,
     onSkip: () -> Unit,
     onBack: () -> Unit,
@@ -278,8 +277,8 @@ private fun SecurityStep(
     StepHeader(
         icon = Icons.Outlined.Shield,
         title = "محافظت از اطلاعات",
-        body = "می‌توانید حساب‌یار را با اثر انگشت، چهره، الگو، رمز یا گذرواژهٔ دستگاه قفل کنید. " +
-            "در این حالت هنگام ورود و بازگشت از پس‌زمینه، تأیید هویت لازم است.",
+        body = "حساب‌یار با یک رمز مخصوص برنامه قفل می‌شود. رمز اجباری است و فقط به‌صورت هش " +
+            "ذخیره می‌شود. اثر انگشت/چهره و الگو میانبرهای اختیاری برای ورود سریع‌ترند.",
     )
 
     Surface(
@@ -304,11 +303,10 @@ private fun SecurityStep(
             Spacer(Modifier.height(8.dp))
             Text(
                 text = if (biometricsAvailable) {
-                    "روش‌های موجود: اثر انگشت، چهره یا رمز/الگو/گذرواژهٔ دستگاه. " +
-                        "هیچ رمزی داخل برنامه ذخیره نمی‌شود."
+                    "رمز برنامه روش اصلی است؛ اثر انگشت/چهره یا الگو را می‌توانید هم فعال کنید."
                 } else {
-                    "روی این دستگاه هیچ اثر انگشت یا رمز ورودی تنظیم نشده است. " +
-                        "می‌توانید بعداً از تنظیمات دستگاه و برنامه قفل را فعال کنید."
+                    "رمز برنامه همیشه کار می‌کند. این دستگاه حسگر اثر انگشت یا چهره ندارد؛ " +
+                        "الگو اختیاری است."
                 },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -317,18 +315,8 @@ private fun SecurityStep(
     }
 
     Spacer(Modifier.height(10.dp))
-    error?.let {
-        Text(
-            text = it,
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.error,
-        )
-        Spacer(Modifier.height(8.dp))
-    }
-
     Button(
         onClick = onEnableLock,
-        enabled = biometricsAvailable,
         modifier = Modifier
             .fillMaxWidth()
             .height(52.dp),

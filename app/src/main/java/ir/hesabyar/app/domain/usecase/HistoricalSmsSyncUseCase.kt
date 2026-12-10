@@ -15,6 +15,8 @@ data class SmsSyncSummary(
     val failed: Int = 0,
     /** Receive time of the oldest message the reader returned; proves how far back it went. */
     val oldestScannedAt: Long? = null,
+    /** Timestamp of the oldest transaction actually imported, to separate reading from routing. */
+    val oldestInsertedAt: Long? = null,
 )
 
 /**
@@ -54,8 +56,18 @@ class HistoricalSmsSyncUseCase @Inject constructor(
                 summary = summary.copy(ignored = summary.ignored + 1)
                 continue
             }
-            summary = when (ingest(parsed, message.date, autoApplyBalance)) {
-                is SmsIngestResult.Inserted -> summary.copy(inserted = summary.inserted + 1)
+            summary = when (val result = ingest(parsed, message.date, autoApplyBalance)) {
+                is SmsIngestResult.Inserted -> {
+                    val oldest = summary.oldestInsertedAt
+                    summary.copy(
+                        inserted = summary.inserted + 1,
+                        oldestInsertedAt = if (oldest == null || parsed.timestamp < oldest) {
+                            parsed.timestamp
+                        } else {
+                            oldest
+                        },
+                    )
+                }
                 is SmsIngestResult.Duplicate -> summary.copy(duplicates = summary.duplicates + 1)
                 is SmsIngestResult.Queued -> summary.copy(queued = summary.queued + 1)
                 is SmsIngestResult.Ignored -> summary.copy(ignored = summary.ignored + 1)

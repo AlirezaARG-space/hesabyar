@@ -136,10 +136,14 @@ correct on realistic Iranian formats and never double-counts.
 
 ### 2.5 Historical sync
 - [x] `SmsInboxReader` using `ContentResolver` + `Telephony.Sms.Inbox.CONTENT_URI`,
-      projection limited to `_id, address, body, date`, paged.
+      projection limited to `_id, address, body, date`.
+- [x] Full-range scan from epoch 0 with no message cap (older builds stopped at 5,000), proven on
+      an emulator with 6,000 synthetic messages and unit-tested above 5,000.
 - [x] Ingest only messages whose sender ID is registered on an account; skip already-hashed
       rows and record bank-like unknown senders as suggestions instead of importing them.
-- [x] Settings action «همگام‌سازی پیامک‌های قبلی» with progress + result summary.
+- [x] Settings action «همگام‌سازی پیامک‌های قبلی» with progress + result summary, including the
+      oldest message scanned and the oldest transaction actually imported, so a sender-routing
+      gap is distinguishable from an inbox that does not contain older messages.
 - [x] Runtime permission flow: rationale card, denied state, "open settings" deep link,
       never crash on denial.
 
@@ -240,8 +244,10 @@ Implementation is complete and unit-tested; on-device verification and human rev
 
 ### 3.0 First-launch onboarding
 - [x] Welcome screen asks for the user's name and stores it locally for the dashboard greeting.
-- [x] Optional app lock step using the device biometric/credential prompt
-      (fingerprint, face, pattern, PIN or password; no in-app password is stored).
+- [x] Optional app lock step: the app password is mandatory; fingerprint/face and a 3×3 pattern
+      are optional shortcuts. Only salted PBKDF2 hashes are stored, never the secret itself.
+- [x] Forgot-password recovery through the device screen lock (PIN/pattern/password), which lets
+      the user set a new app password without touching data.
 - [x] First-account step reuses `SaveAccountUseCase` (bank detection, 5-digit suffix, balance).
 - [x] Optional sender-ID field with bank suggestions, so the first account is ready for automatic
       SMS capture from the start.
@@ -269,11 +275,20 @@ Implementation is complete and unit-tested; on-device verification and human rev
 - [x] Chart colours accessible in light/dark; legends in Persian.
 
 ### 3.3 Security
-- [x] Optional biometric lock on launch and on return from background (>30s).
-- [x] `BiometricPrompt` with device-credential fallback (PIN/pattern/password).
-- [x] Settings toggle + re-auth before disabling.
+- [x] App password is mandatory when the lock is enabled; stored as a salted PBKDF2-HMAC-SHA256
+      hash (120k iterations), never plaintext and never logged.
+- [x] Optional fingerprint/face shortcut (`BiometricPrompt`, biometric-only) and optional in-app
+      3×3 pattern shortcut, both stored as salted hashes.
+- [x] Lock screen is password-first; shortcuts fall back to the password, which always works.
+- [x] Forgot-password recovery verifies the device screen lock (PIN/pattern/password) and then
+      lets the user set a new app password; the database is never touched.
+- [x] Settings: enabling requires setting a password; disabling and changing the password require
+      the current password. Legacy installs with the old device-credential lock are asked once to
+      create an app password.
+- [x] Lock on launch and on return from background (>30s).
 - [x] No screenshot in recents (`FLAG_SECURE`) only while the lock is enabled — approved.
 - [x] Lock state never blocks Room migrations or data integrity.
+- [x] Unit tests for hashing/verification, pattern validation, lock setup and legacy migration.
 
 ### 3.4 Privacy mode
 - [x] Eye toggle on dashboard masks every balance as `••••••`.
@@ -303,7 +318,8 @@ Implementation is complete and unit-tested; on-device verification and human rev
 ### Phase 3 acceptance criteria
 - A transfer moves money between own accounts without changing income/expense reports.
 - Dashboard charts match repository totals for the selected Jalali month.
-- Biometric lock gates the UI but never loses data; fallback to device credential works.
+- The app lock gates the UI but never loses data; a forgotten password is recovered through the
+  device screen lock, and fingerprint/pattern remain optional shortcuts.
 - Privacy mode hides every balance and survives relaunch.
 - Backup on one install restores identically on another; CSV opens correctly in Excel.
 

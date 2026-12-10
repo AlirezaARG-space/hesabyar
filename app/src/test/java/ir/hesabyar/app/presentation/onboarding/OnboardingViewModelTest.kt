@@ -1,4 +1,4 @@
-package ir.hesabyar.app.presentation.onboarding
+﻿package ir.hesabyar.app.presentation.onboarding
 
 import ir.hesabyar.app.domain.model.Account
 import ir.hesabyar.app.domain.usecase.SaveAccountUseCase
@@ -78,12 +78,58 @@ class OnboardingViewModelTest {
 
         viewModel.onNameChange("سارا")
         viewModel.continueFromName()
-        viewModel.finishSecurityStep(lockEnabled = true)
+        viewModel.configureLock("secret6", biometric = false, pattern = null)
 
         assertEquals(OnboardingStep.ACCOUNT, viewModel.uiState.value.step)
         // The lock is applied only at the final step, never mid-flow.
         assertFalse(preferences.appLockEnabled.value)
         assertFalse(preferences.onboardingCompleted.value)
+    }
+
+    @Test
+    fun `the lock is configured with password and optional pattern only at finish`() = runTest {
+        val viewModel = viewModel()
+
+        viewModel.onNameChange("سحر")
+        viewModel.continueFromName()
+        assertTrue(
+            viewModel.configureLock(
+                password = "secret6",
+                biometric = true,
+                pattern = listOf(0, 1, 2, 5),
+            ),
+        )
+
+        assertEquals(OnboardingStep.ACCOUNT, viewModel.uiState.value.step)
+        // Nothing is persisted before the final confirmation.
+        assertFalse(preferences.appLockEnabled.value)
+        assertFalse(preferences.appPasswordConfigured.value)
+
+        viewModel.finishOnboarding()
+
+        assertTrue(preferences.appLockEnabled.value)
+        assertTrue(preferences.appPasswordConfigured.value)
+        assertTrue(preferences.verifyAppLockPassword("secret6"))
+        assertTrue(preferences.verifyAppLockPattern(listOf(0, 1, 2, 5)))
+        assertTrue(preferences.biometricUnlockEnabled.value)
+    }
+
+    @Test
+    fun `an invalid lock password is rejected and the step does not move`() {
+        val viewModel = viewModel()
+
+        viewModel.onNameChange("سحر")
+        viewModel.continueFromName()
+        assertFalse(
+            viewModel.configureLock(
+                password = "123",
+                biometric = false,
+                pattern = listOf(0, 1, 2, 5),
+            ),
+        )
+
+        assertEquals(OnboardingStep.SECURITY, viewModel.uiState.value.step)
+        assertFalse(preferences.appLockEnabled.value)
     }
 
     @Test
@@ -134,7 +180,7 @@ class OnboardingViewModelTest {
 
         viewModel.onNameChange("نگار")
         viewModel.continueFromName()
-        viewModel.finishSecurityStep(lockEnabled = true)
+        viewModel.configureLock("secret6", biometric = false, pattern = null)
         viewModel.onCardNumberChange("6037991234567890")
         viewModel.onAccountSuffixChange("54321")
         viewModel.onBalanceChange("100000")
@@ -157,7 +203,7 @@ class OnboardingViewModelTest {
 
         viewModel.onNameChange("بهرام")
         viewModel.continueFromName()
-        viewModel.finishSecurityStep(lockEnabled = true)
+        viewModel.configureLock("secret6", biometric = false, pattern = null)
         viewModel.onCardNumberChange("6037991234567890")
         viewModel.onAccountSuffixChange("54321")
         viewModel.saveFirstAccount()
@@ -245,3 +291,4 @@ class OnboardingViewModelTest {
         assertEquals(0, syncCalls)
     }
 }
+

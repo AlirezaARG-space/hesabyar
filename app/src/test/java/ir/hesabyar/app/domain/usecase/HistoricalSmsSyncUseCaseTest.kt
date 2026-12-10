@@ -81,7 +81,44 @@ class HistoricalSmsSyncUseCaseTest {
         assertEquals(2, summary.inserted)
         assertEquals(1, summary.ignored)
         assertEquals(1_500_000_000_000L, summary.oldestScannedAt)
+        assertEquals(1_500_000_000_000L, summary.oldestInsertedAt)
         assertEquals(2, fixture.transactions.count())
+    }
+
+    @Test
+    fun `the import keeps every message when the inbox holds more than five thousand`() = runTest {
+        val messages = (0 until 5_100).map { index ->
+            InboxSms(
+                address = "9830009417",
+                body = "برداشت: 1,000 ریال",
+                date = 1_500_000_000_000L + index * 60_000L,
+            )
+        }
+        val fixture = fixture(messages)
+
+        val summary = fixture.useCase(nowMillis = 2_000_000_000_000L)
+
+        assertEquals(5_100, summary.scanned)
+        assertEquals(5_100, summary.inserted)
+        assertEquals(5_100, fixture.transactions.count())
+    }
+
+    @Test
+    fun `an older ignored sender is reported separately from the oldest imported row`() = runTest {
+        val fixture = fixture(
+            listOf(
+                InboxSms("10009999", "واریز: 2,000,000 ریال", 1_400_000_000_000L),
+                InboxSms("9830009417", "برداشت: 500,000 ریال", 1_600_000_000_000L),
+            ),
+        )
+
+        val summary = fixture.useCase(nowMillis = 2_000_000_000_000L)
+
+        assertEquals(2, summary.scanned)
+        assertEquals(1, summary.inserted)
+        assertEquals(1, summary.ignored)
+        assertEquals(1_400_000_000_000L, summary.oldestScannedAt)
+        assertEquals(1_600_000_000_000L, summary.oldestInsertedAt)
     }
 
     @Test

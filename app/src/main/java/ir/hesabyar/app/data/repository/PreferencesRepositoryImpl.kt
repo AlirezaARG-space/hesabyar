@@ -3,6 +3,8 @@ package ir.hesabyar.app.data.repository
 import android.content.SharedPreferences
 import ir.hesabyar.app.domain.model.DetectedSender
 import ir.hesabyar.app.domain.repository.PreferencesRepository
+import ir.hesabyar.app.domain.security.LockSecret
+import ir.hesabyar.app.domain.security.LockSecretHasher
 import ir.hesabyar.app.domain.sms.SmsSenderIds
 import ir.hesabyar.app.util.AmountUnit
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -35,6 +37,21 @@ class PreferencesRepositoryImpl @Inject constructor(
     )
     override val appLockEnabled: StateFlow<Boolean> = _appLockEnabled.asStateFlow()
 
+    private val _appPasswordConfigured = MutableStateFlow(
+        readLockSecret(KEY_PASSWORD_PREFIX) != null,
+    )
+    override val appPasswordConfigured: StateFlow<Boolean> = _appPasswordConfigured.asStateFlow()
+
+    private val _biometricUnlockEnabled = MutableStateFlow(
+        _appPasswordConfigured.value && preferences.getBoolean(KEY_BIOMETRIC_UNLOCK, false),
+    )
+    override val biometricUnlockEnabled: StateFlow<Boolean> = _biometricUnlockEnabled.asStateFlow()
+
+    private val _patternUnlockEnabled = MutableStateFlow(
+        _appPasswordConfigured.value && readLockSecret(KEY_PATTERN_PREFIX) != null,
+    )
+    override val patternUnlockEnabled: StateFlow<Boolean> = _patternUnlockEnabled.asStateFlow()
+
     private val _privacyMode = MutableStateFlow(preferences.getBoolean(KEY_PRIVACY_MODE, false))
     override val privacyMode: StateFlow<Boolean> = _privacyMode.asStateFlow()
 
@@ -57,8 +74,54 @@ class PreferencesRepositoryImpl @Inject constructor(
     }
 
     override fun setAppLockEnabled(enabled: Boolean) {
-        preferences.edit().putBoolean(KEY_APP_LOCK_ENABLED, enabled).apply()
-        _appLockEnabled.value = enabled
+        // A lock without a password could never be unlocked; require the password first.
+        val value = enabled && _appPasswordConfigured.value
+        preferences.edit().putBoolean(KEY_APP_LOCK_ENABLED, value).apply()
+        _appLockEnabled.value = value
+    }
+
+    override fun setAppLockPassword(secret: LockSecret) {
+        persistLockSecret(KEY_PASSWORD_PREFIX, secret)
+        _appPasswordConfigured.value = true
+    }
+
+    override fun verifyAppLockPassword(password: String): Boolean {
+        val stored = readLockSecret(KEY_PASSWORD_PREFIX) ?: return false
+        return LockSecretHasher.verify(password, stored)
+    }
+
+    override fun setAppLockPattern(secret: LockSecret?) {
+        if (secret == null) {
+            clearLockSecret(KEY_PATTERN_PREFIX)
+        } else {
+            persistLockSecret(KEY_PATTERN_PREFIX, secret)
+        }
+        _patternUnlockEnabled.value = _appPasswordConfigured.value &&
+            readLockSecret(KEY_PATTERN_PREFIX) != null
+    }
+
+    override fun verifyAppLockPattern(pattern: List<Int>): Boolean {
+        val stored = readLockSecret(KEY_PATTERN_PREFIX) ?: return false
+        return LockSecretHasher.verifyPattern(pattern, stored)
+    }
+
+    override fun setBiometricUnlockEnabled(enabled: Boolean) {
+        val value = enabled && _appPasswordConfigured.value
+        preferences.edit().putBoolean(KEY_BIOMETRIC_UNLOCK, value).apply()
+        _biometricUnlockEnabled.value = value
+    }
+
+    override fun clearAppLockCredentials() {
+        preferences.edit()
+            .putBoolean(KEY_APP_LOCK_ENABLED, false)
+            .putBoolean(KEY_BIOMETRIC_UNLOCK, false)
+            .apply()
+        clearLockSecret(KEY_PASSWORD_PREFIX)
+        clearLockSecret(KEY_PATTERN_PREFIX)
+        _appPasswordConfigured.value = false
+        _biometricUnlockEnabled.value = false
+        _patternUnlockEnabled.value = false
+        _appLockEnabled.value = false
     }
 
     override fun setPrivacyMode(enabled: Boolean) {
@@ -141,6 +204,30 @@ class PreferencesRepositoryImpl @Inject constructor(
         }.sortedByDescending { it.lastSeenAt }.take(MAX_DETECTED_SENDERS)
     }
 
+    private fun persistLockSecret(prefix: String, secret: LockSecret) {
+        preferences.edit()
+            .putString("${prefix}_salt", secret.saltBase64)
+            .putString("${prefix}_hash", secret.hashBase64)
+            .putInt("${prefix}_iterations", secret.iterations)
+            .apply()
+    }
+
+    private fun readLockSecret(prefix: String): LockSecret? {
+        val salt = preferences.getString("${prefix}_salt", null) ?: return null
+        val hash = preferences.getString("${prefix}_hash", null) ?: return null
+        val iterations = preferences.getInt("${prefix}_iterations", 0)
+        if (iterations <= 0) return null
+        return LockSecret(saltBase64 = salt, hashBase64 = hash, iterations = iterations)
+    }
+
+    private fun clearLockSecret(prefix: String) {
+        preferences.edit()
+            .remove("${prefix}_salt")
+            .remove("${prefix}_hash")
+            .remove("${prefix}_iterations")
+            .apply()
+    }
+
     private fun readAmountUnit(): AmountUnit {
         val stored = preferences.getString(KEY_AMOUNT_UNIT, null) ?: return AmountUnit.TOMAN
         return runCatching { AmountUnit.valueOf(stored) }.getOrDefault(AmountUnit.TOMAN)
@@ -151,6 +238,9 @@ class PreferencesRepositoryImpl @Inject constructor(
         const val KEY_AUTO_APPLY_SMS_BALANCE = "auto_apply_sms_balance"
         const val KEY_DETECTED_SENDERS = "detected_sms_senders"
         const val KEY_APP_LOCK_ENABLED = "app_lock_enabled"
+        const val KEY_PASSWORD_PREFIX = "app_lock_password"
+        const val KEY_PATTERN_PREFIX = "app_lock_pattern"
+        const val KEY_BIOMETRIC_UNLOCK = "app_lock_biometric"
         const val KEY_PRIVACY_MODE = "privacy_mode"
         const val KEY_USER_NAME = "user_name"
         const val KEY_ONBOARDING_COMPLETED = "onboarding_completed"

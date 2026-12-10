@@ -2,6 +2,8 @@ package ir.hesabyar.app.testutil
 
 import ir.hesabyar.app.domain.model.DetectedSender
 import ir.hesabyar.app.domain.repository.PreferencesRepository
+import ir.hesabyar.app.domain.security.LockSecret
+import ir.hesabyar.app.domain.security.LockSecretHasher
 import ir.hesabyar.app.util.AmountUnit
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -28,6 +30,18 @@ class FakePreferencesRepository(
     private val _appLockEnabled = MutableStateFlow(lockEnabled)
     override val appLockEnabled: StateFlow<Boolean> = _appLockEnabled.asStateFlow()
 
+    private var passwordSecret: LockSecret? = null
+    private var patternSecret: LockSecret? = null
+
+    private val _appPasswordConfigured = MutableStateFlow(false)
+    override val appPasswordConfigured: StateFlow<Boolean> = _appPasswordConfigured.asStateFlow()
+
+    private val _biometricUnlockEnabled = MutableStateFlow(false)
+    override val biometricUnlockEnabled: StateFlow<Boolean> = _biometricUnlockEnabled.asStateFlow()
+
+    private val _patternUnlockEnabled = MutableStateFlow(false)
+    override val patternUnlockEnabled: StateFlow<Boolean> = _patternUnlockEnabled.asStateFlow()
+
     private val _privacyMode = MutableStateFlow(privacyOn)
     override val privacyMode: StateFlow<Boolean> = _privacyMode.asStateFlow()
 
@@ -46,7 +60,36 @@ class FakePreferencesRepository(
     }
 
     override fun setAppLockEnabled(enabled: Boolean) {
-        _appLockEnabled.value = enabled
+        _appLockEnabled.value = enabled && _appPasswordConfigured.value
+    }
+
+    override fun setAppLockPassword(secret: LockSecret) {
+        passwordSecret = secret
+        _appPasswordConfigured.value = true
+    }
+
+    override fun verifyAppLockPassword(password: String): Boolean =
+        passwordSecret?.let { LockSecretHasher.verify(password, it) } == true
+
+    override fun setAppLockPattern(secret: LockSecret?) {
+        patternSecret = secret
+        _patternUnlockEnabled.value = secret != null && _appPasswordConfigured.value
+    }
+
+    override fun verifyAppLockPattern(pattern: List<Int>): Boolean =
+        patternSecret?.let { LockSecretHasher.verifyPattern(pattern, it) } == true
+
+    override fun setBiometricUnlockEnabled(enabled: Boolean) {
+        _biometricUnlockEnabled.value = enabled && _appPasswordConfigured.value
+    }
+
+    override fun clearAppLockCredentials() {
+        passwordSecret = null
+        patternSecret = null
+        _appLockEnabled.value = false
+        _appPasswordConfigured.value = false
+        _biometricUnlockEnabled.value = false
+        _patternUnlockEnabled.value = false
     }
 
     override fun setPrivacyMode(enabled: Boolean) {

@@ -10,34 +10,67 @@ import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
 
 /**
- * Thin wrapper around [BiometricPrompt] shared by the launch lock and the settings toggle.
+ * Thin wrapper around [BiometricPrompt] shared by the app lock, settings and onboarding.
  *
- * Authentication accepts a weak biometric (face unlock is usually weak) or the device
- * PIN/pattern/password. On API < 30 the legacy `setDeviceCredentialAllowed` flag is used
- * because the combined authenticator constant does not exist there.
+ * The app lock has its own password; fingerprint/face is only an optional shortcut, so it is
+ * prompted **without** the device credential. Recovering a forgotten password is the one place
+ * where the device credential (PIN/pattern/password) is used, since it proves device ownership.
  */
 object BiometricAuthenticator {
 
-    private const val AUTHENTICATORS = BiometricManager.Authenticators.BIOMETRIC_WEAK or
-        BiometricManager.Authenticators.DEVICE_CREDENTIAL
-
-    /** True when either a biometric or a device credential can be used. */
-    fun isAvailable(context: Context): Boolean {
-        val biometrics = BiometricManager.from(context)
+    /** True when at least one biometric (fingerprint or face) is enrolled. */
+    fun isBiometricAvailable(context: Context): Boolean =
+        BiometricManager.from(context)
             .canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_WEAK) ==
             BiometricManager.BIOMETRIC_SUCCESS
-        return biometrics || isDeviceSecure(context)
-    }
 
+    /** True when the device has a PIN/pattern/password; used only for password recovery. */
     fun isDeviceSecure(context: Context): Boolean {
         val keyguard = context.getSystemService(Context.KEYGUARD_SERVICE) as? KeyguardManager
         return keyguard?.isDeviceSecure == true
     }
 
-    fun prompt(
+    /** Fingerprint/face only. The negative button falls back to the in-app password. */
+    fun promptBiometric(
         activity: FragmentActivity,
         title: String,
         subtitle: String,
+        onSuccess: () -> Unit,
+        onCancel: () -> Unit,
+        onError: (String) -> Unit,
+    ) {
+        val builder = BiometricPrompt.PromptInfo.Builder()
+            .setTitle(title)
+            .setSubtitle(subtitle)
+            .setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_WEAK)
+            .setNegativeButtonText("استفاده از رمز برنامه")
+        prompt(activity, builder.build(), onSuccess, onCancel, onError)
+    }
+
+    /** Device PIN/pattern/password only, used to recover a forgotten app password. */
+    fun promptDeviceCredential(
+        activity: FragmentActivity,
+        title: String,
+        subtitle: String,
+        onSuccess: () -> Unit,
+        onCancel: () -> Unit,
+        onError: (String) -> Unit,
+    ) {
+        val builder = BiometricPrompt.PromptInfo.Builder()
+            .setTitle(title)
+            .setSubtitle(subtitle)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            builder.setAllowedAuthenticators(BiometricManager.Authenticators.DEVICE_CREDENTIAL)
+        } else {
+            @Suppress("DEPRECATION")
+            builder.setDeviceCredentialAllowed(true)
+        }
+        prompt(activity, builder.build(), onSuccess, onCancel, onError)
+    }
+
+    private fun prompt(
+        activity: FragmentActivity,
+        info: BiometricPrompt.PromptInfo,
         onSuccess: () -> Unit,
         onCancel: () -> Unit,
         onError: (String) -> Unit,
@@ -63,16 +96,7 @@ object BiometricAuthenticator {
             ContextCompat.getMainExecutor(activity),
             callback,
         )
-        val builder = BiometricPrompt.PromptInfo.Builder()
-            .setTitle(title)
-            .setSubtitle(subtitle)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            builder.setAllowedAuthenticators(AUTHENTICATORS)
-        } else {
-            @Suppress("DEPRECATION")
-            builder.setDeviceCredentialAllowed(true)
-        }
-        prompt.authenticate(builder.build())
+        prompt.authenticate(info)
     }
 }
 

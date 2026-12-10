@@ -65,7 +65,11 @@ import ir.hesabyar.app.BuildConfig
 import ir.hesabyar.app.domain.model.Account
 import ir.hesabyar.app.domain.model.DetectedSender
 import ir.hesabyar.app.presentation.components.toPersianSummary
+import ir.hesabyar.app.presentation.security.AppLockSetupDialog
 import ir.hesabyar.app.presentation.security.BiometricAuthenticator
+import ir.hesabyar.app.presentation.security.NewPasswordDialog
+import ir.hesabyar.app.presentation.security.PasswordPromptDialog
+import ir.hesabyar.app.presentation.security.PatternSetupDialog
 import ir.hesabyar.app.presentation.security.findFragmentActivity
 import ir.hesabyar.app.util.AmountUnit
 import ir.hesabyar.app.util.JalaliDate
@@ -86,12 +90,21 @@ fun SettingsScreen(
     val detectedSenders by viewModel.detectedSenders.collectAsStateWithLifecycle()
     val accounts by viewModel.accounts.collectAsStateWithLifecycle()
     val appLockEnabled by viewModel.appLockEnabled.collectAsStateWithLifecycle()
+    val appPasswordConfigured by viewModel.appPasswordConfigured.collectAsStateWithLifecycle()
+    val biometricUnlockEnabled by viewModel.biometricUnlockEnabled.collectAsStateWithLifecycle()
+    val patternUnlockEnabled by viewModel.patternUnlockEnabled.collectAsStateWithLifecycle()
     val privacyMode by viewModel.privacyMode.collectAsStateWithLifecycle()
     val backupState by viewModel.backupState.collectAsStateWithLifecycle()
 
     val snackbarHostState = remember { SnackbarHostState() }
     var senderToAttach by remember { mutableStateOf<String?>(null) }
     var confirmRestore by remember { mutableStateOf(false) }
+    var showLockSetup by remember { mutableStateOf(false) }
+    var showDisableLock by remember { mutableStateOf(false) }
+    var showChangePassword by remember { mutableStateOf(false) }
+    var showNewPassword by remember { mutableStateOf(false) }
+    var showPatternSetup by remember { mutableStateOf(false) }
+    var showRecoveredPassword by remember { mutableStateOf(false) }
 
     LaunchedEffect(viewModel) {
         viewModel.messages.collect { message -> snackbarHostState.showSnackbar(message) }
@@ -104,6 +117,10 @@ fun SettingsScreen(
     }
 
     val context = LocalContext.current
+    val biometricAvailable = remember(context) {
+        BiometricAuthenticator.isBiometricAvailable(context)
+    }
+    val deviceSecure = remember(context) { BiometricAuthenticator.isDeviceSecure(context) }
     val todayStamp = remember { JalaliDate.today().formatNumericLatin().replace('/', '-') }
     val createBackupLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("application/json"),
@@ -148,26 +165,21 @@ fun SettingsScreen(
 
             SecurityCard(
                 appLockEnabled = appLockEnabled,
+                appPasswordConfigured = appPasswordConfigured,
+                biometricUnlockEnabled = biometricUnlockEnabled,
+                patternUnlockEnabled = patternUnlockEnabled,
+                biometricAvailable = biometricAvailable,
                 privacyMode = privacyMode,
                 onLockChange = { enabled ->
-                    if (enabled) {
-                        viewModel.setAppLockEnabled(true)
-                    } else {
-                        val activity = context.findFragmentActivity()
-                        if (activity != null && BiometricAuthenticator.isAvailable(context)) {
-                            BiometricAuthenticator.prompt(
-                                activity = activity,
-                                title = "خاموش کردن قفل",
-                                subtitle = "برای غیرفعال کردن قفل، هویت خود را تأیید کنید.",
-                                onSuccess = { viewModel.setAppLockEnabled(false) },
-                                onCancel = {},
-                                onError = {},
-                            )
-                        } else {
-                            viewModel.setAppLockEnabled(false)
-                        }
+                    if (enabled) showLockSetup = true else showDisableLock = true
+                },
+                onBiometricChange = viewModel::setBiometricUnlockEnabled,
+                onPatternChange = { enabled ->
+                    if (enabled) showPatternSetup = true else {
+                        viewModel.setPatternUnlockEnabled(false)
                     }
                 },
+                onChangePassword = { showChangePassword = true },
                 onPrivacyChange = viewModel::setPrivacyMode,
             )
 
@@ -239,6 +251,115 @@ fun SettingsScreen(
                 subtitle = "نسخه ${BuildConfig.VERSION_NAME} — ساخته‌شده با Kotlin، Jetpack Compose و Room. آفلاین به‌صورت پیش‌فرض؛ تنها اتصال، قیمت ارز از نوبیتکس است.",
             )
         }
+    }
+
+    if (showLockSetup) {
+        AppLockSetupDialog(
+            title = "فعال‌سازی قفل برنامه",
+            description = "رمز برنامه اجباری است و فقط به‌صورت هش ذخیره می‌شود. اثر انگشت و الگو " +
+                "میانبرهای اختیاری هستند و رمز همیشه کار می‌کند.",
+            submitLabel = "فعال‌سازی قفل",
+            biometricAvailable = biometricAvailable,
+            onDismiss = { showLockSetup = false },
+            onSubmit = { password, biometric, pattern ->
+                viewModel.enableAppLock(password, biometric, pattern)
+                showLockSetup = false
+            },
+        )
+    }
+
+    if (showDisableLock) {
+        PasswordPromptDialog(
+            title = "خاموش کردن قفل",
+            description = "برای غیرفعال کردن قفل، رمز برنامه را وارد کنید.",
+            confirmLabel = "خاموش کن",
+            onDismiss = { showDisableLock = false },
+            onVerify = viewModel::verifyAppPassword,
+            onSuccess = {
+                viewModel.disableAppLock()
+                showDisableLock = false
+            },
+            onForgot = if (deviceSecure) {
+                {
+                    showDisableLock = false
+                    val activity = context.findFragmentActivity()
+                    if (activity != null) {
+                        BiometricAuthenticator.promptDeviceCredential(
+                            activity = activity,
+                            title = "بازیابی رمز حساب‌یار",
+                            subtitle = "برای خاموش کردن قفل، هویت خود را با قفل دستگاه تأیید کنید.",
+                            onSuccess = { viewModel.disableAppLock() },
+                            onCancel = {},
+                            onError = {},
+                        )
+                    }
+                }
+            } else {
+                null
+            },
+        )
+    }
+
+    if (showChangePassword) {
+        PasswordPromptDialog(
+            title = "تغییر رمز برنامه",
+            description = "ابتدا رمز فعلی را وارد کنید.",
+            confirmLabel = "ادامه",
+            onDismiss = { showChangePassword = false },
+            onVerify = viewModel::verifyAppPassword,
+            onSuccess = {
+                showChangePassword = false
+                showNewPassword = true
+            },
+            onForgot = if (deviceSecure) {
+                {
+                    showChangePassword = false
+                    val activity = context.findFragmentActivity()
+                    if (activity != null) {
+                        BiometricAuthenticator.promptDeviceCredential(
+                            activity = activity,
+                            title = "بازیابی رمز حساب‌یار",
+                            subtitle = "با قفل صفحهٔ دستگاه هویت خود را تأیید کنید.",
+                            onSuccess = { showRecoveredPassword = true },
+                            onCancel = {},
+                            onError = {},
+                        )
+                    }
+                }
+            } else {
+                null
+            },
+        )
+    }
+
+    if (showNewPassword) {
+        NewPasswordDialog(
+            onDismiss = { showNewPassword = false },
+            onSubmit = { password ->
+                viewModel.changeAppPassword(password)
+                showNewPassword = false
+            },
+        )
+    }
+
+    if (showRecoveredPassword) {
+        NewPasswordDialog(
+            onDismiss = { showRecoveredPassword = false },
+            onSubmit = { password ->
+                viewModel.changeAppPassword(password)
+                showRecoveredPassword = false
+            },
+        )
+    }
+
+    if (showPatternSetup) {
+        PatternSetupDialog(
+            onDismiss = { showPatternSetup = false },
+            onSubmit = { pattern ->
+                viewModel.setPatternUnlockEnabled(true, pattern)
+                showPatternSetup = false
+            },
+        )
     }
 
     val pendingSender = senderToAttach
@@ -628,8 +749,15 @@ private fun UnitCard(
 @Composable
 private fun SecurityCard(
     appLockEnabled: Boolean,
+    appPasswordConfigured: Boolean,
+    biometricUnlockEnabled: Boolean,
+    patternUnlockEnabled: Boolean,
+    biometricAvailable: Boolean,
     privacyMode: Boolean,
     onLockChange: (Boolean) -> Unit,
+    onBiometricChange: (Boolean) -> Unit,
+    onPatternChange: (Boolean) -> Unit,
+    onChangePassword: () -> Unit,
     onPrivacyChange: (Boolean) -> Unit,
 ) {
     Surface(
@@ -661,7 +789,7 @@ private fun SecurityCard(
                         fontWeight = FontWeight.SemiBold,
                     )
                     Text(
-                        text = "قفل با اثر انگشت/رمز دستگاه و پنهان‌کردن مبالغ.",
+                        text = "رمز برنامهٔ اجباری، اثر انگشت و الگو اختیاری، پنهان‌کردن مبالغ.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -677,16 +805,54 @@ private fun SecurityCard(
                         fontWeight = FontWeight.SemiBold,
                     )
                     Text(
-                        text = if (appLockEnabled) {
-                            "فعال است؛ با ورود و بازگشت از پس‌زمینه (بیش از ۳۰ ثانیه) قفل می‌شود."
-                        } else {
-                            "با اثر انگشت، چهره یا رمز دستگاه از اطلاعات محافظت می‌کند."
+                        text = when {
+                            appLockEnabled ->
+                                "فعال است؛ با رمز برنامه باز می‌شود و پس از ۳۰ ثانیه پس‌زمینه دوباره قفل می‌شود."
+                            appPasswordConfigured ->
+                                "قفل خاموش است؛ رمز ذخیره‌شده با روشن‌کردن دوباره فعال می‌شود."
+                            else ->
+                                "با یک رمز مخصوص حساب‌یار از اطلاعات محافظت می‌کند."
                         },
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
                 Switch(checked = appLockEnabled, onCheckedChange = onLockChange)
+            }
+
+            if (appLockEnabled) {
+                Spacer(Modifier.height(10.dp))
+                SecurityToggleRow(
+                    title = "اثر انگشت یا چهره",
+                    subtitle = if (biometricAvailable) {
+                        "علاوه بر رمز، با حسگر دستگاه هم می‌توانید وارد شوید."
+                    } else {
+                        "روی این دستگاه حسگر/biometric ثبت‌شده وجود ندارد."
+                    },
+                    checked = biometricUnlockEnabled && biometricAvailable,
+                    enabled = biometricAvailable,
+                    onCheckedChange = onBiometricChange,
+                )
+
+                SecurityToggleRow(
+                    title = "الگوی ورود",
+                    subtitle = "یک الگوی ۳×۳ به‌عنوان میانبر؛ رمز برنامه همیشه کار می‌کند.",
+                    checked = patternUnlockEnabled,
+                    enabled = true,
+                    onCheckedChange = onPatternChange,
+                )
+
+                TextButton(
+                    onClick = onChangePassword,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text("تغییر رمز برنامه")
+                }
+                Text(
+                    text = "اگر رمز را فراموش کنید، با قفل صفحهٔ دستگاه می‌توانید رمز تازه تعیین کنید.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
 
             Spacer(Modifier.height(8.dp))
@@ -706,6 +872,34 @@ private fun SecurityCard(
                 Switch(checked = privacyMode, onCheckedChange = onPrivacyChange)
             }
         }
+    }
+}
+
+@Composable
+private fun SecurityToggleRow(
+    title: String,
+    subtitle: String,
+    checked: Boolean,
+    enabled: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold,
+            )
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Switch(checked = checked, onCheckedChange = onCheckedChange, enabled = enabled)
     }
 }
 

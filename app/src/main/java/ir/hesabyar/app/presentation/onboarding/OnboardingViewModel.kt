@@ -7,6 +7,8 @@ import ir.hesabyar.app.domain.bank.IranianBanks
 import ir.hesabyar.app.domain.model.Account
 import ir.hesabyar.app.domain.repository.AccountRepository
 import ir.hesabyar.app.domain.repository.PreferencesRepository
+import ir.hesabyar.app.domain.security.LockSecret
+import ir.hesabyar.app.domain.security.LockSecretHasher
 import ir.hesabyar.app.domain.sms.SmsSenderIds
 import ir.hesabyar.app.domain.usecase.SaveAccountUseCase
 import ir.hesabyar.app.domain.usecase.SmsSyncRunner
@@ -72,6 +74,11 @@ class OnboardingViewModel @Inject constructor(
     )
     val uiState = _uiState.asStateFlow()
 
+    /** Prepared in memory and persisted only at the final step, so the lock never trips mid-flow. */
+    private var pendingPasswordSecret: LockSecret? = null
+    private var pendingPatternSecret: LockSecret? = null
+    private var pendingBiometric = false
+
     init {
         viewModelScope.launch {
             val count = runCatching { accountRepository.countAccounts() }.getOrDefault(0)
@@ -100,13 +107,42 @@ class OnboardingViewModel @Inject constructor(
     }
 
     /**
+     * Hashes the chosen credentials in memory and moves on to the account step. They are
+     * persisted only by [finishOnboarding]; enabling the lock earlier would show the launch
+     * gate before the final confirmation.
+     */
+    fun configureLock(password: String, biometric: Boolean, pattern: List<Int>?): Boolean {
+        if (!LockSecretHasher.isValidPassword(password)) return false
+        val patternSecret = if (pattern != null) {
+            LockSecretHasher.createPattern(pattern) ?: return false
+        } else {
+            null
+        }
+        pendingPasswordSecret = LockSecretHasher.create(password)
+        pendingPatternSecret = patternSecret
+        pendingBiometric = biometric
+        _uiState.update { it.copy(lockEnabled = true, error = null) }
+        moveAfterSecurity()
+        return true
+    }
+
+    /**
      * Applies the lock choice and moves on. Existing installs already have an account, so the
      * "first account" step is skipped instead of creating a duplicate.
      */
     fun finishSecurityStep(lockEnabled: Boolean) {
+        if (!lockEnabled) {
+            pendingPasswordSecret = null
+            pendingPatternSecret = null
+            pendingBiometric = false
+        }
         // Deferred until [finishOnboarding]: enabling the lock mid-flow would trip the
         // launch gate before the final confirmation and could be bypassed by killing the app.
         _uiState.update { it.copy(lockEnabled = lockEnabled) }
+        moveAfterSecurity()
+    }
+
+    private fun moveAfterSecurity() {
         viewModelScope.launch {
             val hasAccounts = runCatching { accountRepository.countAccounts() }.getOrDefault(0) > 0
             if (hasAccounts) {
@@ -129,7 +165,23 @@ class OnboardingViewModel @Inject constructor(
     fun finishOnboarding() {
         val state = _uiState.value
         preferencesRepository.setUserName(state.name.trim())
-        preferencesRepository.setAppLockEnabled(state.lockEnabled)
+        if (state.lockEnabled) {
+            val passwordSecret = pendingPasswordSecret
+            if (passwordSecret != null) {
+                preferencesRepository.setAppLockPassword(passwordSecret)
+                preferencesRepository.setAppLockPattern(pendingPatternSecret)
+                preferencesRepository.setBiometricUnlockEnabled(pendingBiometric)
+                preferencesRepository.setAppLockEnabled(true)
+            } else if (preferencesRepository.appPasswordConfigured.value) {
+                // Existing install with the lock already configured: keep the same credentials.
+                preferencesRepository.setAppLockEnabled(true)
+            }
+        } else {
+            preferencesRepository.setAppLockEnabled(false)
+        }
+        pendingPasswordSecret = null
+        pendingPatternSecret = null
+        pendingBiometric = false
         preferencesRepository.setOnboardingCompleted(true)
     }
 

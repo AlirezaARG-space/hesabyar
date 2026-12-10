@@ -44,6 +44,7 @@ class MainActivity : FragmentActivity() {
 
     private var backgroundedAt = 0L
     private var lastLockPreference: Boolean? = null
+    private var onboardingWasComplete = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -54,13 +55,16 @@ class MainActivity : FragmentActivity() {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 rootViewModel.appLockEnabled.collect { enabled ->
                     val wasEnabled = lastLockPreference
-                    if (wasEnabled == false && enabled) {
-                        // Turning the lock on from settings must take effect immediately.
+                    if (wasEnabled == false && enabled && onboardingWasComplete) {
+                        // Turning the lock on from settings must take effect immediately. The
+                        // onboarding flow enables it while the final screen is still showing,
+                        // so it must not gate that flow.
                         locked.value = true
                     } else if (wasEnabled == true && !enabled) {
                         locked.value = false
                     }
                     lastLockPreference = enabled
+                    onboardingWasComplete = rootViewModel.onboardingCompleted.value
                 }
             }
         }

@@ -15,6 +15,7 @@ import ir.hesabyar.app.domain.repository.PreferencesRepository
 import ir.hesabyar.app.domain.repository.ReconciliationRepository
 import ir.hesabyar.app.domain.repository.SmsInboxRepository
 import ir.hesabyar.app.domain.repository.TransactionRepository
+import ir.hesabyar.app.domain.security.LockSecretHasher
 import ir.hesabyar.app.domain.sms.SmsSenderIds
 import ir.hesabyar.app.domain.usecase.HistoricalSmsSyncUseCase
 import ir.hesabyar.app.domain.usecase.SaveAccountUseCase
@@ -68,6 +69,12 @@ class SettingsViewModel @Inject constructor(
 
     val appLockEnabled: StateFlow<Boolean> = preferencesRepository.appLockEnabled
 
+    val appPasswordConfigured: StateFlow<Boolean> = preferencesRepository.appPasswordConfigured
+
+    val biometricUnlockEnabled: StateFlow<Boolean> = preferencesRepository.biometricUnlockEnabled
+
+    val patternUnlockEnabled: StateFlow<Boolean> = preferencesRepository.patternUnlockEnabled
+
     val privacyMode: StateFlow<Boolean> = preferencesRepository.privacyMode
 
     /** Senders of bank-like messages that no account claims yet. */
@@ -101,6 +108,37 @@ class SettingsViewModel @Inject constructor(
 
     fun setAppLockEnabled(enabled: Boolean) {
         preferencesRepository.setAppLockEnabled(enabled)
+    }
+
+    /** Enables the lock with the mandatory password and optional shortcuts. */
+    fun enableAppLock(password: String, biometric: Boolean, pattern: List<Int>?) {
+        preferencesRepository.setAppLockPassword(LockSecretHasher.create(password))
+        preferencesRepository.setAppLockPattern(
+            pattern?.let { LockSecretHasher.createPattern(it) },
+        )
+        preferencesRepository.setBiometricUnlockEnabled(biometric)
+        preferencesRepository.setAppLockEnabled(true)
+    }
+
+    fun verifyAppPassword(password: String): Boolean =
+        preferencesRepository.verifyAppLockPassword(password)
+
+    fun disableAppLock() {
+        preferencesRepository.clearAppLockCredentials()
+    }
+
+    fun changeAppPassword(password: String) {
+        preferencesRepository.setAppLockPassword(LockSecretHasher.create(password))
+    }
+
+    fun setBiometricUnlockEnabled(enabled: Boolean) {
+        preferencesRepository.setBiometricUnlockEnabled(enabled)
+    }
+
+    fun setPatternUnlockEnabled(enabled: Boolean, pattern: List<Int>? = null) {
+        preferencesRepository.setAppLockPattern(
+            if (enabled && pattern != null) LockSecretHasher.createPattern(pattern) else null,
+        )
     }
 
     fun setPrivacyMode(enabled: Boolean) {
