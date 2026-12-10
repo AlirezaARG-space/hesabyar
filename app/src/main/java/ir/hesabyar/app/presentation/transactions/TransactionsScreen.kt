@@ -4,10 +4,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -48,7 +46,6 @@ import ir.hesabyar.app.presentation.theme.expenseColor
 import ir.hesabyar.app.presentation.theme.incomeColor
 import ir.hesabyar.app.presentation.theme.privateMoney
 import ir.hesabyar.app.util.AmountUnit
-import ir.hesabyar.app.util.MoneyFormatter
 import ir.hesabyar.app.util.PersianDigits
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -125,15 +122,6 @@ fun TransactionsScreen(
                         )
                     }
                 }
-            }
-
-            item {
-                Spacer(Modifier.height(10.dp))
-                BalanceCard(
-                    caption = state.balanceCaption,
-                    balanceRials = state.balanceRials,
-                    unit = state.amountUnit,
-                )
             }
 
             item {
@@ -241,34 +229,6 @@ fun TransactionsScreen(
                 onAddAccount()
             },
         )
-    }
-}
-
-@Composable
-private fun BalanceCard(
-    caption: String,
-    balanceRials: Long,
-    unit: AmountUnit,
-) {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.primaryContainer,
-    ) {
-        Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
-            Text(
-                text = caption,
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.75f),
-            )
-            Spacer(Modifier.height(4.dp))
-            Text(
-                text = privateMoney(balanceRials, unit),
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onPrimaryContainer,
-            )
-        }
     }
 }
 

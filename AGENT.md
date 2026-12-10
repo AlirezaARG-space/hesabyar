@@ -197,7 +197,7 @@ Commit it. It is the migration safety net.
 | 1 | Foundation, Room, RTL/Persian theme, Jalali, accounts, manual transactions | **DONE** (46 tests + debug APK verified) |
 | 2 | SMS ingestion + parser + tests + permissions + reconciliation | **DONE** (117 tests + debug APK verified) |
 | 2.5 | Crypto live prices (Nobitex), Toman/USD switch, offline cache | **DONE** (167 tests + debug APK verified) |
-| 3 | Onboarding, transfers, charts, password-first app lock, privacy mode, JSON/CSV, theme, card and year filters | **0.6.5 tagged** (implementation + unit tests; remaining device verification tracked in `docs/PHASES.md`) |
+| 3 | Onboarding, transfers, charts, password-first app lock, privacy mode, JSON/CSV, theme, card and year filters | **0.6.6 tagged** (implementation + unit tests; remaining device verification tracked in `docs/PHASES.md`) |
 | 4 | Budgets, savings goals, 50/30/20 insights | Not started |
 
 Additional module delivered with Phase 2: **Finance → digital assets** (popular coins,
@@ -226,7 +226,9 @@ sync diagnostic. `v0.6.3` adds the all-months transaction view and the ignored-m
 `v0.6.4` keeps the month arrows fixed so step-by-step navigation reaches every imported month.
 `v0.6.5` adds the light/dark/system theme switch, month/year/all transaction scopes, a per-card
 filter with card balances, short-bank + last-four labels for same-bank cards, and month-end
-balances anchored on each SMS's reported `مانده`.
+balances anchored on each SMS's reported `مانده`. `v0.6.6` moves the privacy eye beside the
+balance and adds the dashboard's card picker, which narrows the figures, charts and recent rows
+to one card; the duplicated balance card is removed from the transactions tab.
 
 Detailed task lists and acceptance criteria: **`docs/PHASES.md`**.
 

@@ -342,6 +342,14 @@ Implementation is complete and unit-tested; on-device verification and human rev
       distinguishable in rows, detail, settings and the card filter.
 - [x] Unit tests for the SMS-anchored balance, card labels, card filtering and the year scope.
 
+### 3.9 Dashboard card focus (0.6.6)
+- [x] Privacy eye moved beside the «موجودی کل» caption inside the balance card.
+- [x] Card selector on the dashboard balance card (`همه کارت‌ها` + one row per card) that narrows
+      the balance, income/expense figures, charts and recent rows to the chosen card.
+- [x] Removed the duplicated balance summary card from the transactions tab; scopes and the card
+      chips remain.
+- [x] Unit tests for the dashboard's combined and per-card figures.
+
 ### Phase 3 acceptance criteria
 - A transfer moves money between own accounts without changing income/expense reports.
 - Dashboard charts match repository totals for the selected Jalali month.

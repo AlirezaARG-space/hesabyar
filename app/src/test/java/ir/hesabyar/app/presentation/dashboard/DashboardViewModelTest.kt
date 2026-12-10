@@ -1,0 +1,108 @@
+package ir.hesabyar.app.presentation.dashboard
+
+import ir.hesabyar.app.domain.model.Account
+import ir.hesabyar.app.domain.model.Transaction
+import ir.hesabyar.app.domain.model.TransactionType
+import ir.hesabyar.app.testutil.FakeAccountRepository
+import ir.hesabyar.app.testutil.FakePreferencesRepository
+import ir.hesabyar.app.testutil.FakeTransactionRepository
+import ir.hesabyar.app.util.JalaliDate
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class DashboardViewModelTest {
+
+    @Before
+    fun setUp() {
+        Dispatchers.setMain(UnconfinedTestDispatcher())
+    }
+
+    @After
+    fun tearDown() {
+        Dispatchers.resetMain()
+    }
+
+    private val todayTimestamp = JalaliDate.today().startOfDayMillis()
+
+    private fun account(id: Long, bank: String, lastFour: String, balance: Long) = Account(
+        id = id,
+        bankName = bank,
+        cardNumber = "603799000000$lastFour",
+        balanceRials = balance,
+        colorHex = "#123456",
+    )
+
+    private suspend fun buildViewModel(): DashboardViewModel {
+        val transactions = FakeTransactionRepository()
+        transactions.add(
+            Transaction(
+                accountId = 1L,
+                type = TransactionType.INCOME,
+                amountRials = 1_000_000L,
+                timestamp = todayTimestamp,
+            ),
+        )
+        transactions.add(
+            Transaction(
+                accountId = 2L,
+                type = TransactionType.EXPENSE,
+                amountRials = 2_000_000L,
+                timestamp = todayTimestamp,
+            ),
+        )
+        val accounts = FakeAccountRepository(
+            listOf(
+                account(1L, "بانک ملی ایران", "4663", 5_000_000L),
+                account(2L, "بانک ملی ایران", "3489", 7_000_000L),
+            ),
+        )
+        return DashboardViewModel(
+            accountRepository = accounts,
+            transactionRepository = transactions,
+            preferencesRepository = FakePreferencesRepository(),
+        )
+    }
+
+    @Test
+    fun `every card selected sums balances and figures`() = runTest {
+        val state = buildViewModel().uiState.first { !it.isLoading }
+
+        assertNull(state.selectedAccountId)
+        assertEquals(12_000_000L, state.balanceRials)
+        assertEquals(1_000_000L, state.monthlyIncomeRials)
+        assertEquals(2_000_000L, state.monthlyExpenseRials)
+        assertEquals(2, state.recentTransactions.size)
+        assertEquals("موجودی کل", state.balanceCaption)
+    }
+
+    @Test
+    fun `selecting one card narrows balance, figures and rows`() = runTest {
+        val viewModel = buildViewModel()
+        viewModel.uiState.first { !it.isLoading }
+        viewModel.selectAccount(2L)
+        val state = viewModel.uiState.first { it.selectedAccountId == 2L }
+
+        assertEquals(7_000_000L, state.balanceRials)
+        assertEquals(0L, state.monthlyIncomeRials)
+        assertEquals(2_000_000L, state.monthlyExpenseRials)
+        assertTrue(state.recentTransactions.all { it.accountId == 2L })
+        assertTrue(state.balanceCaption.contains("۳۴۸۹"))
+
+        viewModel.selectAccount(null)
+        val restored = viewModel.uiState.first { it.selectedAccountId == null }
+        assertEquals(12_000_000L, restored.balanceRials)
+        assertEquals(2, restored.recentTransactions.size)
+    }
+}

@@ -12,6 +12,7 @@ import ir.hesabyar.app.domain.model.TransactionType
 import ir.hesabyar.app.domain.repository.AccountRepository
 import ir.hesabyar.app.domain.repository.PreferencesRepository
 import ir.hesabyar.app.domain.repository.TransactionRepository
+import ir.hesabyar.app.presentation.components.cardLabel
 import ir.hesabyar.app.util.AmountUnit
 import ir.hesabyar.app.util.AppThemeMode
 import ir.hesabyar.app.util.JalaliCalendar
@@ -26,7 +27,10 @@ import javax.inject.Inject
 data class DashboardUiState(
     val isLoading: Boolean = true,
     val accounts: List<Account> = emptyList(),
-    val totalBalanceRials: Long = 0L,
+    val balanceRials: Long = 0L,
+    val balanceCaption: String = "موجودی کل",
+    val selectedAccountId: Long? = null,
+    val selectedAccountLabel: String? = null,
     val selectedMonth: JalaliDate = JalaliDate.today(),
     val monthLabel: String = "",
     val isCurrentMonth: Boolean = true,
@@ -42,6 +46,7 @@ data class DashboardUiState(
     val userName: String = "",
 ) {
     val hasExpenses: Boolean get() = monthlyExpenseRials > 0L
+    val activeAccountCount: Int get() = accounts.count { it.isActive }
 }
 
 @HiltViewModel
@@ -52,6 +57,16 @@ class DashboardViewModel @Inject constructor(
 ) : ViewModel() {
 
     private val selectedMonth = MutableStateFlow(JalaliDate.today())
+    private val selectedAccountId = MutableStateFlow<Long?>(null)
+
+    private data class MonthWindow(
+        val month: JalaliDate,
+        val accountId: Long?,
+    )
+
+    private val monthWindow = combine(selectedMonth, selectedAccountId) { month, id ->
+        MonthWindow(month, id)
+    }
 
     private data class DisplayPrefs(
         val amountUnit: AmountUnit,
@@ -72,27 +87,46 @@ class DashboardViewModel @Inject constructor(
     val uiState: StateFlow<DashboardUiState> = combine(
         accountRepository.observeAccounts(),
         transactionRepository.observeAll(),
-        selectedMonth,
+        monthWindow,
         displayPrefs,
-    ) { accounts, allTransactions, month, prefs ->
-        val range = JalaliCalendar.monthRange(month)
-        val monthTransactions = allTransactions.filter { it.timestamp in range }
+    ) { accounts, allTransactions, window, prefs ->
+        val range = JalaliCalendar.monthRange(window.month)
         val today = JalaliDate.today()
-        val isCurrentMonth = month.startOfMonth() == today.startOfMonth()
-        val activeAccounts = accounts.filter { it.isActive }
+        val isCurrentMonth = window.month.startOfMonth() == today.startOfMonth()
+        // A chosen card narrows the balance, the figures, the charts and the recent rows;
+        // transfers must match on both sides so money moved between the user's cards counts.
+        val selectedAccount = window.accountId?.let { id -> accounts.firstOrNull { it.id == id } }
+        val scopedTransactions = selectedAccount?.let { account ->
+            allTransactions.filter { it.accountId == account.id || it.targetAccountId == account.id }
+        } ?: allTransactions
+        val monthTransactions = scopedTransactions.filter { it.timestamp in range }
+        val balanceRials = when {
+            selectedAccount != null && isCurrentMonth -> selectedAccount.balanceRials
+            selectedAccount != null ->
+                AnalyticsCalculator.accountBalanceAt(selectedAccount, allTransactions, range.last) ?: 0L
+            !isCurrentMonth ->
+                // Past months show the balance at the end of that month, not today's total.
+                AnalyticsCalculator.endOfMonthBalance(accounts, allTransactions, window.month)
+            else -> accounts.filter { it.isActive }.sumOf { it.balanceRials }
+        }
+        val monthLabel = window.month.formatMonthYear()
+        val cardLabel = selectedAccount?.cardLabel()
         DashboardUiState(
             isLoading = false,
             accounts = accounts,
-            totalBalanceRials = if (isCurrentMonth) {
-                activeAccounts.sumOf { it.balanceRials }
-            } else {
-                // Past months show the balance at the end of that month, not today's total.
-                AnalyticsCalculator.endOfMonthBalance(accounts, allTransactions, month)
+            balanceRials = balanceRials,
+            balanceCaption = when {
+                cardLabel == null && isCurrentMonth -> "موجودی کل"
+                cardLabel == null -> "موجودی پایان $monthLabel"
+                isCurrentMonth -> "موجودی «$cardLabel»"
+                else -> "موجودی «$cardLabel» پایان $monthLabel"
             },
-            selectedMonth = month,
-            monthLabel = month.formatMonthYear(),
+            selectedAccountId = selectedAccount?.id,
+            selectedAccountLabel = cardLabel,
+            selectedMonth = window.month,
+            monthLabel = monthLabel,
             isCurrentMonth = isCurrentMonth,
-            canGoNextMonth = month.startOfMonth() < today.startOfMonth(),
+            canGoNextMonth = window.month.startOfMonth() < today.startOfMonth(),
             monthlyIncomeRials = monthTransactions
                 .filter { it.type == TransactionType.INCOME }
                 .sumOf { it.amountRials },
@@ -100,7 +134,7 @@ class DashboardViewModel @Inject constructor(
                 .filter { it.type == TransactionType.EXPENSE }
                 .sumOf { it.amountRials },
             expenseSlices = AnalyticsCalculator.expenseBreakdown(monthTransactions),
-            monthSeries = AnalyticsCalculator.monthlySeries(allTransactions, month),
+            monthSeries = AnalyticsCalculator.monthlySeries(scopedTransactions, window.month),
             recentTransactions = monthTransactions.take(6),
             amountUnit = prefs.amountUnit,
             privacyMode = prefs.privacyMode,
@@ -126,6 +160,11 @@ class DashboardViewModel @Inject constructor(
 
     fun togglePrivacyMode() {
         preferencesRepository.setPrivacyMode(!preferencesRepository.privacyMode.value)
+    }
+
+    /** Null selects every card again. */
+    fun selectAccount(value: Long?) {
+        selectedAccountId.value = value
     }
 
     fun cycleThemeMode() {

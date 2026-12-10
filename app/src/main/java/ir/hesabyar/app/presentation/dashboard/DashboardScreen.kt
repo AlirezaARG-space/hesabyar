@@ -22,6 +22,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.ArrowDownward
+import androidx.compose.material.icons.outlined.ArrowDropDown
 import androidx.compose.material.icons.outlined.ArrowUpward
 import androidx.compose.material.icons.outlined.ChevronLeft
 import androidx.compose.material.icons.outlined.ChevronRight
@@ -29,6 +30,8 @@ import androidx.compose.material.icons.outlined.ReceiptLong
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -62,6 +65,7 @@ import ir.hesabyar.app.presentation.components.EmptyState
 import ir.hesabyar.app.presentation.components.SectionHeader
 import ir.hesabyar.app.presentation.components.ThemeModeButton
 import ir.hesabyar.app.presentation.components.TransactionRow
+import ir.hesabyar.app.presentation.components.cardLabel
 import ir.hesabyar.app.presentation.theme.LocalAmountUnit
 import ir.hesabyar.app.presentation.theme.chartColor
 import ir.hesabyar.app.presentation.theme.expenseColor
@@ -106,24 +110,26 @@ fun DashboardScreen(
                 DashboardHeader(
                     userName = state.userName,
                     monthLabel = state.monthLabel,
-                    privacyMode = state.privacyMode,
                     themeMode = state.themeMode,
                     canGoNextMonth = state.canGoNextMonth,
                     onPreviousMonth = viewModel::previousMonth,
                     onNextMonth = viewModel::nextMonth,
-                    onTogglePrivacy = viewModel::togglePrivacyMode,
                     onCycleTheme = viewModel::cycleThemeMode,
                 )
             }
 
             item {
                 NetWorthCard(
-                    totalBalanceRials = state.totalBalanceRials,
-                    activeAccountCount = state.accounts.count { it.isActive },
+                    balanceRials = state.balanceRials,
+                    balanceCaption = state.balanceCaption,
+                    activeAccountCount = state.activeAccountCount,
                     monthlyIncomeRials = state.monthlyIncomeRials,
                     monthlyExpenseRials = state.monthlyExpenseRials,
-                    isCurrentMonth = state.isCurrentMonth,
-                    monthLabel = state.monthLabel,
+                    privacyMode = state.privacyMode,
+                    accounts = state.accounts.filter { it.isActive },
+                    selectedAccountId = state.selectedAccountId,
+                    onTogglePrivacy = viewModel::togglePrivacyMode,
+                    onSelectAccount = viewModel::selectAccount,
                 )
             }
 
@@ -192,12 +198,10 @@ fun DashboardScreen(
 private fun DashboardHeader(
     userName: String,
     monthLabel: String,
-    privacyMode: Boolean,
     themeMode: AppThemeMode,
     canGoNextMonth: Boolean,
     onPreviousMonth: () -> Unit,
     onNextMonth: () -> Unit,
-    onTogglePrivacy: () -> Unit,
     onCycleTheme: () -> Unit,
 ) {
     Column(
@@ -224,16 +228,6 @@ private fun DashboardHeader(
                     text = "امروز ${JalaliDate.today().formatWeekdayDayMonth()}",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            IconButton(onClick = onTogglePrivacy) {
-                Icon(
-                    imageVector = if (privacyMode) {
-                        Icons.Outlined.VisibilityOff
-                    } else {
-                        Icons.Outlined.Visibility
-                    },
-                    contentDescription = if (privacyMode) "نمایش مبالغ" else "مخفی کردن مبالغ",
                 )
             }
             ThemeModeButton(mode = themeMode, onClick = onCycleTheme)
@@ -270,12 +264,16 @@ private fun DashboardHeader(
 
 @Composable
 private fun NetWorthCard(
-    totalBalanceRials: Long,
+    balanceRials: Long,
+    balanceCaption: String,
     activeAccountCount: Int,
     monthlyIncomeRials: Long,
     monthlyExpenseRials: Long,
-    isCurrentMonth: Boolean,
-    monthLabel: String,
+    privacyMode: Boolean,
+    accounts: List<Account>,
+    selectedAccountId: Long?,
+    onTogglePrivacy: () -> Unit,
+    onSelectAccount: (Long?) -> Unit,
 ) {
     val amountUnit = LocalAmountUnit.current
     val gradient = remember {
@@ -296,27 +294,49 @@ private fun NetWorthCard(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
-                Text(
-                    text = if (isCurrentMonth) "موجودی کل" else "موجودی پایان $monthLabel",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = Color.White.copy(alpha = 0.75f),
-                )
-                Text(
-                    text = "$activeAccountCount حساب فعال",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = Color.White.copy(alpha = 0.7f),
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = balanceCaption,
+                        style = MaterialTheme.typography.labelLarge,
+                        color = Color.White.copy(alpha = 0.75f),
+                    )
+                    IconButton(
+                        onClick = onTogglePrivacy,
+                        modifier = Modifier.size(32.dp),
+                    ) {
+                        Icon(
+                            imageVector = if (privacyMode) {
+                                Icons.Outlined.VisibilityOff
+                            } else {
+                                Icons.Outlined.Visibility
+                            },
+                            contentDescription = if (privacyMode) "نمایش مبالغ" else "مخفی کردن مبالغ",
+                            tint = Color.White.copy(alpha = 0.85f),
+                            modifier = Modifier.size(18.dp),
+                        )
+                    }
+                }
+                AccountSelectorButton(
+                    accounts = accounts,
+                    selectedAccountId = selectedAccountId,
+                    onSelect = onSelectAccount,
                 )
             }
             Spacer(Modifier.height(4.dp))
             Text(
-                text = privateMoney(totalBalanceRials, amountUnit),
+                text = privateMoney(balanceRials, amountUnit),
                 style = MaterialTheme.typography.headlineMedium,
                 fontWeight = FontWeight.Bold,
                 color = Color.White,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            Spacer(Modifier.height(20.dp))
+            Text(
+                text = "$activeAccountCount حساب فعال",
+                style = MaterialTheme.typography.labelSmall,
+                color = Color.White.copy(alpha = 0.7f),
+            )
+            Spacer(Modifier.height(16.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(28.dp)) {
                 MonthFigure(
                     title = "درآمد این ماه",
@@ -333,6 +353,61 @@ private fun NetWorthCard(
                     sign = "−",
                     icon = Icons.Outlined.ArrowUpward,
                     amountUnit = amountUnit,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun AccountSelectorButton(
+    accounts: List<Account>,
+    selectedAccountId: Long?,
+    onSelect: (Long?) -> Unit,
+) {
+    var expanded by remember { mutableStateOf(false) }
+    val label = accounts.firstOrNull { it.id == selectedAccountId }?.cardLabel() ?: "همه کارت‌ها"
+    Box {
+        Surface(
+            onClick = { expanded = true },
+            shape = RoundedCornerShape(50),
+            color = Color.White.copy(alpha = 0.16f),
+        ) {
+            Row(
+                modifier = Modifier.padding(start = 12.dp, end = 6.dp, top = 4.dp, bottom = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = Color.White,
+                )
+                Icon(
+                    imageVector = Icons.Outlined.ArrowDropDown,
+                    contentDescription = "انتخاب کارت",
+                    tint = Color.White,
+                    modifier = Modifier.size(18.dp),
+                )
+            }
+        }
+        DropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false },
+        ) {
+            DropdownMenuItem(
+                text = { Text("همه کارت‌ها") },
+                onClick = {
+                    onSelect(null)
+                    expanded = false
+                },
+            )
+            accounts.forEach { account ->
+                DropdownMenuItem(
+                    text = { Text(account.cardLabel()) },
+                    onClick = {
+                        onSelect(account.id)
+                        expanded = false
+                    },
                 )
             }
         }
