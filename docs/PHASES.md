@@ -357,6 +357,18 @@ Implementation is complete and unit-tested; on-device verification and human rev
 - [x] Settings uses one dropdown component for multi-choice rows, so the lock card fits a phone
       screen without a wall of switches.
 
+### 3.11 Melli account-suffix routing (0.6.8)
+- [x] Bank Melli prints only the last five digits of `شماره حساب` in its transaction SMS; all of a
+      user's Melli cards share one sender ID. Routing therefore relies on the account suffix stored
+      in each account's «۵ رقم آخر شماره حساب» field, with the card's last four only as a stronger
+      hint when the bank prints it.
+- [x] Added `MelliSharedSenderRoutingTest`, which parses real-shaped Melli deposit/withdrawal
+      bodies and routes them over three cards that share `09830009417`, asserting the right card for
+      `54321`, `54322` and `54323`, and that a suffix matching no card is queued as ambiguous.
+- [x] Verified on the emulator: two injected Melli messages carrying only `شماره حساب` became
+      2,500,000 Rials income on card `۳۴۸۹` and 1,000,000 Rials expense on card `۵۱۲۷`; the sync
+      summary reported `در انتظار بررسی: ۰` and each card's balance followed its own `مانده`.
+
 ### Phase 3 acceptance criteria
 - A transfer moves money between own accounts without changing income/expense reports.
 - Dashboard charts match repository totals for the selected Jalali month.
