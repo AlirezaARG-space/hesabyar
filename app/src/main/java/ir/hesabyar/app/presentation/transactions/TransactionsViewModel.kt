@@ -41,6 +41,8 @@ data class TransactionsUiState(
     val selectedMonth: JalaliDate = JalaliDate.today(),
     val monthLabel: String = "",
     val canGoNextMonth: Boolean = false,
+    /** True while the list shows every month instead of the selected one. */
+    val showAllMonths: Boolean = false,
 )
 
 @HiltViewModel
@@ -51,21 +53,27 @@ class TransactionsViewModel @Inject constructor(
 
     private val filter = MutableStateFlow(TransactionFilter.ALL)
     private val selectedMonth = MutableStateFlow(JalaliDate.today())
+    private val showAllMonths = MutableStateFlow(false)
 
     val uiState: StateFlow<TransactionsUiState> = combine(
         transactionRepository.observeAll(),
         filter,
         selectedMonth,
+        showAllMonths,
         preferencesRepository.amountUnit,
-    ) { transactions, selectedFilter, month, amountUnit ->
-        val range = JalaliCalendar.monthRange(month)
-        val inMonth = transactions.filter { it.timestamp in range }
+    ) { transactions, selectedFilter, month, allMonths, amountUnit ->
+        val scoped = if (allMonths) {
+            transactions
+        } else {
+            val range = JalaliCalendar.monthRange(month)
+            transactions.filter { it.timestamp in range }
+        }
         val filtered = when (selectedFilter) {
-            TransactionFilter.ALL -> inMonth
+            TransactionFilter.ALL -> scoped
             TransactionFilter.INCOME ->
-                inMonth.filter { it.type == TransactionType.INCOME }
+                scoped.filter { it.type == TransactionType.INCOME }
             TransactionFilter.EXPENSE ->
-                inMonth.filter { it.type == TransactionType.EXPENSE }
+                scoped.filter { it.type == TransactionType.EXPENSE }
         }
         val today = JalaliDate.today()
         val yesterday = today.plusDays(-1)
@@ -76,18 +84,19 @@ class TransactionsViewModel @Inject constructor(
         TransactionsUiState(
             filter = selectedFilter,
             sections = sections,
-            incomeRials = inMonth
+            incomeRials = scoped
                 .filter { it.type == TransactionType.INCOME }
                 .sumOf { it.amountRials },
-            expenseRials = inMonth
+            expenseRials = scoped
                 .filter { it.type == TransactionType.EXPENSE }
                 .sumOf { it.amountRials },
             totalCount = filtered.size,
             isLoading = false,
             amountUnit = amountUnit,
             selectedMonth = month,
-            monthLabel = month.formatMonthYear(),
-            canGoNextMonth = month.startOfMonth() < today.startOfMonth(),
+            monthLabel = if (allMonths) "همه ماه‌ها" else month.formatMonthYear(),
+            canGoNextMonth = !allMonths && month.startOfMonth() < today.startOfMonth(),
+            showAllMonths = allMonths,
         )
     }.stateIn(
         scope = viewModelScope,
@@ -108,6 +117,11 @@ class TransactionsViewModel @Inject constructor(
         if (next.startOfMonth() <= JalaliDate.today().startOfMonth()) {
             selectedMonth.value = next
         }
+    }
+
+    /** Switches between one Jalali month and every transaction ever recorded. */
+    fun toggleAllMonths() {
+        showAllMonths.value = !showAllMonths.value
     }
 
     private fun dayLabel(timestamp: Long, today: JalaliDate, yesterday: JalaliDate): String {

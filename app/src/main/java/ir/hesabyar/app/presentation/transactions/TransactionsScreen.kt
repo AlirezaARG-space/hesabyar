@@ -24,6 +24,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -79,27 +80,38 @@ fun TransactionsScreen(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.Center,
                 ) {
-                    IconButton(onClick = viewModel::previousMonth) {
-                        Icon(
-                            Icons.Outlined.ChevronRight,
-                            contentDescription = "ماه قبل",
-                            modifier = Modifier.size(20.dp),
+                    if (state.showAllMonths) {
+                        Text(
+                            text = "همه تراکنش‌ها",
+                            style = MaterialTheme.typography.titleSmall,
+                            modifier = Modifier.padding(horizontal = 8.dp),
                         )
+                    } else {
+                        IconButton(onClick = viewModel::previousMonth) {
+                            Icon(
+                                Icons.Outlined.ChevronRight,
+                                contentDescription = "ماه قبل",
+                                modifier = Modifier.size(20.dp),
+                            )
+                        }
+                        Text(
+                            text = state.monthLabel,
+                            style = MaterialTheme.typography.titleSmall,
+                            modifier = Modifier.padding(horizontal = 8.dp),
+                        )
+                        IconButton(
+                            onClick = viewModel::nextMonth,
+                            enabled = state.canGoNextMonth,
+                        ) {
+                            Icon(
+                                Icons.Outlined.ChevronLeft,
+                                contentDescription = "ماه بعد",
+                                modifier = Modifier.size(20.dp),
+                            )
+                        }
                     }
-                    Text(
-                        text = state.monthLabel,
-                        style = MaterialTheme.typography.titleSmall,
-                        modifier = Modifier.padding(horizontal = 8.dp),
-                    )
-                    IconButton(
-                        onClick = viewModel::nextMonth,
-                        enabled = state.canGoNextMonth,
-                    ) {
-                        Icon(
-                            Icons.Outlined.ChevronLeft,
-                            contentDescription = "ماه بعد",
-                            modifier = Modifier.size(20.dp),
-                        )
+                    TextButton(onClick = viewModel::toggleAllMonths) {
+                        Text(if (state.showAllMonths) "نمایش ماهانه" else "همه ماه‌ها")
                     }
                 }
             }

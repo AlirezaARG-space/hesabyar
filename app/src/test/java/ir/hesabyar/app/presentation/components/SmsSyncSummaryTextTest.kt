@@ -20,6 +20,7 @@ class SmsSyncSummaryTextTest {
         assertFalse(text.contains("هیچ تراکنشی از این پیامک‌ها ثبت نشد"))
         assertFalse(text.contains("قدیمی‌ترین تراکنش ثبت‌شده"))
         assertTrue(text.contains("تکراری: ۶۰۹۹"))
+        assertTrue(text.contains("همه ماه"))
     }
 
     @Test
@@ -47,5 +48,33 @@ class SmsSyncSummaryTextTest {
 
         assertTrue(text.contains("قدیمی‌ترین تراکنش ثبت‌شده"))
         assertTrue(text.contains("تطبیق نداشتند"))
+    }
+
+    @Test
+    fun `ignored messages are broken down by reason`() {
+        val text = SmsSyncSummary(
+            scanned = 10,
+            duplicates = 3,
+            ignored = 2,
+            unparsed = 4,
+            failed = 1,
+        ).toPersianSummary()
+
+        assertTrue(text.contains("نادیده‌گرفته: ۷"))
+        assertTrue(text.contains("تجزیه‌نشده ۴"))
+        assertTrue(text.contains("بدون تطبیق حساب ۲"))
+        assertTrue(text.contains("نامعتبر ۱"))
+    }
+
+    @Test
+    fun `new imports point at the all-months view`() {
+        val text = SmsSyncSummary(
+            scanned = 10,
+            inserted = 2,
+            oldestScannedAt = 1_500_000_000_000L,
+            oldestInsertedAt = 1_500_000_000_000L,
+        ).toPersianSummary()
+
+        assertTrue(text.contains("همه ماه"))
     }
 }

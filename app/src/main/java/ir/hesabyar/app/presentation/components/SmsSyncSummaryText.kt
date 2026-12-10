@@ -7,8 +7,9 @@ import ir.hesabyar.app.util.PersianDigits
 /** Shared Persian summary used by Settings and first-launch onboarding. */
 fun SmsSyncSummary.toPersianSummary(): String {
     fun p(value: Int) = PersianDigits.toPersian(value)
+    val ignoredTotal = unparsed + ignored + failed
     val base = "بررسی‌شده: ${p(scanned)} · ثبت‌شده: ${p(inserted)} · تکراری: ${p(duplicates)} · " +
-        "در انتظار بررسی: ${p(queued)} · نادیده‌گرفته: ${p(ignored + failed)}"
+        "در انتظار بررسی: ${p(queued)} · نادیده‌گرفته: ${p(ignoredTotal)}"
     val oldest = oldestScannedAt?.let {
         "\nقدیمی‌ترین پیامک بررسی‌شده: ${JalaliDate.fromEpochMillis(it).formatShort()}"
     }.orEmpty()
@@ -28,12 +29,29 @@ fun SmsSyncSummary.toPersianSummary(): String {
     } else {
         ""
     }
-    val hint = if (ignored > 0) {
-        "\nاگر پیامک بانکی نادیده مانده، شناسهٔ فرستندهٔ آن را در بخش «شناسه‌های فرستنده» به حساب اضافه کنید."
+    val details = buildList {
+        if (unparsed > 0) add("تجزیه‌نشده ${p(unparsed)}")
+        if (ignored > 0) add("بدون تطبیق حساب ${p(ignored)}")
+        if (failed > 0) add("نامعتبر ${p(failed)}")
+    }.joinToString(" · ")
+    val detailLine = if (details.isNotEmpty()) "\nجزئیات: $details" else ""
+    val parseHint = if (unparsed > 0) {
+        "\nپیامک تجزیه‌نشده معمولاً رمز پویا، تبلیغ یا یک قالب جدید بانکی است؛ " +
+            "اگر تراکنش واقعی بود، قالب آن بانک هنوز پشتیبانی نمی‌شود."
     } else {
         ""
     }
-    return base + oldest + oldestImported + gap + hint
+    val hint = if (ignored > 0) {
+        "\nاگر پیامک بانکی بدون حساب ماند، شناسهٔ فرستندهٔ آن را در بخش «شناسه‌های فرستنده» به حساب اضافه کنید."
+    } else {
+        ""
+    }
+    val viewHint = if (inserted > 0 || duplicates > 0) {
+        "\nبرای دیدن تراکنش‌های قدیمی، در تب «تراکنش‌ها» گزینهٔ «همه ماه‌ها» را انتخاب کنید."
+    } else {
+        ""
+    }
+    return base + oldest + oldestImported + gap + detailLine + parseHint + hint + viewHint
 }
 
 private const val DAY_MS = 24L * 60L * 60L * 1000L

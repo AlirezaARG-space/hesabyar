@@ -11,7 +11,11 @@ data class SmsSyncSummary(
     val inserted: Int = 0,
     val duplicates: Int = 0,
     val queued: Int = 0,
+    /** Parsed cleanly but belongs to no configured account/sender. */
     val ignored: Int = 0,
+    /** The parser could not turn this message into a transaction (OTP, promo, unsupported format). */
+    val unparsed: Int = 0,
+    /** Parsed but rejected (for example a zero/overflowing amount). */
     val failed: Int = 0,
     /** Receive time of the oldest message the reader returned; proves how far back it went. */
     val oldestScannedAt: Long? = null,
@@ -53,7 +57,7 @@ class HistoricalSmsSyncUseCase @Inject constructor(
                 receivedAt = message.date,
             )
             if (parsed == null) {
-                summary = summary.copy(ignored = summary.ignored + 1)
+                summary = summary.copy(unparsed = summary.unparsed + 1)
                 continue
             }
             summary = when (val result = ingest(parsed, message.date, autoApplyBalance)) {

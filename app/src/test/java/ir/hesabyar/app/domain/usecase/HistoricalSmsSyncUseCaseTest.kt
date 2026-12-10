@@ -79,7 +79,8 @@ class HistoricalSmsSyncUseCaseTest {
         assertEquals(2_000_000_000_000L + 5L * 60L * 1000L, fixture.source.toTimestamp)
         assertEquals(3, summary.scanned)
         assertEquals(2, summary.inserted)
-        assertEquals(1, summary.ignored)
+        assertEquals(0, summary.ignored)
+        assertEquals(1, summary.unparsed)
         assertEquals(1_500_000_000_000L, summary.oldestScannedAt)
         assertEquals(1_500_000_000_000L, summary.oldestInsertedAt)
         assertEquals(2, fixture.transactions.count())
@@ -117,6 +118,7 @@ class HistoricalSmsSyncUseCaseTest {
         assertEquals(2, summary.scanned)
         assertEquals(1, summary.inserted)
         assertEquals(1, summary.ignored)
+        assertEquals(0, summary.unparsed)
         assertEquals(1_400_000_000_000L, summary.oldestScannedAt)
         assertEquals(1_600_000_000_000L, summary.oldestInsertedAt)
     }

@@ -143,7 +143,10 @@ correct on realistic Iranian formats and never double-counts.
       rows and record bank-like unknown senders as suggestions instead of importing them.
 - [x] Settings action «همگام‌سازی پیامک‌های قبلی» with progress + result summary, including the
       oldest message scanned and the oldest transaction actually imported, so a sender-routing
-      gap is distinguishable from an inbox that does not contain older messages.
+      gap is distinguishable from an inbox that does not contain older messages. Ignored messages
+      are broken down into unparsed, no-matching-account and rejected counts.
+- [x] The transactions list has an «همه ماه‌ها» mode, so historically imported rows are visible
+      without stepping back through every Jalali month.
 - [x] Runtime permission flow: rationale card, denied state, "open settings" deep link,
       never crash on denial.
 
@@ -269,6 +272,8 @@ Implementation is complete and unit-tested; on-device verification and human rev
 - [x] Compose Canvas donut of expenses by category for the Jalali month.
 - [x] Income vs expense bar/line for last 6 Jalali months.
 - [x] Month switcher (previous/next Jalali month) on dashboard/transactions.
+- [x] «همه ماه‌ها» toggle in transactions, including totals and day headers across years, so
+      imports going back to 1402 are immediately visible.
 - [x] Previous months show that month's end-of-month balance instead of today's total;
       recent transactions follow the selected month.
 - [x] Category breakdown list with percentages; empty/loading states.
