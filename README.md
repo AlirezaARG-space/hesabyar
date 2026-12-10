@@ -8,11 +8,11 @@ cloud sync. The UI is Persian and fully RTL, uses the **Vazirmatn** font and the
 network capability is the optional live crypto price feed from the public Nobitex API;
 everything else works without internet.
 
-> Status: **Phase 3 is implemented and tagged `v0.6.1`; the remaining on-device checks and
+> Status: **Phase 3 is implemented and tagged `v0.6.2`; the remaining on-device checks and
 > human review are tracked in `docs/PHASES.md`.** Phase 3 adds first-launch onboarding, internal
-> transfers, transaction detail/edit/delete, Jalali charts, an optional biometric/device-credential
-> lock, privacy mode, checksummed JSON backup/restore and Excel-ready CSV export. The launcher
-> label follows the device language (`HesabYar` / `حساب‌یار`).
+> transfers, transaction detail/edit/delete, Jalali charts, a password-first app lock with optional
+> fingerprint/pattern shortcuts, privacy mode, checksummed JSON backup/restore and Excel-ready CSV
+> export. The launcher label follows the device language (`HesabYar` / `حساب‌یار`).
 
 ## Phase 1 features
 
