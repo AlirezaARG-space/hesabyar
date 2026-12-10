@@ -350,6 +350,13 @@ Implementation is complete and unit-tested; on-device verification and human rev
       chips remain.
 - [x] Unit tests for the dashboard's combined and per-card figures.
 
+### 3.10 Settings cleanup (0.6.7)
+- [x] The lock screen's three shortcuts (password, fingerprint/face, pattern) are now a single
+      «روش ورود» dropdown instead of two separate toggles; password always remains available and
+      biometric options are hidden when the device has no enrolled sensor.
+- [x] Settings uses one dropdown component for multi-choice rows, so the lock card fits a phone
+      screen without a wall of switches.
+
 ### Phase 3 acceptance criteria
 - A transfer moves money between own accounts without changing income/expense reports.
 - Dashboard charts match repository totals for the selected Jalali month.

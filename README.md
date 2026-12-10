@@ -8,14 +8,14 @@ cloud sync. The UI is Persian and fully RTL, uses the **Vazirmatn** font and the
 network capability is the optional live crypto price feed from the public Nobitex API;
 everything else works without internet.
 
-> Status: **Phase 3 is implemented and tagged `v0.6.6`; the remaining on-device checks and
+> Status: **Phase 3 is implemented and tagged `v0.6.7`; the remaining on-device checks and
 > human review are tracked in `docs/PHASES.md`.** Phase 3 adds first-launch onboarding, internal
 > transfers, transaction detail/edit/delete, Jalali charts, a password-first app lock with optional
 > fingerprint/pattern shortcuts, privacy mode, checksummed JSON backup/restore and Excel-ready CSV
 > export. 0.6.5 adds the theme switch, month/year/all transaction scopes, a per-card filter and
 > balances, and month-end balances taken from the bank-reported `مانده`. 0.6.6 moves the privacy
-> eye beside the balance and adds the dashboard's card picker. The launcher label follows
-> the device language (`HesabYar` / `حساب‌یار`).
+> eye beside the balance and adds the dashboard's card picker. 0.6.7 folds the lock shortcuts into
+> one «روش ورود» dropdown. The launcher label follows the device language (`HesabYar` / `حساب‌یار`).
 
 ## Phase 1 features
 

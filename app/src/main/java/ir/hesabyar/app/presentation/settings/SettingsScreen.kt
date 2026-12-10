@@ -21,6 +21,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Backup
+import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.FileDownload
 import androidx.compose.material.icons.outlined.Info
@@ -33,13 +34,18 @@ import androidx.compose.material.icons.outlined.Sms
 import androidx.compose.material.icons.outlined.Sync
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MenuAnchorType
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -821,25 +827,15 @@ private fun SecurityCard(
             }
 
             if (appLockEnabled) {
-                Spacer(Modifier.height(10.dp))
-                SecurityToggleRow(
-                    title = "اثر انگشت یا چهره",
-                    subtitle = if (biometricAvailable) {
-                        "علاوه بر رمز، با حسگر دستگاه هم می‌توانید وارد شوید."
-                    } else {
-                        "روی این دستگاه حسگر/biometric ثبت‌شده وجود ندارد."
+                Spacer(Modifier.height(12.dp))
+                UnlockMethodPicker(
+                    biometricUnlockEnabled = biometricUnlockEnabled && biometricAvailable,
+                    patternUnlockEnabled = patternUnlockEnabled,
+                    biometricAvailable = biometricAvailable,
+                    onSelect = { method ->
+                        onBiometricChange(method.biometric)
+                        onPatternChange(method.pattern)
                     },
-                    checked = biometricUnlockEnabled && biometricAvailable,
-                    enabled = biometricAvailable,
-                    onCheckedChange = onBiometricChange,
-                )
-
-                SecurityToggleRow(
-                    title = "الگوی ورود",
-                    subtitle = "یک الگوی ۳×۳ به‌عنوان میانبر؛ رمز برنامه همیشه کار می‌کند.",
-                    checked = patternUnlockEnabled,
-                    enabled = true,
-                    onCheckedChange = onPatternChange,
                 )
 
                 TextButton(
@@ -929,32 +925,117 @@ private fun ThemeCard(
     }
 }
 
+/**
+ * Compact single-choice selector. Used instead of inline chip rows so a setting with a
+ * handful of values takes one line and stays readable in RTL.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun SecurityToggleRow(
-    title: String,
-    subtitle: String,
-    checked: Boolean,
-    enabled: Boolean,
-    onCheckedChange: (Boolean) -> Unit,
+private fun <T> SettingsDropdown(
+    selected: T,
+    options: List<T>,
+    label: (T) -> String,
+    onSelect: (T) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
+    var expanded by remember { mutableStateOf(false) }
+    ExposedDropdownMenuBox(
+        expanded = expanded,
+        onExpandedChange = { expanded = !expanded },
+        modifier = modifier,
     ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.SemiBold,
-            )
-            Text(
-                text = subtitle,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+        OutlinedTextField(
+            value = label(selected),
+            onValueChange = {},
+            readOnly = true,
+            singleLine = true,
+            trailingIcon = {
+                ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded)
+            },
+            shape = MaterialTheme.shapes.medium,
+            modifier = Modifier
+                .menuAnchor(MenuAnchorType.PrimaryNotEditable)
+                .fillMaxWidth(),
+        )
+        ExposedDropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false },
+        ) {
+            options.forEach { option ->
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            text = label(option),
+                            fontWeight = if (option == selected) FontWeight.Bold else FontWeight.Normal,
+                        )
+                    },
+                    onClick = {
+                        onSelect(option)
+                        expanded = false
+                    },
+                    trailingIcon = {
+                        if (option == selected) {
+                            Icon(
+                                imageVector = Icons.Outlined.Check,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp),
+                            )
+                        }
+                    },
+                )
+            }
         }
-        Switch(checked = checked, onCheckedChange = onCheckedChange, enabled = enabled)
     }
+}
+
+@Composable
+private fun UnlockMethodPicker(
+    biometricUnlockEnabled: Boolean,
+    patternUnlockEnabled: Boolean,
+    biometricAvailable: Boolean,
+    onSelect: (UnlockMethod) -> Unit,
+) {
+    val selected = when {
+        biometricUnlockEnabled && patternUnlockEnabled -> UnlockMethod.BIOMETRIC_AND_PATTERN
+        biometricUnlockEnabled -> UnlockMethod.BIOMETRIC
+        patternUnlockEnabled -> UnlockMethod.PATTERN
+        else -> UnlockMethod.PASSWORD
+    }
+    val options = UnlockMethod.entries.filter { !it.biometric || biometricAvailable }
+
+    Text(
+        text = "روش ورود",
+        style = MaterialTheme.typography.titleSmall,
+        fontWeight = FontWeight.SemiBold,
+    )
+    Text(
+        text = if (biometricAvailable) {
+            "رمز برنامه همیشه کار می‌کند؛ اثر انگشت/چهره یا الگو فقط میانبر هستند."
+        } else {
+            "رمز برنامه همیشه کار می‌کند. حسگر اثر انگشت/چهره روی این دستگاه ثبت نشده است."
+        },
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    Spacer(Modifier.height(8.dp))
+    SettingsDropdown(
+        selected = selected,
+        options = options,
+        label = { it.labelFa },
+        onSelect = onSelect,
+    )
+}
+
+/** The three shortcuts are one choice, so they live in a single dropdown. */
+private enum class UnlockMethod(
+    val labelFa: String,
+    val biometric: Boolean,
+    val pattern: Boolean,
+) {
+    PASSWORD("فقط رمز برنامه", biometric = false, pattern = false),
+    BIOMETRIC("رمز + اثر انگشت/چهره", biometric = true, pattern = false),
+    PATTERN("رمز + الگو", biometric = false, pattern = true),
+    BIOMETRIC_AND_PATTERN("رمز + اثر انگشت/چهره + الگو", biometric = true, pattern = true),
 }
 
 @Composable
