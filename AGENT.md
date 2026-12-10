@@ -197,7 +197,7 @@ Commit it. It is the migration safety net.
 | 1 | Foundation, Room, RTL/Persian theme, Jalali, accounts, manual transactions | **DONE** (46 tests + debug APK verified) |
 | 2 | SMS ingestion + parser + tests + permissions + reconciliation | **DONE** (117 tests + debug APK verified) |
 | 2.5 | Crypto live prices (Nobitex), Toman/USD switch, offline cache | **DONE** (167 tests + debug APK verified) |
-| 3 | Onboarding, transfers, charts, password-first app lock, privacy mode, JSON/CSV | **0.6.3 tagged** (implementation + 237 unit tests; remaining device verification tracked in `docs/PHASES.md`) |
+| 3 | Onboarding, transfers, charts, password-first app lock, privacy mode, JSON/CSV | **0.6.4 tagged** (implementation + 237 unit tests; remaining device verification tracked in `docs/PHASES.md`) |
 | 4 | Budgets, savings goals, 50/30/20 insights | Not started |
 
 Additional module delivered with Phase 2: **Finance → digital assets** (popular coins,
@@ -223,6 +223,7 @@ JSON backup/restore and CSV export. `v0.6.1` adds month-end balances on the dash
 sync scan-range diagnostic. `v0.6.2` makes the app password mandatory with optional
 fingerprint/pattern shortcuts, adds device-credential password recovery and the oldest-inserted
 sync diagnostic. `v0.6.3` adds the all-months transaction view and the ignored-message breakdown.
+`v0.6.4` keeps the month arrows fixed so step-by-step navigation reaches every imported month.
 
 Detailed task lists and acceptance criteria: **`docs/PHASES.md`**.
 

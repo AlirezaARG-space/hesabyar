@@ -274,6 +274,8 @@ Implementation is complete and unit-tested; on-device verification and human rev
 - [x] Month switcher (previous/next Jalali month) on dashboard/transactions.
 - [x] «همه ماه‌ها» toggle in transactions, including totals and day headers across years, so
       imports going back to 1402 are immediately visible.
+- [x] Month arrows are pinned to the screen edges instead of moving with the label width, so
+      repeated taps keep working on every month name.
 - [x] Previous months show that month's end-of-month balance instead of today's total;
       recent transactions follow the selected month.
 - [x] Category breakdown list with percentages; empty/loading states.
