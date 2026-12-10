@@ -197,7 +197,7 @@ Commit it. It is the migration safety net.
 | 1 | Foundation, Room, RTL/Persian theme, Jalali, accounts, manual transactions | **DONE** (46 tests + debug APK verified) |
 | 2 | SMS ingestion + parser + tests + permissions + reconciliation | **DONE** (117 tests + debug APK verified) |
 | 2.5 | Crypto live prices (Nobitex), Toman/USD switch, offline cache | **DONE** (167 tests + debug APK verified) |
-| 3 | Onboarding, transfers, charts, biometric, privacy mode, JSON/CSV | **0.6.0 tagged** (implementation + 215 unit tests; remaining device verification tracked in `docs/PHASES.md`) |
+| 3 | Onboarding, transfers, charts, biometric, privacy mode, JSON/CSV | **0.6.1 tagged** (implementation + 218 unit tests; remaining device verification tracked in `docs/PHASES.md`) |
 | 4 | Budgets, savings goals, 50/30/20 insights | Not started |
 
 Additional module delivered with Phase 2: **Finance → digital assets** (popular coins,
@@ -219,7 +219,8 @@ for unknown labels, and balance-derived direction for unsigned transfers), and `
 from every registered sender, and Rial-aware transactions summary), each with a debug APK
 asset. `v0.6.0` adds first-launch onboarding (with sender IDs, inbox sync and skip), internal
 transfers, transaction detail/edit/delete, Jalali analytics, the app lock, privacy mode,
-JSON backup/restore and CSV export.
+JSON backup/restore and CSV export. `v0.6.1` adds month-end balances on the dashboard and the
+sync scan-range diagnostic.
 
 Detailed task lists and acceptance criteria: **`docs/PHASES.md`**.
 
