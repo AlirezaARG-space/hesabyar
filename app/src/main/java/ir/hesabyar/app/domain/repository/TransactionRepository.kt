@@ -24,5 +24,11 @@ interface TransactionRepository {
     /** Deletes the row and reverts its balance delta atomically. */
     suspend fun delete(transaction: Transaction)
 
+    /**
+     * Stores the bank-reported balance for an already imported SMS (identified by hash).
+     * Used to backfill rows imported by versions that did not persist `مانده`.
+     */
+    suspend fun setBalanceAfterForHash(hash: String, balanceRials: Long): Int
+
     suspend fun count(): Int
 }

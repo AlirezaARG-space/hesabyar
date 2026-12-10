@@ -20,7 +20,7 @@ class SmsSyncSummaryTextTest {
         assertFalse(text.contains("هیچ تراکنشی از این پیامک‌ها ثبت نشد"))
         assertFalse(text.contains("قدیمی‌ترین تراکنش ثبت‌شده"))
         assertTrue(text.contains("تکراری: ۶۰۹۹"))
-        assertTrue(text.contains("همه ماه"))
+        assertTrue(text.contains("گزینهٔ «همه»"))
     }
 
     @Test
@@ -67,7 +67,7 @@ class SmsSyncSummaryTextTest {
     }
 
     @Test
-    fun `new imports point at the all-months view`() {
+    fun `new imports point at the all scope`() {
         val text = SmsSyncSummary(
             scanned = 10,
             inserted = 2,
@@ -75,6 +75,6 @@ class SmsSyncSummaryTextTest {
             oldestInsertedAt = 1_500_000_000_000L,
         ).toPersianSummary()
 
-        assertTrue(text.contains("همه ماه"))
+        assertTrue(text.contains("گزینهٔ «همه»"))
     }
 }

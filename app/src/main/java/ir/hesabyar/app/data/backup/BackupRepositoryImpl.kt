@@ -67,6 +67,7 @@ class BackupRepositoryImpl @Inject constructor(
                 description = entity.description,
                 rawSmsHash = entity.rawSmsHash,
                 isManual = entity.isManual,
+                balanceAfterRials = entity.balanceAfterRials,
             )
         }
         val goals = savingsGoalDao.getAll().map { entity ->
@@ -147,6 +148,7 @@ class BackupRepositoryImpl @Inject constructor(
                         description = transaction.description,
                         rawSmsHash = transaction.rawSmsHash,
                         isManual = transaction.isManual,
+                        balanceAfterRials = transaction.balanceAfterRials,
                     )
                 },
             )

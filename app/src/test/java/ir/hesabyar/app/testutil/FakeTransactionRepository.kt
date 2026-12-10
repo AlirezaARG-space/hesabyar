@@ -60,5 +60,20 @@ class FakeTransactionRepository : TransactionRepository {
         state.update { list -> list.filterNot { it.id == transaction.id } }
     }
 
+    override suspend fun setBalanceAfterForHash(hash: String, balanceRials: Long): Int {
+        var updated = 0
+        state.update { list ->
+            list.map {
+                if (it.rawSmsHash == hash && it.balanceAfterRials == null) {
+                    updated++
+                    it.copy(balanceAfterRials = balanceRials)
+                } else {
+                    it
+                }
+            }
+        }
+        return updated
+    }
+
     override suspend fun count(): Int = state.value.size
 }

@@ -60,6 +60,7 @@ import ir.hesabyar.app.presentation.components.AddAccountCard
 import ir.hesabyar.app.presentation.components.BankCard
 import ir.hesabyar.app.presentation.components.EmptyState
 import ir.hesabyar.app.presentation.components.SectionHeader
+import ir.hesabyar.app.presentation.components.ThemeModeButton
 import ir.hesabyar.app.presentation.components.TransactionRow
 import ir.hesabyar.app.presentation.theme.LocalAmountUnit
 import ir.hesabyar.app.presentation.theme.chartColor
@@ -68,6 +69,7 @@ import ir.hesabyar.app.presentation.theme.incomeColor
 import ir.hesabyar.app.presentation.theme.privateMoney
 import ir.hesabyar.app.presentation.transactions.AddTransactionSheet
 import ir.hesabyar.app.util.AmountUnit
+import ir.hesabyar.app.util.AppThemeMode
 import ir.hesabyar.app.util.JalaliDate
 import ir.hesabyar.app.util.PersianDigits
 
@@ -105,10 +107,12 @@ fun DashboardScreen(
                     userName = state.userName,
                     monthLabel = state.monthLabel,
                     privacyMode = state.privacyMode,
+                    themeMode = state.themeMode,
                     canGoNextMonth = state.canGoNextMonth,
                     onPreviousMonth = viewModel::previousMonth,
                     onNextMonth = viewModel::nextMonth,
                     onTogglePrivacy = viewModel::togglePrivacyMode,
+                    onCycleTheme = viewModel::cycleThemeMode,
                 )
             }
 
@@ -189,10 +193,12 @@ private fun DashboardHeader(
     userName: String,
     monthLabel: String,
     privacyMode: Boolean,
+    themeMode: AppThemeMode,
     canGoNextMonth: Boolean,
     onPreviousMonth: () -> Unit,
     onNextMonth: () -> Unit,
     onTogglePrivacy: () -> Unit,
+    onCycleTheme: () -> Unit,
 ) {
     Column(
         modifier = Modifier
@@ -230,6 +236,7 @@ private fun DashboardHeader(
                     contentDescription = if (privacyMode) "نمایش مبالغ" else "مخفی کردن مبالغ",
                 )
             }
+            ThemeModeButton(mode = themeMode, onClick = onCycleTheme)
         }
         Spacer(Modifier.height(6.dp))
         Surface(

@@ -98,6 +98,7 @@ class IngestParsedSmsUseCase @Inject constructor(
                 description = parsed.bankName?.let { "تراکنش پیامکی — $it" } ?: "تراکنش پیامکی",
                 rawSmsHash = parsed.hash,
                 isManual = false,
+                balanceAfterRials = parsed.balanceRials,
             ),
         )
         if (transactionId == -1L) {
@@ -105,6 +106,7 @@ class IngestParsedSmsUseCase @Inject constructor(
             // still let the bank's reported balance correct the account: installs coming
             // from 0.5.0 have all their messages stored already, so this is the only way
             // `مانده` can reach the balance without deleting the history.
+            backfillReportedBalance(parsed)
             applyBalanceOnly(parsed, accountId, autoApplyBalance)
             return SmsIngestResult.Duplicate(parsed.hash)
         }
@@ -165,6 +167,15 @@ class IngestParsedSmsUseCase @Inject constructor(
             -parsed.amountRials -> TransactionType.EXPENSE
             else -> parsed.type
         }
+    }
+
+    /**
+     * Backfills the reported balance on a message imported before that column existed.
+     * This keeps month-end history accurate after an upgrade without re-adding rows.
+     */
+    private suspend fun backfillReportedBalance(parsed: ParsedTransaction) {
+        val reported = parsed.balanceRials ?: return
+        transactionRepository.setBalanceAfterForHash(parsed.hash, reported)
     }
 
     /**

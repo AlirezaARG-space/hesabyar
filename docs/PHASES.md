@@ -274,10 +274,15 @@ Implementation is complete and unit-tested; on-device verification and human rev
 - [x] Month switcher (previous/next Jalali month) on dashboard/transactions.
 - [x] «همه ماه‌ها» toggle in transactions, including totals and day headers across years, so
       imports going back to 1402 are immediately visible.
+- [x] A year view («سال») beside month and all transactions, with year arrows and yearly totals.
+- [x] A card filter («همه کارت‌ها» + one chip per card) with that card's own balance for the
+      selected month/year/all-time window; rows show «ملی ۴۶۶۳» vs «ملی ۳۴۸۹».
 - [x] Month arrows are pinned to the screen edges instead of moving with the label width, so
       repeated taps keep working on every month name.
 - [x] Previous months show that month's end-of-month balance instead of today's total;
       recent transactions follow the selected month.
+- [x] Historical balances prefer the last bank-reported «مانده» on or before the month end;
+      today's balance minus later movements is only the fallback when no SMS carried one.
 - [x] Category breakdown list with percentages; empty/loading states.
 - [x] Chart colours accessible in light/dark; legends in Persian.
 
@@ -321,6 +326,21 @@ Implementation is complete and unit-tested; on-device verification and human rev
       onboarding transitions.
 - [ ] Instrumented/UI smoke tests for lock and transfer flows (optional but preferred).
 - [ ] Human review; update release notes and tag the release.
+
+### 3.8 Experience polish (0.6.5)
+- [x] Warmer, bolder welcome screen with a short «این‌ها را با حساب‌یار دارید» feature list.
+- [x] Theme choice (سیستم / روشن / تیره) in Settings plus a cycling sun/moon icon on the
+      dashboard and onboarding headers; follows the device by default.
+- [x] Completed roadmap rows removed from Settings; only Phase 4 remains.
+- [x] `balanceAfterRials` stored on each imported SMS transaction (Room v2 → v3 with migration);
+      re-syncing an old inbox backfills the reported `مانده` on rows imported before the column.
+- [x] JSON backup carries `balanceAfterRials`; the checksum is computed over the file's own text,
+      so backups from 0.6.4 and earlier still verify after the new field.
+- [x] Month-end balances for previous months read the latest reported balance at/before the
+      month end, then apply later movements rather than only back-computing from today.
+- [x] Card labels are bank short name + last four digits, so two cards from the same bank are
+      distinguishable in rows, detail, settings and the card filter.
+- [x] Unit tests for the SMS-anchored balance, card labels, card filtering and the year scope.
 
 ### Phase 3 acceptance criteria
 - A transfer moves money between own accounts without changing income/expense reports.

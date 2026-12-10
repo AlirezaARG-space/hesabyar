@@ -197,7 +197,7 @@ Commit it. It is the migration safety net.
 | 1 | Foundation, Room, RTL/Persian theme, Jalali, accounts, manual transactions | **DONE** (46 tests + debug APK verified) |
 | 2 | SMS ingestion + parser + tests + permissions + reconciliation | **DONE** (117 tests + debug APK verified) |
 | 2.5 | Crypto live prices (Nobitex), Toman/USD switch, offline cache | **DONE** (167 tests + debug APK verified) |
-| 3 | Onboarding, transfers, charts, password-first app lock, privacy mode, JSON/CSV | **0.6.4 tagged** (implementation + 237 unit tests; remaining device verification tracked in `docs/PHASES.md`) |
+| 3 | Onboarding, transfers, charts, password-first app lock, privacy mode, JSON/CSV, theme, card and year filters | **0.6.5 tagged** (implementation + unit tests; remaining device verification tracked in `docs/PHASES.md`) |
 | 4 | Budgets, savings goals, 50/30/20 insights | Not started |
 
 Additional module delivered with Phase 2: **Finance → digital assets** (popular coins,
@@ -224,6 +224,9 @@ sync scan-range diagnostic. `v0.6.2` makes the app password mandatory with optio
 fingerprint/pattern shortcuts, adds device-credential password recovery and the oldest-inserted
 sync diagnostic. `v0.6.3` adds the all-months transaction view and the ignored-message breakdown.
 `v0.6.4` keeps the month arrows fixed so step-by-step navigation reaches every imported month.
+`v0.6.5` adds the light/dark/system theme switch, month/year/all transaction scopes, a per-card
+filter with card balances, short-bank + last-four labels for same-bank cards, and month-end
+balances anchored on each SMS's reported `مانده`.
 
 Detailed task lists and acceptance criteria: **`docs/PHASES.md`**.
 

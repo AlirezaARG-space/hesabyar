@@ -84,6 +84,9 @@ class TransactionRepositoryImpl @Inject constructor(
         }
     }
 
+    override suspend fun setBalanceAfterForHash(hash: String, balanceRials: Long): Int =
+        transactionDao.setBalanceAfter(hash, balanceRials)
+
     private suspend fun applyBalanceDelta(transaction: Transaction, forward: Boolean) {
         val sign = if (forward) 1L else -1L
         BalanceDeltas.forTransaction(transaction).forEach { delta ->

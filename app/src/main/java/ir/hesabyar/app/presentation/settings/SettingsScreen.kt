@@ -25,6 +25,7 @@ import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.FileDownload
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.Payments
 import androidx.compose.material.icons.outlined.Restore
 import androidx.compose.material.icons.outlined.Security
@@ -64,6 +65,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ir.hesabyar.app.BuildConfig
 import ir.hesabyar.app.domain.model.Account
 import ir.hesabyar.app.domain.model.DetectedSender
+import ir.hesabyar.app.presentation.components.cardLabel
 import ir.hesabyar.app.presentation.components.toPersianSummary
 import ir.hesabyar.app.presentation.security.AppLockSetupDialog
 import ir.hesabyar.app.presentation.security.BiometricAuthenticator
@@ -72,6 +74,7 @@ import ir.hesabyar.app.presentation.security.PasswordPromptDialog
 import ir.hesabyar.app.presentation.security.PatternSetupDialog
 import ir.hesabyar.app.presentation.security.findFragmentActivity
 import ir.hesabyar.app.util.AmountUnit
+import ir.hesabyar.app.util.AppThemeMode
 import ir.hesabyar.app.util.JalaliDate
 import ir.hesabyar.app.util.PersianDigits
 import ir.hesabyar.app.util.UiMoney
@@ -94,6 +97,7 @@ fun SettingsScreen(
     val biometricUnlockEnabled by viewModel.biometricUnlockEnabled.collectAsStateWithLifecycle()
     val patternUnlockEnabled by viewModel.patternUnlockEnabled.collectAsStateWithLifecycle()
     val privacyMode by viewModel.privacyMode.collectAsStateWithLifecycle()
+    val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
     val backupState by viewModel.backupState.collectAsStateWithLifecycle()
 
     val snackbarHostState = remember { SnackbarHostState() }
@@ -183,6 +187,11 @@ fun SettingsScreen(
                 onPrivacyChange = viewModel::setPrivacyMode,
             )
 
+            ThemeCard(
+                selected = themeMode,
+                onSelect = viewModel::setThemeMode,
+            )
+
             BackupCard(
                 isWorking = backupState.isWorking,
                 onCreateBackup = {
@@ -231,15 +240,6 @@ fun SettingsScreen(
                 modifier = Modifier.padding(top = 8.dp),
             )
 
-            RoadmapRow(
-                title = "فاز ۲ — خودکارسازی پیامک",
-                subtitle = "خواندن پیامک‌های بانکی، تشخیص درآمد/هزینه، حذف تکراری‌ها و بررسی پیامک‌های مبهم.",
-                status = "فعال",
-            )
-            RoadmapRow(
-                title = "فاز ۳ — تحلیل و امنیت",
-                subtitle = "انتقال بین حساب‌ها، نمودارها، قفل بیومتریک، حالت حریم خصوصی، پشتیبان‌گیری JSON و خروجی CSV.",
-            )
             RoadmapRow(
                 title = "فاز ۴ — دستیار مالی",
                 subtitle = "بودجه ماهانه دسته‌بندی‌ها، قلک پس‌انداز و تحلیل قاعده ۵۰/۳۰/۲۰.",
@@ -391,11 +391,11 @@ fun SettingsScreen(
                             ) {
                                 Column(modifier = Modifier.fillMaxWidth()) {
                                     Text(
-                                        text = account.bankName,
+                                        text = account.cardLabel(),
                                         style = MaterialTheme.typography.titleSmall,
                                     )
                                     Text(
-                                        text = "کارت •••• ${PersianDigits.toPersian(account.lastFourDigits)}",
+                                        text = account.bankName,
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     )
@@ -870,6 +870,60 @@ private fun SecurityCard(
                     )
                 }
                 Switch(checked = privacyMode, onCheckedChange = onPrivacyChange)
+            }
+        }
+    }
+}
+
+@Composable
+private fun ThemeCard(
+    selected: AppThemeMode,
+    onSelect: (AppThemeMode) -> Unit,
+) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.surface,
+        tonalElevation = 1.dp,
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Surface(
+                    shape = MaterialTheme.shapes.medium,
+                    color = MaterialTheme.colorScheme.secondaryContainer,
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.Palette,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                        modifier = Modifier
+                            .padding(8.dp)
+                            .size(20.dp),
+                    )
+                }
+                Spacer(Modifier.width(12.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "ظاهر برنامه",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    Text(
+                        text = "روشن، تیره یا هماهنگ با تنظیم گوشی.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+            Spacer(Modifier.height(12.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                AppThemeMode.entries.forEach { mode ->
+                    FilterChip(
+                        selected = selected == mode,
+                        onClick = { onSelect(mode) },
+                        label = { Text(mode.labelFa) },
+                    )
+                }
             }
         }
     }

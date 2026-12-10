@@ -14,6 +14,7 @@ import ir.hesabyar.app.domain.usecase.SaveAccountUseCase
 import ir.hesabyar.app.domain.usecase.SmsSyncRunner
 import ir.hesabyar.app.domain.usecase.SmsSyncSummary
 import ir.hesabyar.app.util.AmountUnit
+import ir.hesabyar.app.util.AppThemeMode
 import ir.hesabyar.app.util.MoneyFormatter
 import ir.hesabyar.app.util.PersianDigits
 import kotlinx.coroutines.CancellationException
@@ -73,6 +74,12 @@ class OnboardingViewModel @Inject constructor(
         ),
     )
     val uiState = _uiState.asStateFlow()
+
+    val themeMode = preferencesRepository.themeMode
+
+    fun setThemeMode(mode: AppThemeMode) {
+        preferencesRepository.setThemeMode(mode)
+    }
 
     /** Prepared in memory and persisted only at the final step, so the lock never trips mid-flow. */
     private var pendingPasswordSecret: LockSecret? = null

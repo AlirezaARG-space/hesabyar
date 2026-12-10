@@ -17,8 +17,12 @@ data class Transaction(
     val description: String? = null,
     val rawSmsHash: String? = null,
     val isManual: Boolean = true,
+    /** Bank-reported balance right after this transaction (`مانده`/`موجودی` in the SMS). */
+    val balanceAfterRials: Long? = null,
     val accountName: String? = null,
     val targetAccountName: String? = null,
+    val accountLastFour: String? = null,
+    val targetAccountLastFour: String? = null,
     val categoryName: String? = null,
     val categoryIconName: String? = null,
 )

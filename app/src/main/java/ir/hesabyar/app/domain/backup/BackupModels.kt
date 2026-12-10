@@ -53,6 +53,8 @@ data class BackupTransaction(
     val description: String? = null,
     val rawSmsHash: String? = null,
     val isManual: Boolean = true,
+    /** Balance the bank reported in the SMS that created this row, when it carried one. */
+    val balanceAfterRials: Long? = null,
 )
 
 data class BackupSavingsGoal(

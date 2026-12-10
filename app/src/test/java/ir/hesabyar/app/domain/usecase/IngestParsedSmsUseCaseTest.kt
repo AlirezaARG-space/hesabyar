@@ -88,6 +88,35 @@ class IngestParsedSmsUseCaseTest {
     }
 
     @Test
+    fun `matched SMS keeps the reported balance for month-end history`() = runTest {
+        val fixture = fixture()
+        fixture.useCase(parsed(balance = 8_500_000L))
+
+        assertEquals(8_500_000L, fixture.transactions.lastAdded!!.balanceAfterRials)
+    }
+
+    @Test
+    fun `duplicate SMS backfills a missing reported balance`() = runTest {
+        val fixture = fixture()
+        // Row imported by an older build that did not persist `مانده`.
+        fixture.transactions.add(
+            ir.hesabyar.app.domain.model.Transaction(
+                accountId = 1L,
+                type = TransactionType.EXPENSE,
+                amountRials = 1_500_000L,
+                timestamp = 1_700_000_000_000L,
+                rawSmsHash = "hash-1",
+                isManual = false,
+            ),
+        )
+
+        val result = fixture.useCase(parsed(balance = 6_400_000L))
+
+        assertTrue(result is SmsIngestResult.Duplicate)
+        assertEquals(6_400_000L, fixture.transactions.getAll().single().balanceAfterRials)
+    }
+
+    @Test
     fun `duplicate SMS is not inserted twice`() = runTest {
         val fixture = fixture()
         fixture.useCase(parsed())

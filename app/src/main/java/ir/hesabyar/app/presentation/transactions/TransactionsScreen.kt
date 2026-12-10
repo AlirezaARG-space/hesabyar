@@ -4,11 +4,14 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
@@ -24,7 +27,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -41,6 +43,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ir.hesabyar.app.presentation.components.EmptyState
 import ir.hesabyar.app.presentation.components.TransactionDayHeader
 import ir.hesabyar.app.presentation.components.TransactionRow
+import ir.hesabyar.app.presentation.components.cardLabel
 import ir.hesabyar.app.presentation.theme.expenseColor
 import ir.hesabyar.app.presentation.theme.incomeColor
 import ir.hesabyar.app.presentation.theme.privateMoney
@@ -81,28 +84,28 @@ fun TransactionsScreen(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     IconButton(
-                        onClick = viewModel::previousMonth,
-                        enabled = !state.showAllMonths,
+                        onClick = viewModel::previousPeriod,
+                        enabled = state.scope != TransactionScope.ALL,
                     ) {
                         Icon(
                             Icons.Outlined.ChevronRight,
-                            contentDescription = "ماه قبل",
+                            contentDescription = "دوره قبل",
                             modifier = Modifier.size(20.dp),
                         )
                     }
                     Text(
-                        text = if (state.showAllMonths) "همه تراکنش‌ها" else state.monthLabel,
+                        text = state.periodLabel,
                         style = MaterialTheme.typography.titleSmall,
                         textAlign = TextAlign.Center,
                         modifier = Modifier.weight(1f),
                     )
                     IconButton(
-                        onClick = viewModel::nextMonth,
-                        enabled = !state.showAllMonths && state.canGoNextMonth,
+                        onClick = viewModel::nextPeriod,
+                        enabled = state.scope != TransactionScope.ALL && state.canGoNext,
                     ) {
                         Icon(
                             Icons.Outlined.ChevronLeft,
-                            contentDescription = "ماه بعد",
+                            contentDescription = "دوره بعد",
                             modifier = Modifier.size(20.dp),
                         )
                     }
@@ -112,10 +115,48 @@ fun TransactionsScreen(
             item {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.Center,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    TextButton(onClick = viewModel::toggleAllMonths) {
-                        Text(if (state.showAllMonths) "نمایش ماهانه" else "همه ماه‌ها")
+                    TransactionScope.entries.forEach { scope ->
+                        FilterChip(
+                            selected = state.scope == scope,
+                            onClick = { viewModel.setScope(scope) },
+                            label = { Text(scope.label) },
+                        )
+                    }
+                }
+            }
+
+            item {
+                Spacer(Modifier.height(10.dp))
+                BalanceCard(
+                    caption = state.balanceCaption,
+                    balanceRials = state.balanceRials,
+                    unit = state.amountUnit,
+                )
+            }
+
+            item {
+                LazyRow(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    contentPadding = PaddingValues(horizontal = 2.dp),
+                ) {
+                    item {
+                        FilterChip(
+                            selected = state.selectedAccountId == null,
+                            onClick = { viewModel.setAccount(null) },
+                            label = { Text("همه کارت‌ها") },
+                        )
+                    }
+                    items(state.accounts, key = { it.id }) { account ->
+                        FilterChip(
+                            selected = state.selectedAccountId == account.id,
+                            onClick = { viewModel.setAccount(account.id) },
+                            label = { Text(account.cardLabel()) },
+                        )
                     }
                 }
             }
@@ -200,6 +241,34 @@ fun TransactionsScreen(
                 onAddAccount()
             },
         )
+    }
+}
+
+@Composable
+private fun BalanceCard(
+    caption: String,
+    balanceRials: Long,
+    unit: AmountUnit,
+) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.primaryContainer,
+    ) {
+        Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
+            Text(
+                text = caption,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.75f),
+            )
+            Spacer(Modifier.height(4.dp))
+            Text(
+                text = privateMoney(balanceRials, unit),
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onPrimaryContainer,
+            )
+        }
     }
 }
 

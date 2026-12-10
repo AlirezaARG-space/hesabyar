@@ -21,6 +21,7 @@ import ir.hesabyar.app.domain.usecase.HistoricalSmsSyncUseCase
 import ir.hesabyar.app.domain.usecase.SaveAccountUseCase
 import ir.hesabyar.app.domain.usecase.SmsSyncSummary
 import ir.hesabyar.app.util.AmountUnit
+import ir.hesabyar.app.util.AppThemeMode
 import ir.hesabyar.app.util.PersianDigits
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -76,6 +77,8 @@ class SettingsViewModel @Inject constructor(
     val patternUnlockEnabled: StateFlow<Boolean> = preferencesRepository.patternUnlockEnabled
 
     val privacyMode: StateFlow<Boolean> = preferencesRepository.privacyMode
+
+    val themeMode = preferencesRepository.themeMode
 
     /** Senders of bank-like messages that no account claims yet. */
     val detectedSenders = preferencesRepository.detectedSenders
@@ -143,6 +146,10 @@ class SettingsViewModel @Inject constructor(
 
     fun setPrivacyMode(enabled: Boolean) {
         preferencesRepository.setPrivacyMode(enabled)
+    }
+
+    fun setThemeMode(mode: AppThemeMode) {
+        preferencesRepository.setThemeMode(mode)
     }
 
     /** Writes a JSON snapshot of all financial tables through the SAF stream. */

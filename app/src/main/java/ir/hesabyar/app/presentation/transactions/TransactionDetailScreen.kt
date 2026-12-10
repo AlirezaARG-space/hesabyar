@@ -64,6 +64,7 @@ import ir.hesabyar.app.presentation.components.AmountWordsPreview
 import ir.hesabyar.app.presentation.components.BankLogoSmall
 import ir.hesabyar.app.presentation.components.CategoryIcons
 import ir.hesabyar.app.presentation.components.JalaliDatePickerDialog
+import ir.hesabyar.app.presentation.components.cardLabel
 import ir.hesabyar.app.presentation.theme.LocalAmountUnit
 import ir.hesabyar.app.presentation.theme.expenseColor
 import ir.hesabyar.app.presentation.theme.incomeColor
@@ -258,10 +259,13 @@ private fun TransactionSummaryCard(transaction: Transaction) {
             DetailRow("تاریخ", JalaliDate.fromEpochMillis(transaction.timestamp).formatShort())
             DetailRow(
                 "حساب",
-                transaction.accountName ?: "—",
+                cardLabel(transaction.accountName, transaction.accountLastFour) ?: "—",
             )
             if (transaction.type == TransactionType.INTERNAL_TRANSFER) {
-                DetailRow("حساب مقصد", transaction.targetAccountName ?: "—")
+                DetailRow(
+                    "حساب مقصد",
+                    cardLabel(transaction.targetAccountName, transaction.targetAccountLastFour) ?: "—",
+                )
             }
             if (transaction.type != TransactionType.INTERNAL_TRANSFER) {
                 DetailRow("دسته‌بندی", transaction.categoryName ?: "بدون دسته‌بندی")

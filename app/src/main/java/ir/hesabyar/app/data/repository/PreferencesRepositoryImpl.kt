@@ -7,6 +7,7 @@ import ir.hesabyar.app.domain.security.LockSecret
 import ir.hesabyar.app.domain.security.LockSecretHasher
 import ir.hesabyar.app.domain.sms.SmsSenderIds
 import ir.hesabyar.app.util.AmountUnit
+import ir.hesabyar.app.util.AppThemeMode
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -54,6 +55,11 @@ class PreferencesRepositoryImpl @Inject constructor(
 
     private val _privacyMode = MutableStateFlow(preferences.getBoolean(KEY_PRIVACY_MODE, false))
     override val privacyMode: StateFlow<Boolean> = _privacyMode.asStateFlow()
+
+    private val _themeMode = MutableStateFlow(
+        AppThemeMode.fromStored(preferences.getString(KEY_THEME_MODE, null)),
+    )
+    override val themeMode: StateFlow<AppThemeMode> = _themeMode.asStateFlow()
 
     private val _userName = MutableStateFlow(preferences.getString(KEY_USER_NAME, null).orEmpty())
     override val userName: StateFlow<String> = _userName.asStateFlow()
@@ -127,6 +133,11 @@ class PreferencesRepositoryImpl @Inject constructor(
     override fun setPrivacyMode(enabled: Boolean) {
         preferences.edit().putBoolean(KEY_PRIVACY_MODE, enabled).apply()
         _privacyMode.value = enabled
+    }
+
+    override fun setThemeMode(mode: AppThemeMode) {
+        preferences.edit().putString(KEY_THEME_MODE, mode.name).apply()
+        _themeMode.value = mode
     }
 
     override fun setUserName(name: String) {
@@ -242,6 +253,7 @@ class PreferencesRepositoryImpl @Inject constructor(
         const val KEY_PATTERN_PREFIX = "app_lock_pattern"
         const val KEY_BIOMETRIC_UNLOCK = "app_lock_biometric"
         const val KEY_PRIVACY_MODE = "privacy_mode"
+        const val KEY_THEME_MODE = "theme_mode"
         const val KEY_USER_NAME = "user_name"
         const val KEY_ONBOARDING_COMPLETED = "onboarding_completed"
         const val MAX_DETECTED_SENDERS = 25

@@ -7,6 +7,8 @@ data class TransactionWithDetails(
     @Embedded val transaction: TransactionEntity,
     val accountName: String?,
     val targetAccountName: String?,
+    val accountLastFour: String?,
+    val targetAccountLastFour: String?,
     val categoryName: String?,
     val categoryIconName: String?,
 )

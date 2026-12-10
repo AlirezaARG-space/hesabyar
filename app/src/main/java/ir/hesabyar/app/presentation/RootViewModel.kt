@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import dagger.hilt.android.lifecycle.HiltViewModel
 import ir.hesabyar.app.domain.repository.PreferencesRepository
 import ir.hesabyar.app.util.AmountUnit
+import ir.hesabyar.app.util.AppThemeMode
 import kotlinx.coroutines.flow.StateFlow
 import javax.inject.Inject
 
@@ -18,11 +19,16 @@ class RootViewModel @Inject constructor(
 
     val amountUnit: StateFlow<AmountUnit> = preferencesRepository.amountUnit
     val privacyMode: StateFlow<Boolean> = preferencesRepository.privacyMode
+    val themeMode: StateFlow<AppThemeMode> = preferencesRepository.themeMode
     val appLockEnabled: StateFlow<Boolean> = preferencesRepository.appLockEnabled
     val userName: StateFlow<String> = preferencesRepository.userName
     val onboardingCompleted: StateFlow<Boolean> = preferencesRepository.onboardingCompleted
 
     fun setPrivacyMode(enabled: Boolean) {
         preferencesRepository.setPrivacyMode(enabled)
+    }
+
+    fun setThemeMode(mode: AppThemeMode) {
+        preferencesRepository.setThemeMode(mode)
     }
 }

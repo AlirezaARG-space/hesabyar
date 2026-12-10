@@ -112,3 +112,16 @@ val MIGRATION_1_2 = object : Migration(1, 2) {
         )
     }
 }
+
+/**
+ * v2 -> v3: keep the bank-reported balance attached to each imported SMS transaction.
+ *
+ * Historical month balances then come from what the bank actually said at that time instead
+ * of being back-computed from today's balance. Older rows stay null until the next inbox sync
+ * backfills them.
+ */
+val MIGRATION_2_3 = object : Migration(2, 3) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE `transactions` ADD COLUMN `balanceAfterRials` INTEGER")
+    }
+}

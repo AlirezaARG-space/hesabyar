@@ -48,4 +48,6 @@ data class TransactionEntity(
     /** SHA-256 of sender + normalised body + time window; null for manual rows. */
     val rawSmsHash: String? = null,
     val isManual: Boolean = true,
+    /** Bank-reported balance after this row, when the source message carried one. */
+    val balanceAfterRials: Long? = null,
 )

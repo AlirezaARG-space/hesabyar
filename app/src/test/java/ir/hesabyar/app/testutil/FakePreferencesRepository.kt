@@ -5,6 +5,7 @@ import ir.hesabyar.app.domain.repository.PreferencesRepository
 import ir.hesabyar.app.domain.security.LockSecret
 import ir.hesabyar.app.domain.security.LockSecretHasher
 import ir.hesabyar.app.util.AmountUnit
+import ir.hesabyar.app.util.AppThemeMode
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -16,6 +17,7 @@ class FakePreferencesRepository(
     onboardingDone: Boolean = false,
     lockEnabled: Boolean = false,
     privacyOn: Boolean = false,
+    initialThemeMode: AppThemeMode = AppThemeMode.SYSTEM,
 ) : PreferencesRepository {
 
     private val _amountUnit = MutableStateFlow(initialUnit)
@@ -44,6 +46,9 @@ class FakePreferencesRepository(
 
     private val _privacyMode = MutableStateFlow(privacyOn)
     override val privacyMode: StateFlow<Boolean> = _privacyMode.asStateFlow()
+
+    private val _themeMode = MutableStateFlow(initialThemeMode)
+    override val themeMode: StateFlow<AppThemeMode> = _themeMode.asStateFlow()
 
     private val _userName = MutableStateFlow(initialName)
     override val userName: StateFlow<String> = _userName.asStateFlow()
@@ -94,6 +99,10 @@ class FakePreferencesRepository(
 
     override fun setPrivacyMode(enabled: Boolean) {
         _privacyMode.value = enabled
+    }
+
+    override fun setThemeMode(mode: AppThemeMode) {
+        _themeMode.value = mode
     }
 
     override fun setUserName(name: String) {

@@ -20,6 +20,8 @@ object BackupJson {
         .disableHtmlEscaping()
         .create()
 
+    private val checksumField = Regex("(\"checksum\"\\s*:\\s*)\"[^\"]*\"")
+
     fun encode(data: BackupData): String {
         val sealed = data.copy(checksum = "")
         return gson.toJson(sealed.copy(checksum = checksumOf(sealed)))
@@ -42,16 +44,29 @@ object BackupJson {
         if (parsed.checksum.isBlank()) {
             throw BackupFormatException("فایل پشتیبان checksum ندارد و قابل اعتماد نیست.")
         }
-        val expected = checksumOf(parsed.copy(checksum = ""))
+        // Hash the file's own bytes with the checksum blanked. This keeps backups written by
+        // older versions valid after a field is added to the snapshot (a re-serialised hash
+        // would silently gain or lose keys) while still catching edited values.
+        val expected = checksumOfRaw(json) ?: checksumOf(parsed)
         if (!parsed.checksum.equals(expected, ignoreCase = true)) {
             throw BackupFormatException("فایل پشتیبان ناقص یا دست‌کاری‌شده است.")
         }
         return parsed.copy(checksum = expected)
     }
 
-    private fun checksumOf(data: BackupData): String {
+    private fun checksumOfRaw(json: String): String? {
+        val stripped = checksumField.replace(json) { match: MatchResult ->
+            "${match.groupValues[1]}\"\""
+        }
+        if (stripped == json) return null
+        return sha256(stripped)
+    }
+
+    private fun checksumOf(data: BackupData): String = sha256(gson.toJson(data.copy(checksum = "")))
+
+    private fun sha256(text: String): String {
         val digest = MessageDigest.getInstance("SHA-256")
-            .digest(gson.toJson(data).toByteArray(Charsets.UTF_8))
+            .digest(text.toByteArray(Charsets.UTF_8))
         return digest.joinToString(separator = "") { byte -> "%02x".format(byte) }
     }
 }

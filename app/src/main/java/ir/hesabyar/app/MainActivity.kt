@@ -9,6 +9,7 @@ import androidx.activity.viewModels
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.fragment.app.FragmentActivity
@@ -24,6 +25,7 @@ import ir.hesabyar.app.presentation.security.LockScreen
 import ir.hesabyar.app.presentation.theme.HesabYarTheme
 import ir.hesabyar.app.presentation.theme.LocalAmountUnit
 import ir.hesabyar.app.presentation.theme.LocalPrivacyMode
+import ir.hesabyar.app.util.AppThemeMode
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 
@@ -72,9 +74,16 @@ class MainActivity : FragmentActivity() {
         setContent {
             val amountUnit by rootViewModel.amountUnit.collectAsStateWithLifecycle()
             val privacyMode by rootViewModel.privacyMode.collectAsStateWithLifecycle()
+            val themeMode by rootViewModel.themeMode.collectAsStateWithLifecycle()
             val appLockEnabled by rootViewModel.appLockEnabled.collectAsStateWithLifecycle()
             val onboardingCompleted by rootViewModel.onboardingCompleted.collectAsStateWithLifecycle()
             val isLocked by locked.collectAsStateWithLifecycle()
+
+            val darkTheme = when (themeMode) {
+                AppThemeMode.SYSTEM -> isSystemInDarkTheme()
+                AppThemeMode.LIGHT -> false
+                AppThemeMode.DARK -> true
+            }
 
             // Screenshots/recents thumbnails are blocked only while the user opted into the lock.
             LaunchedEffect(appLockEnabled) {
@@ -85,7 +94,7 @@ class MainActivity : FragmentActivity() {
                 }
             }
 
-            HesabYarTheme {
+            HesabYarTheme(darkTheme = darkTheme) {
                 // The product is Persian-only for now; force RTL regardless of device locale.
                 CompositionLocalProvider(
                     LocalLayoutDirection provides LayoutDirection.Rtl,

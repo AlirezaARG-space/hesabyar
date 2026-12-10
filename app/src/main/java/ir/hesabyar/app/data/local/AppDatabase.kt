@@ -30,7 +30,7 @@ import ir.hesabyar.app.data.local.entity.TransactionEntity
         CryptoAssetEntity::class,
         CryptoWalletEntity::class,
     ],
-    version = 2,
+    version = 3,
     exportSchema = true,
 )
 @TypeConverters(Converters::class)

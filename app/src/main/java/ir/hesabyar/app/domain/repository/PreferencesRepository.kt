@@ -3,6 +3,7 @@ package ir.hesabyar.app.domain.repository
 import ir.hesabyar.app.domain.model.DetectedSender
 import ir.hesabyar.app.domain.security.LockSecret
 import ir.hesabyar.app.util.AmountUnit
+import ir.hesabyar.app.util.AppThemeMode
 import kotlinx.coroutines.flow.StateFlow
 
 /**
@@ -42,6 +43,9 @@ interface PreferencesRepository {
     /** Masks every amount on display (forms stay editable). Default off. */
     val privacyMode: StateFlow<Boolean>
 
+    /** Light, dark or follow the device. Default: follow the device. */
+    val themeMode: StateFlow<AppThemeMode>
+
     /** Name entered during onboarding; shown on the dashboard greeting. */
     val userName: StateFlow<String>
 
@@ -70,6 +74,8 @@ interface PreferencesRepository {
     fun clearAppLockCredentials()
 
     fun setPrivacyMode(enabled: Boolean)
+
+    fun setThemeMode(mode: AppThemeMode)
 
     fun setUserName(name: String)
 

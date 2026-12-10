@@ -19,6 +19,7 @@ class AnalyticsCalculatorTest {
         id: Long = 0L,
         accountId: Long = 1L,
         targetAccountId: Long? = null,
+        balanceAfterRials: Long? = null,
     ) = Transaction(
         id = id,
         accountId = accountId,
@@ -28,6 +29,7 @@ class AnalyticsCalculatorTest {
         categoryId = category?.let { 1L },
         timestamp = JalaliCalendar.toEpochMillis(date),
         categoryName = category,
+        balanceAfterRials = balanceAfterRials,
     )
 
     private fun account(
@@ -167,5 +169,80 @@ class AnalyticsCalculatorTest {
         )
 
         assertEquals(4_000_000L, balance)
+    }
+
+    @Test
+    fun `reported sms balance wins over the back-computed balance`() {
+        val month = JalaliDate(1403, 9, 1)
+        val transactions = listOf(
+            tx(
+                amount = 1_000_000L,
+                type = TransactionType.INCOME,
+                date = JalaliDate(1403, 9, 10),
+                balanceAfterRials = 5_000_000L,
+            ),
+            tx(2_000_000L, TransactionType.INCOME, JalaliDate(1403, 10, 5)),
+        )
+
+        val balance = AnalyticsCalculator.endOfMonthBalance(
+            // Today's balance is deliberately unrelated to the September history.
+            accounts = listOf(account(1L, balanceRials = 100_000L)),
+            transactions = transactions,
+            month = month,
+        )
+
+        assertEquals(5_000_000L, balance)
+    }
+
+    @Test
+    fun `movements after the last reported balance still adjust the month`() {
+        val month = JalaliDate(1403, 9, 1)
+        val transactions = listOf(
+            tx(
+                amount = 200_000L,
+                type = TransactionType.EXPENSE,
+                date = JalaliDate(1403, 9, 5),
+                balanceAfterRials = 2_000_000L,
+            ),
+            tx(300_000L, TransactionType.EXPENSE, JalaliDate(1403, 9, 20)),
+            tx(900_000L, TransactionType.EXPENSE, JalaliDate(1403, 10, 1)),
+        )
+
+        val balance = AnalyticsCalculator.endOfMonthBalance(
+            accounts = listOf(account(1L, balanceRials = 100_000L)),
+            transactions = transactions,
+            month = month,
+        )
+
+        assertEquals(1_700_000L, balance)
+    }
+
+    @Test
+    fun `a transfer balance belongs to the source card only`() {
+        val month = JalaliDate(1403, 9, 1)
+        val transactions = listOf(
+            tx(
+                amount = 1_000_000L,
+                type = TransactionType.INTERNAL_TRANSFER,
+                date = JalaliDate(1403, 9, 10),
+                accountId = 1L,
+                targetAccountId = 2L,
+                balanceAfterRials = 4_000_000L,
+            ),
+        )
+
+        val source = AnalyticsCalculator.accountBalanceAt(
+            account(1L, balanceRials = 4_000_000L),
+            transactions,
+            JalaliCalendar.monthRange(month).last,
+        )
+        val destination = AnalyticsCalculator.accountBalanceAt(
+            account(2L, balanceRials = 1_000_000L),
+            transactions,
+            JalaliCalendar.monthRange(month).last,
+        )
+
+        assertEquals(4_000_000L, source)
+        assertEquals(1_000_000L, destination)
     }
 }

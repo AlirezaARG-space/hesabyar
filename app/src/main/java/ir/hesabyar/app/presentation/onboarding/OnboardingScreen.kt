@@ -20,14 +20,15 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.AccountBalanceWallet
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.CreditCard
 import androidx.compose.material.icons.outlined.Fingerprint
 import androidx.compose.material.icons.outlined.Lock
-import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material.icons.outlined.Sync
 import androidx.compose.material3.AssistChip
@@ -44,15 +45,12 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -67,6 +65,7 @@ import ir.hesabyar.app.presentation.components.AmountWordsPreview
 import ir.hesabyar.app.presentation.components.BankBadge
 import ir.hesabyar.app.presentation.components.BankCard
 import ir.hesabyar.app.presentation.components.BankLogo
+import ir.hesabyar.app.presentation.components.ThemeModeButton
 import ir.hesabyar.app.presentation.components.toPersianSummary
 import ir.hesabyar.app.presentation.security.AppLockSetupDialog
 import ir.hesabyar.app.presentation.security.BiometricAuthenticator
@@ -87,6 +86,7 @@ fun OnboardingScreen(
     viewModel: OnboardingViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val biometricsAvailable = remember(context) { BiometricAuthenticator.isBiometricAvailable(context) }
     var showLockSetup by remember { mutableStateOf(false) }
@@ -112,6 +112,16 @@ fun OnboardingScreen(
                 .navigationBarsPadding()
                 .padding(horizontal = 24.dp, vertical = 20.dp),
         ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.End,
+            ) {
+                ThemeModeButton(
+                    mode = themeMode,
+                    onClick = { viewModel.setThemeMode(themeMode.next()) },
+                )
+            }
+
             if (state.step != OnboardingStep.READY) {
                 LinearProgressIndicator(
                     progress = { state.progress },
@@ -225,44 +235,103 @@ private fun NameStep(
     onNameChange: (String) -> Unit,
     onContinue: () -> Unit,
 ) {
-    val focusRequester = remember { FocusRequester() }
-    LaunchedEffect(Unit) { focusRequester.requestFocus() }
-
-    StepHeader(
-        icon = Icons.Outlined.Person,
-        title = "به حساب‌یار خوش آمدید",
-        body = "حساب‌یار دفتر مالی شخصی شماست؛ همهٔ داده‌ها روی همین دستگاه می‌مانند. " +
-            "برای شروع، اسمی که دوست دارید در برنامه ببینید را بنویسید.",
-    )
-
-    OutlinedTextField(
-        value = name,
-        onValueChange = onNameChange,
-        label = { Text("نام شما") },
-        placeholder = { Text("مثلاً علی") },
-        singleLine = true,
-        modifier = Modifier
-            .fillMaxWidth()
-            .focusRequester(focusRequester),
-    )
-    Spacer(Modifier.height(8.dp))
-    error?.let {
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Spacer(Modifier.height(4.dp))
+        Surface(
+            shape = CircleShape,
+            color = MaterialTheme.colorScheme.primaryContainer,
+            modifier = Modifier.size(108.dp),
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Icon(
+                    imageVector = Icons.Outlined.AccountBalanceWallet,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                    modifier = Modifier.size(56.dp),
+                )
+            }
+        }
+        Spacer(Modifier.height(22.dp))
         Text(
-            text = it,
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.error,
+            text = "به حساب‌یار خوش آمدید",
+            style = MaterialTheme.typography.headlineLarge,
+            fontWeight = FontWeight.Black,
+            textAlign = TextAlign.Center,
+            color = MaterialTheme.colorScheme.onBackground,
+        )
+        Spacer(Modifier.height(10.dp))
+        Text(
+            text = "دفتر مالی شخصی شما؛ ساده، آفلاین و کاملاً روی همین گوشی.",
+            style = MaterialTheme.typography.titleMedium,
+            textAlign = TextAlign.Center,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(Modifier.height(24.dp))
+        WelcomeBullet("پیامک‌های بانکی خودکار به تراکنش تبدیل می‌شوند")
+        WelcomeBullet("درآمد، هزینه و ماندهٔ هر کارت جدا محاسبه می‌شود")
+        WelcomeBullet("هیچ داده‌ای از گوشی شما خارج نمی‌شود")
+        Spacer(Modifier.height(28.dp))
+        Text(
+            text = "برای شروع، اسمی که دوست دارید در برنامه ببینید را بنویسید.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.fillMaxWidth(),
         )
         Spacer(Modifier.height(8.dp))
+
+        OutlinedTextField(
+            value = name,
+            onValueChange = onNameChange,
+            label = { Text("نام شما") },
+            placeholder = { Text("مثلاً علی") },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Spacer(Modifier.height(8.dp))
+        error?.let {
+            Text(
+                text = it,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
+            )
+            Spacer(Modifier.height(8.dp))
+        }
+        Spacer(Modifier.height(8.dp))
+        Button(
+            onClick = onContinue,
+            enabled = name.isNotBlank(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(52.dp),
+        ) {
+            Text("شروع کنیم", fontWeight = FontWeight.Bold)
+        }
     }
-    Spacer(Modifier.height(8.dp))
-    Button(
-        onClick = onContinue,
-        enabled = name.isNotBlank(),
+}
+
+@Composable
+private fun WelcomeBullet(text: String) {
+    Row(
         modifier = Modifier
             .fillMaxWidth()
-            .height(52.dp),
+            .padding(vertical = 3.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text("ادامه", fontWeight = FontWeight.SemiBold)
+        Icon(
+            imageVector = Icons.Outlined.CheckCircle,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(18.dp),
+        )
+        Spacer(Modifier.width(8.dp))
+        Text(
+            text = text,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
     }
 }
 

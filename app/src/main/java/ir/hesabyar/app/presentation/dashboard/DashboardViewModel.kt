@@ -13,6 +13,7 @@ import ir.hesabyar.app.domain.repository.AccountRepository
 import ir.hesabyar.app.domain.repository.PreferencesRepository
 import ir.hesabyar.app.domain.repository.TransactionRepository
 import ir.hesabyar.app.util.AmountUnit
+import ir.hesabyar.app.util.AppThemeMode
 import ir.hesabyar.app.util.JalaliCalendar
 import ir.hesabyar.app.util.JalaliDate
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -37,6 +38,7 @@ data class DashboardUiState(
     val recentTransactions: List<Transaction> = emptyList(),
     val amountUnit: AmountUnit = AmountUnit.TOMAN,
     val privacyMode: Boolean = false,
+    val themeMode: AppThemeMode = AppThemeMode.SYSTEM,
     val userName: String = "",
 ) {
     val hasExpenses: Boolean get() = monthlyExpenseRials > 0L
@@ -55,13 +57,17 @@ class DashboardViewModel @Inject constructor(
         val amountUnit: AmountUnit,
         val privacyMode: Boolean,
         val userName: String,
+        val themeMode: AppThemeMode,
     )
 
     private val displayPrefs = combine(
         preferencesRepository.amountUnit,
         preferencesRepository.privacyMode,
         preferencesRepository.userName,
-    ) { amountUnit, privacyMode, userName -> DisplayPrefs(amountUnit, privacyMode, userName) }
+        preferencesRepository.themeMode,
+    ) { amountUnit, privacyMode, userName, themeMode ->
+        DisplayPrefs(amountUnit, privacyMode, userName, themeMode)
+    }
 
     val uiState: StateFlow<DashboardUiState> = combine(
         accountRepository.observeAccounts(),
@@ -98,6 +104,7 @@ class DashboardViewModel @Inject constructor(
             recentTransactions = monthTransactions.take(6),
             amountUnit = prefs.amountUnit,
             privacyMode = prefs.privacyMode,
+            themeMode = prefs.themeMode,
             userName = prefs.userName,
         )
     }.stateIn(
@@ -119,5 +126,9 @@ class DashboardViewModel @Inject constructor(
 
     fun togglePrivacyMode() {
         preferencesRepository.setPrivacyMode(!preferencesRepository.privacyMode.value)
+    }
+
+    fun cycleThemeMode() {
+        preferencesRepository.setThemeMode(preferencesRepository.themeMode.value.next())
     }
 }

@@ -16,7 +16,9 @@ interface TransactionDao {
         """
         SELECT t.*,
                a.bankName AS accountName,
+               substr(a.cardNumber, -4) AS accountLastFour,
                ta.bankName AS targetAccountName,
+               substr(ta.cardNumber, -4) AS targetAccountLastFour,
                c.name AS categoryName,
                c.iconName AS categoryIconName
         FROM transactions t
@@ -32,7 +34,9 @@ interface TransactionDao {
         """
         SELECT t.*,
                a.bankName AS accountName,
+               substr(a.cardNumber, -4) AS accountLastFour,
                ta.bankName AS targetAccountName,
+               substr(ta.cardNumber, -4) AS targetAccountLastFour,
                c.name AS categoryName,
                c.iconName AS categoryIconName
         FROM transactions t
@@ -49,7 +53,9 @@ interface TransactionDao {
         """
         SELECT t.*,
                a.bankName AS accountName,
+               substr(a.cardNumber, -4) AS accountLastFour,
                ta.bankName AS targetAccountName,
+               substr(ta.cardNumber, -4) AS targetAccountLastFour,
                c.name AS categoryName,
                c.iconName AS categoryIconName
         FROM transactions t
@@ -66,7 +72,9 @@ interface TransactionDao {
         """
         SELECT t.*,
                a.bankName AS accountName,
+               substr(a.cardNumber, -4) AS accountLastFour,
                ta.bankName AS targetAccountName,
+               substr(ta.cardNumber, -4) AS targetAccountLastFour,
                c.name AS categoryName,
                c.iconName AS categoryIconName
         FROM transactions t
@@ -99,7 +107,9 @@ interface TransactionDao {
         """
         SELECT t.*,
                a.bankName AS accountName,
+               substr(a.cardNumber, -4) AS accountLastFour,
                ta.bankName AS targetAccountName,
+               substr(ta.cardNumber, -4) AS targetAccountLastFour,
                c.name AS categoryName,
                c.iconName AS categoryIconName
         FROM transactions t
@@ -121,7 +131,9 @@ interface TransactionDao {
         """
         SELECT t.*,
                a.bankName AS accountName,
+               substr(a.cardNumber, -4) AS accountLastFour,
                ta.bankName AS targetAccountName,
+               substr(ta.cardNumber, -4) AS targetAccountLastFour,
                c.name AS categoryName,
                c.iconName AS categoryIconName
         FROM transactions t
@@ -136,6 +148,15 @@ interface TransactionDao {
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insert(transaction: TransactionEntity): Long
 
+    /** Backfills the reported balance for a message imported by an older version. */
+    @Query(
+        """
+        UPDATE transactions
+        SET balanceAfterRials = :balanceRials
+        WHERE rawSmsHash = :hash AND balanceAfterRials IS NULL
+        """,
+    )
+    suspend fun setBalanceAfter(hash: String, balanceRials: Long): Int
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertAll(transactions: List<TransactionEntity>)
 

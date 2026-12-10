@@ -57,7 +57,14 @@ fun TransactionRow(
             TransactionType.INTERNAL_TRANSFER -> "انتقال بین حساب‌ها"
         }
     val subtitle = buildList {
-        transaction.accountName?.let { add(it) }
+        when (transaction.type) {
+            TransactionType.INTERNAL_TRANSFER -> {
+                val from = cardLabel(transaction.accountName, transaction.accountLastFour)
+                val to = cardLabel(transaction.targetAccountName, transaction.targetAccountLastFour)
+                if (from != null && to != null) add("$from ← $to") else from?.let { add(it) }
+            }
+            else -> cardLabel(transaction.accountName, transaction.accountLastFour)?.let { add(it) }
+        }
         if (showDate) add(JalaliDate.fromEpochMillis(transaction.timestamp).formatShort())
     }.joinToString(" • ")
 

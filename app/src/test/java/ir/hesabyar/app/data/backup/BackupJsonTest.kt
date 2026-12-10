@@ -7,8 +7,10 @@ import ir.hesabyar.app.domain.backup.BackupFormatException
 import ir.hesabyar.app.domain.backup.BackupSavingsGoal
 import ir.hesabyar.app.domain.backup.BackupTransaction
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.security.MessageDigest
 
 class BackupJsonTest {
 
@@ -47,6 +49,7 @@ class BackupJsonTest {
                 description = "ناهار، با \"دوست\"",
                 rawSmsHash = null,
                 isManual = true,
+                balanceAfterRials = 4_232_100L,
             ),
         ),
         savingsGoals = listOf(
@@ -68,6 +71,26 @@ class BackupJsonTest {
         assertEquals(5_000_000L, decoded.categories.single().monthlyBudgetRials)
         assertEquals(listOf("9830009417", "BankSample"), decoded.accounts.single().smsSenderIds)
     }
+
+    @Test
+    fun `backup written before the reported-balance field still validates`() {
+        val withoutField = BackupJson.encode(snapshot)
+            .replace(Regex(",\\s*\"balanceAfterRials\": -?\\d+"), "")
+            .replace(Regex("\"checksum\": \"[0-9a-f]+\""), "\"checksum\": \"\"")
+        val legacy = withoutField.replace(
+            "\"checksum\": \"\"",
+            "\"checksum\": \"${sha256(withoutField)}\"",
+        )
+
+        val decoded = BackupJson.decode(legacy)
+
+        assertNull(decoded.transactions.single().balanceAfterRials)
+        assertEquals(1_200_000L, decoded.transactions.single().amountRials)
+    }
+
+    private fun sha256(text: String) = MessageDigest.getInstance("SHA-256")
+        .digest(text.toByteArray())
+        .joinToString("") { "%02x".format(it) }
 
     @Test
     fun `tampered amount is rejected by the checksum`() {

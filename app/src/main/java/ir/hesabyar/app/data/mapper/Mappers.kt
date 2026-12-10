@@ -54,11 +54,14 @@ fun TransactionEntity.toDomain(): Transaction = Transaction(
     description = description,
     rawSmsHash = rawSmsHash,
     isManual = isManual,
+    balanceAfterRials = balanceAfterRials,
 )
 
 fun TransactionWithDetails.toDomain(): Transaction = transaction.toDomain().copy(
     accountName = accountName,
     targetAccountName = targetAccountName,
+    accountLastFour = accountLastFour,
+    targetAccountLastFour = targetAccountLastFour,
     categoryName = categoryName,
     categoryIconName = categoryIconName,
 )
@@ -74,6 +77,7 @@ fun Transaction.toEntity(): TransactionEntity = TransactionEntity(
     description = description,
     rawSmsHash = rawSmsHash,
     isManual = isManual,
+    balanceAfterRials = balanceAfterRials,
 )
 
 fun CategoryEntity.toDomain(): Category = Category(
