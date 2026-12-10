@@ -80,6 +80,7 @@ class HistoricalSmsSyncUseCaseTest {
         assertEquals(3, summary.scanned)
         assertEquals(2, summary.inserted)
         assertEquals(1, summary.ignored)
+        assertEquals(1_500_000_000_000L, summary.oldestScannedAt)
         assertEquals(2, fixture.transactions.count())
     }
 

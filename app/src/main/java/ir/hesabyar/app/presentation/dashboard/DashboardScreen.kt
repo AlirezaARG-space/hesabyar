@@ -118,6 +118,8 @@ fun DashboardScreen(
                     activeAccountCount = state.accounts.count { it.isActive },
                     monthlyIncomeRials = state.monthlyIncomeRials,
                     monthlyExpenseRials = state.monthlyExpenseRials,
+                    isCurrentMonth = state.isCurrentMonth,
+                    monthLabel = state.monthLabel,
                 )
             }
 
@@ -265,6 +267,8 @@ private fun NetWorthCard(
     activeAccountCount: Int,
     monthlyIncomeRials: Long,
     monthlyExpenseRials: Long,
+    isCurrentMonth: Boolean,
+    monthLabel: String,
 ) {
     val amountUnit = LocalAmountUnit.current
     val gradient = remember {
@@ -286,7 +290,7 @@ private fun NetWorthCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
                 Text(
-                    text = "موجودی کل",
+                    text = if (isCurrentMonth) "موجودی کل" else "موجودی پایان $monthLabel",
                     style = MaterialTheme.typography.labelLarge,
                     color = Color.White.copy(alpha = 0.75f),
                 )

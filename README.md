@@ -67,7 +67,8 @@ everything else works without internet.
 - **Transaction detail/edit/delete:** edit an amount, account, category or note, or delete a
   transaction; balances are reversed safely.
 - **Dashboard analytics:** category donut and six-month income/expense bars for the selected
-  Jalali month, with a previous/next month switcher.
+  Jalali month, with a previous/next month switcher; past months show the balance at the end
+  of that month.
 - **App lock:** optional biometric/device-credential prompt on launch and after 30 seconds in
   the background; turning it off requires re-authentication. Screenshots/recents thumbnails
   are blocked while the lock is enabled.

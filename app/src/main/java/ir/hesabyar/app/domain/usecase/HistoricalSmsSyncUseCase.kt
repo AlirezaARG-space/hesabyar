@@ -13,6 +13,8 @@ data class SmsSyncSummary(
     val queued: Int = 0,
     val ignored: Int = 0,
     val failed: Int = 0,
+    /** Receive time of the oldest message the reader returned; proves how far back it went. */
+    val oldestScannedAt: Long? = null,
 )
 
 /**
@@ -37,7 +39,10 @@ class HistoricalSmsSyncUseCase @Inject constructor(
         // The small grace window keeps network-stamped SMS that are ahead of the clock.
         val messages = reader.read(0L, nowMillis + SYNC_GRACE_MS)
         val autoApplyBalance = preferencesRepository.autoApplySmsBalance.value
-        var summary = SmsSyncSummary(scanned = messages.size)
+        var summary = SmsSyncSummary(
+            scanned = messages.size,
+            oldestScannedAt = messages.minOfOrNull { it.date },
+        )
 
         for (message in messages) {
             val parsed = SmsParser.parse(

@@ -293,7 +293,8 @@ Detailed task lists and acceptance criteria: **`docs/PHASES.md`**.
 - **Transaction detail/edit/delete:** edit reverses the old balance delta before applying the
   new one, atomically; delete reverses and removes the row.
 - **Analytics:** Compose Canvas category donut, six-month income/expense bars, Jalali month
-  switcher, category legend on dashboard and transactions.
+  switcher, category legend on dashboard and transactions. Past months show the end-of-month
+  total balance (later income/expense is reversed, cards created later are excluded).
 - **Security:** `BiometricPrompt` (weak biometric or device PIN/pattern/password), launch lock,
   re-lock after 30 s in the background, re-auth before disabling, `FLAG_SECURE` only while the
   lock is on.

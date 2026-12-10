@@ -263,6 +263,8 @@ Implementation is complete and unit-tested; on-device verification and human rev
 - [x] Compose Canvas donut of expenses by category for the Jalali month.
 - [x] Income vs expense bar/line for last 6 Jalali months.
 - [x] Month switcher (previous/next Jalali month) on dashboard/transactions.
+- [x] Previous months show that month's end-of-month balance instead of today's total;
+      recent transactions follow the selected month.
 - [x] Category breakdown list with percentages; empty/loading states.
 - [x] Chart colours accessible in light/dark; legends in Persian.
 

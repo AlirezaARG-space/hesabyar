@@ -1,5 +1,6 @@
 package ir.hesabyar.app.domain.analytics
 
+import ir.hesabyar.app.domain.model.Account
 import ir.hesabyar.app.domain.model.Transaction
 import ir.hesabyar.app.domain.model.TransactionType
 import ir.hesabyar.app.util.JalaliCalendar
@@ -81,6 +82,42 @@ object AnalyticsCalculator {
                 expenseRials = expense,
             )
         }
+    }
+
+    /**
+     * Total balance of the active accounts at the end of [month], derived from today's
+     * stored balances by removing every income/expense that happened afterwards.
+     *
+     * Accounts whose first transaction is after [month] are treated as not existing yet, so
+     * a card added later does not leak its opening balance into older months. Internal
+     * transfers move money between two of the user's accounts, so they cancel out in the
+     * total and are ignored here.
+     */
+    fun endOfMonthBalance(
+        accounts: List<Account>,
+        transactions: List<Transaction>,
+        month: JalaliDate,
+    ): Long {
+        val monthEnd = JalaliCalendar.monthRange(month).last
+        val firstTransactionAt = transactions
+            .groupBy { it.accountId }
+            .mapValues { (_, rows) -> rows.minOf { it.timestamp } }
+
+        return accounts.asSequence()
+            .filter { it.isActive }
+            .filter { account -> (firstTransactionAt[account.id] ?: Long.MAX_VALUE) <= monthEnd }
+            .sumOf { account ->
+                val laterNet = transactions.asSequence()
+                    .filter { it.accountId == account.id && it.timestamp > monthEnd }
+                    .sumOf { transaction ->
+                        when (transaction.type) {
+                            TransactionType.INCOME -> transaction.amountRials
+                            TransactionType.EXPENSE -> -transaction.amountRials
+                            TransactionType.INTERNAL_TRANSFER -> 0L
+                        }
+                    }
+                account.balanceRials - laterNet
+            }
     }
 
     /** Jalali month arithmetic that keeps the day within the target month. */

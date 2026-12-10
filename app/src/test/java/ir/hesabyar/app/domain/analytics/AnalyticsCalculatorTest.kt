@@ -1,5 +1,6 @@
 package ir.hesabyar.app.domain.analytics
 
+import ir.hesabyar.app.domain.model.Account
 import ir.hesabyar.app.domain.model.Transaction
 import ir.hesabyar.app.domain.model.TransactionType
 import ir.hesabyar.app.util.JalaliCalendar
@@ -16,14 +17,30 @@ class AnalyticsCalculatorTest {
         date: JalaliDate,
         category: String? = null,
         id: Long = 0L,
+        accountId: Long = 1L,
+        targetAccountId: Long? = null,
     ) = Transaction(
         id = id,
-        accountId = 1L,
+        accountId = accountId,
+        targetAccountId = targetAccountId,
         type = type,
         amountRials = amount,
         categoryId = category?.let { 1L },
         timestamp = JalaliCalendar.toEpochMillis(date),
         categoryName = category,
+    )
+
+    private fun account(
+        id: Long,
+        balanceRials: Long,
+        isActive: Boolean = true,
+    ) = Account(
+        id = id,
+        bankName = "بانک ملی ایران",
+        cardNumber = "6037991234567890",
+        balanceRials = balanceRials,
+        colorHex = "#B71C1C",
+        isActive = isActive,
     )
 
     @Test
@@ -83,5 +100,72 @@ class AnalyticsCalculatorTest {
             JalaliDate(1404, 1, 1),
             AnalyticsCalculator.shiftMonth(JalaliDate(1403, 12, 1), 1),
         )
+    }
+
+    @Test
+    fun `end of month balance removes later income and expense`() {
+        val month = JalaliDate(1403, 9, 1)
+        val transactions = listOf(
+            tx(1_000_000L, TransactionType.INCOME, JalaliDate(1403, 9, 10)),
+            tx(500_000L, TransactionType.INCOME, JalaliDate(1403, 10, 5)),
+            tx(200_000L, TransactionType.EXPENSE, JalaliDate(1403, 10, 6)),
+            tx(900_000L, TransactionType.EXPENSE, JalaliDate(1403, 12, 1)),
+        )
+
+        val balance = AnalyticsCalculator.endOfMonthBalance(
+            accounts = listOf(account(1L, balanceRials = 1_000_000L)),
+            transactions = transactions,
+            month = month,
+        )
+
+        // 1,000,000 - 500,000 + 200,000 + 900,000
+        assertEquals(1_600_000L, balance)
+    }
+
+    @Test
+    fun `an account added after the month does not leak into older balances`() {
+        val month = JalaliDate(1403, 9, 1)
+        val transactions = listOf(
+            tx(300_000L, TransactionType.EXPENSE, JalaliDate(1403, 9, 12), accountId = 1L),
+            tx(1_000_000L, TransactionType.INCOME, JalaliDate(1404, 1, 3), accountId = 2L),
+        )
+
+        val balance = AnalyticsCalculator.endOfMonthBalance(
+            accounts = listOf(
+                account(1L, balanceRials = 700_000L),
+                account(2L, balanceRials = 5_000_000L),
+            ),
+            transactions = transactions,
+            month = month,
+        )
+
+        assertEquals(700_000L, balance)
+    }
+
+    @Test
+    fun `internal transfers cancel out of the historical total`() {
+        val month = JalaliDate(1403, 9, 1)
+        val transactions = listOf(
+            tx(2_000_000L, TransactionType.INCOME, JalaliDate(1403, 9, 2), accountId = 1L),
+            tx(2_000_000L, TransactionType.INCOME, JalaliDate(1403, 9, 2), accountId = 2L),
+            tx(
+                2_000_000L,
+                TransactionType.INTERNAL_TRANSFER,
+                JalaliDate(1403, 10, 1),
+                accountId = 1L,
+                targetAccountId = 2L,
+            ),
+        )
+
+        val balance = AnalyticsCalculator.endOfMonthBalance(
+            accounts = listOf(
+                account(1L, balanceRials = 500_000L),
+                account(2L, balanceRials = 3_500_000L),
+            ),
+            transactions = transactions,
+            month = month,
+        )
+
+        assertEquals(4_000_000L, balance)
     }
 }

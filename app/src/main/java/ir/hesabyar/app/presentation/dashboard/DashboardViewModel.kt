@@ -28,6 +28,7 @@ data class DashboardUiState(
     val totalBalanceRials: Long = 0L,
     val selectedMonth: JalaliDate = JalaliDate.today(),
     val monthLabel: String = "",
+    val isCurrentMonth: Boolean = true,
     val canGoNextMonth: Boolean = false,
     val monthlyIncomeRials: Long = 0L,
     val monthlyExpenseRials: Long = 0L,
@@ -71,12 +72,20 @@ class DashboardViewModel @Inject constructor(
         val range = JalaliCalendar.monthRange(month)
         val monthTransactions = allTransactions.filter { it.timestamp in range }
         val today = JalaliDate.today()
+        val isCurrentMonth = month.startOfMonth() == today.startOfMonth()
+        val activeAccounts = accounts.filter { it.isActive }
         DashboardUiState(
             isLoading = false,
             accounts = accounts,
-            totalBalanceRials = accounts.filter { it.isActive }.sumOf { it.balanceRials },
+            totalBalanceRials = if (isCurrentMonth) {
+                activeAccounts.sumOf { it.balanceRials }
+            } else {
+                // Past months show the balance at the end of that month, not today's total.
+                AnalyticsCalculator.endOfMonthBalance(accounts, allTransactions, month)
+            },
             selectedMonth = month,
             monthLabel = month.formatMonthYear(),
+            isCurrentMonth = isCurrentMonth,
             canGoNextMonth = month.startOfMonth() < today.startOfMonth(),
             monthlyIncomeRials = monthTransactions
                 .filter { it.type == TransactionType.INCOME }
@@ -86,7 +95,7 @@ class DashboardViewModel @Inject constructor(
                 .sumOf { it.amountRials },
             expenseSlices = AnalyticsCalculator.expenseBreakdown(monthTransactions),
             monthSeries = AnalyticsCalculator.monthlySeries(allTransactions, month),
-            recentTransactions = allTransactions.take(6),
+            recentTransactions = monthTransactions.take(6),
             amountUnit = prefs.amountUnit,
             privacyMode = prefs.privacyMode,
             userName = prefs.userName,
