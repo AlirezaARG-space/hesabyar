@@ -1,0 +1,263 @@
+package ir.hesabyar.app.presentation.onboarding
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import dagger.hilt.android.lifecycle.HiltViewModel
+import ir.hesabyar.app.domain.bank.IranianBanks
+import ir.hesabyar.app.domain.model.Account
+import ir.hesabyar.app.domain.repository.AccountRepository
+import ir.hesabyar.app.domain.repository.PreferencesRepository
+import ir.hesabyar.app.domain.sms.SmsSenderIds
+import ir.hesabyar.app.domain.usecase.SaveAccountUseCase
+import ir.hesabyar.app.domain.usecase.SmsSyncRunner
+import ir.hesabyar.app.domain.usecase.SmsSyncSummary
+import ir.hesabyar.app.util.AmountUnit
+import ir.hesabyar.app.util.MoneyFormatter
+import ir.hesabyar.app.util.PersianDigits
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import javax.inject.Inject
+
+enum class OnboardingStep {
+    NAME,
+    SECURITY,
+    ACCOUNT,
+    READY,
+}
+
+data class OnboardingUiState(
+    val step: OnboardingStep = OnboardingStep.NAME,
+    val name: String = "",
+    val lockEnabled: Boolean = false,
+    val cardNumber: String = "",
+    val accountSuffix: String = "",
+    val balanceInput: String = "",
+    val smsSenderIdsInput: String = "",
+    val syncSms: Boolean = true,
+    val amountUnit: AmountUnit = AmountUnit.TOMAN,
+    val isSaving: Boolean = false,
+    val isSyncing: Boolean = false,
+    val syncSummary: SmsSyncSummary? = null,
+    val syncError: String? = null,
+    val savedAccount: Boolean = false,
+    val skippedAccount: Boolean = false,
+    val hasExistingAccounts: Boolean = false,
+    val error: String? = null,
+) {
+    val progress: Float
+        get() = when (step) {
+            OnboardingStep.NAME -> 0.12f
+            OnboardingStep.SECURITY -> 0.4f
+            OnboardingStep.ACCOUNT -> 0.68f
+            OnboardingStep.READY -> 1f
+        }
+}
+
+@HiltViewModel
+class OnboardingViewModel @Inject constructor(
+    private val accountRepository: AccountRepository,
+    private val preferencesRepository: PreferencesRepository,
+    private val saveAccount: SaveAccountUseCase,
+    private val syncRunner: SmsSyncRunner,
+) : ViewModel() {
+
+    private val _uiState = MutableStateFlow(
+        OnboardingUiState(
+            lockEnabled = preferencesRepository.appLockEnabled.value,
+            amountUnit = preferencesRepository.amountUnit.value,
+        ),
+    )
+    val uiState = _uiState.asStateFlow()
+
+    init {
+        viewModelScope.launch {
+            val count = runCatching { accountRepository.countAccounts() }.getOrDefault(0)
+            _uiState.update { it.copy(hasExistingAccounts = count > 0) }
+        }
+        viewModelScope.launch {
+            preferencesRepository.amountUnit.collect { unit ->
+                _uiState.update { it.copy(amountUnit = unit) }
+            }
+        }
+    }
+
+    fun onNameChange(value: String) {
+        _uiState.update { it.copy(name = value.take(MAX_NAME_LENGTH), error = null) }
+    }
+
+    fun continueFromName() {
+        val name = _uiState.value.name.trim()
+        if (name.isEmpty()) {
+            _uiState.update { it.copy(error = "نام خود را وارد کنید.") }
+            return
+        }
+        // Persist the greeting early so a killed process does not lose it.
+        preferencesRepository.setUserName(name)
+        _uiState.update { it.copy(step = OnboardingStep.SECURITY, error = null) }
+    }
+
+    /**
+     * Applies the lock choice and moves on. Existing installs already have an account, so the
+     * "first account" step is skipped instead of creating a duplicate.
+     */
+    fun finishSecurityStep(lockEnabled: Boolean) {
+        // Deferred until [finishOnboarding]: enabling the lock mid-flow would trip the
+        // launch gate before the final confirmation and could be bypassed by killing the app.
+        _uiState.update { it.copy(lockEnabled = lockEnabled) }
+        viewModelScope.launch {
+            val hasAccounts = runCatching { accountRepository.countAccounts() }.getOrDefault(0) > 0
+            if (hasAccounts) {
+                _uiState.update { it.copy(step = OnboardingStep.READY, hasExistingAccounts = true) }
+            } else {
+                _uiState.update { it.copy(step = OnboardingStep.ACCOUNT) }
+            }
+        }
+    }
+
+    fun backToName() {
+        _uiState.update { it.copy(step = OnboardingStep.NAME, error = null) }
+    }
+
+    fun backToSecurity() {
+        _uiState.update { it.copy(step = OnboardingStep.SECURITY, error = null) }
+    }
+
+    /** Called by the final \"ready\" button; flips the flag the composition root observes. */
+    fun finishOnboarding() {
+        val state = _uiState.value
+        preferencesRepository.setUserName(state.name.trim())
+        preferencesRepository.setAppLockEnabled(state.lockEnabled)
+        preferencesRepository.setOnboardingCompleted(true)
+    }
+
+    fun onCardNumberChange(value: String) {
+        val digits = PersianDigits.normalize(value).filter { it.isDigit() }.take(16)
+        _uiState.update { it.copy(cardNumber = digits, error = null) }
+    }
+
+    fun onAccountSuffixChange(value: String) {
+        val digits = PersianDigits.normalize(value).filter { it.isDigit() }.take(ACCOUNT_SUFFIX_DIGITS)
+        _uiState.update { it.copy(accountSuffix = digits, error = null) }
+    }
+
+    fun onBalanceChange(value: String) {
+        val digits = PersianDigits.normalize(value).filter { it.isDigit() }.take(15)
+        _uiState.update { it.copy(balanceInput = digits, error = null) }
+    }
+
+    fun onSmsSenderIdsChange(value: String) {
+        _uiState.update { it.copy(smsSenderIdsInput = value.take(400), error = null) }
+    }
+
+    /** Appends a suggested sender ID, ignoring one that is already present. */
+    fun addSmsSender(sender: String) {
+        _uiState.update { state ->
+            val current = SmsSenderIds.parse(state.smsSenderIdsInput)
+            if (current.any { SmsSenderIds.matches(it, sender) }) {
+                state
+            } else {
+                state.copy(smsSenderIdsInput = (current + sender).joinToString(", "))
+            }
+        }
+    }
+
+    fun onSyncSmsChange(enabled: Boolean) {
+        _uiState.update { it.copy(syncSms = enabled) }
+    }
+
+    /**
+     * Saves the first account. When [syncSms] is true the flow stays on the account step,
+     * imports historical bank messages and shows the summary before continuing.
+     */
+    fun saveFirstAccount(syncSms: Boolean = false) {
+        val state = _uiState.value
+        if (state.isSaving || state.savedAccount) return
+
+        val bank = IranianBanks.detect(state.cardNumber)
+        if (state.cardNumber.length != 16 || bank == null) {
+            _uiState.update {
+                it.copy(error = "شماره کارت ۱۶ رقمی یکی از بانک‌های پشتیبانی‌شده را وارد کنید.")
+            }
+            return
+        }
+        if (state.accountSuffix.length != ACCOUNT_SUFFIX_DIGITS) {
+            _uiState.update { it.copy(error = "۵ رقم آخر شماره حساب را کامل وارد کنید.") }
+            return
+        }
+
+        viewModelScope.launch {
+            _uiState.update { it.copy(isSaving = true, error = null) }
+            try {
+                saveAccount(
+                    Account(
+                        bankName = bank.nameFa,
+                        cardNumber = state.cardNumber,
+                        accountNumber = state.accountSuffix,
+                        balanceRials = MoneyFormatter.parseToRials(
+                            state.balanceInput,
+                            state.amountUnit,
+                        ) ?: 0L,
+                        smsSenderIds = SmsSenderIds.parse(state.smsSenderIdsInput),
+                        colorHex = bank.colorHex,
+                    ),
+                )
+                if (syncSms) {
+                    _uiState.update { it.copy(isSaving = false, savedAccount = true) }
+                    runSync()
+                } else {
+                    _uiState.update { it.copy(isSaving = false, step = OnboardingStep.READY) }
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (throwable: Throwable) {
+                _uiState.update {
+                    it.copy(
+                        isSaving = false,
+                        error = throwable.message ?: "ثبت حساب ناموفق بود.",
+                    )
+                }
+            }
+        }
+    }
+
+    fun continueAfterAccount() {
+        _uiState.update { it.copy(step = OnboardingStep.READY) }
+    }
+
+    fun retrySync() {
+        if (!_uiState.value.savedAccount || _uiState.value.isSyncing) return
+        viewModelScope.launch { runSync() }
+    }
+
+    private suspend fun runSync() {
+        _uiState.update { it.copy(isSyncing = true, syncError = null) }
+        try {
+            val summary = syncRunner()
+            _uiState.update { it.copy(isSyncing = false, syncSummary = summary) }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Throwable) {
+            _uiState.update {
+                it.copy(
+                    isSyncing = false,
+                    syncError = "همگام‌سازی ناموفق بود. بعداً از تنظیمات دوباره تلاش کنید.",
+                )
+            }
+        }
+    }
+
+    /** Leaves the account step empty; the user can add an account later from «حساب‌ها». */
+    fun skipAccount() {
+        _uiState.update {
+            it.copy(step = OnboardingStep.READY, skippedAccount = true, error = null)
+        }
+    }
+
+    private companion object {
+        const val MAX_NAME_LENGTH = 40
+        const val ACCOUNT_SUFFIX_DIGITS = 5
+    }
+}

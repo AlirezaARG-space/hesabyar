@@ -10,6 +10,10 @@ import kotlinx.coroutines.flow.asStateFlow
 class FakePreferencesRepository(
     initialUnit: AmountUnit = AmountUnit.TOMAN,
     autoApply: Boolean = true,
+    initialName: String = "",
+    onboardingDone: Boolean = false,
+    lockEnabled: Boolean = false,
+    privacyOn: Boolean = false,
 ) : PreferencesRepository {
 
     private val _amountUnit = MutableStateFlow(initialUnit)
@@ -21,12 +25,40 @@ class FakePreferencesRepository(
     private val _detectedSenders = MutableStateFlow<List<DetectedSender>>(emptyList())
     override val detectedSenders: StateFlow<List<DetectedSender>> = _detectedSenders.asStateFlow()
 
+    private val _appLockEnabled = MutableStateFlow(lockEnabled)
+    override val appLockEnabled: StateFlow<Boolean> = _appLockEnabled.asStateFlow()
+
+    private val _privacyMode = MutableStateFlow(privacyOn)
+    override val privacyMode: StateFlow<Boolean> = _privacyMode.asStateFlow()
+
+    private val _userName = MutableStateFlow(initialName)
+    override val userName: StateFlow<String> = _userName.asStateFlow()
+
+    private val _onboardingCompleted = MutableStateFlow(onboardingDone)
+    override val onboardingCompleted: StateFlow<Boolean> = _onboardingCompleted.asStateFlow()
+
     override fun setAmountUnit(unit: AmountUnit) {
         _amountUnit.value = unit
     }
 
     override fun setAutoApplySmsBalance(enabled: Boolean) {
         _autoApplySmsBalance.value = enabled
+    }
+
+    override fun setAppLockEnabled(enabled: Boolean) {
+        _appLockEnabled.value = enabled
+    }
+
+    override fun setPrivacyMode(enabled: Boolean) {
+        _privacyMode.value = enabled
+    }
+
+    override fun setUserName(name: String) {
+        _userName.value = name.trim()
+    }
+
+    override fun setOnboardingCompleted(completed: Boolean) {
+        _onboardingCompleted.value = completed
     }
 
     override suspend fun rememberDetectedSender(sender: String, bankName: String?) {

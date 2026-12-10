@@ -1,19 +1,28 @@
 package ir.hesabyar.app.presentation.settings
 
+import android.content.Context
+import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
+import ir.hesabyar.app.data.backup.BackupJson
+import ir.hesabyar.app.domain.export.CsvExporter
 import ir.hesabyar.app.domain.model.Account
 import ir.hesabyar.app.domain.repository.AccountRepository
+import ir.hesabyar.app.domain.repository.BackupRepository
 import ir.hesabyar.app.domain.repository.PreferencesRepository
 import ir.hesabyar.app.domain.repository.ReconciliationRepository
 import ir.hesabyar.app.domain.repository.SmsInboxRepository
+import ir.hesabyar.app.domain.repository.TransactionRepository
 import ir.hesabyar.app.domain.sms.SmsSenderIds
 import ir.hesabyar.app.domain.usecase.HistoricalSmsSyncUseCase
 import ir.hesabyar.app.domain.usecase.SaveAccountUseCase
 import ir.hesabyar.app.domain.usecase.SmsSyncSummary
 import ir.hesabyar.app.util.AmountUnit
+import ir.hesabyar.app.util.PersianDigits
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -24,6 +33,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.IOException
 import javax.inject.Inject
 
 data class SmsSyncUiState(
@@ -32,19 +43,32 @@ data class SmsSyncUiState(
     val error: String? = null,
 )
 
+data class BackupUiState(
+    val isWorking: Boolean = false,
+    val isError: Boolean = false,
+    val message: String? = null,
+)
+
 @HiltViewModel
 class SettingsViewModel @Inject constructor(
+    @ApplicationContext private val context: Context,
     private val preferencesRepository: PreferencesRepository,
     smsInboxRepository: SmsInboxRepository,
     reconciliationRepository: ReconciliationRepository,
     private val historicalSmsSync: HistoricalSmsSyncUseCase,
     private val accountRepository: AccountRepository,
     private val saveAccount: SaveAccountUseCase,
+    private val backupRepository: BackupRepository,
+    private val transactionRepository: TransactionRepository,
 ) : ViewModel() {
 
     val amountUnit: StateFlow<AmountUnit> = preferencesRepository.amountUnit
 
     val autoApplySmsBalance: StateFlow<Boolean> = preferencesRepository.autoApplySmsBalance
+
+    val appLockEnabled: StateFlow<Boolean> = preferencesRepository.appLockEnabled
+
+    val privacyMode: StateFlow<Boolean> = preferencesRepository.privacyMode
 
     /** Senders of bank-like messages that no account claims yet. */
     val detectedSenders = preferencesRepository.detectedSenders
@@ -71,6 +95,96 @@ class SettingsViewModel @Inject constructor(
 
     private val syncStateFlow = MutableStateFlow(SmsSyncUiState())
     val syncState: StateFlow<SmsSyncUiState> = syncStateFlow.asStateFlow()
+
+    private val _backupState = MutableStateFlow(BackupUiState())
+    val backupState: StateFlow<BackupUiState> = _backupState.asStateFlow()
+
+    fun setAppLockEnabled(enabled: Boolean) {
+        preferencesRepository.setAppLockEnabled(enabled)
+    }
+
+    fun setPrivacyMode(enabled: Boolean) {
+        preferencesRepository.setPrivacyMode(enabled)
+    }
+
+    /** Writes a JSON snapshot of all financial tables through the SAF stream. */
+    fun exportBackup(uri: Uri) {
+        runBackupTask {
+            val snapshot = backupRepository.export()
+            writeText(uri, BackupJson.encode(snapshot))
+            val count = snapshot.accounts.size + snapshot.categories.size +
+                snapshot.transactions.size + snapshot.savingsGoals.size
+            BackupUiState(
+                message = "پشتیبان با ${PersianDigits.toPersian(count)} رکورد ذخیره شد.",
+            )
+        }
+    }
+
+    /** Replaces local data with the selected backup after a checksum/version check. */
+    fun restoreBackup(uri: Uri) {
+        runBackupTask {
+            val data = BackupJson.decode(readText(uri))
+            val summary = backupRepository.restore(data)
+            val skipped = if (summary.skippedTransactions > 0) {
+                " (${PersianDigits.toPersian(summary.skippedTransactions)} تراکنش ناسازگار نادیده گرفته شد)"
+            } else {
+                ""
+            }
+            BackupUiState(
+                message = "بازیابی کامل شد: ${PersianDigits.toPersian(summary.total)} رکورد$skipped",
+            )
+        }
+    }
+
+    fun exportCsv(uri: Uri) {
+        runBackupTask {
+            val transactions = transactionRepository.getAllDetailed()
+            writeText(uri, CsvExporter.build(transactions))
+            BackupUiState(
+                message = "${PersianDigits.toPersian(transactions.size)} تراکنش به CSV خروجی داده شد.",
+            )
+        }
+    }
+
+    fun clearBackupState() {
+        if (!_backupState.value.isWorking) {
+            _backupState.value = BackupUiState()
+        }
+    }
+
+    private fun runBackupTask(block: suspend () -> BackupUiState) {
+        if (_backupState.value.isWorking) return
+        viewModelScope.launch {
+            _backupState.value = BackupUiState(isWorking = true)
+            try {
+                _backupState.value = block()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Throwable) {
+                _backupState.value = BackupUiState(
+                    isError = true,
+                    message = error.message ?: "عملیات فایل ناموفق بود.",
+                )
+            }
+        }
+    }
+
+    private suspend fun writeText(uri: Uri, text: String) = withContext(Dispatchers.IO) {
+        val stream = context.contentResolver.openOutputStream(uri)
+            ?: throw IOException("نوشتن فایل ممکن نشد.")
+        stream.use { it.write(text.toByteArray(Charsets.UTF_8)) }
+    }
+
+    private suspend fun readText(uri: Uri): String = withContext(Dispatchers.IO) {
+        val text = context.contentResolver.openInputStream(uri)
+            ?.bufferedReader(Charsets.UTF_8)
+            ?.use { it.readText() }
+            ?: throw IOException("خواندن فایل ممکن نشد.")
+        if (text.length > MAX_BACKUP_CHARS) {
+            throw IOException("فایل پشتیبان بیش از حد بزرگ است.")
+        }
+        text
+    }
 
     fun setAmountUnit(unit: AmountUnit) {
         preferencesRepository.setAmountUnit(unit)
@@ -128,5 +242,9 @@ class SettingsViewModel @Inject constructor(
         if (!syncStateFlow.value.isSyncing) {
             syncStateFlow.value = SmsSyncUiState()
         }
+    }
+
+    private companion object {
+        const val MAX_BACKUP_CHARS = 20_000_000
     }
 }

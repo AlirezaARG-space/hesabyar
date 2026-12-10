@@ -3,7 +3,6 @@ package ir.hesabyar.app.presentation.settings
 import android.Manifest
 import android.content.Context
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.net.Uri
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -21,10 +20,14 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Backup
 import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.FileDownload
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Payments
+import androidx.compose.material.icons.outlined.Restore
+import androidx.compose.material.icons.outlined.Security
 import androidx.compose.material.icons.outlined.Sms
 import androidx.compose.material.icons.outlined.Sync
 import androidx.compose.material3.AlertDialog
@@ -56,16 +59,19 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ir.hesabyar.app.BuildConfig
 import ir.hesabyar.app.domain.model.Account
 import ir.hesabyar.app.domain.model.DetectedSender
-import ir.hesabyar.app.domain.usecase.SmsSyncSummary
+import ir.hesabyar.app.presentation.components.toPersianSummary
+import ir.hesabyar.app.presentation.security.BiometricAuthenticator
+import ir.hesabyar.app.presentation.security.findFragmentActivity
 import ir.hesabyar.app.util.AmountUnit
+import ir.hesabyar.app.util.JalaliDate
 import ir.hesabyar.app.util.PersianDigits
 import ir.hesabyar.app.util.UiMoney
+import ir.hesabyar.app.util.hasSmsPermissions
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -79,15 +85,35 @@ fun SettingsScreen(
     val syncState by viewModel.syncState.collectAsStateWithLifecycle()
     val detectedSenders by viewModel.detectedSenders.collectAsStateWithLifecycle()
     val accounts by viewModel.accounts.collectAsStateWithLifecycle()
+    val appLockEnabled by viewModel.appLockEnabled.collectAsStateWithLifecycle()
+    val privacyMode by viewModel.privacyMode.collectAsStateWithLifecycle()
+    val backupState by viewModel.backupState.collectAsStateWithLifecycle()
 
     val snackbarHostState = remember { SnackbarHostState() }
     var senderToAttach by remember { mutableStateOf<String?>(null) }
+    var confirmRestore by remember { mutableStateOf(false) }
 
     LaunchedEffect(viewModel) {
         viewModel.messages.collect { message -> snackbarHostState.showSnackbar(message) }
     }
 
+    LaunchedEffect(backupState.message) {
+        val message = backupState.message ?: return@LaunchedEffect
+        snackbarHostState.showSnackbar(message)
+        viewModel.clearBackupState()
+    }
+
     val context = LocalContext.current
+    val todayStamp = remember { JalaliDate.today().formatNumericLatin().replace('/', '-') }
+    val createBackupLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("application/json"),
+    ) { uri -> uri?.let(viewModel::exportBackup) }
+    val openBackupLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument(),
+    ) { uri -> uri?.let(viewModel::restoreBackup) }
+    val createCsvLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("text/csv"),
+    ) { uri -> uri?.let(viewModel::exportCsv) }
     var hasSmsPermission by remember { mutableStateOf(context.hasSmsPermissions()) }
     val permissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestMultiplePermissions(),
@@ -118,6 +144,42 @@ fun SettingsScreen(
                 icon = Icons.Outlined.Lock,
                 title = "حریم خصوصی",
                 subtitle = "همهٔ داده‌ها فقط روی همین دستگاه ذخیره می‌شوند. تنها اتصال شبکه، دریافت قیمت لحظه‌ای ارزهای دیجیتال از نوبیتکس است؛ هیچ حساب، تحلیل‌گر یا همگام‌سازی ابری وجود ندارد.",
+            )
+
+            SecurityCard(
+                appLockEnabled = appLockEnabled,
+                privacyMode = privacyMode,
+                onLockChange = { enabled ->
+                    if (enabled) {
+                        viewModel.setAppLockEnabled(true)
+                    } else {
+                        val activity = context.findFragmentActivity()
+                        if (activity != null && BiometricAuthenticator.isAvailable(context)) {
+                            BiometricAuthenticator.prompt(
+                                activity = activity,
+                                title = "خاموش کردن قفل",
+                                subtitle = "برای غیرفعال کردن قفل، هویت خود را تأیید کنید.",
+                                onSuccess = { viewModel.setAppLockEnabled(false) },
+                                onCancel = {},
+                                onError = {},
+                            )
+                        } else {
+                            viewModel.setAppLockEnabled(false)
+                        }
+                    }
+                },
+                onPrivacyChange = viewModel::setPrivacyMode,
+            )
+
+            BackupCard(
+                isWorking = backupState.isWorking,
+                onCreateBackup = {
+                    createBackupLauncher.launch("hesabyar-backup-$todayStamp.json")
+                },
+                onRestore = { confirmRestore = true },
+                onExportCsv = {
+                    createCsvLauncher.launch("hesabyar-transactions-$todayStamp.csv")
+                },
             )
 
             SmsAutomationCard(
@@ -225,6 +287,31 @@ fun SettingsScreen(
             confirmButton = {},
             dismissButton = {
                 TextButton(onClick = { senderToAttach = null }) { Text("انصراف") }
+            },
+        )
+    }
+
+    if (confirmRestore) {
+        AlertDialog(
+            onDismissRequest = { confirmRestore = false },
+            title = { Text("بازیابی پشتیبان") },
+            text = {
+                Text(
+                    "همهٔ حساب‌ها، تراکنش‌ها، دسته‌بندی‌ها و قلک‌ها با محتوای فایل انتخابی" +
+                        " جایگزین می‌شوند. این کار قابل بازگشت نیست؛ ابتدا از داده‌های فعلی" +
+                        " پشتیبان بگیرید.",
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        confirmRestore = false
+                        openBackupLauncher.launch(arrayOf("application/json", "text/plain", "*/*"))
+                    },
+                ) { Text("انتخاب فایل") }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmRestore = false }) { Text("انصراف") }
             },
         )
     }
@@ -474,17 +561,6 @@ private fun SmsAutomationCard(
     }
 }
 
-private fun SmsSyncSummary.toPersianSummary(): String {
-    fun p(value: Int) = PersianDigits.toPersian(value)
-    val base = "بررسی‌شده: ${p(scanned)} · ثبت‌شده: ${p(inserted)} · تکراری: ${p(duplicates)} · " +
-        "در انتظار بررسی: ${p(queued)} · نادیده‌گرفته: ${p(ignored + failed)}"
-    return if (ignored > 0) {
-        "$base\nاگر پیامک بانکی نادیده مانده، شناسهٔ فرستندهٔ آن را در بخش «شناسه‌های فرستنده» به حساب اضافه کنید."
-    } else {
-        base
-    }
-}
-
 @Composable
 private fun UnitCard(
     selected: AmountUnit,
@@ -543,6 +619,183 @@ private fun UnitCard(
                 text = "نمونه: ${UiMoney.display(1_500_000, AmountUnit.RIAL)} = " +
                     UiMoney.display(1_500_000, AmountUnit.TOMAN),
                 style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+@Composable
+private fun SecurityCard(
+    appLockEnabled: Boolean,
+    privacyMode: Boolean,
+    onLockChange: (Boolean) -> Unit,
+    onPrivacyChange: (Boolean) -> Unit,
+) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.surface,
+        tonalElevation = 1.dp,
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Surface(
+                    shape = MaterialTheme.shapes.medium,
+                    color = MaterialTheme.colorScheme.primaryContainer,
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.Security,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                        modifier = Modifier
+                            .padding(8.dp)
+                            .size(20.dp),
+                    )
+                }
+                Spacer(Modifier.width(12.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "امنیت",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    Text(
+                        text = "قفل با اثر انگشت/رمز دستگاه و پنهان‌کردن مبالغ.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+
+            Spacer(Modifier.height(12.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "قفل برنامه",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    Text(
+                        text = if (appLockEnabled) {
+                            "فعال است؛ با ورود و بازگشت از پس‌زمینه (بیش از ۳۰ ثانیه) قفل می‌شود."
+                        } else {
+                            "با اثر انگشت، چهره یا رمز دستگاه از اطلاعات محافظت می‌کند."
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Switch(checked = appLockEnabled, onCheckedChange = onLockChange)
+            }
+
+            Spacer(Modifier.height(8.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "حالت حریم خصوصی",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    Text(
+                        text = "همهٔ مانده‌ها و مبالغ با «••••••» نمایش داده می‌شوند؛ فرم‌ها همچنان قابل ویرایش‌اند.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Switch(checked = privacyMode, onCheckedChange = onPrivacyChange)
+            }
+        }
+    }
+}
+
+@Composable
+private fun BackupCard(
+    isWorking: Boolean,
+    onCreateBackup: () -> Unit,
+    onRestore: () -> Unit,
+    onExportCsv: () -> Unit,
+) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.surface,
+        tonalElevation = 1.dp,
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Surface(
+                    shape = MaterialTheme.shapes.medium,
+                    color = MaterialTheme.colorScheme.secondaryContainer,
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.Backup,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                        modifier = Modifier
+                            .padding(8.dp)
+                            .size(20.dp),
+                    )
+                }
+                Spacer(Modifier.width(12.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "پشتیبان‌گیری و خروجی",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    Text(
+                        text = "فایل‌ها را خودتان انتخاب می‌کنید؛ برنامه به حافظهٔ مشترک دسترسی ندارد.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+
+            if (isWorking) {
+                Spacer(Modifier.height(12.dp))
+                LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+            }
+
+            Spacer(Modifier.height(12.dp))
+            Button(
+                onClick = onCreateBackup,
+                enabled = !isWorking,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Icon(Icons.Outlined.Backup, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(8.dp))
+                Text("ساخت فایل پشتیبان JSON")
+            }
+            Spacer(Modifier.height(8.dp))
+            OutlinedButton(
+                onClick = onRestore,
+                enabled = !isWorking,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Icon(Icons.Outlined.Restore, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(8.dp))
+                Text("بازیابی از فایل پشتیبان")
+            }
+            Spacer(Modifier.height(8.dp))
+            OutlinedButton(
+                onClick = onExportCsv,
+                enabled = !isWorking,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Icon(
+                    Icons.Outlined.FileDownload,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp),
+                )
+                Spacer(Modifier.width(8.dp))
+                Text("خروجی CSV تراکنش‌ها (Excel)")
+            }
+            Spacer(Modifier.height(8.dp))
+            Text(
+                text = "پشتیبان شامل حساب‌ها، تراکنش‌ها، دسته‌بندی‌ها و قلک‌هاست. فایل CSV با UTF-8 و BOM" +
+                    " ساخته می‌شود تا فارسی در Excel درست نمایش داده شود.",
+                style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
@@ -640,18 +893,6 @@ private fun RoadmapRow(
             )
         }
     }
-}
-
-private fun Context.hasSmsPermissions(): Boolean {
-    val receive = ContextCompat.checkSelfPermission(
-        this,
-        Manifest.permission.RECEIVE_SMS,
-    ) == PackageManager.PERMISSION_GRANTED
-    val read = ContextCompat.checkSelfPermission(
-        this,
-        Manifest.permission.READ_SMS,
-    ) == PackageManager.PERMISSION_GRANTED
-    return receive && read
 }
 
 private fun Context.openAppSettings() {

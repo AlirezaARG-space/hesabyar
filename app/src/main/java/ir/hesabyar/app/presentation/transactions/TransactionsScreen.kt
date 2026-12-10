@@ -7,15 +7,19 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.ChevronLeft
+import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material.icons.outlined.ReceiptLong
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -37,6 +41,7 @@ import ir.hesabyar.app.presentation.components.TransactionDayHeader
 import ir.hesabyar.app.presentation.components.TransactionRow
 import ir.hesabyar.app.presentation.theme.expenseColor
 import ir.hesabyar.app.presentation.theme.incomeColor
+import ir.hesabyar.app.presentation.theme.privateMoney
 import ir.hesabyar.app.util.AmountUnit
 import ir.hesabyar.app.util.MoneyFormatter
 import ir.hesabyar.app.util.PersianDigits
@@ -45,6 +50,7 @@ import ir.hesabyar.app.util.PersianDigits
 @Composable
 fun TransactionsScreen(
     onAddAccount: () -> Unit,
+    onOpenTransaction: (Long) -> Unit,
     viewModel: TransactionsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -67,6 +73,37 @@ fun TransactionsScreen(
                 .padding(padding),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 96.dp),
         ) {
+            item {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center,
+                ) {
+                    IconButton(onClick = viewModel::previousMonth) {
+                        Icon(
+                            Icons.Outlined.ChevronRight,
+                            contentDescription = "ماه قبل",
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
+                    Text(
+                        text = state.monthLabel,
+                        style = MaterialTheme.typography.titleSmall,
+                        modifier = Modifier.padding(horizontal = 8.dp),
+                    )
+                    IconButton(
+                        onClick = viewModel::nextMonth,
+                        enabled = state.canGoNextMonth,
+                    ) {
+                        Icon(
+                            Icons.Outlined.ChevronLeft,
+                            contentDescription = "ماه بعد",
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
+                }
+            }
+
             item {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -127,7 +164,11 @@ fun TransactionsScreen(
                         TransactionDayHeader(title = section.title)
                     }
                     items(section.transactions, key = { it.id }) { transaction ->
-                        TransactionRow(transaction = transaction, showDate = false)
+                        TransactionRow(
+                            transaction = transaction,
+                            showDate = false,
+                            onClick = { onOpenTransaction(transaction.id) },
+                        )
                     }
                 }
             }
@@ -167,7 +208,7 @@ private fun SummaryCard(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Text(
-                text = MoneyFormatter.formatRials(amountRials, unit),
+                text = privateMoney(amountRials, unit),
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.SemiBold,
                 color = color,

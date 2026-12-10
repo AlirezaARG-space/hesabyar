@@ -1,6 +1,5 @@
 package ir.hesabyar.app.domain.usecase
 
-import ir.hesabyar.app.domain.error.TransactionValidationException
 import ir.hesabyar.app.domain.model.Transaction
 import ir.hesabyar.app.domain.model.TransactionType
 import ir.hesabyar.app.domain.repository.AccountRepository
@@ -16,6 +15,8 @@ data class TransactionDraft(
     val categoryId: Long?,
     val timestamp: Long,
     val description: String? = null,
+    /** Destination account, only for [TransactionType.INTERNAL_TRANSFER]. */
+    val targetAccountId: Long? = null,
 )
 
 @Singleton
@@ -25,34 +26,16 @@ class AddTransactionUseCase @Inject constructor(
     private val categoryRepository: CategoryRepository,
 ) {
     suspend operator fun invoke(draft: TransactionDraft): Long {
-        if (draft.type == TransactionType.INTERNAL_TRANSFER) {
-            throw TransactionValidationException("انتقال بین حساب‌ها در فاز بعدی فعال می‌شود.")
-        }
-        if (draft.amountRials <= 0L) {
-            throw TransactionValidationException("مبلغ تراکنش باید بیشتر از صفر باشد.")
-        }
-        val account = accountRepository.getAccount(draft.accountId)
-            ?: throw TransactionValidationException("حساب انتخاب‌شده پیدا نشد.")
-        if (!account.isActive) {
-            throw TransactionValidationException("این حساب غیرفعال است.")
-        }
-
-        val category = draft.categoryId?.let { categoryRepository.getById(it) }
-        if (draft.categoryId != null && category == null) {
-            throw TransactionValidationException("دسته‌بندی انتخاب‌شده پیدا نشد.")
-        }
-        if (category != null && category.type != draft.type) {
-            throw TransactionValidationException("دسته‌بندی با نوع تراکنش هم‌خوانی ندارد.")
-        }
-
+        val resolved = resolveDraft(draft, accountRepository, categoryRepository)
         return transactionRepository.add(
             Transaction(
-                accountId = draft.accountId,
+                accountId = resolved.accountId,
+                targetAccountId = resolved.targetAccountId,
                 type = draft.type,
                 amountRials = draft.amountRials,
-                categoryId = draft.categoryId,
+                categoryId = resolved.categoryId,
                 timestamp = draft.timestamp,
-                description = draft.description?.trim()?.ifEmpty { null },
+                description = resolved.description,
                 isManual = true,
             ),
         )

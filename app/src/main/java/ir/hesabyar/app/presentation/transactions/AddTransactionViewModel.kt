@@ -30,6 +30,7 @@ data class AddTransactionUiState(
     val amountInput: String = "",
     val accounts: List<Account> = emptyList(),
     val selectedAccountId: Long? = null,
+    val targetAccountId: Long? = null,
     val categories: List<Category> = emptyList(),
     val selectedCategoryId: Long? = null,
     val date: JalaliDate = JalaliDate.today(),
@@ -37,7 +38,16 @@ data class AddTransactionUiState(
     val isSaving: Boolean = false,
     val error: String? = null,
     val amountUnit: AmountUnit = AmountUnit.TOMAN,
-)
+) {
+    val isTransfer: Boolean get() = type == TransactionType.INTERNAL_TRANSFER
+
+    /** Destination choices: every active account except the current source. */
+    val targetAccounts: List<Account>
+        get() = accounts.filter { it.isActive && it.id != selectedAccountId }
+
+    val sourceBalanceRials: Long
+        get() = accounts.firstOrNull { it.id == selectedAccountId }?.balanceRials ?: 0L
+}
 
 sealed interface AddTransactionEvent {
     data object Saved : AddTransactionEvent
@@ -66,10 +76,18 @@ class AddTransactionViewModel @Inject constructor(
         viewModelScope.launch {
             accountRepository.observeAccounts().collect { accounts ->
                 _uiState.update { state ->
+                    val active = accounts.filter { it.isActive }
                     val selected = state.selectedAccountId
-                        ?.takeIf { id -> accounts.any { it.id == id && it.isActive } }
-                        ?: accounts.firstOrNull { it.isActive }?.id
-                    state.copy(accounts = accounts, selectedAccountId = selected)
+                        ?.takeIf { id -> active.any { it.id == id } }
+                        ?: active.firstOrNull()?.id
+                    val target = state.targetAccountId
+                        ?.takeIf { id -> active.any { it.id == id } && id != selected }
+                        ?: active.firstOrNull { it.id != selected }?.id
+                    state.copy(
+                        accounts = accounts,
+                        selectedAccountId = selected,
+                        targetAccountId = target,
+                    )
                 }
             }
         }
@@ -86,6 +104,9 @@ class AddTransactionViewModel @Inject constructor(
                 type = TransactionType.EXPENSE,
                 amountInput = "",
                 selectedCategoryId = null,
+                targetAccountId = state.accounts.firstOrNull {
+                    it.isActive && it.id != state.selectedAccountId
+                }?.id,
                 date = JalaliDate.today(),
                 note = "",
                 isSaving = false,
@@ -95,8 +116,18 @@ class AddTransactionViewModel @Inject constructor(
     }
 
     fun onTypeChange(type: TransactionType) {
-        if (type == TransactionType.INTERNAL_TRANSFER) return
-        _uiState.update { it.copy(type = type, selectedCategoryId = null, error = null) }
+        _uiState.update { state ->
+            val target = if (type == TransactionType.INTERNAL_TRANSFER) {
+                state.targetAccountId
+                    ?.takeIf { id -> id != state.selectedAccountId }
+                    ?: state.accounts.firstOrNull {
+                        it.isActive && it.id != state.selectedAccountId
+                    }?.id
+            } else {
+                state.targetAccountId
+            }
+            state.copy(type = type, selectedCategoryId = null, targetAccountId = target, error = null)
+        }
     }
 
     fun onAmountChange(value: String) {
@@ -105,7 +136,16 @@ class AddTransactionViewModel @Inject constructor(
     }
 
     fun onAccountSelected(accountId: Long) {
-        _uiState.update { it.copy(selectedAccountId = accountId, error = null) }
+        _uiState.update { state ->
+            val target = state.targetAccountId
+                ?.takeIf { it != accountId }
+                ?: state.accounts.firstOrNull { it.isActive && it.id != accountId }?.id
+            state.copy(selectedAccountId = accountId, targetAccountId = target, error = null)
+        }
+    }
+
+    fun onTargetAccountSelected(accountId: Long) {
+        _uiState.update { it.copy(targetAccountId = accountId, error = null) }
     }
 
     fun onCategorySelected(categoryId: Long) {
@@ -133,6 +173,17 @@ class AddTransactionViewModel @Inject constructor(
             _uiState.update { it.copy(error = "ابتدا یک حساب بانکی اضافه کنید.") }
             return
         }
+        if (state.isTransfer) {
+            val targetId = state.targetAccountId
+            if (targetId == null) {
+                _uiState.update { it.copy(error = "حساب مقصد را انتخاب کنید.") }
+                return
+            }
+            if (targetId == accountId) {
+                _uiState.update { it.copy(error = "حساب مبدأ و مقصد باید متفاوت باشند.") }
+                return
+            }
+        }
         val amountRials = MoneyFormatter.parseToRials(state.amountInput, state.amountUnit)
         if (amountRials == null || amountRials <= 0L) {
             _uiState.update { it.copy(error = "یک مبلغ معتبر وارد کنید.") }
@@ -147,9 +198,10 @@ class AddTransactionViewModel @Inject constructor(
                         accountId = accountId,
                         type = state.type,
                         amountRials = amountRials,
-                        categoryId = state.selectedCategoryId,
+                        categoryId = if (state.isTransfer) null else state.selectedCategoryId,
                         timestamp = timestampFor(state.date),
                         description = state.note,
+                        targetAccountId = if (state.isTransfer) state.targetAccountId else null,
                     ),
                 )
                 _uiState.update { it.copy(isSaving = false) }

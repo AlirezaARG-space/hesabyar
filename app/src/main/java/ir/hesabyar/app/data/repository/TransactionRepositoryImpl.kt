@@ -6,8 +6,8 @@ import ir.hesabyar.app.data.local.dao.AccountDao
 import ir.hesabyar.app.data.local.dao.TransactionDao
 import ir.hesabyar.app.data.mapper.toDomain
 import ir.hesabyar.app.data.mapper.toEntity
+import ir.hesabyar.app.domain.ledger.BalanceDeltas
 import ir.hesabyar.app.domain.model.Transaction
-import ir.hesabyar.app.domain.model.TransactionType
 import ir.hesabyar.app.domain.repository.TransactionRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -34,6 +34,17 @@ class TransactionRepositoryImpl @Inject constructor(
         transactionDao.observeBetween(fromTimestamp, toTimestamp)
             .map { rows -> rows.map { it.toDomain() } }
 
+    override fun observeById(id: Long): Flow<Transaction?> =
+        transactionDao.observeByIdDetailed(id).map { row -> row?.toDomain() }
+
+    override suspend fun getById(id: Long): Transaction? = transactionDao.getById(id)?.toDomain()
+
+    override suspend fun getAll(): List<Transaction> =
+        transactionDao.getAll().map { it.toDomain() }
+
+    override suspend fun getAllDetailed(): List<Transaction> =
+        transactionDao.getAllDetailed().map { it.toDomain() }
+
     override suspend fun add(transaction: Transaction): Long = database.withTransaction {
         val id = transactionDao.insert(transaction.copy(id = 0L).toEntity())
         if (id == -1L) {
@@ -42,6 +53,26 @@ class TransactionRepositoryImpl @Inject constructor(
         }
         applyBalanceDelta(transaction, forward = true)
         id
+    }
+
+    override suspend fun update(transaction: Transaction) {
+        database.withTransaction {
+            val previous = transactionDao.getById(transaction.id)?.toDomain()
+                ?: throw IllegalArgumentException("تراکنش پیدا نشد.")
+            // Revert the old row first so changing account, type or target stays balanced.
+            transactionDao.deleteById(previous.id)
+            applyBalanceDelta(previous, forward = false)
+
+            transactionDao.insert(
+                transaction.copy(
+                    id = previous.id,
+                    // The SMS hash is the dedupe key and must survive an edit.
+                    rawSmsHash = previous.rawSmsHash,
+                    isManual = previous.isManual,
+                ).toEntity(),
+            )
+            applyBalanceDelta(transaction, forward = true)
+        }
     }
 
     override suspend fun delete(transaction: Transaction) {
@@ -54,18 +85,9 @@ class TransactionRepositoryImpl @Inject constructor(
     }
 
     private suspend fun applyBalanceDelta(transaction: Transaction, forward: Boolean) {
-        val signedAmount = if (forward) transaction.amountRials else -transaction.amountRials
-        when (transaction.type) {
-            TransactionType.INCOME ->
-                accountDao.adjustBalance(transaction.accountId, signedAmount)
-            TransactionType.EXPENSE ->
-                accountDao.adjustBalance(transaction.accountId, -signedAmount)
-            TransactionType.INTERNAL_TRANSFER -> {
-                accountDao.adjustBalance(transaction.accountId, -signedAmount)
-                transaction.targetAccountId?.let { targetId ->
-                    accountDao.adjustBalance(targetId, signedAmount)
-                }
-            }
+        val sign = if (forward) 1L else -1L
+        BalanceDeltas.forTransaction(transaction).forEach { delta ->
+            accountDao.adjustBalance(delta.accountId, delta.deltaRials * sign)
         }
     }
 

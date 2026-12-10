@@ -28,6 +28,7 @@ import ir.hesabyar.app.presentation.theme.expenseColor
 import ir.hesabyar.app.presentation.theme.incomeColor
 import ir.hesabyar.app.presentation.theme.transferColor
 import ir.hesabyar.app.presentation.theme.LocalAmountUnit
+import ir.hesabyar.app.presentation.theme.privateDigits
 import ir.hesabyar.app.util.JalaliDate
 import ir.hesabyar.app.util.UiMoney
 
@@ -106,7 +107,7 @@ fun TransactionRow(
         Spacer(Modifier.width(8.dp))
         Column(horizontalAlignment = Alignment.End) {
             Text(
-                text = "$sign${UiMoney.digits(transaction.amountRials, LocalAmountUnit.current)}"
+                text = "$sign${privateDigits(transaction.amountRials, LocalAmountUnit.current)}"
                     .trim(),
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.SemiBold,

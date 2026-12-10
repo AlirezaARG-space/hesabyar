@@ -1,0 +1,254 @@
+package ir.hesabyar.app.presentation.transactions
+
+import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import dagger.hilt.android.lifecycle.HiltViewModel
+import ir.hesabyar.app.domain.model.Account
+import ir.hesabyar.app.domain.model.Category
+import ir.hesabyar.app.domain.model.Transaction
+import ir.hesabyar.app.domain.model.TransactionType
+import ir.hesabyar.app.domain.repository.AccountRepository
+import ir.hesabyar.app.domain.repository.CategoryRepository
+import ir.hesabyar.app.domain.repository.PreferencesRepository
+import ir.hesabyar.app.domain.repository.TransactionRepository
+import ir.hesabyar.app.domain.usecase.TransactionDraft
+import ir.hesabyar.app.domain.usecase.UpdateTransactionUseCase
+import ir.hesabyar.app.util.AmountUnit
+import ir.hesabyar.app.util.JalaliDate
+import ir.hesabyar.app.util.MoneyFormatter
+import ir.hesabyar.app.util.PersianDigits
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import java.time.LocalTime
+import java.time.ZoneId
+import javax.inject.Inject
+
+data class TransactionDetailUiState(
+    val isLoading: Boolean = true,
+    val transaction: Transaction? = null,
+    val isEditing: Boolean = false,
+    val accounts: List<Account> = emptyList(),
+    val categories: List<Category> = emptyList(),
+    val type: TransactionType = TransactionType.EXPENSE,
+    val amountInput: String = "",
+    val selectedAccountId: Long? = null,
+    val targetAccountId: Long? = null,
+    val selectedCategoryId: Long? = null,
+    val date: JalaliDate = JalaliDate.today(),
+    val note: String = "",
+    val amountUnit: AmountUnit = AmountUnit.TOMAN,
+    val isSaving: Boolean = false,
+    val error: String? = null,
+    val deleted: Boolean = false,
+) {
+    val isTransfer: Boolean get() = type == TransactionType.INTERNAL_TRANSFER
+    val targetAccounts: List<Account>
+        get() = accounts.filter { it.isActive && it.id != selectedAccountId }
+    val sourceBalanceRials: Long
+        get() = accounts.firstOrNull { it.id == selectedAccountId }?.balanceRials ?: 0L
+}
+
+@HiltViewModel
+class TransactionDetailViewModel @Inject constructor(
+    savedStateHandle: SavedStateHandle,
+    private val transactionRepository: TransactionRepository,
+    accountRepository: AccountRepository,
+    categoryRepository: CategoryRepository,
+    preferencesRepository: PreferencesRepository,
+    private val updateTransaction: UpdateTransactionUseCase,
+) : ViewModel() {
+
+    private val transactionId: Long = savedStateHandle[ARG_TRANSACTION_ID] ?: -1L
+
+    private val _uiState = MutableStateFlow(TransactionDetailUiState())
+    val uiState: StateFlow<TransactionDetailUiState> = _uiState.asStateFlow()
+
+    init {
+        viewModelScope.launch {
+            transactionRepository.observeById(transactionId).collect { transaction ->
+                _uiState.update { it.copy(transaction = transaction, isLoading = false) }
+            }
+        }
+        viewModelScope.launch {
+            accountRepository.observeAccounts().collect { accounts ->
+                _uiState.update { it.copy(accounts = accounts) }
+            }
+        }
+        viewModelScope.launch {
+            categoryRepository.observeAll().collect { categories ->
+                _uiState.update { it.copy(categories = categories) }
+            }
+        }
+        viewModelScope.launch {
+            preferencesRepository.amountUnit.collect { unit ->
+                _uiState.update { it.copy(amountUnit = unit) }
+            }
+        }
+    }
+
+    fun startEdit() {
+        val transaction = _uiState.value.transaction ?: return
+        _uiState.update { state ->
+            state.copy(
+                isEditing = true,
+                type = transaction.type,
+                amountInput = MoneyFormatter.toUnitValue(
+                    transaction.amountRials,
+                    state.amountUnit,
+                ).toString(),
+                selectedAccountId = transaction.accountId,
+                targetAccountId = transaction.targetAccountId,
+                selectedCategoryId = transaction.categoryId,
+                date = JalaliDate.fromEpochMillis(transaction.timestamp),
+                note = transaction.description.orEmpty(),
+                error = null,
+            )
+        }
+    }
+
+    fun cancelEdit() {
+        _uiState.update { it.copy(isEditing = false, error = null) }
+    }
+
+    fun onTypeChange(type: TransactionType) {
+        _uiState.update { state ->
+            val target = if (type == TransactionType.INTERNAL_TRANSFER) {
+                state.targetAccountId?.takeIf { it != state.selectedAccountId }
+                    ?: state.accounts.firstOrNull {
+                        it.isActive && it.id != state.selectedAccountId
+                    }?.id
+            } else {
+                null
+            }
+            state.copy(
+                type = type,
+                selectedCategoryId = null,
+                targetAccountId = target,
+                error = null,
+            )
+        }
+    }
+
+    fun onAmountChange(value: String) {
+        val digits = PersianDigits.normalize(value).filter { it.isDigit() }.take(15)
+        _uiState.update { it.copy(amountInput = digits, error = null) }
+    }
+
+    fun onAccountSelected(accountId: Long) {
+        _uiState.update { state ->
+            val target = state.targetAccountId
+                ?.takeIf { it != accountId }
+                ?: state.accounts.firstOrNull { it.isActive && it.id != accountId }?.id
+            state.copy(selectedAccountId = accountId, targetAccountId = target, error = null)
+        }
+    }
+
+    fun onTargetAccountSelected(accountId: Long) {
+        _uiState.update { it.copy(targetAccountId = accountId, error = null) }
+    }
+
+    fun onCategorySelected(categoryId: Long) {
+        _uiState.update { state ->
+            state.copy(
+                selectedCategoryId = if (state.selectedCategoryId == categoryId) null else categoryId,
+            )
+        }
+    }
+
+    fun onDateSelected(date: JalaliDate) {
+        _uiState.update { it.copy(date = date) }
+    }
+
+    fun onNoteChange(value: String) {
+        _uiState.update { it.copy(note = value.take(120)) }
+    }
+
+    fun save() {
+        val state = _uiState.value
+        val transaction = state.transaction ?: return
+        if (state.isSaving) return
+
+        val accountId = state.selectedAccountId
+        if (accountId == null) {
+            _uiState.update { it.copy(error = "حساب را انتخاب کنید.") }
+            return
+        }
+        if (state.isTransfer && state.targetAccountId == null) {
+            _uiState.update { it.copy(error = "حساب مقصد را انتخاب کنید.") }
+            return
+        }
+        val amountRials = MoneyFormatter.parseToRials(state.amountInput, state.amountUnit)
+        if (amountRials == null || amountRials <= 0L) {
+            _uiState.update { it.copy(error = "مبلغ را درست وارد کنید.") }
+            return
+        }
+
+        viewModelScope.launch {
+            _uiState.update { it.copy(isSaving = true, error = null) }
+            try {
+                updateTransaction(
+                    transaction.id,
+                    TransactionDraft(
+                        accountId = accountId,
+                        type = state.type,
+                        amountRials = amountRials,
+                        categoryId = if (state.isTransfer) null else state.selectedCategoryId,
+                        timestamp = timestampFor(state.date, transaction.timestamp),
+                        description = state.note,
+                        targetAccountId = if (state.isTransfer) state.targetAccountId else null,
+                    ),
+                )
+                _uiState.update { it.copy(isSaving = false, isEditing = false) }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (throwable: Throwable) {
+                _uiState.update {
+                    it.copy(
+                        isSaving = false,
+                        error = throwable.message ?: "ویرایش تراکنش ناموفق بود.",
+                    )
+                }
+            }
+        }
+    }
+
+    fun delete() {
+        val transaction = _uiState.value.transaction ?: return
+        viewModelScope.launch {
+            try {
+                transactionRepository.delete(transaction)
+                _uiState.update { it.copy(deleted = true) }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (throwable: Throwable) {
+                _uiState.update {
+                    it.copy(error = throwable.message ?: "حذف تراکنش ناموفق بود.")
+                }
+            }
+        }
+    }
+
+    fun clearError() {
+        _uiState.update { it.copy(error = null) }
+    }
+
+    /** Keeps the original clock time unless the Jalali day actually changed. */
+    private fun timestampFor(date: JalaliDate, originalTimestamp: Long): Long {
+        val originalDate = JalaliDate.fromEpochMillis(originalTimestamp)
+        if (originalDate == date) return originalTimestamp
+        return date.toLocalDate()
+            .atTime(LocalTime.now())
+            .atZone(ZoneId.systemDefault())
+            .toInstant()
+            .toEpochMilli()
+    }
+
+    companion object {
+        const val ARG_TRANSACTION_ID = "transactionId"
+    }
+}

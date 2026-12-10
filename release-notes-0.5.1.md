@@ -1,4 +1,4 @@
-# HesabYar 0.5.1
+﻿# HesabYar 0.5.1
 
 Fixes Bank Melli's real SMS layout: the direction of every transaction is written as a
 trailing sign on the amount, and nothing on the line carries a currency unit.
@@ -6,16 +6,16 @@ trailing sign on the amount, and nothing on the line carries a currency unit.
 ```
 بانك ملي ايران
 برداشت:4,750,000-        ← هزینه
-حساب:87007
-مانده:320,791,083
+حساب:54321
+مانده:532,100,000
 0916-22:33
 ```
 
 ```
 بانك ملي ايران
 انتقال:7,000,000+        ← درآمد
-حساب:87007
-مانده:9,391,083
+حساب:54321
+مانده:5,432,100
 0917-09:58
 ```
 
@@ -24,12 +24,12 @@ trailing sign on the amount, and nothing on the line carries a currency unit.
 - **Trailing `+` / `-` decides the direction.** `+` is income and `-` is expense, and the
   sign overrides keywords. This matters because `انتقال` alone was previously treated as
   an expense; `انتقال:7,000,000+` is now correctly an income.
-- **Balances without a unit are read as Rials.** `مانده:320,791,083` now updates the
+- **Balances without a unit are read as Rials.** `مانده:532,100,000` now updates the
   account balance, just like `مانده: 45,200,000 ریال` did. Only the labelled `مانده` /
   `موجودی` line is used, so dates and account numbers cannot be mistaken for it.
 - **Bank Melli's `MMDD-HH:MM` date line is parsed.** `0916-22:33` becomes 16 Azar at
   22:33, with the year taken from the SMS receive time.
-- **Five-digit account lines work.** `حساب:87007` provides account suffix `87007` for
+- **Five-digit account lines work.** `حساب:54321` provides account suffix `54321` for
   sender tie-breaks and the rotated-short-code fallback.
 - Bare amounts are now limited to comma/dot grouping (e.g. `4,750,000`), so the parser
   cannot fold a following date into the amount.

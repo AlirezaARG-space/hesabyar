@@ -63,19 +63,24 @@ hesabyar/
 │       │   ├── HesabYarApp.kt    # @HiltAndroidApp + category seeding
 │       │   ├── MainActivity.kt   # edge-to-edge, forced RTL
 │       │   ├── data/
+│       │   │   ├── backup/       # checksummed JSON codec + atomic replace-only restore
 │       │   │   ├── local/        # Room entities, DAOs, AppDatabase, Converters, migrations
 │       │   │   ├── mapper/       # entity <-> domain
 │       │   │   ├── repository/   # repository implementations
 │       │   │   └── sms/          # SmsReceiver, SmsInboxReader (Android boundary)
 │       │   ├── domain/
+│       │   │   ├── analytics/    # month ranges, category donut, 6-month series
+│       │   │   ├── backup/       # BackupData DTOs + BackupFormatException
 │       │   │   ├── bank/         # IranianBanks BIN catalogue
 │       │   │   ├── crypto/       # coin catalogue + price math
 │       │   │   ├── error/        # typed exceptions
+│       │   │   ├── export/       # CSV builder (UTF-8 BOM, Excel escaping)
+│       │   │   ├── ledger/       # pure balance deltas (transfer-safe)
 │       │   │   ├── model/        # Account, Transaction, Category, Crypto*, SMS models
 │       │   │   ├── repository/   # interfaces
 │       │   │   ├── sms/          # normalizer, parser, router (pure Kotlin)
 │       │   │   ├── sync/         # TransactionSyncSource + stubs + coordinator
-│       │   │   └── usecase/      # manual + SMS ingestion + crypto wallet use cases
+│       │   │   └── usecase/      # manual, transfer, edit, SMS and crypto use cases
 │       │   ├── di/               # Hilt modules
 │       │   ├── presentation/
 │       │   │   ├── accounts/     # list + add/edit form
@@ -83,10 +88,12 @@ hesabyar/
 │       │   │   ├── dashboard/
 │       │   │   ├── finance/      # digital-asset wallets + live prices
 │       │   │   ├── navigation/
-│       │   │   ├── settings/     # permissions, historical sync, unit, roadmap
+│       │   │   ├── onboarding/   # first-launch name → lock → first account → ready
+│       │   │   ├── security/     # biometric prompt + launch lock screen
+│       │   │   ├── settings/     # permissions, sync, unit, lock, backup/CSV, roadmap
 │       │   │   ├── sms/          # unassigned SMS + reconciliation review
-│       │   │   ├── theme/        # colors, Vazirmatn typography, shapes
-│       │   │   └── transactions/ # list, filters, add sheet
+│       │   │   ├── theme/        # colors, Vazirmatn typography, shapes, privacy providers
+│       │   │   └── transactions/ # list, filters, add sheet, detail/edit/delete
 │       │   └── util/             # JalaliDate, PersianDigits, formatters
 │       └── test/java/ir/hesabyar/app/   # unit tests + fakes
 ```
@@ -190,7 +197,7 @@ Commit it. It is the migration safety net.
 | 1 | Foundation, Room, RTL/Persian theme, Jalali, accounts, manual transactions | **DONE** (46 tests + debug APK verified) |
 | 2 | SMS ingestion + parser + tests + permissions + reconciliation | **DONE** (117 tests + debug APK verified) |
 | 2.5 | Crypto live prices (Nobitex), Toman/USD switch, offline cache | **DONE** (167 tests + debug APK verified) |
-| 3 | Transfers, charts, biometric, privacy mode, JSON/CSV | Not started |
+| 3 | Onboarding, transfers, charts, biometric, privacy mode, JSON/CSV | **0.6.0 tagged** (implementation + 215 unit tests; remaining device verification tracked in `docs/PHASES.md`) |
 | 4 | Budgets, savings goals, 50/30/20 insights | Not started |
 
 Additional module delivered with Phase 2: **Finance → digital assets** (popular coins,
@@ -210,7 +217,9 @@ sync reads the newest inbox messages first instead of stopping months back), `v0
 for unknown labels, and balance-derived direction for unsigned transfers), and `v0.5.5`
 (required five-digit account suffix, reliable dashboard tab from any screen, all-time import
 from every registered sender, and Rial-aware transactions summary), each with a debug APK
-asset.
+asset. `v0.6.0` adds first-launch onboarding (with sender IDs, inbox sync and skip), internal
+transfers, transaction detail/edit/delete, Jalali analytics, the app lock, privacy mode,
+JSON backup/restore and CSV export.
 
 Detailed task lists and acceptance criteria: **`docs/PHASES.md`**.
 
@@ -273,15 +282,34 @@ Detailed task lists and acceptance criteria: **`docs/PHASES.md`**.
 - Offline Finance tab: seeded popular coins (BTC, ETH, USDT, …), manual decimal holdings,
   optional manual Rial value, edit/delete, and a documented "connect wallet later" stub.
 
-### Known Phase 1 limitations (intentional)
+### Phase 3 — implemented surface (pending device verification and review)
+
+- **First-launch onboarding:** name → optional app lock (device biometric/credential) →
+  first account (card, suffix, optional sender IDs + inbox sync) or «فعلاً رد کن» →
+  «همه چیز آماده است» → dashboard. Existing installs skip account creation.
+- **Internal transfers:** third transaction type with source/destination, same-account and
+  insufficient-balance checks, one `INTERNAL_TRANSFER` row, balances moved through
+  `BalanceDeltas` inside the repository transaction; excluded from income/expense analytics.
+- **Transaction detail/edit/delete:** edit reverses the old balance delta before applying the
+  new one, atomically; delete reverses and removes the row.
+- **Analytics:** Compose Canvas category donut, six-month income/expense bars, Jalali month
+  switcher, category legend on dashboard and transactions.
+- **Security:** `BiometricPrompt` (weak biometric or device PIN/pattern/password), launch lock,
+  re-lock after 30 s in the background, re-auth before disabling, `FLAG_SECURE` only while the
+  lock is on.
+- **Privacy mode:** app-wide `LocalPrivacyMode` masks balances on dashboard, cards, accounts,
+  transactions, SMS review and chart centre; persisted locally; forms remain editable.
+- **Backup/restore:** checksummed, versioned JSON of accounts, categories, transactions and
+  savings goals; SAF only; replace-only restore in one Room transaction with FK filtering.
+- **CSV export:** UTF-8 BOM, Jalali + ISO dates, Rial + Toman columns, Persian labels,
+  RFC-style escaping and formula-injection guard.
+
+### Known limitations (intentional)
 
 - Bank **official logos** are not bundled (trademarked). Cards use original brand-colour
   monogram emblems; swap them for official assets only if the human supplies licensed files.
-- Dashboard analytics are totals only; charts are Phase 3.
-- Balance is editable in the account form. This is for initial/reconciliation use; Phase 2 will
-  add an explicit SMS-driven reconciliation flow so edits are traceable.
-- No transaction edit/delete UI yet (repository already supports delete; UI is Phase 3).
-- `INTERNAL_TRANSFER` exists in the schema and is rejected by the use case until Phase 3.
+- Balance stays editable in the account form for initial/reconciliation use; SMS balance
+  application is auditable and can be turned off.
 - Crypto prices come only from the public Nobitex stats endpoint; holdings and wallet
   balances are manual. "Connect wallet" remains a UI stub until an API is approved.
 - Historical SMS import parses every message locally but ingests only messages whose sender
@@ -289,19 +317,26 @@ Detailed task lists and acceptance criteria: **`docs/PHASES.md`**.
 
 ---
 
-## 8. What to do next (Phase 3 kick-off)
+## 8. What to do next (Phase 3 verification, then Phase 4)
 
-Phase 2 is complete and awaiting review. Follow `docs/PHASES.md` → Phase 3:
+Phase 3 implementation is complete; `docs/PHASES.md` tracks the remaining verification and
+human review before Phase 4 starts. Verify on a device/emulator:
 
-1. Internal transfers with atomic source/destination balance updates.
-2. Transaction detail/edit/delete UI (repository already supports delete).
-3. Vico/Compose charts, Jalali month switcher, category breakdown.
-4. Optional biometric lock + privacy mode.
-5. JSON backup/restore and CSV export (SAF only, no storage permission, no cloud).
+1. Onboarding: fresh install shows name → lock → first account (sender ID + optional inbox
+   sync, with «فعلاً رد کن») → ready → dashboard; an existing install skips account creation.
+   The greeting matches the entered name.
+2. Transfers appear as a single `INTERNAL_TRANSFER` row and never change income/expense totals.
+3. Detail/edit/delete moves balances correctly and leaves no orphan delta.
+4. Dashboard charts match repository totals for the selected Jalali month.
+5. Lock: enable, relaunch, background >30 s, disable (requires re-auth); fall back to the device
+   credential and confirm no data is lost.
+6. Privacy: toggle on, every balance is masked, relaunch keeps it on.
+7. Backup: export, restore on a clean install, compare all four tables; corrupt files are
+   rejected. CSV opens in Excel with Persian intact.
 
-Keep the Phase 2 invariants: no raw SMS logging, every balance change is auditable (auto-
-apply is opt-out, not silent), and parser tests must stay green. Do not start Phase 3 until
-the human reviews this phase.
+Keep the privacy invariants: no raw SMS logging, every balance change is auditable (auto-
+apply is opt-out, not silent), and parser tests must stay green. Tag the release only after
+human review.
 
 ---
 

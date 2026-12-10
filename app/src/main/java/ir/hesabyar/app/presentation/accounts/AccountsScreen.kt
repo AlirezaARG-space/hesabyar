@@ -41,6 +41,7 @@ import ir.hesabyar.app.domain.model.Account
 import ir.hesabyar.app.presentation.components.BankLogo
 import ir.hesabyar.app.presentation.components.EmptyState
 import ir.hesabyar.app.presentation.theme.LocalAmountUnit
+import ir.hesabyar.app.presentation.theme.privateDigits
 import ir.hesabyar.app.util.BidiText
 import ir.hesabyar.app.util.CardFormatter
 import ir.hesabyar.app.util.PersianDigits
@@ -191,7 +192,7 @@ private fun AccountListRow(
             }
             Column(horizontalAlignment = Alignment.End) {
                 Text(
-                    text = UiMoney.digits(account.balanceRials, amountUnit),
+                    text = privateDigits(account.balanceRials, amountUnit),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold,
                 )

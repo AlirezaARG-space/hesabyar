@@ -38,12 +38,28 @@ class FakeAccountDao : AccountDao {
         return stored.id
     }
 
+    override suspend fun insertAll(accounts: List<AccountEntity>) {
+        accounts.forEach { account ->
+            val id = if (account.id != 0L) {
+                nextId = maxOf(nextId, account.id + 1)
+                account.id
+            } else {
+                nextId++
+            }
+            state.update { it + account.copy(id = id) }
+        }
+    }
+
     override suspend fun update(account: AccountEntity) {
         state.update { list -> list.map { if (it.id == account.id) account else it } }
     }
 
     override suspend fun delete(account: AccountEntity) {
         state.update { list -> list.filterNot { it.id == account.id } }
+    }
+
+    override suspend fun deleteAll() {
+        state.value = emptyList()
     }
 
     override suspend fun adjustBalance(accountId: Long, deltaRials: Long) {

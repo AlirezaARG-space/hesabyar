@@ -3,6 +3,7 @@ package ir.hesabyar.app.data.local.dao
 import androidx.room.Dao
 import androidx.room.Delete
 import androidx.room.Insert
+import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Update
 import ir.hesabyar.app.data.local.entity.AccountEntity
@@ -32,11 +33,17 @@ interface AccountDao {
     @Insert
     suspend fun insert(account: AccountEntity): Long
 
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertAll(accounts: List<AccountEntity>)
+
     @Update
     suspend fun update(account: AccountEntity)
 
     @Delete
     suspend fun delete(account: AccountEntity)
+
+    @Query("DELETE FROM accounts")
+    suspend fun deleteAll()
 
     @Query("UPDATE accounts SET balanceRials = balanceRials + :deltaRials WHERE id = :accountId")
     suspend fun adjustBalance(accountId: Long, deltaRials: Long)

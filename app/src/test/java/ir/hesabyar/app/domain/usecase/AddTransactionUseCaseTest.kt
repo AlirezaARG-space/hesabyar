@@ -147,7 +147,7 @@ class AddTransactionUseCaseTest {
     }
 
     @Test
-    fun `internal transfers are not enabled in phase one`() = runTest {
+    fun `a transfer without a destination account is rejected`() = runTest {
         val (addTransaction, _) = useCase()
 
         val error = runCatching {

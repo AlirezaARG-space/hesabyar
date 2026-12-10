@@ -58,6 +58,13 @@ data class JalaliDate(
         "${PersianDigits.toPersian(day)} $monthName ${PersianDigits.toPersian(year)}"
 
     /** ۱۴۰۳/۰۹/۱۲ */
+    fun formatNumericLatin(): String {
+        val yearPart = year.toString().padStart(4, '0')
+        val monthPart = month.toString().padStart(2, '0')
+        val dayPart = day.toString().padStart(2, '0')
+        return "$yearPart/$monthPart/$dayPart"
+    }
+
     fun formatNumeric(): String {
         val yearPart = year.toString().padStart(4, '0')
         val monthPart = month.toString().padStart(2, '0')

@@ -22,6 +22,7 @@ import androidx.compose.material.icons.outlined.ArrowDownward
 import androidx.compose.material.icons.outlined.ArrowUpward
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.SwapHoriz
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenuItem
@@ -136,6 +137,18 @@ fun AddTransactionSheet(
                         )
                     },
                 )
+                FilterChip(
+                    selected = state.isTransfer,
+                    onClick = { viewModel.onTypeChange(TransactionType.INTERNAL_TRANSFER) },
+                    label = { Text("انتقال") },
+                    leadingIcon = {
+                        Icon(
+                            Icons.Outlined.SwapHoriz,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp),
+                        )
+                    },
+                )
             }
 
             OutlinedTextField(
@@ -170,37 +183,62 @@ fun AddTransactionSheet(
             } else {
                 AccountSelector(
                     state = state,
+                    label = if (state.isTransfer) "از حساب" else "حساب",
+                    selectedId = state.selectedAccountId,
+                    excludeAccountId = null,
                     onAccountSelected = viewModel::onAccountSelected,
                 )
+                if (state.isTransfer) {
+                    AccountSelector(
+                        state = state,
+                        label = "به حساب",
+                        selectedId = state.targetAccountId,
+                        excludeAccountId = state.selectedAccountId,
+                        onAccountSelected = viewModel::onTargetAccountSelected,
+                    )
+                    val amountRials = MoneyFormatter.parseToRials(
+                        state.amountInput,
+                        state.amountUnit,
+                    )
+                    if (amountRials != null && amountRials > state.sourceBalanceRials) {
+                        Text(
+                            text = "موجودی حساب مبدأ برای این انتقال کافی نیست؛ با این حال ثبت می‌شود.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                    }
+                }
             }
 
-            Text(
-                text = "دسته‌بندی",
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            val categories = state.categories.filter { it.type == state.type }
-            if (categories.isEmpty()) {
+            if (!state.isTransfer) {
                 Text(
-                    text = "در حال آماده‌سازی دسته‌بندی‌ها…",
-                    style = MaterialTheme.typography.bodySmall,
+                    text = "دسته‌بندی",
+                    style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-            } else {
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    items(categories, key = { it.id }) { category ->
-                        FilterChip(
-                            selected = state.selectedCategoryId == category.id,
-                            onClick = { viewModel.onCategorySelected(category.id) },
-                            label = { Text(category.name) },
-                            leadingIcon = {
-                                Icon(
-                                    imageVector = CategoryIcons.iconFor(category.iconName),
-                                    contentDescription = null,
-                                    modifier = Modifier.size(16.dp),
-                                )
-                            },
-                        )
+                val categories = state.categories.filter { it.type == state.type }
+                if (categories.isEmpty()) {
+                    Text(
+                        text = "در حال آماده‌سازی دسته‌بندی‌ها…",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                } else {
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        items(categories, key = { it.id }) { category ->
+                            FilterChip(
+                                selected = state.selectedCategoryId == category.id,
+                                onClick = { viewModel.onCategorySelected(category.id) },
+                                label = { Text(category.name) },
+                                leadingIcon = {
+                                    Icon(
+                                        imageVector = CategoryIcons.iconFor(category.iconName),
+                                        contentDescription = null,
+                                        modifier = Modifier.size(16.dp),
+                                    )
+                                },
+                            )
+                        }
                     }
                 }
             }
@@ -248,7 +286,10 @@ fun AddTransactionSheet(
                         color = MaterialTheme.colorScheme.onPrimary,
                     )
                 } else {
-                    Text("ثبت تراکنش", fontWeight = FontWeight.SemiBold)
+                    Text(
+                        text = if (state.isTransfer) "ثبت انتقال" else "ثبت تراکنش",
+                        fontWeight = FontWeight.SemiBold,
+                    )
                 }
             }
             Spacer(Modifier.height(4.dp))
@@ -271,11 +312,14 @@ fun AddTransactionSheet(
 @Composable
 private fun AccountSelector(
     state: AddTransactionUiState,
+    label: String,
+    selectedId: Long?,
+    excludeAccountId: Long?,
     onAccountSelected: (Long) -> Unit,
 ) {
     var expanded by remember { mutableStateOf(false) }
-    val selected = state.accounts.firstOrNull { it.id == state.selectedAccountId }
-    val label = selected?.let {
+    val selected = state.accounts.firstOrNull { it.id == selectedId }
+    val value = selected?.let {
         "${it.bankName} • ${BidiText.isolate(CardFormatter.mask(it.cardNumber))}"
     } ?: "انتخاب حساب"
 
@@ -284,10 +328,10 @@ private fun AccountSelector(
         onExpandedChange = { expanded = it },
     ) {
         OutlinedTextField(
-            value = label,
+            value = value,
             onValueChange = {},
             readOnly = true,
-            label = { Text("حساب") },
+            label = { Text(label) },
             leadingIcon = selected?.let { account ->
                 {
                     BankLogoSmall(
@@ -305,30 +349,32 @@ private fun AccountSelector(
             expanded = expanded,
             onDismissRequest = { expanded = false },
         ) {
-            state.accounts.filter { it.isActive }.forEach { account ->
-                DropdownMenuItem(
-                    leadingIcon = {
-                        BankLogoSmall(
-                            bankName = account.bankName,
-                            colorHex = account.colorHex,
-                        )
-                    },
-                    text = {
-                        Column {
-                            Text(account.bankName)
-                            Text(
-                                text = BidiText.isolate(CardFormatter.mask(account.cardNumber)),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            state.accounts
+                .filter { it.isActive && it.id != excludeAccountId }
+                .forEach { account ->
+                    DropdownMenuItem(
+                        leadingIcon = {
+                            BankLogoSmall(
+                                bankName = account.bankName,
+                                colorHex = account.colorHex,
                             )
-                        }
-                    },
-                    onClick = {
-                        onAccountSelected(account.id)
-                        expanded = false
-                    },
-                )
-            }
+                        },
+                        text = {
+                            Column {
+                                Text(account.bankName)
+                                Text(
+                                    text = BidiText.isolate(CardFormatter.mask(account.cardNumber)),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        },
+                        onClick = {
+                            onAccountSelected(account.id)
+                            expanded = false
+                        },
+                    )
+                }
         }
     }
 }

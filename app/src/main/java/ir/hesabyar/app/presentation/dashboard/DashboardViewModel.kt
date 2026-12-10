@@ -3,6 +3,9 @@ package ir.hesabyar.app.presentation.dashboard
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import ir.hesabyar.app.domain.analytics.AnalyticsCalculator
+import ir.hesabyar.app.domain.analytics.CategorySlice
+import ir.hesabyar.app.domain.analytics.MonthSeries
 import ir.hesabyar.app.domain.model.Account
 import ir.hesabyar.app.domain.model.Transaction
 import ir.hesabyar.app.domain.model.TransactionType
@@ -12,6 +15,7 @@ import ir.hesabyar.app.domain.repository.TransactionRepository
 import ir.hesabyar.app.util.AmountUnit
 import ir.hesabyar.app.util.JalaliCalendar
 import ir.hesabyar.app.util.JalaliDate
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -22,46 +26,89 @@ data class DashboardUiState(
     val isLoading: Boolean = true,
     val accounts: List<Account> = emptyList(),
     val totalBalanceRials: Long = 0L,
+    val selectedMonth: JalaliDate = JalaliDate.today(),
     val monthLabel: String = "",
+    val canGoNextMonth: Boolean = false,
     val monthlyIncomeRials: Long = 0L,
     val monthlyExpenseRials: Long = 0L,
+    val expenseSlices: List<CategorySlice> = emptyList(),
+    val monthSeries: List<MonthSeries> = emptyList(),
     val recentTransactions: List<Transaction> = emptyList(),
     val amountUnit: AmountUnit = AmountUnit.TOMAN,
-)
+    val privacyMode: Boolean = false,
+    val userName: String = "",
+) {
+    val hasExpenses: Boolean get() = monthlyExpenseRials > 0L
+}
 
 @HiltViewModel
 class DashboardViewModel @Inject constructor(
     accountRepository: AccountRepository,
     transactionRepository: TransactionRepository,
-    preferencesRepository: PreferencesRepository,
+    private val preferencesRepository: PreferencesRepository,
 ) : ViewModel() {
 
-    private val month: JalaliDate = JalaliDate.today()
-    private val monthRange = JalaliCalendar.monthRange(month)
+    private val selectedMonth = MutableStateFlow(JalaliDate.today())
+
+    private data class DisplayPrefs(
+        val amountUnit: AmountUnit,
+        val privacyMode: Boolean,
+        val userName: String,
+    )
+
+    private val displayPrefs = combine(
+        preferencesRepository.amountUnit,
+        preferencesRepository.privacyMode,
+        preferencesRepository.userName,
+    ) { amountUnit, privacyMode, userName -> DisplayPrefs(amountUnit, privacyMode, userName) }
 
     val uiState: StateFlow<DashboardUiState> = combine(
         accountRepository.observeAccounts(),
-        transactionRepository.observeBetween(monthRange.first, monthRange.last),
-        transactionRepository.observeRecent(6),
-        preferencesRepository.amountUnit,
-    ) { accounts, monthTransactions, recent, amountUnit ->
+        transactionRepository.observeAll(),
+        selectedMonth,
+        displayPrefs,
+    ) { accounts, allTransactions, month, prefs ->
+        val range = JalaliCalendar.monthRange(month)
+        val monthTransactions = allTransactions.filter { it.timestamp in range }
+        val today = JalaliDate.today()
         DashboardUiState(
             isLoading = false,
             accounts = accounts,
             totalBalanceRials = accounts.filter { it.isActive }.sumOf { it.balanceRials },
+            selectedMonth = month,
             monthLabel = month.formatMonthYear(),
+            canGoNextMonth = month.startOfMonth() < today.startOfMonth(),
             monthlyIncomeRials = monthTransactions
                 .filter { it.type == TransactionType.INCOME }
                 .sumOf { it.amountRials },
             monthlyExpenseRials = monthTransactions
                 .filter { it.type == TransactionType.EXPENSE }
                 .sumOf { it.amountRials },
-            recentTransactions = recent,
-            amountUnit = amountUnit,
+            expenseSlices = AnalyticsCalculator.expenseBreakdown(monthTransactions),
+            monthSeries = AnalyticsCalculator.monthlySeries(allTransactions, month),
+            recentTransactions = allTransactions.take(6),
+            amountUnit = prefs.amountUnit,
+            privacyMode = prefs.privacyMode,
+            userName = prefs.userName,
         )
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
-        initialValue = DashboardUiState(monthLabel = month.formatMonthYear()),
+        initialValue = DashboardUiState(),
     )
+
+    fun previousMonth() {
+        selectedMonth.value = AnalyticsCalculator.shiftMonth(selectedMonth.value, -1)
+    }
+
+    fun nextMonth() {
+        val next = AnalyticsCalculator.shiftMonth(selectedMonth.value, 1)
+        if (next.startOfMonth() <= JalaliDate.today().startOfMonth()) {
+            selectedMonth.value = next
+        }
+    }
+
+    fun togglePrivacyMode() {
+        preferencesRepository.setPrivacyMode(!preferencesRepository.privacyMode.value)
+    }
 }

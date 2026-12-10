@@ -17,6 +17,9 @@ interface CategoryDao {
     @Query("SELECT * FROM categories WHERE type = :type ORDER BY id ASC")
     fun observeByType(type: TransactionType): Flow<List<CategoryEntity>>
 
+    @Query("SELECT * FROM categories ORDER BY type ASC, id ASC")
+    suspend fun getAll(): List<CategoryEntity>
+
     @Query("SELECT * FROM categories WHERE id = :id")
     suspend fun getById(id: Long): CategoryEntity?
 
@@ -25,6 +28,9 @@ interface CategoryDao {
 
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertAll(categories: List<CategoryEntity>): List<Long>
+
+    @Query("DELETE FROM categories")
+    suspend fun deleteAll()
 
     @Query("UPDATE categories SET monthlyBudgetRials = :budgetRials WHERE id = :categoryId")
     suspend fun updateMonthlyBudget(categoryId: Long, budgetRials: Long?)

@@ -34,6 +34,8 @@ import ir.hesabyar.app.presentation.dashboard.DashboardScreen
 import ir.hesabyar.app.presentation.finance.FinanceScreen
 import ir.hesabyar.app.presentation.settings.SettingsScreen
 import ir.hesabyar.app.presentation.sms.SmsReviewScreen
+import ir.hesabyar.app.presentation.transactions.TransactionDetailScreen
+import ir.hesabyar.app.presentation.transactions.TransactionDetailViewModel
 import ir.hesabyar.app.presentation.transactions.TransactionsScreen
 
 sealed class AppDestination(val route: String) {
@@ -47,6 +49,11 @@ sealed class AppDestination(val route: String) {
     data object AccountForm : AppDestination("account_form?accountId={accountId}") {
         const val ARG_ACCOUNT_ID = "accountId"
         fun createRoute(accountId: Long = -1L): String = "account_form?accountId=$accountId"
+    }
+
+    data object TransactionDetail : AppDestination("transaction/{transactionId}") {
+        const val ARG_TRANSACTION_ID = "transactionId"
+        fun createRoute(transactionId: Long): String = "transaction/$transactionId"
     }
 }
 
@@ -98,6 +105,9 @@ fun AppNavHost() {
     val editAccount: (Long) -> Unit = { accountId ->
         navController.navigate(AppDestination.AccountForm.createRoute(accountId))
     }
+    val openTransaction: (Long) -> Unit = { transactionId ->
+        navController.navigate(AppDestination.TransactionDetail.createRoute(transactionId))
+    }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -134,11 +144,15 @@ fun AppNavHost() {
                     },
                     onAddAccount = addAccount,
                     onEditAccount = editAccount,
+                    onOpenTransaction = openTransaction,
                 )
             }
 
             composable(AppDestination.Transactions.route) {
-                TransactionsScreen(onAddAccount = addAccount)
+                TransactionsScreen(
+                    onAddAccount = addAccount,
+                    onOpenTransaction = openTransaction,
+                )
             }
 
             composable(AppDestination.Accounts.route) {
@@ -178,6 +192,17 @@ fun AppNavHost() {
                 AccountFormScreen(
                     onBack = { navController.popBackStack() },
                 )
+            }
+
+            composable(
+                route = AppDestination.TransactionDetail.route,
+                arguments = listOf(
+                    navArgument(TransactionDetailViewModel.ARG_TRANSACTION_ID) {
+                        type = NavType.LongType
+                    },
+                ),
+            ) {
+                TransactionDetailScreen(onBack = { navController.popBackStack() })
             }
         }
     }

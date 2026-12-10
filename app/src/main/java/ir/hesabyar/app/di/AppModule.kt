@@ -7,6 +7,8 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import ir.hesabyar.app.domain.usecase.HistoricalSmsSyncUseCase
+import ir.hesabyar.app.domain.usecase.SmsSyncRunner
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -32,4 +34,9 @@ object AppModule {
     @Singleton
     fun provideSharedPreferences(@ApplicationContext context: Context): SharedPreferences =
         context.getSharedPreferences("hesabyar_prefs", Context.MODE_PRIVATE)
+
+    @Provides
+    @Singleton
+    fun provideSmsSyncRunner(useCase: HistoricalSmsSyncUseCase): SmsSyncRunner =
+        SmsSyncRunner { useCase() }
 }

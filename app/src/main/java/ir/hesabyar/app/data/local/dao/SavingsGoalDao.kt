@@ -14,9 +14,18 @@ interface SavingsGoalDao {
     @Query("SELECT * FROM savings_goals ORDER BY id ASC")
     fun observeAll(): Flow<List<SavingsGoalEntity>>
 
+    @Query("SELECT * FROM savings_goals ORDER BY id ASC")
+    suspend fun getAll(): List<SavingsGoalEntity>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsert(goal: SavingsGoalEntity): Long
 
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertAll(goals: List<SavingsGoalEntity>)
+
     @Delete
     suspend fun delete(goal: SavingsGoalEntity)
+
+    @Query("DELETE FROM savings_goals")
+    suspend fun deleteAll()
 }

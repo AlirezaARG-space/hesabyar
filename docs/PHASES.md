@@ -233,54 +233,70 @@ correct on realistic Iranian formats and never double-counts.
 
 ---
 
-## Phase 3 — Analytics, Security & Portability ⬜
+## Phase 3 — Analytics, Security & Portability 🟡
 
 **Goal:** the app becomes a complete daily driver: transfers, charts, lock, backup/export.
+Implementation is complete and unit-tested; on-device verification and human review remain.
+
+### 3.0 First-launch onboarding
+- [x] Welcome screen asks for the user's name and stores it locally for the dashboard greeting.
+- [x] Optional app lock step using the device biometric/credential prompt
+      (fingerprint, face, pattern, PIN or password; no in-app password is stored).
+- [x] First-account step reuses `SaveAccountUseCase` (bank detection, 5-digit suffix, balance).
+- [x] Optional sender-ID field with bank suggestions, so the first account is ready for automatic
+      SMS capture from the start.
+- [x] Optional one-shot inbox sync with the SMS permission asked in context; shows a Persian
+      summary (scanned/inserted/duplicates) and a "continue" action.
+- [x] «فعلاً رد کن» skips the account step; the user can add a card later from «حساب‌ها».
+- [x] Existing installs skip account creation instead of adding a duplicate.
+- [x] Final «همه چیز آماده است» confirmation before the dashboard.
+- [x] Unit tests for step transitions, preference persistence and first-account validation.
 
 ### 3.1 Internal transfers
-- [ ] UI: «انتقال بین حساب‌ها» with source/destination (must differ) + amount + date + note.
-- [ ] Deduct source, add destination atomically; one `INTERNAL_TRANSFER` row.
-- [ ] Excluded from income/expense totals and category charts.
-- [ ] Validation: same account, insufficient balance warning, inactive accounts.
-- [ ] Transaction detail/edit/delete UI (delete reverses balance atomically).
+- [x] UI: «انتقال بین حساب‌ها» with source/destination (must differ) + amount + date + note.
+- [x] Deduct source, add destination atomically; one `INTERNAL_TRANSFER` row.
+- [x] Excluded from income/expense totals and category charts.
+- [x] Validation: same account, insufficient balance warning, inactive accounts.
+- [x] Transaction detail/edit/delete UI (delete reverses balance atomically).
 
 ### 3.2 Dashboard analytics
-- [ ] Vico (or Compose Charts) donut of expenses by category for the Jalali month.
-- [ ] Income vs expense bar/line for last 6 Jalali months.
-- [ ] Month switcher (previous/next Jalali month) on dashboard/transactions.
-- [ ] Category breakdown list with percentages; empty/loading states.
-- [ ] Chart colours accessible in light/dark; legends in Persian.
+- [x] Compose Canvas donut of expenses by category for the Jalali month.
+- [x] Income vs expense bar/line for last 6 Jalali months.
+- [x] Month switcher (previous/next Jalali month) on dashboard/transactions.
+- [x] Category breakdown list with percentages; empty/loading states.
+- [x] Chart colours accessible in light/dark; legends in Persian.
 
 ### 3.3 Security
-- [ ] Optional biometric lock on launch and on return from background (>30s).
-- [ ] `BiometricPrompt` with device-credential fallback (PIN/pattern/password).
-- [ ] Settings toggle + re-auth before disabling.
-- [ ] No screenshot in recents (`FLAG_SECURE`) when lock is enabled — decide with human.
-- [ ] Lock state never blocks Room migrations or data integrity.
+- [x] Optional biometric lock on launch and on return from background (>30s).
+- [x] `BiometricPrompt` with device-credential fallback (PIN/pattern/password).
+- [x] Settings toggle + re-auth before disabling.
+- [x] No screenshot in recents (`FLAG_SECURE`) only while the lock is enabled — approved.
+- [x] Lock state never blocks Room migrations or data integrity.
 
 ### 3.4 Privacy mode
-- [ ] Eye toggle on dashboard masks every balance as `••••••`.
-- [ ] Mask propagates to cards, totals, transactions, account list.
-- [ ] Preference persists locally (DataStore/SharedPreferences); default off.
-- [ ] Amounts still usable in forms; only display is masked.
+- [x] Eye toggle on dashboard masks every balance as `••••••`.
+- [x] Mask propagates to cards, totals, transactions, account list, SMS review and chart centre.
+- [x] Preference persists locally (SharedPreferences); default off.
+- [x] Amounts still usable in forms; only display is masked.
 
 ### 3.5 Backup / restore (JSON)
-- [ ] Export all 4 tables + schema version + timestamps to JSON via SAF (`CreateDocument`).
-- [ ] Import with validation: schema version, checksums, conflict strategy (replace/merge) chosen
-      by user, confirmation dialog, all-or-nothing transaction.
-- [ ] Never require storage permission (SAF only); no cloud.
-- [ ] Tests for round-trip serialization and invalid/corrupt files.
+- [x] Export all 4 tables + schema version + timestamps to JSON via SAF (`CreateDocument`).
+- [x] Import with validation: schema version, SHA-256 checksum, replace-only strategy,
+      confirmation dialog, all-or-nothing transaction.
+- [x] Never require storage permission (SAF only); no cloud.
+- [x] Tests for round-trip serialization and invalid/corrupt files.
 
 ### 3.6 CSV export
-- [ ] Export transactions with UTF-8 **BOM** so Excel shows Persian correctly.
-- [ ] Columns: date (Jalali + ISO), account, type, amount Rials, amount Toman, category, note,
+- [x] Export transactions with UTF-8 **BOM** so Excel shows Persian correctly.
+- [x] Columns: date (Jalali + ISO), account, type, amount Rials, amount Toman, category, note,
       source (manual/SMS), hash.
-- [ ] Proper escaping of commas/quotes/newlines; SAF `CreateDocument`.
+- [x] Proper escaping of commas/quotes/newlines and formula-injection guard; SAF `CreateDocument`.
 
 ### 3.7 Quality
-- [ ] Unit tests: transfer balances/totals, backup round-trip, CSV escaping, privacy masking state.
+- [x] Unit tests: transfer balances/totals, backup round-trip, CSV escaping, privacy masking state,
+      onboarding transitions.
 - [ ] Instrumented/UI smoke tests for lock and transfer flows (optional but preferred).
-- [ ] Update docs; tag `v0.3.0-phase3`.
+- [ ] Human review; update release notes and tag the release.
 
 ### Phase 3 acceptance criteria
 - A transfer moves money between own accounts without changing income/expense reports.

@@ -1,4 +1,4 @@
-# HesabYar 0.5.2
+﻿# HesabYar 0.5.2
 
 Fixes the total balance after upgrading: **موجودی کل** now takes the bank's latest `مانده`
 even for SMS that were imported by older builds.
@@ -15,7 +15,7 @@ their `مانده` was never applied.
 
 Example: two Melli messages (`برداشت:4,750,000-` and `انتقال:7,000,000+`) plus an opening
 balance could leave the dashboard at `۸۱۵,۹۴۶ تومان` instead of the bank's own
-`939,108 تومان` (`9,391,083 ریال`).
+`543,210 تومان` (`5,432,100 ریال`).
 
 ## What changed
 
@@ -33,7 +33,7 @@ balance could leave the dashboard at `۸۱۵,۹۴۶ تومان` instead of the b
 2. Make sure **ثبت خودکار ماندهٔ بانک** in Settings is on (default).
 3. Run **همگام‌سازی پیامک‌های قبلی** once. The summary will show the messages as
    duplicates, but the balance is corrected to the newest `مانده`.
-4. **موجودی کل** should now match the bank SMS: `9,391,083 ریال` = `۹۳۹,۱۰۸ تومان` in the
+4. **موجودی کل** should now match the bank SMS: `5,432,100 ریال` = `۹۳۹,۱۰۸ تومان` in the
    example.
 
 Transaction rows imported by 0.5.0 with the wrong sign are not rewritten automatically.

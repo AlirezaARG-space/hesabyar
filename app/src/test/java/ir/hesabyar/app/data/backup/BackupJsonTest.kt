@@ -1,0 +1,107 @@
+package ir.hesabyar.app.data.backup
+
+import ir.hesabyar.app.domain.backup.BackupAccount
+import ir.hesabyar.app.domain.backup.BackupCategory
+import ir.hesabyar.app.domain.backup.BackupData
+import ir.hesabyar.app.domain.backup.BackupFormatException
+import ir.hesabyar.app.domain.backup.BackupSavingsGoal
+import ir.hesabyar.app.domain.backup.BackupTransaction
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class BackupJsonTest {
+
+    private val snapshot = BackupData(
+        appVersion = "test",
+        accounts = listOf(
+            BackupAccount(
+                id = 7L,
+                bankName = "بانک نمونه",
+                cardNumber = "6037990000000000",
+                accountNumber = "54321",
+                iban = "IR000000000000000000000000",
+                balanceRials = 5_432_100L,
+                smsSenderIds = listOf("9830009417", "BankSample"),
+                colorHex = "#123456",
+                isActive = true,
+            ),
+        ),
+        categories = listOf(
+            BackupCategory(
+                id = 11L,
+                name = "خوراک",
+                iconName = "restaurant",
+                type = "EXPENSE",
+                monthlyBudgetRials = 5_000_000L,
+            ),
+        ),
+        transactions = listOf(
+            BackupTransaction(
+                id = 20L,
+                accountId = 7L,
+                type = "EXPENSE",
+                amountRials = 1_200_000L,
+                categoryId = 11L,
+                timestamp = 1_700_000_000_000L,
+                description = "ناهار، با \"دوست\"",
+                rawSmsHash = null,
+                isManual = true,
+            ),
+        ),
+        savingsGoals = listOf(
+            BackupSavingsGoal(
+                id = 3L,
+                title = "سفر",
+                targetAmountRials = 50_000_000L,
+                currentAmountRials = 10_000_000L,
+            ),
+        ),
+    )
+
+    @Test
+    fun `round trip preserves every field`() {
+        val decoded = BackupJson.decode(BackupJson.encode(snapshot))
+
+        assertEquals(snapshot.copy(checksum = decoded.checksum), decoded)
+        assertEquals(1, decoded.transactions.size)
+        assertEquals(5_000_000L, decoded.categories.single().monthlyBudgetRials)
+        assertEquals(listOf("9830009417", "BankSample"), decoded.accounts.single().smsSenderIds)
+    }
+
+    @Test
+    fun `tampered amount is rejected by the checksum`() {
+        val json = BackupJson.encode(snapshot)
+            .replace("\"amountRials\": 1200000", "\"amountRials\": 9900000")
+
+        val error = runCatching { BackupJson.decode(json) }.exceptionOrNull()
+
+        assertTrue(error is BackupFormatException)
+    }
+
+    @Test
+    fun `newer format version is rejected`() {
+        val json = BackupJson.encode(snapshot.copy(formatVersion = 99))
+
+        val error = runCatching { BackupJson.decode(json) }.exceptionOrNull()
+
+        assertTrue(error is BackupFormatException)
+        assertTrue(error?.message.orEmpty().contains("نسخه"))
+    }
+
+    @Test
+    fun `garbage and empty files are rejected`() {
+        assertTrue(runCatching { BackupJson.decode("not json") }.exceptionOrNull() is BackupFormatException)
+        assertTrue(runCatching { BackupJson.decode("   ") }.exceptionOrNull() is BackupFormatException)
+        assertTrue(runCatching { BackupJson.decode("{}") }.exceptionOrNull() is BackupFormatException)
+    }
+
+    @Test
+    fun `checksum accepts uppercase hex`() {
+        val json = BackupJson.encode(snapshot)
+        val decoded = BackupJson.decode(json)
+        val upper = json.replace(decoded.checksum, decoded.checksum.uppercase())
+
+        assertEquals(decoded, BackupJson.decode(upper))
+    }
+}

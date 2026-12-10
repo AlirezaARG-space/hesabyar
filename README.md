@@ -8,11 +8,11 @@ cloud sync. The UI is Persian and fully RTL, uses the **Vazirmatn** font and the
 network capability is the optional live crypto price feed from the public Nobitex API;
 everything else works without internet.
 
-> Status: **Phase 2 (SMS automation) is complete.** Version 0.5.3 requires an explicit SMS
-> sender ID on every account, ships the bank SMS parser, runtime permissions, historical SMS
-> sync, the review queue for ambiguous SMS / balance mismatches, and the **Digital assets**
-> section with **live Nobitex prices and a Toman/USD switch**. The launcher label follows the
-> device language (`HesabYar` / `حساب‌یار`).
+> Status: **Phase 3 is implemented and tagged `v0.6.0`; the remaining on-device checks and
+> human review are tracked in `docs/PHASES.md`.** Phase 3 adds first-launch onboarding, internal
+> transfers, transaction detail/edit/delete, Jalali charts, an optional biometric/device-credential
+> lock, privacy mode, checksummed JSON backup/restore and Excel-ready CSV export. The launcher
+> label follows the device language (`HesabYar` / `حساب‌یار`).
 
 ## Phase 1 features
 
@@ -55,14 +55,37 @@ everything else works without internet.
 - "Connect wallet" is price-only for now: prices are read, coin amounts stay manual (no API
   keys, no exchange login)
 
+## Phase 3 features
+
+- **First-launch onboarding:** asks for your name, offers the app lock (fingerprint, face,
+  pattern, PIN or device password), then adds the first bank account — card, suffix, optional
+  sender ID with suggestions, and an optional inbox sync with a Persian result summary — and
+  confirms before the dashboard. You can skip the card for now and add it later; existing
+  installs keep their accounts and skip account creation.
+- **Internal transfers:** move money between your own accounts; they never count as income or
+  expense in reports, and both balances update atomically.
+- **Transaction detail/edit/delete:** edit an amount, account, category or note, or delete a
+  transaction; balances are reversed safely.
+- **Dashboard analytics:** category donut and six-month income/expense bars for the selected
+  Jalali month, with a previous/next month switcher.
+- **App lock:** optional biometric/device-credential prompt on launch and after 30 seconds in
+  the background; turning it off requires re-authentication. Screenshots/recents thumbnails
+  are blocked while the lock is enabled.
+- **Privacy mode:** masks every balance on screen with `••••••` and stays on after relaunch;
+  amount fields remain editable.
+- **JSON backup/restore:** checksummed file with accounts, categories, transactions and savings
+  goals; restore replaces the current data in one transaction.
+- **CSV export:** UTF-8 with BOM so Excel shows Persian correctly; Jalali and ISO dates plus
+  Rial and Toman columns.
+
 ## Privacy
 
 - `INTERNET` exists solely to fetch public coin prices from `apiv2.nobitex.ir`. No account,
   transaction or SMS data is ever sent; a request contains only coin symbols and the quote
   currency (Rial/USDT).
 - No analytics, ads, crash reporting or cloud sync.
-- System auto-backup is disabled; data leaves the device only through an explicit export
-  (Phase 3).
+- System auto-backup is disabled; data leaves the device only through the explicit JSON/CSV
+  export you start yourself.
 - SMS content (Phase 2) is processed entirely on-device and never stored or logged in full.
 - Offline, the assets section shows the last cached prices and the rest of the app works
   normally.

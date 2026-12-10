@@ -95,11 +95,55 @@ interface TransactionDao {
         toTimestamp: Long,
     ): Flow<Long>
 
+    @Query(
+        """
+        SELECT t.*,
+               a.bankName AS accountName,
+               ta.bankName AS targetAccountName,
+               c.name AS categoryName,
+               c.iconName AS categoryIconName
+        FROM transactions t
+        LEFT JOIN accounts a ON a.id = t.accountId
+        LEFT JOIN accounts ta ON ta.id = t.targetAccountId
+        LEFT JOIN categories c ON c.id = t.categoryId
+        WHERE t.id = :id
+        """,
+    )
+    fun observeByIdDetailed(id: Long): Flow<TransactionWithDetails?>
+
+    @Query("SELECT * FROM transactions WHERE id = :id")
+    suspend fun getById(id: Long): TransactionEntity?
+
+    @Query("SELECT * FROM transactions ORDER BY timestamp ASC")
+    suspend fun getAll(): List<TransactionEntity>
+
+    @Query(
+        """
+        SELECT t.*,
+               a.bankName AS accountName,
+               ta.bankName AS targetAccountName,
+               c.name AS categoryName,
+               c.iconName AS categoryIconName
+        FROM transactions t
+        LEFT JOIN accounts a ON a.id = t.accountId
+        LEFT JOIN accounts ta ON ta.id = t.targetAccountId
+        LEFT JOIN categories c ON c.id = t.categoryId
+        ORDER BY t.timestamp ASC
+        """,
+    )
+    suspend fun getAllDetailed(): List<TransactionWithDetails>
+
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insert(transaction: TransactionEntity): Long
 
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertAll(transactions: List<TransactionEntity>)
+
     @Query("DELETE FROM transactions WHERE id = :id")
     suspend fun deleteById(id: Long): Int
+
+    @Query("DELETE FROM transactions")
+    suspend fun deleteAll()
 
     @Query("SELECT COUNT(*) FROM transactions")
     suspend fun count(): Int

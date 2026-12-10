@@ -49,6 +49,7 @@ import ir.hesabyar.app.domain.model.UnassignedSms
 import ir.hesabyar.app.presentation.components.EmptyState
 import ir.hesabyar.app.presentation.components.SectionHeader
 import ir.hesabyar.app.presentation.theme.LocalAmountUnit
+import ir.hesabyar.app.presentation.theme.privateMoney
 import ir.hesabyar.app.util.JalaliDate
 import ir.hesabyar.app.util.UiMoney
 import kotlinx.coroutines.flow.collectLatest
@@ -165,7 +166,7 @@ private fun InboxCard(
                     },
                 )
                 Text(
-                    text = UiMoney.display(sms.amountRials, unit),
+                    text = privateMoney(sms.amountRials, unit),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                 )
@@ -247,11 +248,11 @@ private fun ReconciliationCard(
             )
             Spacer(Modifier.height(6.dp))
             Text(
-                text = "موجودی فعلی: ${UiMoney.display(item.currentBalanceRials, unit)}",
+                text = "موجودی فعلی: ${privateMoney(item.currentBalanceRials, unit)}",
                 style = MaterialTheme.typography.bodySmall,
             )
             Text(
-                text = "موجودی گزارش بانک: ${UiMoney.display(item.parsedBalanceRials, unit)}",
+                text = "موجودی گزارش بانک: ${privateMoney(item.parsedBalanceRials, unit)}",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.primary,
             )

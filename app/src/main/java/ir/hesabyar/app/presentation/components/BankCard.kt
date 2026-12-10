@@ -31,6 +31,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import ir.hesabyar.app.domain.model.Account
 import ir.hesabyar.app.presentation.theme.LocalAmountUnit
+import ir.hesabyar.app.presentation.theme.privateMoney
 import ir.hesabyar.app.util.BidiText
 import ir.hesabyar.app.util.CardFormatter
 import ir.hesabyar.app.util.PersianDigits
@@ -119,7 +120,7 @@ fun BankCard(
                         color = onCard.copy(alpha = 0.7f),
                     )
                     Text(
-                        text = UiMoney.display(account.balanceRials, amountUnit),
+                        text = privateMoney(account.balanceRials, amountUnit),
                         style = MaterialTheme.typography.titleMedium,
                         color = onCard,
                         fontWeight = FontWeight.Bold,

@@ -1,5 +1,6 @@
 package ir.hesabyar.app.presentation.dashboard
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -7,6 +8,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -21,9 +23,14 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.ArrowDownward
 import androidx.compose.material.icons.outlined.ArrowUpward
+import androidx.compose.material.icons.outlined.ChevronLeft
+import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material.icons.outlined.ReceiptLong
+import androidx.compose.material.icons.outlined.Visibility
+import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -39,12 +46,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ir.hesabyar.app.domain.MAX_ACCOUNTS
+import ir.hesabyar.app.domain.analytics.CategorySlice
+import ir.hesabyar.app.domain.analytics.MonthSeries
 import ir.hesabyar.app.domain.model.Account
 import ir.hesabyar.app.presentation.components.AddAccountCard
 import ir.hesabyar.app.presentation.components.BankCard
@@ -52,10 +62,14 @@ import ir.hesabyar.app.presentation.components.EmptyState
 import ir.hesabyar.app.presentation.components.SectionHeader
 import ir.hesabyar.app.presentation.components.TransactionRow
 import ir.hesabyar.app.presentation.theme.LocalAmountUnit
+import ir.hesabyar.app.presentation.theme.chartColor
+import ir.hesabyar.app.presentation.theme.expenseColor
+import ir.hesabyar.app.presentation.theme.incomeColor
+import ir.hesabyar.app.presentation.theme.privateMoney
 import ir.hesabyar.app.presentation.transactions.AddTransactionSheet
 import ir.hesabyar.app.util.AmountUnit
 import ir.hesabyar.app.util.JalaliDate
-import ir.hesabyar.app.util.UiMoney
+import ir.hesabyar.app.util.PersianDigits
 
 @Composable
 fun DashboardScreen(
@@ -63,6 +77,7 @@ fun DashboardScreen(
     onNavigateToTransactions: () -> Unit,
     onAddAccount: () -> Unit,
     onEditAccount: (Long) -> Unit,
+    onOpenTransaction: (Long) -> Unit,
     viewModel: DashboardViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -85,7 +100,17 @@ fun DashboardScreen(
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 96.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            item { DashboardHeader(monthLabel = state.monthLabel) }
+            item {
+                DashboardHeader(
+                    userName = state.userName,
+                    monthLabel = state.monthLabel,
+                    privacyMode = state.privacyMode,
+                    canGoNextMonth = state.canGoNextMonth,
+                    onPreviousMonth = viewModel::previousMonth,
+                    onNextMonth = viewModel::nextMonth,
+                    onTogglePrivacy = viewModel::togglePrivacyMode,
+                )
+            }
 
             item {
                 NetWorthCard(
@@ -94,6 +119,10 @@ fun DashboardScreen(
                     monthlyIncomeRials = state.monthlyIncomeRials,
                     monthlyExpenseRials = state.monthlyExpenseRials,
                 )
+            }
+
+            item {
+                AnalyticsCard(state = state)
             }
 
             item {
@@ -132,7 +161,10 @@ fun DashboardScreen(
                 }
             } else {
                 items(state.recentTransactions, key = { it.id }) { transaction ->
-                    TransactionRow(transaction = transaction)
+                    TransactionRow(
+                        transaction = transaction,
+                        onClick = { onOpenTransaction(transaction.id) },
+                    )
                 }
             }
         }
@@ -151,37 +183,78 @@ fun DashboardScreen(
 }
 
 @Composable
-private fun DashboardHeader(monthLabel: String) {
-    Row(
+private fun DashboardHeader(
+    userName: String,
+    monthLabel: String,
+    privacyMode: Boolean,
+    canGoNextMonth: Boolean,
+    onPreviousMonth: () -> Unit,
+    onNextMonth: () -> Unit,
+    onTogglePrivacy: () -> Unit,
+) {
+    Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(top = 10.dp, bottom = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween,
+            .padding(top = 10.dp, bottom = 2.dp),
     ) {
-        Column {
-            Text(
-                text = "حساب‌یار",
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onBackground,
-            )
-            Text(
-                text = "امروز ${JalaliDate.today().formatWeekdayDayMonth()}",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Column {
+                Text(
+                    text = userName.trim()
+                        .takeIf { it.isNotEmpty() }
+                        ?.let { "سلام، $it" }
+                        ?: "حساب‌یار",
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onBackground,
+                )
+                Text(
+                    text = "امروز ${JalaliDate.today().formatWeekdayDayMonth()}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            IconButton(onClick = onTogglePrivacy) {
+                Icon(
+                    imageVector = if (privacyMode) {
+                        Icons.Outlined.VisibilityOff
+                    } else {
+                        Icons.Outlined.Visibility
+                    },
+                    contentDescription = if (privacyMode) "نمایش مبالغ" else "مخفی کردن مبالغ",
+                )
+            }
         }
+        Spacer(Modifier.height(6.dp))
         Surface(
             shape = RoundedCornerShape(50),
             color = MaterialTheme.colorScheme.primaryContainer,
         ) {
-            Text(
-                text = monthLabel,
-                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onPrimaryContainer,
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = onPreviousMonth) {
+                    Icon(
+                        Icons.Outlined.ChevronRight,
+                        contentDescription = "ماه قبل",
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
+                Text(
+                    text = monthLabel,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                )
+                IconButton(onClick = onNextMonth, enabled = canGoNextMonth) {
+                    Icon(
+                        Icons.Outlined.ChevronLeft,
+                        contentDescription = "ماه بعد",
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
+            }
         }
     }
 }
@@ -225,7 +298,7 @@ private fun NetWorthCard(
             }
             Spacer(Modifier.height(4.dp))
             Text(
-                text = UiMoney.display(totalBalanceRials, amountUnit),
+                text = privateMoney(totalBalanceRials, amountUnit),
                 style = MaterialTheme.typography.headlineMedium,
                 fontWeight = FontWeight.Bold,
                 color = Color.White,
@@ -280,12 +353,214 @@ private fun MonthFigure(
             )
         }
         Text(
-            text = "$sign ${UiMoney.display(amountRials, amountUnit)}",
+            text = "$sign ${privateMoney(amountRials, amountUnit)}",
             style = MaterialTheme.typography.titleSmall,
             color = iconTint,
             fontWeight = FontWeight.SemiBold,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+@Composable
+private fun AnalyticsCard(state: DashboardUiState) {
+    val unit = state.amountUnit
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.surface,
+        tonalElevation = 1.dp,
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Text(
+                text = "تحلیل ${state.monthLabel}",
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold,
+            )
+            Spacer(Modifier.height(12.dp))
+
+            if (state.expenseSlices.isEmpty()) {
+                Text(
+                    text = "برای این ماه هزینه‌ای ثبت نشده است.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            } else {
+                Box(
+                    modifier = Modifier.fillMaxWidth(),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    ExpenseDonut(
+                        slices = state.expenseSlices,
+                        totalRials = state.monthlyExpenseRials,
+                        unit = unit,
+                    )
+                }
+                Spacer(Modifier.height(12.dp))
+                state.expenseSlices.forEachIndexed { index, slice ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 3.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(10.dp)
+                                .clip(RoundedCornerShape(50))
+                                .background(chartColor(index)),
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            text = slice.name,
+                            style = MaterialTheme.typography.bodySmall,
+                            modifier = Modifier.weight(1f),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Text(
+                            text = "${PersianDigits.toPersian((slice.shareBasisPoints + 50) / 100)}٪",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Spacer(Modifier.width(10.dp))
+                        Text(
+                            text = privateMoney(slice.amountRials, unit),
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                    }
+                }
+            }
+
+            Spacer(Modifier.height(18.dp))
+            Text(
+                text = "درآمد و هزینه ۶ ماه اخیر",
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Spacer(Modifier.height(10.dp))
+            MonthlyBars(series = state.monthSeries)
+            Spacer(Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                ChartLegendDot(color = incomeColor, label = "درآمد")
+                ChartLegendDot(color = expenseColor, label = "هزینه")
+            }
+        }
+    }
+}
+
+@Composable
+private fun ExpenseDonut(
+    slices: List<CategorySlice>,
+    totalRials: Long,
+    unit: AmountUnit,
+) {
+    Box(modifier = Modifier.size(150.dp), contentAlignment = Alignment.Center) {
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            var startAngle = -90f
+            slices.forEachIndexed { index, slice ->
+                val sweep = (slice.amountRials.toFloat() / totalRials.toFloat()) * 360f
+                drawArc(
+                    color = chartColor(index),
+                    startAngle = startAngle,
+                    sweepAngle = sweep,
+                    useCenter = false,
+                    style = Stroke(width = 20.dp.toPx()),
+                )
+                startAngle += sweep
+            }
+        }
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(
+                text = "هزینه",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Text(
+                text = privateMoney(totalRials, unit, withUnit = false),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = unit.labelFa,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+@Composable
+private fun MonthlyBars(series: List<MonthSeries>) {
+    val maxValue = maxOf(
+        series.maxOfOrNull { maxOf(it.incomeRials, it.expenseRials) } ?: 0L,
+        1L,
+    )
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.Bottom,
+    ) {
+        series.forEach { month ->
+            Column(
+                modifier = Modifier.weight(1f),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Row(
+                    modifier = Modifier.height(92.dp),
+                    verticalAlignment = Alignment.Bottom,
+                    horizontalArrangement = Arrangement.spacedBy(3.dp),
+                ) {
+                    ChartBar(
+                        fraction = month.incomeRials.toFloat() / maxValue.toFloat(),
+                        color = incomeColor,
+                    )
+                    ChartBar(
+                        fraction = month.expenseRials.toFloat() / maxValue.toFloat(),
+                        color = expenseColor,
+                    )
+                }
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    text = month.label,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ChartBar(fraction: Float, color: Color) {
+    Box(
+        modifier = Modifier
+            .width(8.dp)
+            .fillMaxHeight(fraction.coerceIn(0f, 1f))
+            .clip(RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp))
+            .background(color),
+    )
+}
+
+@Composable
+private fun ChartLegendDot(color: Color, label: String) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Box(
+            modifier = Modifier
+                .size(9.dp)
+                .clip(RoundedCornerShape(50))
+                .background(color),
+        )
+        Spacer(Modifier.width(5.dp))
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
 }

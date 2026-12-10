@@ -1,0 +1,76 @@
+package ir.hesabyar.app.domain.backup
+
+/**
+ * Portable, Room-independent snapshot of the user's financial data.
+ *
+ * Only the four core tables are backed up. SMS review queues, reconciliation state and the
+ * crypto catalogue are derived/transient and are rebuilt on the next sync.
+ */
+data class BackupData(
+    val formatVersion: Int = CURRENT_FORMAT_VERSION,
+    val appVersion: String = "",
+    val exportedAt: Long = System.currentTimeMillis(),
+    val checksum: String = "",
+    val accounts: List<BackupAccount> = emptyList(),
+    val categories: List<BackupCategory> = emptyList(),
+    val transactions: List<BackupTransaction> = emptyList(),
+    val savingsGoals: List<BackupSavingsGoal> = emptyList(),
+) {
+    companion object {
+        /** Bump only when an older app can no longer read the new shape. */
+        const val CURRENT_FORMAT_VERSION = 1
+    }
+}
+
+data class BackupAccount(
+    val id: Long,
+    val bankName: String,
+    val cardNumber: String,
+    val accountNumber: String? = null,
+    val iban: String? = null,
+    val balanceRials: Long,
+    val smsSenderIds: List<String> = emptyList(),
+    val colorHex: String,
+    val isActive: Boolean = true,
+)
+
+data class BackupCategory(
+    val id: Long,
+    val name: String,
+    val iconName: String,
+    val type: String,
+    val monthlyBudgetRials: Long? = null,
+)
+
+data class BackupTransaction(
+    val id: Long,
+    val accountId: Long,
+    val targetAccountId: Long? = null,
+    val type: String,
+    val amountRials: Long,
+    val categoryId: Long? = null,
+    val timestamp: Long,
+    val description: String? = null,
+    val rawSmsHash: String? = null,
+    val isManual: Boolean = true,
+)
+
+data class BackupSavingsGoal(
+    val id: Long,
+    val title: String,
+    val targetAmountRials: Long,
+    val currentAmountRials: Long,
+    val deadlineTimestamp: Long? = null,
+)
+
+data class BackupSummary(
+    val accounts: Int,
+    val categories: Int,
+    val transactions: Int,
+    val savingsGoals: Int,
+    val skippedTransactions: Int,
+) {
+    val total: Int get() = accounts + categories + transactions + savingsGoals
+}
+
+class BackupFormatException(message: String, cause: Throwable? = null) : Exception(message, cause)

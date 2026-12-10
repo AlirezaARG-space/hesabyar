@@ -26,9 +26,29 @@ interface PreferencesRepository {
      */
     val detectedSenders: StateFlow<List<DetectedSender>>
 
+    /** Optional biometric/device-credential lock, applied on launch and on return. */
+    val appLockEnabled: StateFlow<Boolean>
+
+    /** Masks every amount on display (forms stay editable). Default off. */
+    val privacyMode: StateFlow<Boolean>
+
+    /** Name entered during onboarding; shown on the dashboard greeting. */
+    val userName: StateFlow<String>
+
+    /** True once the welcome flow finished on this install. */
+    val onboardingCompleted: StateFlow<Boolean>
+
     fun setAmountUnit(unit: AmountUnit)
 
     fun setAutoApplySmsBalance(enabled: Boolean)
+
+    fun setAppLockEnabled(enabled: Boolean)
+
+    fun setPrivacyMode(enabled: Boolean)
+
+    fun setUserName(name: String)
+
+    fun setOnboardingCompleted(completed: Boolean)
 
     /** Records (or bumps) a sender that no account matched. */
     suspend fun rememberDetectedSender(sender: String, bankName: String?)

@@ -9,12 +9,20 @@ import javax.inject.Inject
 
 /**
  * Exposes app-wide display preferences to the composition root so every screen reacts
- * to a unit change immediately.
+ * to a unit or privacy change immediately.
  */
 @HiltViewModel
 class RootViewModel @Inject constructor(
-    preferencesRepository: PreferencesRepository,
+    private val preferencesRepository: PreferencesRepository,
 ) : ViewModel() {
 
     val amountUnit: StateFlow<AmountUnit> = preferencesRepository.amountUnit
+    val privacyMode: StateFlow<Boolean> = preferencesRepository.privacyMode
+    val appLockEnabled: StateFlow<Boolean> = preferencesRepository.appLockEnabled
+    val userName: StateFlow<String> = preferencesRepository.userName
+    val onboardingCompleted: StateFlow<Boolean> = preferencesRepository.onboardingCompleted
+
+    fun setPrivacyMode(enabled: Boolean) {
+        preferencesRepository.setPrivacyMode(enabled)
+    }
 }

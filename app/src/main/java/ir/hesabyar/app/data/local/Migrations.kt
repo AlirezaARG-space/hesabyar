@@ -97,5 +97,18 @@ val MIGRATION_1_2 = object : Migration(1, 2) {
             "CREATE INDEX IF NOT EXISTS `index_crypto_wallets_assetId` " +
                 "ON `crypto_wallets` (`assetId`)",
         )
+
+        // The savings goal table was declared in v2 but missed by the first migration.
+        db.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS `savings_goals` (
+                `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                `title` TEXT NOT NULL,
+                `targetAmountRials` INTEGER NOT NULL,
+                `currentAmountRials` INTEGER NOT NULL,
+                `deadlineTimestamp` INTEGER
+            )
+            """.trimIndent(),
+        )
     }
 }

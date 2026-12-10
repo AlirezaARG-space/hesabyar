@@ -30,6 +30,22 @@ class PreferencesRepositoryImpl @Inject constructor(
     private val _detectedSenders = MutableStateFlow(readDetectedSenders())
     override val detectedSenders: StateFlow<List<DetectedSender>> = _detectedSenders.asStateFlow()
 
+    private val _appLockEnabled = MutableStateFlow(
+        preferences.getBoolean(KEY_APP_LOCK_ENABLED, false),
+    )
+    override val appLockEnabled: StateFlow<Boolean> = _appLockEnabled.asStateFlow()
+
+    private val _privacyMode = MutableStateFlow(preferences.getBoolean(KEY_PRIVACY_MODE, false))
+    override val privacyMode: StateFlow<Boolean> = _privacyMode.asStateFlow()
+
+    private val _userName = MutableStateFlow(preferences.getString(KEY_USER_NAME, null).orEmpty())
+    override val userName: StateFlow<String> = _userName.asStateFlow()
+
+    private val _onboardingCompleted = MutableStateFlow(
+        preferences.getBoolean(KEY_ONBOARDING_COMPLETED, false),
+    )
+    override val onboardingCompleted: StateFlow<Boolean> = _onboardingCompleted.asStateFlow()
+
     override fun setAmountUnit(unit: AmountUnit) {
         preferences.edit().putString(KEY_AMOUNT_UNIT, unit.name).apply()
         _amountUnit.value = unit
@@ -38,6 +54,27 @@ class PreferencesRepositoryImpl @Inject constructor(
     override fun setAutoApplySmsBalance(enabled: Boolean) {
         preferences.edit().putBoolean(KEY_AUTO_APPLY_SMS_BALANCE, enabled).apply()
         _autoApplySmsBalance.value = enabled
+    }
+
+    override fun setAppLockEnabled(enabled: Boolean) {
+        preferences.edit().putBoolean(KEY_APP_LOCK_ENABLED, enabled).apply()
+        _appLockEnabled.value = enabled
+    }
+
+    override fun setPrivacyMode(enabled: Boolean) {
+        preferences.edit().putBoolean(KEY_PRIVACY_MODE, enabled).apply()
+        _privacyMode.value = enabled
+    }
+
+    override fun setUserName(name: String) {
+        val trimmed = name.trim().take(MAX_NAME_LENGTH)
+        preferences.edit().putString(KEY_USER_NAME, trimmed).apply()
+        _userName.value = trimmed
+    }
+
+    override fun setOnboardingCompleted(completed: Boolean) {
+        preferences.edit().putBoolean(KEY_ONBOARDING_COMPLETED, completed).apply()
+        _onboardingCompleted.value = completed
     }
 
     override suspend fun rememberDetectedSender(sender: String, bankName: String?) {
@@ -113,6 +150,11 @@ class PreferencesRepositoryImpl @Inject constructor(
         const val KEY_AMOUNT_UNIT = "amount_unit"
         const val KEY_AUTO_APPLY_SMS_BALANCE = "auto_apply_sms_balance"
         const val KEY_DETECTED_SENDERS = "detected_sms_senders"
+        const val KEY_APP_LOCK_ENABLED = "app_lock_enabled"
+        const val KEY_PRIVACY_MODE = "privacy_mode"
+        const val KEY_USER_NAME = "user_name"
+        const val KEY_ONBOARDING_COMPLETED = "onboarding_completed"
         const val MAX_DETECTED_SENDERS = 25
+        const val MAX_NAME_LENGTH = 40
     }
 }
