@@ -3,6 +3,7 @@ package ir.hesabyar.app.presentation.savings
 import ir.hesabyar.app.domain.model.SavingsGoal
 import ir.hesabyar.app.testutil.FakePreferencesRepository
 import ir.hesabyar.app.testutil.FakeSavingsGoalRepository
+import ir.hesabyar.app.util.AmountUnit
 import ir.hesabyar.app.util.JalaliCalendar
 import ir.hesabyar.app.util.JalaliDate
 import kotlinx.coroutines.Dispatchers
@@ -153,22 +154,25 @@ class SavingsGoalsViewModelTest {
 
     @Test
     fun `contributions add on top of the collected amount`() = runTest {
-        val (viewModel, repository) = build(listOf(goal(id = 1L, current = 4_000_000L)))
+        val (viewModel, repository) = build(
+            listOf(goal(id = 1L, target = 100_000_000L, current = 4_000_000L)),
+        )
         viewModel.uiState.first { !it.isLoading }
 
-        // Quick chip «+۱۰۰ تومان» then a free-form «+۱,۰۰۰ تومان» contribution.
-        viewModel.addContribution(1L, 1_000L)
+        // Quick preset 100,000 Toman then the 1,000,000 Toman preset, both stored in Rials.
+        viewModel.addContribution(1L, 1_000_000L)
         advanceUntilIdle()
-        viewModel.addContribution(1L, 10_000L)
+        viewModel.addContribution(1L, 10_000_000L)
         advanceUntilIdle()
 
         val stored = repository.observeAll().first().single()
-        assertEquals(4_011_000L, stored.currentAmountRials)
-        assertEquals(10_000_000L, stored.targetAmountRials)
+        assertEquals(15_000_000L, stored.currentAmountRials)
+        assertEquals(100_000_000L, stored.targetAmountRials)
 
-        val row = viewModel.uiState.first { it.goals.single().currentRials == 4_011_000L }.goals.single()
-        assertEquals(4_011_000L, row.currentRials)
-        assertEquals(5_989_000L, row.remainingRials)
+        val row = viewModel.uiState.first { it.goals.single().currentRials == 15_000_000L }.goals.single()
+        assertEquals(15_000_000L, row.currentRials)
+        assertEquals(85_000_000L, row.remainingRials)
+        assertEquals(15, row.progressPercent)
     }
 
     @Test
@@ -213,6 +217,15 @@ class SavingsGoalsViewModelTest {
         advanceUntilIdle()
 
         assertTrue(repository.observeAll().first().isEmpty())
+    }
+
+    @Test
+    fun `quick chip labels follow the amount unit`() {
+        // Presets are stored in Rials: 100,000 and 1,000,000 Toman.
+        assertEquals("+۱۰۰,۰۰۰", quickChipLabel(1_000_000L, AmountUnit.TOMAN))
+        assertEquals("+۱,۰۰۰,۰۰۰", quickChipLabel(10_000_000L, AmountUnit.TOMAN))
+        assertEquals("+۱,۰۰۰,۰۰۰", quickChipLabel(1_000_000L, AmountUnit.RIAL))
+        assertEquals("+۱۰,۰۰۰,۰۰۰", quickChipLabel(10_000_000L, AmountUnit.RIAL))
     }
 
     @Test

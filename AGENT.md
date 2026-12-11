@@ -200,7 +200,7 @@ Commit it. It is the migration safety net.
 | 2 | SMS ingestion + parser + tests + permissions + reconciliation | **DONE** (117 tests + debug APK verified) |
 | 2.5 | Crypto live prices (Nobitex), Toman/USD switch, offline cache | **DONE** (167 tests + debug APK verified) |
 | 3 | Onboarding, transfers, charts, password-first app lock, privacy mode, JSON/CSV, theme, card and year filters | **0.6.8 tagged** (implementation + unit tests; remaining device verification tracked in `docs/PHASES.md`) |
-| 4 | Account budgets, savings goals, 50/30/20 insights | **0.8.1 in progress** (per-month account budgets, end-of-month reminder and savings goals with quick top-ups shipped; 50/30/20 pending) |
+| 4 | Account budgets, savings goals, 50/30/20 insights | **0.8.2 in progress** (per-month account budgets, end-of-month reminder and savings goals with quick top-ups shipped; 50/30/20 pending) |
 
 Additional module delivered with Phase 2: **Finance → digital assets** (popular coins,
 manual holdings, optional manual Rial value, wallet-connection stub). 0.3.0 adds live
@@ -241,9 +241,10 @@ rows), each account has a free-form tag such as «حساب پس‌انداز», 
 from the same screen. A WorkManager job reminds the user in the last three days of a month when
 the upcoming month has no budget; the notification never contains amounts. `v0.8.0` adds savings
 goals («قلک پس‌انداز»): target/current amounts, an optional Jalali deadline, progress, days left and
-a weekly saving hint, with a summary card on the dashboard. `v0.8.1` adds quick top-ups («+۱۰۰» /
-«+۱,۰۰۰» chips and a free-form amount) that add on top of the collected amount. Goal amounts are
-updated by hand; they are not linked to transactions yet.
+a weekly saving hint, with a summary card on the dashboard. `v0.8.1` adds quick top-ups (preset chips
+and a free-form amount) that add on top of the collected amount; `v0.8.2` sets the presets to
+100,000 and 1,000,000 Toman, shown as 1,000,000 and 10,000,000 in Rial. Goal amounts are updated by
+hand; they are not linked to transactions yet.
 
 Detailed task lists and acceptance criteria: **`docs/PHASES.md`**.
 
@@ -361,9 +362,9 @@ goals. Verify on a device/emulator:
 7. In the last three days of a month with no next-month budget, the reminder notification is
    posted once (grant POST_NOTIFICATIONS first); planning the next month suppresses it.
 8. A savings goal shows saved/target, remaining, percent and — with a future deadline — days left
-   and a weekly hint; «+۱۰۰» / «+۱,۰۰۰» chips or a free-form amount add on top of the collected
-   amount; editing and deleting update the screen and the dashboard card, and privacy mode masks
-   the amounts.
+   and a weekly hint; 100,000 / 1,000,000 Toman preset chips (1,000,000 / 10,000,000 in Rial) or a
+   free-form amount add on top of the collected amount; editing and deleting update the screen and
+   the dashboard card, and privacy mode masks the amounts.
 
 Then continue Phase 4: 50/30/20 insights (4.3) and usage-threshold notifications at 80%/100%
 (deferred from 4.1). Linking goal contributions to transactions is an open 4.2 decision and needs

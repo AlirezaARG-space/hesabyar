@@ -419,9 +419,9 @@ private fun SavingsGoalCard(
 }
 
 /**
- * Quick top-ups for a goal. «+۱۰۰» and «+۱,۰۰۰» add the preset in the active unit; the free-form
- * field accepts any amount and the same add button. Everything goes through [onAdd], which adds
- * the amount on top of the goal's current savings.
+ * Quick top-ups for a goal. The two chips add fixed presets — 100,000 and 1,000,000 Toman — shown
+ * in the active unit; the free-form field accepts any amount and the same add button. Everything
+ * goes through [onAdd], which adds the amount on top of the goal's current savings.
  */
 @Composable
 private fun AddToGoalRow(
@@ -444,12 +444,12 @@ private fun AddToGoalRow(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         AssistChip(
-            onClick = { onAdd(quickAmountRials(100L, unit)) },
-            label = { Text("+۱۰۰") },
+            onClick = { onAdd(QUICK_SMALL_RIALS) },
+            label = { Text(quickChipLabel(QUICK_SMALL_RIALS, unit)) },
         )
         AssistChip(
-            onClick = { onAdd(quickAmountRials(1_000L, unit)) },
-            label = { Text("+۱,۰۰۰") },
+            onClick = { onAdd(QUICK_LARGE_RIALS) },
+            label = { Text(quickChipLabel(QUICK_LARGE_RIALS, unit)) },
         )
     }
     Spacer(Modifier.height(8.dp))
@@ -490,9 +490,16 @@ private fun AddToGoalRow(
     }
 }
 
-/** A quick-chip value in the active unit, converted to the Rials we persist. */
-private fun quickAmountRials(value: Long, unit: AmountUnit): Long =
-    if (unit == AmountUnit.TOMAN) value * 10L else value
+/** Fixed top-up presets, stored in Rials: 100,000 and 1,000,000 Toman. */
+private const val QUICK_SMALL_RIALS = 1_000_000L
+private const val QUICK_LARGE_RIALS = 10_000_000L
+
+/**
+ * The chip label follows the active unit, so the same preset reads «+۱۰۰,۰۰۰» in Toman and
+ * «+۱,۰۰۰,۰۰۰» in Rial (the large preset: «+۱,۰۰۰,۰۰۰» / «+۱۰,۰۰۰,۰۰۰»).
+ */
+internal fun quickChipLabel(rials: Long, unit: AmountUnit): String =
+    "+" + MoneyFormatter.formatRials(rials, unit, withUnit = false)
 
 @Composable
 private fun GoalEditDialog(

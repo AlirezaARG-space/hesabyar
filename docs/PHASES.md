@@ -402,17 +402,18 @@ Implementation is complete and unit-tested; on-device verification and human rev
 
 ### 4.2 Savings goals (قلک پس‌انداز)
 - [x] CRUD goals: title, target, current, optional deadline (screen + Jalali date picker).
-- [x] Quick top-ups: «+۱۰۰» / «+۱,۰۰۰» chips plus a free-form amount; each contribution adds to
-      the goal's current savings (atomic `currentAmountRials = currentAmountRials + delta`).
+- [x] Quick top-ups: 100,000 / 1,000,000 Toman preset chips (shown as 1,000,000 / 10,000,000 in
+      Rial) plus a free-form amount; each contribution adds to the goal's current savings (atomic
+      `currentAmountRials = currentAmountRials + delta`).
 - [x] Progress UI + remaining amount + days left, plus summary card and dashboard entry.
 - [x] Suggested weekly saving = remaining / weeks left (guarded for zero/negative deadlines).
 - [ ] Optional contributions linked to a transaction (needs a human decision; goals stay manual).
 - [x] Unit tests for progress, weekly suggestions, over-fill, overdue and view-model CRUD.
 
 > Design note (0.8.0): a goal's `currentAmountRials` is edited by hand; there is no automatic link
-> from transactions. 0.8.1 adds quick top-ups («+۱۰۰» / «+۱,۰۰۰» and a free-form amount) that add
-> on top of the collected amount. The weekly hint spreads the remaining amount over the **whole
-> weeks** left,
+> from transactions. 0.8.1 adds quick top-ups (preset chips and a free-form amount) that add on top
+> of the collected amount; 0.8.2 fixes the presets at 100,000 / 1,000,000 Toman (1,000,000 /
+> 10,000,000 in Rial). The weekly hint spreads the remaining amount over the **whole weeks** left,
 > rounding up; it disappears when there is no deadline or the deadline has passed. Progress is
 > clamped for the bar but the label may exceed 100% when a goal is over-filled.
 
