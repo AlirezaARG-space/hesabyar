@@ -8,4 +8,5 @@ interface SavingsGoalRepository {
     suspend fun upsert(goal: SavingsGoal): Long
     suspend fun delete(goal: SavingsGoal)
     suspend fun deleteById(id: Long)
+    suspend fun addContribution(id: Long, deltaRials: Long)
 }

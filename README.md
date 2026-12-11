@@ -9,9 +9,9 @@ network capability is the optional live crypto price feed from the public Nobite
 everything else works without internet.
 
 > Status: **Phase 3 is implemented and tagged `v0.6.8`; Phase 4 has per-account, per-month budgets
-> plus an end-of-month reminder in `v0.7.2` and savings goals («قلک پس‌انداز») in `v0.8.0`, while
-> the remaining on-device checks and human review are tracked in `docs/PHASES.md`.** Phase 3 adds
-> first-launch onboarding, internal
+> plus an end-of-month reminder in `v0.7.2` and savings goals («قلک پس‌انداز») in `v0.8.0` with quick
+> top-ups in `v0.8.1`, while the remaining on-device checks and human review are tracked in
+> `docs/PHASES.md`.** Phase 3 adds first-launch onboarding, internal
 > transfers, transaction detail/edit/delete, Jalali charts, a password-first app lock with optional
 > fingerprint/pattern shortcuts, privacy mode, checksummed JSON backup/restore and Excel-ready CSV
 > export. 0.6.5 adds the theme switch, month/year/all transaction scopes, a per-card filter and
@@ -23,7 +23,8 @@ everything else works without internet.
 > account can carry a tag such as «حساب پس‌انداز», and a local reminder appears in the last days
 > of a month when the upcoming month has no budget. `v0.8.0` adds savings goals: a target amount, a
 > hand-updated current amount, an optional Jalali deadline, progress, days left and a weekly saving
-> hint, with a summary card on the dashboard. The launcher label
+> hint, with a summary card on the dashboard; `v0.8.1` adds «+۱۰۰» / «+۱,۰۰۰» quick top-ups and a
+> free-form amount that add on top of the collected amount. The launcher label
 > follows the device language (`HesabYar` / `حساب‌یار`).
 
 ## Phase 1 features

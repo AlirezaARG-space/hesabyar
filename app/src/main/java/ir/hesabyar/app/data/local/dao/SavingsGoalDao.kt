@@ -29,6 +29,9 @@ interface SavingsGoalDao {
     @Query("DELETE FROM savings_goals WHERE id = :id")
     suspend fun deleteById(id: Long)
 
+    @Query("UPDATE savings_goals SET currentAmountRials = currentAmountRials + :deltaRials WHERE id = :id")
+    suspend fun addToCurrent(id: Long, deltaRials: Long)
+
     @Query("DELETE FROM savings_goals")
     suspend fun deleteAll()
 }

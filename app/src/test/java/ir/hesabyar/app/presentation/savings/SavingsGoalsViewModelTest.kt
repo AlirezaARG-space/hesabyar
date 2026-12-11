@@ -152,6 +152,57 @@ class SavingsGoalsViewModelTest {
     }
 
     @Test
+    fun `contributions add on top of the collected amount`() = runTest {
+        val (viewModel, repository) = build(listOf(goal(id = 1L, current = 4_000_000L)))
+        viewModel.uiState.first { !it.isLoading }
+
+        // Quick chip «+۱۰۰ تومان» then a free-form «+۱,۰۰۰ تومان» contribution.
+        viewModel.addContribution(1L, 1_000L)
+        advanceUntilIdle()
+        viewModel.addContribution(1L, 10_000L)
+        advanceUntilIdle()
+
+        val stored = repository.observeAll().first().single()
+        assertEquals(4_011_000L, stored.currentAmountRials)
+        assertEquals(10_000_000L, stored.targetAmountRials)
+
+        val row = viewModel.uiState.first { it.goals.single().currentRials == 4_011_000L }.goals.single()
+        assertEquals(4_011_000L, row.currentRials)
+        assertEquals(5_989_000L, row.remainingRials)
+    }
+
+    @Test
+    fun `contributions keep accumulating past the target`() = runTest {
+        val (viewModel, repository) = build(
+            listOf(goal(id = 1L, target = 1_000_000L, current = 900_000L)),
+        )
+        viewModel.uiState.first { !it.isLoading }
+
+        viewModel.addContribution(1L, 500_000L)
+        advanceUntilIdle()
+
+        val stored = repository.observeAll().first().single()
+        assertEquals(1_400_000L, stored.currentAmountRials)
+
+        val row = viewModel.uiState.first { it.goals.single().currentRials == 1_400_000L }.goals.single()
+        assertTrue(row.isComplete)
+        assertEquals(0L, row.remainingRials)
+        assertEquals(140, row.progressPercent)
+    }
+
+    @Test
+    fun `non-positive contributions are rejected`() = runTest {
+        val (viewModel, repository) = build(listOf(goal(id = 1L, current = 4_000_000L)))
+        viewModel.uiState.first { !it.isLoading }
+
+        viewModel.addContribution(1L, 0L)
+        viewModel.addContribution(1L, -1_000L)
+        advanceUntilIdle()
+
+        assertEquals(4_000_000L, repository.observeAll().first().single().currentAmountRials)
+    }
+
+    @Test
     fun `invalid input is rejected before touching the repository`() = runTest {
         val (viewModel, repository) = build()
         viewModel.uiState.first { !it.isLoading }

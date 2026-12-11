@@ -24,9 +24,12 @@ import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Savings
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -149,6 +152,7 @@ fun SavingsGoalsScreen(
                                 )
                             },
                             onDelete = { deleting = row },
+                            onAdd = { amount -> viewModel.addContribution(row.id, amount) },
                         )
                     }
                 } else {
@@ -281,6 +285,7 @@ private fun SavingsGoalCard(
     unit: AmountUnit,
     onClick: () -> Unit,
     onDelete: () -> Unit,
+    onAdd: (Long) -> Unit,
 ) {
     Surface(
         onClick = onClick,
@@ -407,9 +412,87 @@ private fun SavingsGoalCard(
                     color = MaterialTheme.colorScheme.primary,
                 )
             }
+
+            AddToGoalRow(goalId = row.id, unit = unit, onAdd = onAdd)
         }
     }
 }
+
+/**
+ * Quick top-ups for a goal. «+۱۰۰» and «+۱,۰۰۰» add the preset in the active unit; the free-form
+ * field accepts any amount and the same add button. Everything goes through [onAdd], which adds
+ * the amount on top of the goal's current savings.
+ */
+@Composable
+private fun AddToGoalRow(
+    goalId: Long,
+    unit: AmountUnit,
+    onAdd: (Long) -> Unit,
+) {
+    var customInput by rememberSaveable(goalId) { mutableStateOf("") }
+    val parsed = MoneyFormatter.parseToRials(customInput, unit)
+
+    HorizontalDivider(Modifier.padding(top = 10.dp, bottom = 8.dp))
+    Text(
+        text = "افزودن به قلک",
+        style = MaterialTheme.typography.labelSmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    Spacer(Modifier.height(6.dp))
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        AssistChip(
+            onClick = { onAdd(quickAmountRials(100L, unit)) },
+            label = { Text("+۱۰۰") },
+        )
+        AssistChip(
+            onClick = { onAdd(quickAmountRials(1_000L, unit)) },
+            label = { Text("+۱,۰۰۰") },
+        )
+    }
+    Spacer(Modifier.height(8.dp))
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        OutlinedTextField(
+            value = customInput,
+            onValueChange = { value ->
+                customInput = PersianDigits.normalize(value)
+                    .filter { it.isDigit() }
+                    .take(15)
+            },
+            modifier = Modifier.weight(1f),
+            label = { Text("مبلغ دلخواه") },
+            suffix = { Text(unit.labelFa) },
+            singleLine = true,
+            visualTransformation = ThousandsSeparatorVisualTransformation(),
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+        )
+        Spacer(Modifier.width(8.dp))
+        Button(
+            onClick = {
+                val amount = parsed
+                if (amount != null && amount > 0L) {
+                    onAdd(amount)
+                    customInput = ""
+                }
+            },
+            enabled = parsed != null && parsed > 0L,
+        ) {
+            Icon(
+                imageVector = Icons.Outlined.Add,
+                contentDescription = null,
+                modifier = Modifier.size(18.dp),
+            )
+            Spacer(Modifier.width(4.dp))
+            Text("افزودن")
+        }
+    }
+}
+
+/** A quick-chip value in the active unit, converted to the Rials we persist. */
+private fun quickAmountRials(value: Long, unit: AmountUnit): Long =
+    if (unit == AmountUnit.TOMAN) value * 10L else value
 
 @Composable
 private fun GoalEditDialog(

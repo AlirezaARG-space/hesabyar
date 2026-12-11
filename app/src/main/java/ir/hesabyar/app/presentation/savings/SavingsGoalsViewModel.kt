@@ -129,6 +129,22 @@ class SavingsGoalsViewModel @Inject constructor(
         }
     }
 
+    /**
+     * Adds [amountRials] on top of the goal's current savings — the quick «+۱۰۰» / «+۱,۰۰۰»
+     * chips and the free-form amount all come through here. Non-positive values are rejected
+     * instead of silently moving the goal backwards.
+     */
+    fun addContribution(id: Long, amountRials: Long) {
+        if (amountRials <= 0L) {
+            viewModelScope.launch { eventsFlow.emit("مبلغ باید بیشتر از صفر باشد.") }
+            return
+        }
+        viewModelScope.launch {
+            savingsGoalRepository.addContribution(id, amountRials)
+            eventsFlow.emit("مبلغ به قلک اضافه شد.")
+        }
+    }
+
     private fun SavingsGoal.toRow(today: JalaliDate): SavingsGoalRow {
         val status = SavingsGoalCalculator.status(this, today)
         return status.toRow()

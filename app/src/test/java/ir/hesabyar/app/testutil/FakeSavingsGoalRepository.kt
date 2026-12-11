@@ -35,4 +35,17 @@ class FakeSavingsGoalRepository(
     override suspend fun deleteById(id: Long) {
         state.update { list -> list.filterNot { it.id == id } }
     }
+
+    override suspend fun addContribution(id: Long, deltaRials: Long) {
+        if (deltaRials <= 0L) return
+        state.update { list ->
+            list.map { goal ->
+                if (goal.id == id) {
+                    goal.copy(currentAmountRials = goal.currentAmountRials + deltaRials)
+                } else {
+                    goal
+                }
+            }
+        }
+    }
 }

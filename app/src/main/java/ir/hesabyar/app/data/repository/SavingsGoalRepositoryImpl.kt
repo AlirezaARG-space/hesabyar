@@ -28,4 +28,8 @@ class SavingsGoalRepositoryImpl @Inject constructor(
     override suspend fun deleteById(id: Long) {
         savingsGoalDao.deleteById(id)
     }
+
+    override suspend fun addContribution(id: Long, deltaRials: Long) {
+        savingsGoalDao.addToCurrent(id, deltaRials)
+    }
 }
