@@ -27,6 +27,7 @@ import androidx.compose.material.icons.outlined.ArrowUpward
 import androidx.compose.material.icons.outlined.ChevronLeft
 import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material.icons.outlined.ReceiptLong
+import androidx.compose.material.icons.outlined.Savings
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.ExtendedFloatingActionButton
@@ -61,6 +62,7 @@ import ir.hesabyar.app.domain.analytics.MonthSeries
 import ir.hesabyar.app.domain.model.Account
 import ir.hesabyar.app.presentation.components.AddAccountCard
 import ir.hesabyar.app.presentation.components.BankCard
+import ir.hesabyar.app.presentation.components.BudgetProgressBar
 import ir.hesabyar.app.presentation.components.EmptyState
 import ir.hesabyar.app.presentation.components.SectionHeader
 import ir.hesabyar.app.presentation.components.ThemeModeButton
@@ -70,6 +72,7 @@ import ir.hesabyar.app.presentation.theme.LocalAmountUnit
 import ir.hesabyar.app.presentation.theme.chartColor
 import ir.hesabyar.app.presentation.theme.expenseColor
 import ir.hesabyar.app.presentation.theme.incomeColor
+import ir.hesabyar.app.presentation.theme.privateDigits
 import ir.hesabyar.app.presentation.theme.privateMoney
 import ir.hesabyar.app.presentation.transactions.AddTransactionSheet
 import ir.hesabyar.app.util.AmountUnit
@@ -81,6 +84,7 @@ import ir.hesabyar.app.util.PersianDigits
 fun DashboardScreen(
     onNavigateToAccounts: () -> Unit,
     onNavigateToTransactions: () -> Unit,
+    onNavigateToBudgets: () -> Unit,
     onAddAccount: () -> Unit,
     onEditAccount: (Long) -> Unit,
     onOpenTransaction: (Long) -> Unit,
@@ -131,6 +135,10 @@ fun DashboardScreen(
                     onTogglePrivacy = viewModel::togglePrivacyMode,
                     onSelectAccount = viewModel::selectAccount,
                 )
+            }
+
+            item {
+                BudgetCard(state = state, onClick = onNavigateToBudgets)
             }
 
             item {
@@ -446,6 +454,144 @@ private fun MonthFigure(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
+    }
+}
+
+@Composable
+private fun BudgetCard(state: DashboardUiState, onClick: () -> Unit) {
+    val summary = state.budgetSummary
+    val unit = state.amountUnit
+    Surface(
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.surface,
+        tonalElevation = 1.dp,
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = "بودجه این ماه",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                )
+                Text(
+                    text = if (summary.hasBudgets) "مدیریت" else "تعیین بودجه",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            }
+
+            if (!summary.hasBudgets) {
+                Spacer(Modifier.height(8.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        imageVector = Icons.Outlined.Savings,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(20.dp),
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        text = "برای دسته‌های هزینه سقف ماهانه تعیین کنید تا قبل از تمام شدن پول خبردار شوید.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                return@Column
+            }
+
+            Spacer(Modifier.height(10.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = "${privateDigits(summary.totalSpentRials, unit)} از " +
+                        privateMoney(summary.totalBudgetRials, unit),
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    text = "${PersianDigits.toPersian(summary.usedPercent)}٪",
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = if (summary.isOverBudget) {
+                        MaterialTheme.colorScheme.error
+                    } else {
+                        MaterialTheme.colorScheme.primary
+                    },
+                )
+            }
+            Spacer(Modifier.height(8.dp))
+            BudgetProgressBar(
+                fraction = if (summary.totalBudgetRials <= 0L) {
+                    0f
+                } else {
+                    (summary.totalSpentRials.toDouble() / summary.totalBudgetRials.toDouble()).toFloat()
+                },
+                overBudget = summary.isOverBudget,
+            )
+            Spacer(Modifier.height(6.dp))
+            Text(
+                text = if (summary.isOverBudget) {
+                    "بیش از بودجه: ${privateMoney(-summary.remainingRials, unit)}"
+                } else {
+                    "باقی‌مانده: ${privateMoney(summary.remainingRials, unit)}"
+                },
+                style = MaterialTheme.typography.labelSmall,
+                color = if (summary.isOverBudget) {
+                    MaterialTheme.colorScheme.error
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                },
+            )
+
+            Spacer(Modifier.height(10.dp))
+            summary.rows.take(3).forEach { row ->
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 2.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = row.name,
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.weight(1f),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        text = "${PersianDigits.toPersian(row.usedPercent)}٪",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = if (row.isOverBudget) {
+                            MaterialTheme.colorScheme.error
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        },
+                    )
+                }
+            }
+            if (summary.rows.size > 3) {
+                Text(
+                    text = "و ${PersianDigits.toPersian(summary.rows.size - 3)} دستهٔ دیگر",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
     }
 }
 

@@ -198,7 +198,7 @@ Commit it. It is the migration safety net.
 | 2 | SMS ingestion + parser + tests + permissions + reconciliation | **DONE** (117 tests + debug APK verified) |
 | 2.5 | Crypto live prices (Nobitex), Toman/USD switch, offline cache | **DONE** (167 tests + debug APK verified) |
 | 3 | Onboarding, transfers, charts, password-first app lock, privacy mode, JSON/CSV, theme, card and year filters | **0.6.8 tagged** (implementation + unit tests; remaining device verification tracked in `docs/PHASES.md`) |
-| 4 | Budgets, savings goals, 50/30/20 insights | Not started |
+| 4 | Budgets, savings goals, 50/30/20 insights | **0.7.0 started** (category budgets shipped; savings goals and 50/30/20 pending) |
 
 Additional module delivered with Phase 2: **Finance → digital assets** (popular coins,
 manual holdings, optional manual Rial value, wallet-connection stub). 0.3.0 adds live
@@ -232,7 +232,9 @@ to one card; the duplicated balance card is removed from the transactions tab. `
 the separate fingerprint and pattern switches with one «روش ورود» dropdown and a shared dropdown
 component for other multi-choice settings rows. `v0.6.8` adds a parser+router regression test for
 the Bank Melli shape where every card shares one sender and the SMS names only the five-digit
-`شماره حساب`, verified on the emulator with three Melli cards.
+`شماره حساب`, verified on the emulator with three Melli cards. `v0.7.0` starts Phase 4 with
+monthly category budgets: a per-category limit, a budget overview screen, and a dashboard card
+that tracks spend, remaining and over-budget categories (notifications still pending).
 
 Detailed task lists and acceptance criteria: **`docs/PHASES.md`**.
 

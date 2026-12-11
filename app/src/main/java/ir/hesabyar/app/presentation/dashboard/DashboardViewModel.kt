@@ -4,12 +4,15 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import ir.hesabyar.app.domain.analytics.AnalyticsCalculator
+import ir.hesabyar.app.domain.analytics.BudgetCalculator
+import ir.hesabyar.app.domain.analytics.BudgetSummary
 import ir.hesabyar.app.domain.analytics.CategorySlice
 import ir.hesabyar.app.domain.analytics.MonthSeries
 import ir.hesabyar.app.domain.model.Account
 import ir.hesabyar.app.domain.model.Transaction
 import ir.hesabyar.app.domain.model.TransactionType
 import ir.hesabyar.app.domain.repository.AccountRepository
+import ir.hesabyar.app.domain.repository.CategoryRepository
 import ir.hesabyar.app.domain.repository.PreferencesRepository
 import ir.hesabyar.app.domain.repository.TransactionRepository
 import ir.hesabyar.app.presentation.components.cardLabel
@@ -39,6 +42,7 @@ data class DashboardUiState(
     val monthlyExpenseRials: Long = 0L,
     val expenseSlices: List<CategorySlice> = emptyList(),
     val monthSeries: List<MonthSeries> = emptyList(),
+    val budgetSummary: BudgetSummary = BudgetSummary(),
     val recentTransactions: List<Transaction> = emptyList(),
     val amountUnit: AmountUnit = AmountUnit.TOMAN,
     val privacyMode: Boolean = false,
@@ -53,6 +57,7 @@ data class DashboardUiState(
 class DashboardViewModel @Inject constructor(
     accountRepository: AccountRepository,
     transactionRepository: TransactionRepository,
+    categoryRepository: CategoryRepository,
     private val preferencesRepository: PreferencesRepository,
 ) : ViewModel() {
 
@@ -89,7 +94,8 @@ class DashboardViewModel @Inject constructor(
         transactionRepository.observeAll(),
         monthWindow,
         displayPrefs,
-    ) { accounts, allTransactions, window, prefs ->
+        categoryRepository.observeByType(TransactionType.EXPENSE),
+    ) { accounts, allTransactions, window, prefs, expenseCategories ->
         val range = JalaliCalendar.monthRange(window.month)
         val today = JalaliDate.today()
         val isCurrentMonth = window.month.startOfMonth() == today.startOfMonth()
@@ -135,6 +141,11 @@ class DashboardViewModel @Inject constructor(
                 .sumOf { it.amountRials },
             expenseSlices = AnalyticsCalculator.expenseBreakdown(monthTransactions),
             monthSeries = AnalyticsCalculator.monthlySeries(scopedTransactions, window.month),
+            budgetSummary = BudgetCalculator.summarize(
+                categories = expenseCategories,
+                transactions = monthTransactions,
+                month = window.month,
+            ),
             recentTransactions = monthTransactions.take(6),
             amountUnit = prefs.amountUnit,
             privacyMode = prefs.privacyMode,

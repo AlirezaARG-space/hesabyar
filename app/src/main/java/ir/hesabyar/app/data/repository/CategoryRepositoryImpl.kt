@@ -29,4 +29,11 @@ class CategoryRepositoryImpl @Inject constructor(
     override suspend fun insertAll(categories: List<Category>) {
         categoryDao.insertAll(categories.map { it.copy(id = 0L).toEntity() })
     }
+
+    override suspend fun setMonthlyBudget(categoryId: Long, budgetRials: Long?) {
+        categoryDao.updateMonthlyBudget(
+            categoryId = categoryId,
+            budgetRials = budgetRials?.takeIf { it > 0L },
+        )
+    }
 }

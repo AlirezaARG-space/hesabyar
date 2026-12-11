@@ -1,9 +1,11 @@
 package ir.hesabyar.app.presentation.dashboard
 
 import ir.hesabyar.app.domain.model.Account
+import ir.hesabyar.app.domain.model.Category
 import ir.hesabyar.app.domain.model.Transaction
 import ir.hesabyar.app.domain.model.TransactionType
 import ir.hesabyar.app.testutil.FakeAccountRepository
+import ir.hesabyar.app.testutil.FakeCategoryRepository
 import ir.hesabyar.app.testutil.FakePreferencesRepository
 import ir.hesabyar.app.testutil.FakeTransactionRepository
 import ir.hesabyar.app.util.JalaliDate
@@ -59,6 +61,7 @@ class DashboardViewModelTest {
                 accountId = 2L,
                 type = TransactionType.EXPENSE,
                 amountRials = 2_000_000L,
+                categoryId = 1L,
                 timestamp = todayTimestamp,
             ),
         )
@@ -68,9 +71,21 @@ class DashboardViewModelTest {
                 account(2L, "بانک ملی ایران", "3489", 7_000_000L),
             ),
         )
+        val categories = FakeCategoryRepository(
+            listOf(
+                Category(
+                    id = 1L,
+                    name = "خوراک",
+                    iconName = "restaurant",
+                    type = TransactionType.EXPENSE,
+                    monthlyBudgetRials = 3_000_000L,
+                ),
+            ),
+        )
         return DashboardViewModel(
             accountRepository = accounts,
             transactionRepository = transactions,
+            categoryRepository = categories,
             preferencesRepository = FakePreferencesRepository(),
         )
     }
@@ -104,5 +119,24 @@ class DashboardViewModelTest {
         val restored = viewModel.uiState.first { it.selectedAccountId == null }
         assertEquals(12_000_000L, restored.balanceRials)
         assertEquals(2, restored.recentTransactions.size)
+    }
+
+    @Test
+    fun `budget summary uses the month and follows the selected card`() = runTest {
+        val viewModel = buildViewModel()
+        val all = viewModel.uiState.first { !it.isLoading }
+
+        assertEquals(3_000_000L, all.budgetSummary.totalBudgetRials)
+        assertEquals(2_000_000L, all.budgetSummary.totalSpentRials)
+        assertEquals(67, all.budgetSummary.usedPercent)
+
+        viewModel.selectAccount(2L)
+        val cardTwo = viewModel.uiState.first { it.selectedAccountId == 2L }
+        assertEquals(2_000_000L, cardTwo.budgetSummary.totalSpentRials)
+
+        viewModel.selectAccount(1L)
+        val cardOne = viewModel.uiState.first { it.selectedAccountId == 1L }
+        assertEquals(0L, cardOne.budgetSummary.totalSpentRials)
+        assertEquals(3_000_000L, cardOne.budgetSummary.totalBudgetRials)
     }
 }

@@ -379,17 +379,18 @@ Implementation is complete and unit-tested; on-device verification and human rev
 
 ---
 
-## Phase 4 — Smart Financial Assistant ⬜
+## Phase 4 — Smart Financial Assistant 🚧
 
 **Goal:** proactive, local-only budgeting and savings guidance.
 
 ### 4.1 Category budgets
-- [ ] Set/edit `monthlyBudgetRials` per expense category (UI + repository).
-- [ ] Progress per category for the current Jalali month (spent/limit, remaining).
-- [ ] Local notifications at 80% and 100% via WorkManager/notification channel.
-- [ ] Notify at most once per threshold per category per month (persist notification state).
-- [ ] Budget overview screen + dashboard card; over-budget styling.
-- [ ] Unit tests for threshold calculation and once-per-threshold logic.
+- [x] Set/edit `monthlyBudgetRials` per expense category (UI + repository) — shipped in 0.7.0.
+- [x] Progress per category for the current Jalali month (spent/limit, remaining).
+- [ ] Local notifications at 80% and 100% via WorkManager/notification channel (deferred to 0.7.1).
+- [ ] Notify at most once per threshold per category per month (persist notification state; 0.7.1).
+- [x] Budget overview screen + dashboard card; over-budget styling.
+- [x] Unit tests for monthly spend, remaining, percent and over-budget math.
+- [ ] Unit tests for threshold calculation and once-per-threshold logic (with notifications; 0.7.1).
 
 ### 4.2 Savings goals (قلک پس‌انداز)
 - [ ] CRUD goals: title, target, current, optional deadline.

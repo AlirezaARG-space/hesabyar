@@ -30,6 +30,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import ir.hesabyar.app.presentation.accounts.AccountFormScreen
 import ir.hesabyar.app.presentation.accounts.AccountsScreen
+import ir.hesabyar.app.presentation.budgets.BudgetsScreen
 import ir.hesabyar.app.presentation.dashboard.DashboardScreen
 import ir.hesabyar.app.presentation.finance.FinanceScreen
 import ir.hesabyar.app.presentation.settings.SettingsScreen
@@ -45,6 +46,7 @@ sealed class AppDestination(val route: String) {
     data object Finance : AppDestination("finance")
     data object Settings : AppDestination("settings")
     data object SmsReview : AppDestination("sms_review")
+    data object Budgets : AppDestination("budgets")
 
     data object AccountForm : AppDestination("account_form?accountId={accountId}") {
         const val ARG_ACCOUNT_ID = "accountId"
@@ -142,6 +144,11 @@ fun AppNavHost() {
                     onNavigateToTransactions = {
                         navController.navigateToTab(AppDestination.Transactions.route)
                     },
+                    onNavigateToBudgets = {
+                        navController.navigate(AppDestination.Budgets.route) {
+                            launchSingleTop = true
+                        }
+                    },
                     onAddAccount = addAccount,
                     onEditAccount = editAccount,
                     onOpenTransaction = openTransaction,
@@ -178,6 +185,10 @@ fun AppNavHost() {
 
             composable(AppDestination.SmsReview.route) {
                 SmsReviewScreen(onBack = { navController.popBackStack() })
+            }
+
+            composable(AppDestination.Budgets.route) {
+                BudgetsScreen(onBack = { navController.popBackStack() })
             }
 
             composable(
