@@ -39,17 +39,26 @@ import ir.hesabyar.app.util.PersianDigits
 /**
  * Self-contained Jalali date picker (no external calendar dependency).
  * Empty cells before the 1st keep the Persian week grid aligned.
+ *
+ * When [maxDate] is set, later days are disabled and the «next month» arrow stops at that
+ * month, so callers can forbid future dates (e.g. manual transactions).
  */
 @Composable
 fun JalaliDatePickerDialog(
     initialDate: JalaliDate = JalaliDate.today(),
+    maxDate: JalaliDate? = null,
     onDismiss: () -> Unit,
     onConfirm: (JalaliDate) -> Unit,
     confirmLabel: String = "تأیید",
 ) {
-    var viewYear by remember { mutableIntStateOf(initialDate.year) }
-    var viewMonth by remember { mutableIntStateOf(initialDate.month) }
-    var pendingDate by remember { mutableStateOf(initialDate) }
+    val startDate = if (maxDate != null && initialDate > maxDate) maxDate else initialDate
+    var viewYear by remember(startDate) { mutableIntStateOf(startDate.year) }
+    var viewMonth by remember(startDate) { mutableIntStateOf(startDate.month) }
+    var pendingDate by remember(startDate) { mutableStateOf(startDate) }
+
+    val canGoNextMonth = maxDate == null ||
+        viewYear < maxDate.year ||
+        (viewYear == maxDate.year && viewMonth < maxDate.month)
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -108,6 +117,7 @@ fun JalaliDatePickerDialog(
                                 viewMonth += 1
                             }
                         },
+                        enabled = canGoNextMonth,
                     ) {
                         Icon(Icons.Outlined.ChevronLeft, contentDescription = "ماه بعد")
                     }
@@ -147,13 +157,14 @@ fun JalaliDatePickerDialog(
                                 contentAlignment = Alignment.Center,
                             ) {
                                 if (day != null) {
-                                    val isSelected = pendingDate.year == viewYear &&
-                                        pendingDate.month == viewMonth &&
-                                        pendingDate.day == day
+                                    val date = JalaliDate(viewYear, viewMonth, day)
+                                    val enabled = maxDate == null || date <= maxDate
+                                    val isSelected = pendingDate == date
                                     Surface(
                                         onClick = {
-                                            pendingDate = JalaliDate(viewYear, viewMonth, day)
+                                            pendingDate = date
                                         },
+                                        enabled = enabled,
                                         shape = CircleShape,
                                         color = if (isSelected) {
                                             MaterialTheme.colorScheme.primary
@@ -168,10 +179,10 @@ fun JalaliDatePickerDialog(
                                             Text(
                                                 text = PersianDigits.toPersian(day),
                                                 style = MaterialTheme.typography.bodyMedium,
-                                                color = if (isSelected) {
-                                                    MaterialTheme.colorScheme.onPrimary
-                                                } else {
-                                                    MaterialTheme.colorScheme.onSurface
+                                                color = when {
+                                                    isSelected -> MaterialTheme.colorScheme.onPrimary
+                                                    !enabled -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+                                                    else -> MaterialTheme.colorScheme.onSurface
                                                 },
                                                 fontWeight = if (isSelected) {
                                                     FontWeight.Bold

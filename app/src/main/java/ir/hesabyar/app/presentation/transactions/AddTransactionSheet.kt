@@ -60,6 +60,7 @@ import ir.hesabyar.app.presentation.components.CategoryIcons
 import ir.hesabyar.app.presentation.components.JalaliDatePickerDialog
 import ir.hesabyar.app.util.BidiText
 import ir.hesabyar.app.util.CardFormatter
+import ir.hesabyar.app.util.JalaliDate
 import ir.hesabyar.app.util.MoneyFormatter
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -299,6 +300,7 @@ fun AddTransactionSheet(
     if (showDatePicker) {
         JalaliDatePickerDialog(
             initialDate = state.date,
+            maxDate = JalaliDate.today(),
             onDismiss = { showDatePicker = false },
             onConfirm = { date ->
                 viewModel.onDateSelected(date)

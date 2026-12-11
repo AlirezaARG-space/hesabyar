@@ -186,6 +186,7 @@ fun TransactionDetailScreen(
     if (showDatePicker) {
         JalaliDatePickerDialog(
             initialDate = state.date,
+            maxDate = JalaliDate.today(),
             onDismiss = { showDatePicker = false },
             onConfirm = { date ->
                 viewModel.onDateSelected(date)

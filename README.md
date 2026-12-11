@@ -25,14 +25,15 @@ everything else works without internet.
 > hand-updated current amount, an optional Jalali deadline, progress, days left and a weekly saving
 > hint, with a summary card on the dashboard; `v0.8.1` adds quick top-ups and `v0.8.2` sets the
 > presets to 100,000 / 1,000,000 Toman (1,000,000 / 10,000,000 in Rial) with a free-form amount on
-> top of the collected amount. The launcher label
+> top of the collected amount; `v0.8.3` lets a manual entry be backdated but never dated after
+> today. The launcher label
 > follows the device language (`HesabYar` / `حساب‌یار`).
 
 ## Phase 1 features
 
 - Up to 6 bank accounts with automatic bank detection from the first 6 card digits (13 banks)
 - Graphical card with bank color, masked card number, balance and account number
-- Manual income/expense entry: account, category, amount, Jalali date, note
+- Manual income/expense entry: account, category, amount, Jalali date (today or earlier), note
 - Transaction list grouped by day with income/expense filters and totals
 - Dashboard: total balance, current-month income/expense, cards, recent transactions
 - Custom Jalali calendar (conversion, month lengths, leap years, date picker)

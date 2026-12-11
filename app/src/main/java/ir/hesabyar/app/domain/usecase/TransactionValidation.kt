@@ -4,6 +4,7 @@ import ir.hesabyar.app.domain.error.TransactionValidationException
 import ir.hesabyar.app.domain.model.TransactionType
 import ir.hesabyar.app.domain.repository.AccountRepository
 import ir.hesabyar.app.domain.repository.CategoryRepository
+import ir.hesabyar.app.util.JalaliDate
 
 /**
  * Validates a manual draft and resolves the account/category links.
@@ -25,6 +26,10 @@ internal suspend fun resolveDraft(
 ): ResolvedDraft {
     if (draft.amountRials <= 0L) {
         throw TransactionValidationException("مبلغ تراکنش باید بزرگ‌تر از صفر باشد.")
+    }
+    // Manual entries may be dated today or earlier, never in the future.
+    if (JalaliDate.fromEpochMillis(draft.timestamp) > JalaliDate.today()) {
+        throw TransactionValidationException("تاریخ تراکنش نمی‌تواند بعد از امروز باشد.")
     }
     val account = accountRepository.getAccount(draft.accountId)
         ?: throw TransactionValidationException("حساب انتخاب‌شده پیدا نشد.")

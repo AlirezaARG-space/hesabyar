@@ -52,9 +52,16 @@ Jalali dates, Room schema ready for all later features.
       brand-colour bank emblem, IBAN/account number/SMS sender, active toggle, delete
       confirmation + cascade warning.
 - [x] Manual transaction bottom sheet: type, amount in the selected unit, Persian-words
-      preview, account, category, Jalali date picker, note, validation, saving state.
+      preview, account, category, Jalali date picker, note, validation, saving state. The picker
+      only allows today or earlier — future days are disabled and the next-month arrow stops at
+      the current month; the domain layer rejects a future timestamp as well.
 - [x] Transactions: day-grouped list, today/yesterday labels, filters, totals, empty state.
 - [x] Settings: privacy statement, Toman/Rial display unit, roadmap, version.
+
+> Design note (0.8.3): a manual entry can be backdated freely but never dated in the future, so
+> no row can land in a month that has not started. Both the add sheet and the edit screen pass
+> `maxDate = JalaliDate.today()` to the shared Jalali picker, and `resolveDraft` repeats the check
+> so direct use-case calls are covered too. SMS-imported rows are unaffected.
 
 ### 1.5 Quality
 - [x] `JalaliDateTest` (known dates, leap year, decade round-trip, month range, formatting).

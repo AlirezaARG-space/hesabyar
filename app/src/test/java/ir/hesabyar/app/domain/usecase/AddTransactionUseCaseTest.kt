@@ -7,6 +7,7 @@ import ir.hesabyar.app.domain.model.TransactionType
 import ir.hesabyar.app.testutil.FakeAccountRepository
 import ir.hesabyar.app.testutil.FakeCategoryRepository
 import ir.hesabyar.app.testutil.FakeTransactionRepository
+import ir.hesabyar.app.util.JalaliDate
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -144,6 +145,53 @@ class AddTransactionUseCaseTest {
         assertEquals(15_000_000L, stored!!.amountRials)
         assertEquals("ناهار", stored.description)
         assertTrue(stored.isManual)
+    }
+
+    @Test
+    fun `rejects a date in the future`() = runTest {
+        val (addTransaction, _) = useCase()
+
+        val error = runCatching {
+            addTransaction(
+                TransactionDraft(
+                    accountId = 1L,
+                    type = TransactionType.EXPENSE,
+                    amountRials = 100_000L,
+                    categoryId = null,
+                    timestamp = JalaliDate.today().plusDays(1).startOfDayMillis(),
+                ),
+            )
+        }.exceptionOrNull()
+
+        assertTrue(error is TransactionValidationException)
+    }
+
+    @Test
+    fun `accepts today and past dates`() = runTest {
+        val (addTransaction, transactions) = useCase()
+
+        val todayId = addTransaction(
+            TransactionDraft(
+                accountId = 1L,
+                type = TransactionType.EXPENSE,
+                amountRials = 100_000L,
+                categoryId = null,
+                timestamp = JalaliDate.today().startOfDayMillis(),
+            ),
+        )
+        val pastId = addTransaction(
+            TransactionDraft(
+                accountId = 1L,
+                type = TransactionType.EXPENSE,
+                amountRials = 200_000L,
+                categoryId = null,
+                timestamp = JalaliDate.today().plusDays(-3).startOfDayMillis(),
+            ),
+        )
+
+        assertEquals(1L, todayId)
+        assertEquals(2L, pastId)
+        assertEquals(2, transactions.count())
     }
 
     @Test

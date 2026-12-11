@@ -200,7 +200,7 @@ Commit it. It is the migration safety net.
 | 2 | SMS ingestion + parser + tests + permissions + reconciliation | **DONE** (117 tests + debug APK verified) |
 | 2.5 | Crypto live prices (Nobitex), Toman/USD switch, offline cache | **DONE** (167 tests + debug APK verified) |
 | 3 | Onboarding, transfers, charts, password-first app lock, privacy mode, JSON/CSV, theme, card and year filters | **0.6.8 tagged** (implementation + unit tests; remaining device verification tracked in `docs/PHASES.md`) |
-| 4 | Account budgets, savings goals, 50/30/20 insights | **0.8.2 in progress** (per-month account budgets, end-of-month reminder and savings goals with quick top-ups shipped; 50/30/20 pending) |
+| 4 | Account budgets, savings goals, 50/30/20 insights | **0.8.3 in progress** (per-month account budgets, end-of-month reminder and savings goals with quick top-ups shipped; 50/30/20 pending) |
 
 Additional module delivered with Phase 2: **Finance → digital assets** (popular coins,
 manual holdings, optional manual Rial value, wallet-connection stub). 0.3.0 adds live
@@ -243,8 +243,9 @@ the upcoming month has no budget; the notification never contains amounts. `v0.8
 goals («قلک پس‌انداز»): target/current amounts, an optional Jalali deadline, progress, days left and
 a weekly saving hint, with a summary card on the dashboard. `v0.8.1` adds quick top-ups (preset chips
 and a free-form amount) that add on top of the collected amount; `v0.8.2` sets the presets to
-100,000 and 1,000,000 Toman, shown as 1,000,000 and 10,000,000 in Rial. Goal amounts are updated by
-hand; they are not linked to transactions yet.
+100,000 and 1,000,000 Toman, shown as 1,000,000 and 10,000,000 in Rial. `v0.8.3` limits manual
+transaction dates to today or earlier, in both the picker and the domain validation. Goal amounts
+are updated by hand; they are not linked to transactions yet.
 
 Detailed task lists and acceptance criteria: **`docs/PHASES.md`**.
 
@@ -265,7 +266,9 @@ Detailed task lists and acceptance criteria: **`docs/PHASES.md`**.
   brand-colour bank emblems (monogram tiles), IBAN/account number/multiple SMS sender IDs, active
   toggle, limit UI.
 - Transactions: manual income/expense sheet (account, category, amount in the selected unit,
-  Persian words preview, Jalali date, note), day-grouped list with filters and totals.
+  Persian words preview, Jalali date, note), day-grouped list with filters and totals. The date
+  picker allows today or any earlier day — future days are disabled and the next-month arrow stops
+  at the current month, with the same rule enforced in the domain layer.
 - Seeded default Persian categories.
 - Settings/roadmap screen with privacy statement and display-unit choice.
 - Unit tests: Jalali, BIN, card/money/Persian digits, amount words, bidi isolation, account
