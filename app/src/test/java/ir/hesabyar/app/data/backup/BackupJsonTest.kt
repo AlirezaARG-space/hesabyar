@@ -37,6 +37,7 @@ class BackupJsonTest {
                 iconName = "restaurant",
                 type = "EXPENSE",
                 monthlyBudgetRials = 5_000_000L,
+                spendingBucket = "NEEDS",
             ),
         ),
         transactions = listOf(

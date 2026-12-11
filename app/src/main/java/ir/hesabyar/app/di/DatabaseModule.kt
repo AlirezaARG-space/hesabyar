@@ -12,6 +12,7 @@ import ir.hesabyar.app.data.local.MIGRATION_1_2
 import ir.hesabyar.app.data.local.MIGRATION_2_3
 import ir.hesabyar.app.data.local.MIGRATION_3_4
 import ir.hesabyar.app.data.local.MIGRATION_4_5
+import ir.hesabyar.app.data.local.MIGRATION_5_6
 import ir.hesabyar.app.data.local.dao.AccountBudgetDao
 import ir.hesabyar.app.data.local.dao.AccountDao
 import ir.hesabyar.app.data.local.dao.CategoryDao
@@ -30,7 +31,7 @@ object DatabaseModule {
     @Singleton
     fun provideDatabase(@ApplicationContext context: Context): AppDatabase =
         Room.databaseBuilder(context, AppDatabase::class.java, "hesabyar.db")
-            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
+            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
             .build()
 
     @Provides

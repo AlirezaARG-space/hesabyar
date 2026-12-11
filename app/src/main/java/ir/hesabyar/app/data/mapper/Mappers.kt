@@ -88,6 +88,7 @@ fun CategoryEntity.toDomain(): Category = Category(
     iconName = iconName,
     type = type,
     monthlyBudgetRials = monthlyBudgetRials,
+    spendingBucket = spendingBucket,
 )
 
 fun Category.toEntity(): CategoryEntity = CategoryEntity(
@@ -96,6 +97,7 @@ fun Category.toEntity(): CategoryEntity = CategoryEntity(
     iconName = iconName,
     type = type,
     monthlyBudgetRials = monthlyBudgetRials,
+    spendingBucket = spendingBucket,
 )
 
 fun SavingsGoalEntity.toDomain(): SavingsGoal = SavingsGoal(

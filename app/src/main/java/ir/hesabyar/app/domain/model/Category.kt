@@ -6,4 +6,6 @@ data class Category(
     val iconName: String,
     val type: TransactionType,
     val monthlyBudgetRials: Long? = null,
+    /** 50/30/20 bucket for expense categories; null means «تعیین‌نشده». */
+    val spendingBucket: SpendingBucket? = null,
 )

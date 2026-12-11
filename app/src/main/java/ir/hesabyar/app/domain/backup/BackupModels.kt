@@ -55,6 +55,8 @@ data class BackupCategory(
     val iconName: String,
     val type: String,
     val monthlyBudgetRials: Long? = null,
+    /** Optional 50/30/20 bucket name; missing in backups written before 0.9.0. */
+    val spendingBucket: String? = null,
 )
 
 data class BackupTransaction(

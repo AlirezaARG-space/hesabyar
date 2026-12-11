@@ -26,6 +26,7 @@ import androidx.compose.material.icons.outlined.ArrowDropDown
 import androidx.compose.material.icons.outlined.ArrowUpward
 import androidx.compose.material.icons.outlined.ChevronLeft
 import androidx.compose.material.icons.outlined.ChevronRight
+import androidx.compose.material.icons.outlined.Insights
 import androidx.compose.material.icons.outlined.ReceiptLong
 import androidx.compose.material.icons.outlined.Savings
 import androidx.compose.material.icons.outlined.Visibility
@@ -39,6 +40,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -86,6 +88,7 @@ fun DashboardScreen(
     onNavigateToTransactions: () -> Unit,
     onNavigateToBudgets: () -> Unit,
     onNavigateToSavingsGoals: () -> Unit,
+    onNavigateToInsights: () -> Unit,
     onAddAccount: () -> Unit,
     onEditAccount: (Long) -> Unit,
     onOpenTransaction: (Long) -> Unit,
@@ -147,7 +150,7 @@ fun DashboardScreen(
             }
 
             item {
-                AnalyticsCard(state = state)
+                AnalyticsCard(state = state, onOpenInsights = onNavigateToInsights)
             }
 
             item {
@@ -695,7 +698,7 @@ private fun SavingsCard(state: DashboardUiState, onClick: () -> Unit) {
 }
 
 @Composable
-private fun AnalyticsCard(state: DashboardUiState) {
+private fun AnalyticsCard(state: DashboardUiState, onOpenInsights: () -> Unit) {
     val unit = state.amountUnit
     Surface(
         modifier = Modifier.fillMaxWidth(),
@@ -777,6 +780,19 @@ private fun AnalyticsCard(state: DashboardUiState) {
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 ChartLegendDot(color = incomeColor, label = "درآمد")
                 ChartLegendDot(color = expenseColor, label = "هزینه")
+            }
+            Spacer(Modifier.height(6.dp))
+            TextButton(
+                onClick = onOpenInsights,
+                modifier = Modifier.align(Alignment.End),
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.Insights,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp),
+                )
+                Spacer(Modifier.width(6.dp))
+                Text("تحلیل ۵۰/۳۰/۲۰")
             }
         }
     }

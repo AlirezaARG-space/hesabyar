@@ -1,6 +1,7 @@
 package ir.hesabyar.app.data.local
 
 import androidx.room.TypeConverter
+import ir.hesabyar.app.domain.model.SpendingBucket
 import ir.hesabyar.app.domain.model.TransactionType
 
 class Converters {
@@ -9,4 +10,10 @@ class Converters {
 
     @TypeConverter
     fun toTransactionType(value: String): TransactionType = TransactionType.valueOf(value)
+
+    @TypeConverter
+    fun fromSpendingBucket(value: SpendingBucket?): String? = value?.name
+
+    @TypeConverter
+    fun toSpendingBucket(value: String?): SpendingBucket? = value?.let(SpendingBucket::valueOf)
 }

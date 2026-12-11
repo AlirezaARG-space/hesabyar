@@ -425,10 +425,21 @@ Implementation is complete and unit-tested; on-device verification and human rev
 > clamped for the bar but the label may exceed 100% when a goal is over-filled.
 
 ### 4.3 50/30/20 insights
-- [ ] Map categories to Needs/Wants/Savings (stored mapping, editable later).
-- [ ] Monthly income split vs recommended 50/30/20 with Persian explanations.
-- [ ] Handle zero/negative income and transfers (excluded).
-- [ ] Unit tests for allocation math and edge cases.
+- [x] Map categories to Needs/Wants/Savings (stored mapping, editable later).
+- [x] Monthly income split vs recommended 50/30/20 with Persian explanations.
+- [x] Handle zero/negative income and transfers (excluded).
+- [x] Unit tests for allocation math and edge cases.
+
+> Design note (0.9.0): the bucket is stored on the category (schema v6, migration 5→6), not
+> derived from its name at read time, so re-mapping a category re-splits every month without
+> touching a transaction. The migration backfills the built-in defaults and adds a «پس‌انداز»
+> expense category when missing; «سایر» stays unassigned on purpose. Recommendations are 50/30/20
+> of the month's `INCOME` total with the division remainder folded into savings, so the three
+> amounts always add up to income. Expense rows without a category (the common SMS case) are
+> reported as «بدون دسته‌بندی» instead of being guessed into «نیازها»; the three buckets plus that
+> row reconcile with the month's expense total. Zero or negative income yields zero
+> recommendations and no percentages. Internal transfers are neither income nor expense. Savings
+> goals are not transactions and are therefore not part of the split.
 
 ### 4.4 Quality
 - [x] Notification permission (Android 13+) rationale; app remains usable without it.

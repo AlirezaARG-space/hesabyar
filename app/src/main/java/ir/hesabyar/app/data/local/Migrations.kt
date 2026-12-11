@@ -176,3 +176,41 @@ val MIGRATION_4_5 = object : Migration(4, 5) {
         )
     }
 }
+
+/**
+ * v5 -> v6: a 50/30/20 bucket per category.
+ *
+ * The bucket is stored on the category (not derived from its name at read time) so the user
+ * can re-map a category later without losing history. Existing rows are backfilled with the
+ * same defaults a fresh install receives; «سایر» deliberately stays unmapped. A «پس‌انداز»
+ * expense category is added when missing, because without one the savings bucket would have
+ * nothing to represent.
+ */
+val MIGRATION_5_6 = object : Migration(5, 6) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE `categories` ADD COLUMN `spendingBucket` TEXT")
+        db.execSQL(
+            "UPDATE `categories` SET `spendingBucket` = 'NEEDS' " +
+                "WHERE `type` = 'EXPENSE' " +
+                "AND `name` IN ('خوراک', 'حمل‌ونقل', 'قبوض', 'سلامت', 'آموزش')",
+        )
+        db.execSQL(
+            "UPDATE `categories` SET `spendingBucket` = 'WANTS' " +
+                "WHERE `type` = 'EXPENSE' " +
+                "AND `name` IN ('خرید', 'سرگرمی', 'سفر', 'هدیه')",
+        )
+        db.execSQL(
+            "UPDATE `categories` SET `spendingBucket` = 'SAVINGS' " +
+                "WHERE `type` = 'EXPENSE' " +
+                "AND `name` IN ('پس‌انداز', 'پس‌انداز و بدهی')",
+        )
+        db.execSQL(
+            "INSERT INTO `categories` " +
+                "(`name`, `iconName`, `type`, `monthlyBudgetRials`, `spendingBucket`) " +
+                "SELECT 'پس‌انداز', 'savings', 'EXPENSE', NULL, 'SAVINGS' " +
+                "WHERE NOT EXISTS (" +
+                "SELECT 1 FROM `categories` WHERE `name` = 'پس‌انداز' AND `type` = 'EXPENSE'" +
+                ")",
+        )
+    }
+}

@@ -1,6 +1,7 @@
 package ir.hesabyar.app.presentation.theme
 
 import androidx.compose.ui.graphics.Color
+import ir.hesabyar.app.domain.model.SpendingBucket
 
 /**
  * Category colours for the donut chart.
@@ -20,3 +21,10 @@ val chartPalette = listOf(
 )
 
 fun chartColor(index: Int): Color = chartPalette[index % chartPalette.size]
+
+/** The 50/30/20 buckets reuse the first, second and third donut colours. */
+fun bucketColor(bucket: SpendingBucket): Color = when (bucket) {
+    SpendingBucket.NEEDS -> Color(0xFF2E7D6F)
+    SpendingBucket.WANTS -> Color(0xFFE08A00)
+    SpendingBucket.SAVINGS -> Color(0xFF5C6BC0)
+}

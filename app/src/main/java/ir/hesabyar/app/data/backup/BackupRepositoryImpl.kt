@@ -20,6 +20,7 @@ import ir.hesabyar.app.domain.backup.BackupData
 import ir.hesabyar.app.domain.backup.BackupSavingsGoal
 import ir.hesabyar.app.domain.backup.BackupSummary
 import ir.hesabyar.app.domain.backup.BackupTransaction
+import ir.hesabyar.app.domain.model.SpendingBucket
 import ir.hesabyar.app.domain.model.TransactionType
 import ir.hesabyar.app.domain.repository.BackupRepository
 import ir.hesabyar.app.domain.sms.SmsSenderIds
@@ -67,6 +68,7 @@ class BackupRepositoryImpl @Inject constructor(
                     iconName = entity.iconName,
                     type = entity.type.name,
                     monthlyBudgetRials = entity.monthlyBudgetRials,
+                    spendingBucket = entity.spendingBucket?.name,
                 )
             }
         val transactions = transactionDao.getAll().map { entity ->
@@ -161,6 +163,8 @@ class BackupRepositoryImpl @Inject constructor(
                         iconName = category.iconName,
                         type = TransactionType.valueOf(category.type),
                         monthlyBudgetRials = category.monthlyBudgetRials,
+                        spendingBucket = category.spendingBucket
+                            ?.let { runCatching { SpendingBucket.valueOf(it) }.getOrNull() },
                     )
                 },
             )

@@ -26,7 +26,9 @@ everything else works without internet.
 > hint, with a summary card on the dashboard; `v0.8.1` adds quick top-ups and `v0.8.2` sets the
 > presets to 100,000 / 1,000,000 Toman (1,000,000 / 10,000,000 in Rial) with a free-form amount on
 > top of the collected amount; `v0.8.3` lets a manual entry be backdated but never dated after
-> today. The launcher label
+> today; `v0.9.0` adds 50/30/20 insights with a stored Needs/Wants/Savings mapping per expense
+> category, a monthly income-vs-recommendation screen, uncategorized spending reported separately
+> and an inline mapping editor. The launcher label
 > follows the device language (`HesabYar` / `حساب‌یار`).
 
 ## Phase 1 features
@@ -151,7 +153,7 @@ If the **Install anyway** button does not appear:
 | 2 | Bank SMS parsing, Persian parser, dedupe, permissions, tests | ✅ |
 | 2.5 | Live crypto prices (Nobitex), Toman/USD switch, offline cache | ✅ |
 | 3 | Internal transfers, charts, biometric lock, privacy mode, JSON/CSV | ⏳ |
-| 4 | Monthly budgets, savings goals, 50/30/20 insights | ⏳ |
+| 4 | Monthly budgets, savings goals, 50/30/20 insights | 🚧 0.9.0 |
 
 Full details: [`docs/PHASES.md`](docs/PHASES.md) — developer/agent guide:
 [`AGENT.md`](AGENT.md). Release notes: [`release-notes-0.5.3.md`](release-notes-0.5.3.md).
