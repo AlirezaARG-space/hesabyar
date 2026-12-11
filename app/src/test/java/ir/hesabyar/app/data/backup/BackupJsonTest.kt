@@ -2,6 +2,7 @@ package ir.hesabyar.app.data.backup
 
 import ir.hesabyar.app.domain.backup.BackupAccount
 import ir.hesabyar.app.domain.backup.BackupAccountBudget
+import ir.hesabyar.app.domain.backup.BackupBucketEntry
 import ir.hesabyar.app.domain.backup.BackupCategory
 import ir.hesabyar.app.domain.backup.BackupData
 import ir.hesabyar.app.domain.backup.BackupFormatException
@@ -37,7 +38,6 @@ class BackupJsonTest {
                 iconName = "restaurant",
                 type = "EXPENSE",
                 monthlyBudgetRials = 5_000_000L,
-                spendingBucket = "NEEDS",
             ),
         ),
         transactions = listOf(
@@ -70,6 +70,16 @@ class BackupJsonTest {
                 budgetRials = 3_000_000L,
             ),
         ),
+        bucketEntries = listOf(
+            BackupBucketEntry(
+                id = 31L,
+                year = 1405,
+                month = 9,
+                bucket = "NEEDS",
+                amountRials = 2_500_000L,
+                createdAt = 1_700_000_000_000L,
+            ),
+        ),
     )
 
     @Test
@@ -83,6 +93,8 @@ class BackupJsonTest {
         assertEquals(3_000_000L, decoded.accountBudgets.single().budgetRials)
         assertEquals(1405, decoded.accountBudgets.single().year)
         assertEquals(9, decoded.accountBudgets.single().month)
+        assertEquals(2_500_000L, decoded.bucketEntries.single().amountRials)
+        assertEquals("NEEDS", decoded.bucketEntries.single().bucket)
     }
 
     @Test

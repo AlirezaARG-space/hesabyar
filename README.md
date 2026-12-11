@@ -26,9 +26,10 @@ everything else works without internet.
 > hint, with a summary card on the dashboard; `v0.8.1` adds quick top-ups and `v0.8.2` sets the
 > presets to 100,000 / 1,000,000 Toman (1,000,000 / 10,000,000 in Rial) with a free-form amount on
 > top of the collected amount; `v0.8.3` lets a manual entry be backdated but never dated after
-> today; `v0.9.0` adds 50/30/20 insights with a stored Needs/Wants/Savings mapping per expense
-> category, a monthly income-vs-recommendation screen, uncategorized spending reported separately
-> and an inline mapping editor. The launcher label
+> today; `v0.9.0` adds a monthly 50/30/20 insight; `v0.9.1` simplifies it after review: the app
+> still suggests 50/30/20 of the month's recorded income, but the user now records each bucket's
+> amount by hand through the month with a plus button, and categories/transactions are no longer
+> mapped to buckets. The launcher label
 > follows the device language (`HesabYar` / `حساب‌یار`).
 
 ## Phase 1 features
@@ -91,8 +92,8 @@ everything else works without internet.
   are blocked while the lock is enabled.
 - **Privacy mode:** masks every balance on screen with `••••••` and stays on after relaunch;
   amount fields remain editable.
-- **JSON backup/restore:** checksummed file with accounts, categories, transactions and savings
-  goals; restore replaces the current data in one transaction.
+- **JSON backup/restore:** checksummed file with accounts, categories, transactions, savings
+  goals and the manual 50/30/20 amounts; restore replaces the current data in one transaction.
 - **CSV export:** UTF-8 with BOM so Excel shows Persian correctly; Jalali and ISO dates plus
   Rial and Toman columns.
 
@@ -153,7 +154,7 @@ If the **Install anyway** button does not appear:
 | 2 | Bank SMS parsing, Persian parser, dedupe, permissions, tests | ✅ |
 | 2.5 | Live crypto prices (Nobitex), Toman/USD switch, offline cache | ✅ |
 | 3 | Internal transfers, charts, biometric lock, privacy mode, JSON/CSV | ⏳ |
-| 4 | Monthly budgets, savings goals, 50/30/20 insights | 🚧 0.9.0 |
+| 4 | Monthly budgets, savings goals, 50/30/20 insights | 🚧 0.9.1 |
 
 Full details: [`docs/PHASES.md`](docs/PHASES.md) — developer/agent guide:
 [`AGENT.md`](AGENT.md). Release notes: [`release-notes-0.5.3.md`](release-notes-0.5.3.md).

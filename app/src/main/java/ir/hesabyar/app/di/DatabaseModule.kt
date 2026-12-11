@@ -13,8 +13,10 @@ import ir.hesabyar.app.data.local.MIGRATION_2_3
 import ir.hesabyar.app.data.local.MIGRATION_3_4
 import ir.hesabyar.app.data.local.MIGRATION_4_5
 import ir.hesabyar.app.data.local.MIGRATION_5_6
+import ir.hesabyar.app.data.local.MIGRATION_6_7
 import ir.hesabyar.app.data.local.dao.AccountBudgetDao
 import ir.hesabyar.app.data.local.dao.AccountDao
+import ir.hesabyar.app.data.local.dao.BucketEntryDao
 import ir.hesabyar.app.data.local.dao.CategoryDao
 import ir.hesabyar.app.data.local.dao.CryptoDao
 import ir.hesabyar.app.data.local.dao.ReconciliationDao
@@ -31,7 +33,14 @@ object DatabaseModule {
     @Singleton
     fun provideDatabase(@ApplicationContext context: Context): AppDatabase =
         Room.databaseBuilder(context, AppDatabase::class.java, "hesabyar.db")
-            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
+            .addMigrations(
+                MIGRATION_1_2,
+                MIGRATION_2_3,
+                MIGRATION_3_4,
+                MIGRATION_4_5,
+                MIGRATION_5_6,
+                MIGRATION_6_7,
+            )
             .build()
 
     @Provides
@@ -46,6 +55,9 @@ object DatabaseModule {
 
     @Provides
     fun provideCategoryDao(database: AppDatabase): CategoryDao = database.categoryDao()
+
+    @Provides
+    fun provideBucketEntryDao(database: AppDatabase): BucketEntryDao = database.bucketEntryDao()
 
     @Provides
     fun provideSavingsGoalDao(database: AppDatabase): SavingsGoalDao = database.savingsGoalDao()

@@ -5,36 +5,35 @@ import ir.hesabyar.app.domain.model.Transaction
 import ir.hesabyar.app.domain.model.TransactionType
 import kotlin.math.roundToInt
 
-/** One bucket's actual spending next to its recommended share of income. */
+/** One bucket's manually recorded amount next to its recommended share of income. */
 data class BucketSplit(
     val bucket: SpendingBucket,
-    val actualRials: Long,
+    val recordedRials: Long,
     val recommendedRials: Long,
-    /** Actual spending as a share of income; null when there is no positive income. */
+    /** Recorded amount as a share of income; null when there is no positive income. */
     val percentOfIncome: Int?,
 ) {
     /** Positive means the bucket is over its recommended share. */
-    val differenceRials: Long get() = actualRials - recommendedRials
+    val differenceRials: Long get() = recordedRials - recommendedRials
 
-    val overRecommended: Boolean get() = recommendedRials > 0L && actualRials > recommendedRials
+    /** How much of the recommended share is still unrecorded; zero once it is reached. */
+    val remainingRials: Long get() = (recommendedRials - recordedRials).coerceAtLeast(0L)
+
+    val overRecommended: Boolean get() = recommendedRials > 0L && recordedRials > recommendedRials
 }
 
 /**
  * A month reduced to the three 50/30/20 buckets.
  *
- * [totalExpenseRials] always equals the sum of the three [splits] plus
- * [unassignedExpenseRials], so the screen can reconcile with the dashboard totals.
+ * [totalRecordedRials] is the sum of the three [splits]. It is a manual figure the user maintains
+ * through the month, not a sum of transactions.
  */
 data class FiftyThirtyTwentyInsight(
     val incomeRials: Long,
-    val totalExpenseRials: Long,
-    val categorizedExpenseRials: Long,
-    val unassignedExpenseRials: Long,
-    val unassignedCount: Int,
     val splits: List<BucketSplit>,
 ) {
     val hasIncome: Boolean get() = incomeRials > 0L
-    val balanceRials: Long get() = incomeRials - totalExpenseRials
+    val totalRecordedRials: Long get() = splits.sumOf { it.recordedRials }
 
     fun splitFor(bucket: SpendingBucket): BucketSplit =
         splits.first { it.bucket == bucket }
@@ -43,60 +42,38 @@ data class FiftyThirtyTwentyInsight(
 /**
  * Pure 50/30/20 math; no Android dependencies so it stays unit-testable.
  *
- * Income is the sum of the month's `INCOME` rows. Internal transfers are not income and are
- * not expenses, so they never reach either side. Expense rows are grouped by the bucket of
- * their category; rows without a category (or with a category that has no mapping) are
- * reported as unassigned instead of being silently forced into "نیازها".
+ * Income is the sum of the month's `INCOME` rows; internal transfers are a separate type and never
+ * reach it. The recorded side comes from the manual bucket entries, so no category mapping or
+ * expense row affects the split. Zero or negative income yields zero recommendations and null
+ * percentages, while recorded amounts are still shown.
  */
 object FiftyThirtyTwentyCalculator {
 
     fun summarize(
         monthTransactions: List<Transaction>,
-        categoryBuckets: Map<Long, SpendingBucket>,
+        recordedByBucket: Map<SpendingBucket, Long>,
     ): FiftyThirtyTwentyInsight {
-        val incomeRials = monthTransactions
+        val incomeRials = monthlyIncome(monthTransactions)
+        val recommended = recommendedAmounts(incomeRials)
+        val splits = SpendingBucket.entries.map { bucket ->
+            val recorded = (recordedByBucket[bucket] ?: 0L).coerceAtLeast(0L)
+            BucketSplit(
+                bucket = bucket,
+                recordedRials = recorded,
+                recommendedRials = recommended.getValue(bucket),
+                percentOfIncome = if (incomeRials > 0L) percentOf(recorded, incomeRials) else null,
+            )
+        }
+        return FiftyThirtyTwentyInsight(incomeRials = incomeRials, splits = splits)
+    }
+
+    /** The month's income, ignoring expenses and internal transfers. */
+    fun monthlyIncome(monthTransactions: List<Transaction>): Long =
+        monthTransactions
             .asSequence()
             .filter { it.type == TransactionType.INCOME }
             .sumOf { it.amountRials }
             .coerceAtLeast(0L)
-
-        val actualByBucket = mutableMapOf<SpendingBucket, Long>()
-        var unassignedRials = 0L
-        var unassignedCount = 0
-
-        monthTransactions.asSequence()
-            .filter { it.type == TransactionType.EXPENSE && it.targetAccountId == null }
-            .forEach { transaction ->
-                val bucket = transaction.categoryId?.let(categoryBuckets::get)
-                if (bucket == null) {
-                    unassignedRials += transaction.amountRials
-                    unassignedCount += 1
-                } else {
-                    actualByBucket[bucket] =
-                        (actualByBucket[bucket] ?: 0L) + transaction.amountRials
-                }
-            }
-
-        val recommended = recommendedAmounts(incomeRials)
-        val splits = SpendingBucket.entries.map { bucket ->
-            val actual = actualByBucket[bucket] ?: 0L
-            BucketSplit(
-                bucket = bucket,
-                actualRials = actual,
-                recommendedRials = recommended.getValue(bucket),
-                percentOfIncome = if (incomeRials > 0L) percentOf(actual, incomeRials) else null,
-            )
-        }
-        val categorizedTotal = splits.sumOf { it.actualRials }
-        return FiftyThirtyTwentyInsight(
-            incomeRials = incomeRials,
-            totalExpenseRials = categorizedTotal + unassignedRials,
-            categorizedExpenseRials = categorizedTotal,
-            unassignedExpenseRials = unassignedRials,
-            unassignedCount = unassignedCount,
-            splits = splits,
-        )
-    }
 
     /**
      * 50/30/20 of [incomeRials], with the division remainder folded into savings so the three

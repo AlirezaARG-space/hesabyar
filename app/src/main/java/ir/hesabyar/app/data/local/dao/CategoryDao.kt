@@ -5,7 +5,6 @@ import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import ir.hesabyar.app.data.local.entity.CategoryEntity
-import ir.hesabyar.app.domain.model.SpendingBucket
 import ir.hesabyar.app.domain.model.TransactionType
 import kotlinx.coroutines.flow.Flow
 
@@ -35,7 +34,4 @@ interface CategoryDao {
 
     @Query("UPDATE categories SET monthlyBudgetRials = :budgetRials WHERE id = :categoryId")
     suspend fun updateMonthlyBudget(categoryId: Long, budgetRials: Long?)
-
-    @Query("UPDATE categories SET spendingBucket = :bucket WHERE id = :categoryId")
-    suspend fun updateSpendingBucket(categoryId: Long, bucket: SpendingBucket?)
 }

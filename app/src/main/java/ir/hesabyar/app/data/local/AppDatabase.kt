@@ -5,6 +5,7 @@ import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
 import ir.hesabyar.app.data.local.dao.AccountBudgetDao
 import ir.hesabyar.app.data.local.dao.AccountDao
+import ir.hesabyar.app.data.local.dao.BucketEntryDao
 import ir.hesabyar.app.data.local.dao.CategoryDao
 import ir.hesabyar.app.data.local.dao.CryptoDao
 import ir.hesabyar.app.data.local.dao.ReconciliationDao
@@ -13,6 +14,7 @@ import ir.hesabyar.app.data.local.dao.SmsInboxDao
 import ir.hesabyar.app.data.local.dao.TransactionDao
 import ir.hesabyar.app.data.local.entity.AccountBudgetEntity
 import ir.hesabyar.app.data.local.entity.AccountEntity
+import ir.hesabyar.app.data.local.entity.BucketEntryEntity
 import ir.hesabyar.app.data.local.entity.CategoryEntity
 import ir.hesabyar.app.data.local.entity.CryptoAssetEntity
 import ir.hesabyar.app.data.local.entity.CryptoWalletEntity
@@ -32,8 +34,9 @@ import ir.hesabyar.app.data.local.entity.TransactionEntity
         ReconciliationEntity::class,
         CryptoAssetEntity::class,
         CryptoWalletEntity::class,
+        BucketEntryEntity::class,
     ],
-    version = 6,
+    version = 7,
     exportSchema = true,
 )
 @TypeConverters(Converters::class)
@@ -42,6 +45,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun accountBudgetDao(): AccountBudgetDao
     abstract fun transactionDao(): TransactionDao
     abstract fun categoryDao(): CategoryDao
+    abstract fun bucketEntryDao(): BucketEntryDao
     abstract fun savingsGoalDao(): SavingsGoalDao
     abstract fun smsInboxDao(): SmsInboxDao
     abstract fun reconciliationDao(): ReconciliationDao

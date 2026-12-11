@@ -180,11 +180,13 @@ val MIGRATION_4_5 = object : Migration(4, 5) {
 /**
  * v5 -> v6: a 50/30/20 bucket per category.
  *
- * The bucket is stored on the category (not derived from its name at read time) so the user
- * can re-map a category later without losing history. Existing rows are backfilled with the
- * same defaults a fresh install receives; «سایر» deliberately stays unmapped. A «پس‌انداز»
- * expense category is added when missing, because without one the savings bucket would have
- * nothing to represent.
+ * This was the first 0.9.0 design. The insight now uses manual per-month bucket entries, but the
+ * column and this migration stay in place: 0.9.0 shipped them, so removing the column would need a
+ * destructive rebuild. The field is no longer read or written by the app.
+ *
+ * Existing rows are backfilled with the same defaults a fresh install received; «سایر»
+ * deliberately stays unmapped. A «پس‌انداز» expense category is added when missing, because it
+ * remains a useful category for recording savings transactions.
  */
 val MIGRATION_5_6 = object : Migration(5, 6) {
     override fun migrate(db: SupportSQLiteDatabase) {
@@ -211,6 +213,35 @@ val MIGRATION_5_6 = object : Migration(5, 6) {
                 "WHERE NOT EXISTS (" +
                 "SELECT 1 FROM `categories` WHERE `name` = 'پس‌انداز' AND `type` = 'EXPENSE'" +
                 ")",
+        )
+    }
+}
+
+/**
+ * v6 -> v7: manual 50/30/20 bucket entries per Jalali month.
+ *
+ * The insight stops deriving spending from category mappings. Each plus-button addition is stored
+ * as its own row, and the month's bucket total is the sum of those rows, so the user can record
+ * several amounts through the month. No data from v6 is migrated: the old mapping was never used
+ * as a transaction of its own, and inventing entries from it would double-count real expenses.
+ */
+val MIGRATION_6_7 = object : Migration(6, 7) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS `bucket_entries` (
+                `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                `year` INTEGER NOT NULL,
+                `month` INTEGER NOT NULL,
+                `bucket` TEXT NOT NULL,
+                `amountRials` INTEGER NOT NULL,
+                `createdAt` INTEGER NOT NULL
+            )
+            """.trimIndent(),
+        )
+        db.execSQL(
+            "CREATE INDEX IF NOT EXISTS `index_bucket_entries_year_month` " +
+                "ON `bucket_entries` (`year`, `month`)",
         )
     }
 }

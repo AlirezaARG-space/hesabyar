@@ -11,13 +11,12 @@ import org.junit.Test
 
 class FiftyThirtyTwentyCalculatorTest {
 
-    private fun expense(amount: Long, categoryId: Long? = null, targetAccountId: Long? = null) =
+    private fun expense(amount: Long, targetAccountId: Long? = null) =
         Transaction(
             accountId = 1L,
             targetAccountId = targetAccountId,
             type = TransactionType.EXPENSE,
             amountRials = amount,
-            categoryId = categoryId,
             timestamp = 0L,
         )
 
@@ -26,6 +25,14 @@ class FiftyThirtyTwentyCalculatorTest {
         type = TransactionType.INCOME,
         amountRials = amount,
         timestamp = 0L,
+    )
+
+    private fun summarize(
+        transactions: List<Transaction>,
+        recorded: Map<SpendingBucket, Long> = emptyMap(),
+    ) = FiftyThirtyTwentyCalculator.summarize(
+        monthTransactions = transactions,
+        recordedByBucket = recorded,
     )
 
     @Test
@@ -50,9 +57,9 @@ class FiftyThirtyTwentyCalculatorTest {
 
     @Test
     fun `zero income yields zero recommendations and no percentages`() {
-        val insight = FiftyThirtyTwentyCalculator.summarize(
-            monthTransactions = listOf(expense(2_000_000L, categoryId = 1L)),
-            categoryBuckets = mapOf(1L to SpendingBucket.NEEDS),
+        val insight = summarize(
+            transactions = emptyList(),
+            recorded = mapOf(SpendingBucket.NEEDS to 2_000_000L),
         )
 
         assertFalse(insight.hasIncome)
@@ -61,102 +68,109 @@ class FiftyThirtyTwentyCalculatorTest {
             assertEquals(0L, split.recommendedRials)
             assertNull(split.percentOfIncome)
         }
-        // Actual spending is still reported for reconciliation.
-        assertEquals(2_000_000L, insight.totalExpenseRials)
+        // Manual amounts are still shown, even without income.
+        assertEquals(2_000_000L, insight.splitFor(SpendingBucket.NEEDS).recordedRials)
+        assertEquals(2_000_000L, insight.totalRecordedRials)
         assertFalse(insight.splitFor(SpendingBucket.NEEDS).overRecommended)
     }
 
     @Test
     fun `negative income is treated as no income`() {
-        val insight = FiftyThirtyTwentyCalculator.summarize(
-            monthTransactions = listOf(income(-500_000L), expense(100_000L, categoryId = 1L)),
-            categoryBuckets = mapOf(1L to SpendingBucket.NEEDS),
+        val insight = summarize(
+            transactions = listOf(income(-500_000L)),
+            recorded = mapOf(SpendingBucket.NEEDS to 100_000L),
         )
 
         assertEquals(0L, insight.incomeRials)
         assertFalse(insight.hasIncome)
         assertEquals(0L, insight.splitFor(SpendingBucket.NEEDS).recommendedRials)
-        assertEquals(100_000L, insight.splitFor(SpendingBucket.NEEDS).actualRials)
+        assertEquals(100_000L, insight.splitFor(SpendingBucket.NEEDS).recordedRials)
     }
 
     @Test
-    fun `categorized spend is split and uncategorized spend is reported separately`() {
-        val insight = FiftyThirtyTwentyCalculator.summarize(
-            monthTransactions = listOf(
-                income(10_000_000L),
-                expense(2_000_000L, categoryId = 1L),
-                expense(1_000_000L, categoryId = 2L),
-                expense(3_000_000L, categoryId = null),
-                expense(400_000L, categoryId = 99L),
-            ),
-            categoryBuckets = mapOf(
-                1L to SpendingBucket.NEEDS,
-                2L to SpendingBucket.WANTS,
+    fun `manual entries are split by bucket and add up`() {
+        val insight = summarize(
+            transactions = listOf(income(10_000_000L)),
+            recorded = mapOf(
+                SpendingBucket.NEEDS to 2_000_000L,
+                SpendingBucket.WANTS to 1_000_000L,
+                SpendingBucket.SAVINGS to 500_000L,
             ),
         )
 
         assertEquals(10_000_000L, insight.incomeRials)
         assertTrue(insight.hasIncome)
-        assertEquals(2_000_000L, insight.splitFor(SpendingBucket.NEEDS).actualRials)
-        assertEquals(1_000_000L, insight.splitFor(SpendingBucket.WANTS).actualRials)
-        assertEquals(0L, insight.splitFor(SpendingBucket.SAVINGS).actualRials)
-        assertEquals(3_000_000L, insight.categorizedExpenseRials)
-        assertEquals(3_400_000L, insight.unassignedExpenseRials)
-        assertEquals(2, insight.unassignedCount)
-        assertEquals(6_400_000L, insight.totalExpenseRials)
-        // Percentages are measured against income, not against spending.
+        assertEquals(2_000_000L, insight.splitFor(SpendingBucket.NEEDS).recordedRials)
+        assertEquals(1_000_000L, insight.splitFor(SpendingBucket.WANTS).recordedRials)
+        assertEquals(500_000L, insight.splitFor(SpendingBucket.SAVINGS).recordedRials)
+        assertEquals(3_500_000L, insight.totalRecordedRials)
+        // Percentages are measured against income, not against recorded spending.
         assertEquals(20, insight.splitFor(SpendingBucket.NEEDS).percentOfIncome)
         assertEquals(10, insight.splitFor(SpendingBucket.WANTS).percentOfIncome)
-        assertEquals(0, insight.splitFor(SpendingBucket.SAVINGS).percentOfIncome)
-        assertEquals(6_400_000L, insight.totalExpenseRials)
-        assertEquals(3_600_000L, insight.balanceRials)
+        assertEquals(5, insight.splitFor(SpendingBucket.SAVINGS).percentOfIncome)
     }
 
     @Test
-    fun `internal transfers never count as income or expense`() {
+    fun `a missing bucket defaults to zero`() {
+        val insight = summarize(
+            transactions = listOf(income(4_000_000L)),
+            recorded = mapOf(SpendingBucket.NEEDS to 1_000_000L),
+        )
+
+        assertEquals(0L, insight.splitFor(SpendingBucket.WANTS).recordedRials)
+        assertEquals(1_200_000L, insight.splitFor(SpendingBucket.WANTS).remainingRials)
+        assertFalse(insight.splitFor(SpendingBucket.WANTS).overRecommended)
+    }
+
+    @Test
+    fun `internal transfers never count as income`() {
         val transfer = Transaction(
             accountId = 1L,
             targetAccountId = 2L,
             type = TransactionType.INTERNAL_TRANSFER,
             amountRials = 5_000_000L,
-            categoryId = 1L,
             timestamp = 0L,
         )
-        val insight = FiftyThirtyTwentyCalculator.summarize(
-            monthTransactions = listOf(income(8_000_000L), transfer, expense(1_000_000L, 1L)),
-            categoryBuckets = mapOf(1L to SpendingBucket.NEEDS),
-        )
+        val insight = summarize(transactions = listOf(income(8_000_000L), transfer, expense(1_000_000L)))
 
         assertEquals(8_000_000L, insight.incomeRials)
-        assertEquals(1_000_000L, insight.totalExpenseRials)
-        assertEquals(1_000_000L, insight.splitFor(SpendingBucket.NEEDS).actualRials)
+        assertEquals(4_000_000L, insight.splitFor(SpendingBucket.NEEDS).recommendedRials)
     }
 
     @Test
-    fun `an expense carrying a target account is ignored defensively`() {
-        val insight = FiftyThirtyTwentyCalculator.summarize(
-            monthTransactions = listOf(expense(700_000L, categoryId = 1L, targetAccountId = 2L)),
-            categoryBuckets = mapOf(1L to SpendingBucket.NEEDS),
+    fun `expenses do not change the recorded side`() {
+        val insight = summarize(
+            transactions = listOf(income(10_000_000L), expense(6_000_000L)),
         )
 
-        assertEquals(0L, insight.totalExpenseRials)
-        assertEquals(0L, insight.splitFor(SpendingBucket.NEEDS).actualRials)
+        assertEquals(10_000_000L, insight.incomeRials)
+        assertEquals(0L, insight.totalRecordedRials)
+        assertFalse(insight.splitFor(SpendingBucket.NEEDS).overRecommended)
     }
 
     @Test
     fun `a bucket over its recommendation is flagged`() {
-        val insight = FiftyThirtyTwentyCalculator.summarize(
-            monthTransactions = listOf(
-                income(10_000_000L),
-                expense(6_000_000L, categoryId = 1L),
-            ),
-            categoryBuckets = mapOf(1L to SpendingBucket.NEEDS),
+        val insight = summarize(
+            transactions = listOf(income(10_000_000L)),
+            recorded = mapOf(SpendingBucket.NEEDS to 6_000_000L),
         )
 
         val needs = insight.splitFor(SpendingBucket.NEEDS)
         assertTrue(needs.overRecommended)
         assertEquals(1_000_000L, needs.differenceRials)
+        assertEquals(0L, needs.remainingRials)
         assertEquals(60, needs.percentOfIncome)
         assertFalse(insight.splitFor(SpendingBucket.WANTS).overRecommended)
+    }
+
+    @Test
+    fun `negative recorded values are clamped to zero`() {
+        val insight = summarize(
+            transactions = listOf(income(1_000_000L)),
+            recorded = mapOf(SpendingBucket.NEEDS to -50_000L),
+        )
+
+        assertEquals(0L, insight.splitFor(SpendingBucket.NEEDS).recordedRials)
+        assertEquals(0L, insight.totalRecordedRials)
     }
 }

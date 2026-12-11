@@ -7,30 +7,21 @@ import ir.hesabyar.app.domain.analytics.AnalyticsCalculator
 import ir.hesabyar.app.domain.analytics.FiftyThirtyTwentyCalculator
 import ir.hesabyar.app.domain.analytics.FiftyThirtyTwentyInsight
 import ir.hesabyar.app.domain.model.SpendingBucket
-import ir.hesabyar.app.domain.model.TransactionType
-import ir.hesabyar.app.domain.repository.CategoryRepository
+import ir.hesabyar.app.domain.repository.BucketEntryRepository
 import ir.hesabyar.app.domain.repository.PreferencesRepository
 import ir.hesabyar.app.domain.repository.TransactionRepository
 import ir.hesabyar.app.util.AmountUnit
 import ir.hesabyar.app.util.JalaliCalendar
 import ir.hesabyar.app.util.JalaliDate
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
-
-/** One expense category and the bucket it is mapped to. */
-data class CategoryBucketRow(
-    val categoryId: Long,
-    val name: String,
-    val iconName: String,
-    val bucket: SpendingBucket?,
-    /** Spending on this category inside the selected month; context for the mapping. */
-    val spentRials: Long,
-)
 
 data class InsightsUiState(
     val isLoading: Boolean = true,
@@ -39,46 +30,42 @@ data class InsightsUiState(
     val canGoNextMonth: Boolean = false,
     val insight: FiftyThirtyTwentyInsight = FiftyThirtyTwentyCalculator.summarize(
         monthTransactions = emptyList(),
-        categoryBuckets = emptyMap(),
+        recordedByBucket = emptyMap(),
     ),
-    val categoryRows: List<CategoryBucketRow> = emptyList(),
     val amountUnit: AmountUnit = AmountUnit.TOMAN,
 )
 
 /**
  * 50/30/20 insight for one Jalali month.
  *
- * Income is the month's `INCOME` total and expenses come from the month's `EXPENSE` rows;
- * internal transfers never appear on either side. The category→bucket mapping is stored on
- * the category itself, so changing a mapping immediately re-splits the month without touching
- * any transaction. Uncategorized rows are surfaced separately rather than guessed.
+ * The screen suggests 50/30/20 of the month's income. The recorded amounts are manual entries the
+ * user adds through the month with the plus button on each bucket; categories and transactions are
+ * not mapped to buckets. Internal transfers are not income, so they never affect the suggestion.
  */
 @HiltViewModel
 class InsightsViewModel @Inject constructor(
     transactionRepository: TransactionRepository,
-    private val categoryRepository: CategoryRepository,
+    private val bucketEntryRepository: BucketEntryRepository,
     preferencesRepository: PreferencesRepository,
 ) : ViewModel() {
 
     private val selectedMonth = MutableStateFlow(JalaliDate.today().startOfMonth())
 
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private val entriesForMonth = selectedMonth.flatMapLatest { month ->
+        bucketEntryRepository.observeForMonth(month.year, month.month)
+    }
+
     val uiState: StateFlow<InsightsUiState> = combine(
         transactionRepository.observeAll(),
-        categoryRepository.observeAll(),
+        entriesForMonth,
         selectedMonth,
         preferencesRepository.amountUnit,
-    ) { transactions, categories, month, amountUnit ->
+    ) { transactions, entries, month, amountUnit ->
         val range = JalaliCalendar.monthRange(month)
         val monthTransactions = transactions.filter { it.timestamp in range }
-        val expenseCategories = categories.filter { it.type == TransactionType.EXPENSE }
-        val categoryBuckets = expenseCategories
-            .mapNotNull { category ->
-                category.spendingBucket?.let { bucket -> category.id to bucket }
-            }
-            .toMap()
-        val spentPerCategory = monthTransactions
-            .filter { it.type == TransactionType.EXPENSE && it.categoryId != null }
-            .groupBy { it.categoryId!! }
+        val recordedByBucket = entries
+            .groupBy { it.bucket }
             .mapValues { (_, rows) -> rows.sumOf { it.amountRials } }
         val today = JalaliDate.today()
 
@@ -89,23 +76,8 @@ class InsightsViewModel @Inject constructor(
             canGoNextMonth = month.startOfMonth() < today.startOfMonth(),
             insight = FiftyThirtyTwentyCalculator.summarize(
                 monthTransactions = monthTransactions,
-                categoryBuckets = categoryBuckets,
+                recordedByBucket = recordedByBucket,
             ),
-            categoryRows = expenseCategories
-                .map { category ->
-                    CategoryBucketRow(
-                        categoryId = category.id,
-                        name = category.name,
-                        iconName = category.iconName,
-                        bucket = category.spendingBucket,
-                        spentRials = spentPerCategory[category.id] ?: 0L,
-                    )
-                }
-                .sortedWith(
-                    compareByDescending<CategoryBucketRow> { it.bucket == null }
-                        .thenByDescending { it.spentRials }
-                        .thenBy { it.name },
-                ),
             amountUnit = amountUnit,
         )
     }.stateIn(
@@ -125,10 +97,12 @@ class InsightsViewModel @Inject constructor(
         }
     }
 
-    /** Null clears the mapping, so the category's spending is reported as unclassified. */
-    fun setBucket(categoryId: Long, bucket: SpendingBucket?) {
+    /** Adds a manual amount to [bucket] for the selected month. Non-positive values are ignored. */
+    fun addToBucket(bucket: SpendingBucket, amountRials: Long) {
+        if (amountRials <= 0L) return
+        val month = selectedMonth.value
         viewModelScope.launch {
-            categoryRepository.updateSpendingBucket(categoryId, bucket)
+            bucketEntryRepository.add(month.year, month.month, bucket, amountRials)
         }
     }
 }

@@ -200,7 +200,7 @@ Commit it. It is the migration safety net.
 | 2 | SMS ingestion + parser + tests + permissions + reconciliation | **DONE** (117 tests + debug APK verified) |
 | 2.5 | Crypto live prices (Nobitex), Toman/USD switch, offline cache | **DONE** (167 tests + debug APK verified) |
 | 3 | Onboarding, transfers, charts, password-first app lock, privacy mode, JSON/CSV, theme, card and year filters | **0.6.8 tagged** (implementation + unit tests; remaining device verification tracked in `docs/PHASES.md`) |
-| 4 | Account budgets, savings goals, 50/30/20 insights | **0.9.0** (per-month account budgets, end-of-month reminder, savings goals with quick top-ups and 50/30/20 insights shipped; usage-threshold notifications pending) |
+| 4 | Account budgets, savings goals, 50/30/20 insights | **0.9.1** (per-month account budgets, end-of-month reminder, savings goals with quick top-ups and a manual 50/30/20 insight shipped; usage-threshold notifications pending) |
 
 Additional module delivered with Phase 2: **Finance → digital assets** (popular coins,
 manual holdings, optional manual Rial value, wallet-connection stub). 0.3.0 adds live
@@ -250,7 +250,13 @@ transaction dates to today or earlier, in both the picker and the domain validat
 card opens a monthly screen comparing the month's income with the recommended 50/30/20 split,
 actual spend per bucket, uncategorized spend separately and an inline category mapping. Transfers
 are excluded, zero/negative income yields no recommendations, and amounts respect privacy mode.
-Goal amounts are updated by hand; they are not linked to transactions yet.
+`v0.9.1` revises 4.3 after review: categories and transactions no longer feed the split. The screen
+still suggests 50/30/20 of the month's income, and each bucket card has a plus button that reveals
+an amount field whose hint shows the remaining suggested amount; every addition is a row in the
+new `bucket_entries` table (schema v7, migration 6→7), accumulates on top, and is scoped to the
+selected Jalali month. The legacy category column stays for schema compatibility but is never read
+or written; the «پس‌انداز» category stays as a normal expense category. Bucket entries are included
+in the JSON backup. Goal amounts are updated by hand; they are not linked to transactions yet.
 
 Detailed task lists and acceptance criteria: **`docs/PHASES.md`**.
 
@@ -374,13 +380,13 @@ goals. Verify on a device/emulator:
    free-form amount add on top of the collected amount; editing and deleting update the screen and
    the dashboard card, and privacy mode masks the amounts.
 9. 50/30/20 opens from the dashboard analytics card: income drives the 50/30/20 recommendations,
-   categorized spending fills the three bars, uncategorized spending is reported separately and
-   reconciles with the month total, changing a category's mapping re-splits immediately, and
-   zero/negative income shows the explanatory state instead of percentages.
+   the plus button on each bucket reveals an amount field whose hint shows the remaining suggested
+   amount, additions accumulate for that Jalali month only, and zero/negative income shows the
+   explanatory state instead of percentages. Categories and expenses do not affect the split.
 
 Then continue Phase 4: usage-threshold notifications at 80%/100% (deferred from 4.1). The
-50/30/20 insight (4.3) is shipped in `v0.9.0`. Linking goal contributions to transactions is an
-open 4.2 decision and needs a human call first.
+50/30/20 insight (4.3) is shipped in `v0.9.1` with manual per-month amounts. Linking goal
+contributions to transactions is an open 4.2 decision and needs a human call first.
 
 Keep the privacy invariants: no raw SMS logging, every balance change is auditable (auto-
 apply is opt-out, not silent), and parser tests must stay green. Tag the release only after

@@ -1,6 +1,7 @@
 package ir.hesabyar.app.data.mapper
 
 import ir.hesabyar.app.data.local.entity.AccountEntity
+import ir.hesabyar.app.data.local.entity.BucketEntryEntity
 import ir.hesabyar.app.data.local.entity.CategoryEntity
 import ir.hesabyar.app.data.local.entity.CryptoAssetEntity
 import ir.hesabyar.app.data.local.entity.CryptoWalletEntity
@@ -10,6 +11,7 @@ import ir.hesabyar.app.data.local.entity.SmsInboxEntity
 import ir.hesabyar.app.data.local.entity.TransactionEntity
 import ir.hesabyar.app.data.local.entity.TransactionWithDetails
 import ir.hesabyar.app.domain.model.Account
+import ir.hesabyar.app.domain.model.BucketEntry
 import ir.hesabyar.app.domain.model.Category
 import ir.hesabyar.app.domain.model.CryptoAsset
 import ir.hesabyar.app.domain.model.CryptoWallet
@@ -88,7 +90,6 @@ fun CategoryEntity.toDomain(): Category = Category(
     iconName = iconName,
     type = type,
     monthlyBudgetRials = monthlyBudgetRials,
-    spendingBucket = spendingBucket,
 )
 
 fun Category.toEntity(): CategoryEntity = CategoryEntity(
@@ -97,7 +98,24 @@ fun Category.toEntity(): CategoryEntity = CategoryEntity(
     iconName = iconName,
     type = type,
     monthlyBudgetRials = monthlyBudgetRials,
-    spendingBucket = spendingBucket,
+)
+
+fun BucketEntryEntity.toDomain(): BucketEntry = BucketEntry(
+    id = id,
+    year = year,
+    month = month,
+    bucket = bucket,
+    amountRials = amountRials,
+    createdAt = createdAt,
+)
+
+fun BucketEntry.toEntity(): BucketEntryEntity = BucketEntryEntity(
+    id = id,
+    year = year,
+    month = month,
+    bucket = bucket,
+    amountRials = amountRials,
+    createdAt = createdAt,
 )
 
 fun SavingsGoalEntity.toDomain(): SavingsGoal = SavingsGoal(

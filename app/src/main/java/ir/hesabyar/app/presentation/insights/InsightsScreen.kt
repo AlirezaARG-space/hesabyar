@@ -15,56 +15,60 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
-import androidx.compose.material.icons.outlined.Category
+import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.ChevronLeft
 import androidx.compose.material.icons.outlined.ChevronRight
-import androidx.compose.material.icons.outlined.Insights
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExposedDropdownMenuBox
-import androidx.compose.material3.ExposedDropdownMenuDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.MenuAnchorType
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ir.hesabyar.app.domain.analytics.BucketSplit
-import ir.hesabyar.app.domain.analytics.FiftyThirtyTwentyInsight
 import ir.hesabyar.app.domain.model.SpendingBucket
-import ir.hesabyar.app.presentation.components.CategoryIcons
 import ir.hesabyar.app.presentation.components.SectionHeader
 import ir.hesabyar.app.presentation.theme.bucketColor
 import ir.hesabyar.app.presentation.theme.privateMoney
 import ir.hesabyar.app.util.AmountUnit
+import ir.hesabyar.app.util.MoneyFormatter
 import ir.hesabyar.app.util.PersianDigits
+import ir.hesabyar.app.util.ThousandsSeparatorVisualTransformation
 
 /**
- * Monthly 50/30/20 insight: income, the recommended split, actual spending per bucket and the
- * category→bucket mapping. Amounts go through [privateMoney], so privacy mode masks them all.
+ * Monthly 50/30/20 insight: the month's income suggests a share for each bucket, and the user
+ * records actual amounts through the month with the plus button on each card. Categories and
+ * transactions are not mapped to buckets. Amounts go through [privateMoney], so privacy mode
+ * masks them all.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -122,82 +126,29 @@ fun InsightsScreen(
 
                 item { SectionHeader(title = "سه سهم") }
 
-                item {
-                    BucketCard(
-                        split = state.insight.splitFor(SpendingBucket.NEEDS),
-                        insight = state.insight,
-                        unit = state.amountUnit,
-                    )
-                }
-                item {
-                    BucketCard(
-                        split = state.insight.splitFor(SpendingBucket.WANTS),
-                        insight = state.insight,
-                        unit = state.amountUnit,
-                    )
-                }
-                item {
-                    BucketCard(
-                        split = state.insight.splitFor(SpendingBucket.SAVINGS),
-                        insight = state.insight,
-                        unit = state.amountUnit,
-                    )
-                }
-
-                if (state.insight.unassignedExpenseRials > 0L) {
-                    item {
-                        UnassignedCard(
-                            amountRials = state.insight.unassignedExpenseRials,
-                            count = state.insight.unassignedCount,
+                val monthKey = "${state.selectedMonth.year}-${state.selectedMonth.month}"
+                SpendingBucket.entries.forEach { bucket ->
+                    item(key = "bucket-${bucket.name}-$monthKey") {
+                        BucketCard(
+                            split = state.insight.splitFor(bucket),
+                            hasIncome = state.insight.hasIncome,
                             unit = state.amountUnit,
+                            monthKey = monthKey,
+                            onAdd = { amount -> viewModel.addToBucket(bucket, amount) },
                         )
                     }
                 }
 
                 item {
                     Text(
-                        text = "انتقال بین حساب‌های خودتان نه درآمد است و نه هزینه، پس در هیچ سهمی " +
-                            "شمرده نمی‌شود. مبالغ قلک پس‌انداز هم چون تراکنش نیستند در این تحلیل " +
-                            "نمی‌آیند؛ برای دیدن پس‌انداز در سهم بیست‌درصدی، تراکنش‌های دستهٔ " +
-                            "«پس‌انداز» را ثبت کنید.",
+                        text = "پیشنهادها فقط راهنما هستند و سقف نیستند. مبالغی که با دکمهٔ + ثبت " +
+                            "می‌کنید فقط روی همین دستگاه و برای همین ماه ذخیره می‌شوند. درآمد از " +
+                            "تراکنش‌های درآمدی همین ماه گرفته می‌شود؛ انتقال بین حساب‌های خودتان " +
+                            "درآمد نیست.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp),
                     )
-                }
-
-                item {
-                    SectionHeader(title = "نگاشت دسته‌ها")
-                }
-
-                item {
-                    Text(
-                        text = "هر دستهٔ هزینه را به یکی از سه سهم نسبت دهید. تغییرها فوراً ذخیره " +
-                            "می‌شوند و ماه‌های قبلی هم با همین نگاشت دوباره محاسبه می‌شوند. " +
-                            "دستهٔ «تعیین‌نشده» در سه سهم شمرده نمی‌شود.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(horizontal = 4.dp),
-                    )
-                }
-
-                if (state.categoryRows.isEmpty()) {
-                    item {
-                        Text(
-                            text = "دستهٔ هزینه‌ای ثبت نشده است.",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(16.dp),
-                        )
-                    }
-                } else {
-                    items(state.categoryRows, key = { "category-${it.categoryId}" }) { row ->
-                        CategoryBucketCard(
-                            row = row,
-                            unit = state.amountUnit,
-                            onBucketChange = { bucket -> viewModel.setBucket(row.categoryId, bucket) },
-                        )
-                    }
                 }
             }
         }
@@ -279,12 +230,12 @@ private fun SummaryCard(state: InsightsUiState) {
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
                 Text(
-                    text = "هزینهٔ ثبت‌شده",
+                    text = "ثبت‌شده در سه سهم",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Text(
-                    text = privateMoney(insight.totalExpenseRials, unit),
+                    text = privateMoney(insight.totalRecordedRials, unit),
                     style = MaterialTheme.typography.bodySmall,
                     fontWeight = FontWeight.SemiBold,
                 )
@@ -293,24 +244,22 @@ private fun SummaryCard(state: InsightsUiState) {
 
             if (insight.hasIncome) {
                 Text(
-                    text = "پیشنهاد ۵۰/۳۰/۲۰ بر پایهٔ همین درآمد: " +
-                        "${privateMoney(insight.splitFor(SpendingBucket.NEEDS).recommendedRials, unit)}، " +
-                        "${privateMoney(insight.splitFor(SpendingBucket.WANTS).recommendedRials, unit)} و " +
-                        "${privateMoney(insight.splitFor(SpendingBucket.SAVINGS).recommendedRials, unit)}.",
+                    text = "پیشنهاد ۵۰/۳۰/۲۰ بر پایهٔ همین درآمد: ۵۰٪ نیازها، ۳۰٪ خواسته‌ها و " +
+                        "۲۰٪ پس‌انداز و بدهی.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Spacer(Modifier.height(8.dp))
-                val balance = insight.balanceRials
+                val unallocated = insight.incomeRials - insight.totalRecordedRials
                 Text(
-                    text = if (balance >= 0L) {
-                        "باقی‌ماندهٔ درآمد پس از هزینه‌ها: ${privateMoney(balance, unit)}"
+                    text = if (unallocated >= 0L) {
+                        "باقی‌مانده از درآمد: ${privateMoney(unallocated, unit)}"
                     } else {
-                        "هزینه‌ها از درآمد این ماه ${privateMoney(-balance, unit)} بیشتر است."
+                        "مبالغ ثبت‌شده از درآمد این ماه ${privateMoney(-unallocated, unit)} بیشتر است."
                     },
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.SemiBold,
-                    color = if (balance >= 0L) {
+                    color = if (unallocated >= 0L) {
                         MaterialTheme.colorScheme.primary
                     } else {
                         MaterialTheme.colorScheme.error
@@ -318,8 +267,8 @@ private fun SummaryCard(state: InsightsUiState) {
                 )
             } else {
                 Text(
-                    text = "برای این ماه درآمدی ثبت نشده است. قاعدهٔ ۵۰/۳۰/۲۰ نسبت به درآمد " +
-                        "سنجیده می‌شود؛ با ثبت درآمد (مثلاً حقوق) سهم‌های پیشنهادی محاسبه می‌شوند.",
+                    text = "برای این ماه درآمدی ثبت نشده است. می‌توانید مبالغ هر سهم را دستی ثبت " +
+                        "کنید، اما درصدها و پیشنهادها تا ثبت درآمد نمایش داده نمی‌شوند.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.error,
                 )
@@ -331,16 +280,27 @@ private fun SummaryCard(state: InsightsUiState) {
 @Composable
 private fun BucketCard(
     split: BucketSplit,
-    insight: FiftyThirtyTwentyInsight,
+    hasIncome: Boolean,
     unit: AmountUnit,
+    monthKey: String,
+    onAdd: (Long) -> Unit,
 ) {
     val bucket = split.bucket
     val color = bucketColor(bucket)
     val fraction = if (split.recommendedRials > 0L) {
-        split.actualRials.toFloat() / split.recommendedRials.toFloat()
+        split.recordedRials.toFloat() / split.recommendedRials.toFloat()
     } else {
         0f
     }
+    var expanded by rememberSaveable(monthKey, bucket) { mutableStateOf(false) }
+    var input by rememberSaveable(monthKey, bucket) { mutableStateOf("") }
+    val parsed = MoneyFormatter.parseToRials(input, unit)
+    val focusRequester = remember { FocusRequester() }
+
+    LaunchedEffect(expanded) {
+        if (expanded) focusRequester.requestFocus()
+    }
+
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
@@ -370,6 +330,17 @@ private fun BucketCard(
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                IconButton(onClick = { expanded = !expanded }) {
+                    Icon(
+                        imageVector = if (expanded) Icons.Outlined.Close else Icons.Outlined.Add,
+                        contentDescription = if (expanded) {
+                            "بستن ورود مبلغ برای ${bucket.labelFa}"
+                        } else {
+                            "افزودن مبلغ به ${bucket.labelFa}"
+                        },
+                        tint = color,
+                    )
+                }
             }
             Spacer(Modifier.height(4.dp))
             Text(
@@ -396,12 +367,12 @@ private fun BucketCard(
                 }
                 Column(horizontalAlignment = Alignment.End) {
                     Text(
-                        text = "خرج‌کرده",
+                        text = "ثبت‌شده",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     Text(
-                        text = privateMoney(split.actualRials, unit),
+                        text = privateMoney(split.recordedRials, unit),
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.Bold,
                         color = color,
@@ -416,8 +387,8 @@ private fun BucketCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
                 Text(
-                    text = if (insight.hasIncome) {
-                        "${split.percentOfIncome?.let { PersianDigits.toPersian(it) } ?: "—"}٪ از درآمد"
+                    text = if (hasIncome) {
+                        "${split.percentOfIncome?.let { PersianDigits.toPersian(it) } ?: "0"}٪ از درآمد"
                     } else {
                         "بدون درآمد"
                     },
@@ -425,25 +396,81 @@ private fun BucketCard(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Text(
-                    text = differenceLabel(split = split, hasIncome = insight.hasIncome, unit = unit),
+                    text = differenceLabel(split = split, hasIncome = hasIncome, unit = unit),
                     style = MaterialTheme.typography.labelSmall,
                     fontWeight = FontWeight.SemiBold,
-                    color = if (insight.hasIncome && split.overRecommended) {
+                    color = if (hasIncome && split.overRecommended) {
                         MaterialTheme.colorScheme.error
                     } else {
                         MaterialTheme.colorScheme.onSurfaceVariant
                     },
                 )
             }
+
+            if (expanded) {
+                HorizontalDivider(Modifier.padding(top = 12.dp, bottom = 10.dp))
+                Text(
+                    text = amountHint(split, unit),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(Modifier.height(6.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    OutlinedTextField(
+                        value = input,
+                        onValueChange = { value ->
+                            input = PersianDigits.normalize(value)
+                                .filter { it.isDigit() }
+                                .take(15)
+                        },
+                        modifier = Modifier
+                            .weight(1f)
+                            .focusRequester(focusRequester),
+                        label = { Text("مبلغ") },
+                        suffix = { Text(unit.labelFa) },
+                        singleLine = true,
+                        visualTransformation = ThousandsSeparatorVisualTransformation(),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Button(
+                        onClick = {
+                            val amount = parsed
+                            if (amount != null && amount > 0L) {
+                                onAdd(amount)
+                                input = ""
+                            }
+                        },
+                        enabled = parsed != null && parsed > 0L,
+                    ) {
+                        Text("افزودن")
+                    }
+                }
+            }
         }
     }
+}
+
+/**
+ * The visible hint carries the app's suggestion for this bucket: the recommended amount still
+ * unrecorded, or the whole recommendation when nothing has been added yet. With no income there is
+ * no recommendation, so a neutral example is shown.
+ */
+@Composable
+private fun amountHint(split: BucketSplit, unit: AmountUnit): String {
+    val suggestion = when {
+        split.remainingRials > 0L -> split.remainingRials
+        split.recommendedRials > 0L -> split.recommendedRials
+        else -> 1_000_000L
+    }
+    return "مثلاً ${privateMoney(suggestion, unit)}"
 }
 
 @Composable
 private fun differenceLabel(split: BucketSplit, hasIncome: Boolean, unit: AmountUnit): String =
     when {
         !hasIncome -> "پس از ثبت درآمد"
-        split.actualRials == 0L -> "هنوز هزینه‌ای ثبت نشده"
+        split.recordedRials == 0L -> "هنوز مبلغی ثبت نشده"
         split.overRecommended ->
             "بیش از سهم: ${privateMoney(split.differenceRials, unit)}"
         else -> "باقی سهم: ${privateMoney(-split.differenceRials, unit)}"
@@ -468,143 +495,4 @@ private fun BucketBar(fraction: Float, color: Color) {
             )
         }
     }
-}
-
-@Composable
-private fun UnassignedCard(amountRials: Long, count: Int, unit: AmountUnit) {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(
-                    imageVector = Icons.Outlined.Category,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(20.dp),
-                )
-                Spacer(Modifier.width(8.dp))
-                Text(
-                    text = "بدون دسته‌بندی",
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.weight(1f),
-                )
-                Text(
-                    text = "${PersianDigits.toPersian(count)} تراکنش",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            Spacer(Modifier.height(6.dp))
-            Text(
-                text = privateMoney(amountRials, unit),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-            )
-            Spacer(Modifier.height(4.dp))
-            Text(
-                text = "این هزینه‌ها در سه سهم بالا شمرده نشده‌اند. با انتخاب دسته در فرم تراکنش، " +
-                    "تحلیل دقیق‌تر می‌شود؛ نگاشت دسته‌ها در پایین مشخص می‌کند هر دسته به کدام " +
-                    "سهم برود.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun CategoryBucketCard(
-    row: CategoryBucketRow,
-    unit: AmountUnit,
-    onBucketChange: (SpendingBucket?) -> Unit,
-) {
-    var expanded by remember(row.categoryId) { mutableStateOf(false) }
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.medium,
-        color = MaterialTheme.colorScheme.surface,
-        tonalElevation = 1.dp,
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(
-                imageVector = CategoryIcons.iconFor(row.iconName),
-                contentDescription = null,
-                tint = row.bucket?.let { bucketColor(it) } ?: MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(22.dp),
-            )
-            Spacer(Modifier.width(10.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = row.name,
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    text = if (row.spentRials > 0L) {
-                        "${privateMoney(row.spentRials, unit)} این ماه"
-                    } else {
-                        "بدون هزینه در این ماه"
-                    },
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            Spacer(Modifier.width(8.dp))
-            ExposedDropdownMenuBox(
-                expanded = expanded,
-                onExpandedChange = { expanded = it },
-            ) {
-                OutlinedTextField(
-                    value = row.bucket?.shortLabel() ?: "تعیین‌نشده",
-                    onValueChange = {},
-                    readOnly = true,
-                    singleLine = true,
-                    textStyle = MaterialTheme.typography.labelMedium,
-                    trailingIcon = {
-                        ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded)
-                    },
-                    modifier = Modifier
-                        .menuAnchor(MenuAnchorType.PrimaryNotEditable)
-                        .width(126.dp),
-                )
-                ExposedDropdownMenu(
-                    expanded = expanded,
-                    onDismissRequest = { expanded = false },
-                ) {
-                    DropdownMenuItem(
-                        text = { Text("تعیین‌نشده") },
-                        onClick = {
-                            expanded = false
-                            onBucketChange(null)
-                        },
-                    )
-                    SpendingBucket.entries.forEach { bucket ->
-                        DropdownMenuItem(
-                            text = { Text(bucket.labelFa) },
-                            onClick = {
-                                expanded = false
-                                onBucketChange(bucket)
-                            },
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
-
-/** Short label so the dropdown fits on a 360dp row; the full name is in the menu. */
-private fun SpendingBucket.shortLabel(): String = when (this) {
-    SpendingBucket.SAVINGS -> "پس‌انداز"
-    else -> labelFa
 }

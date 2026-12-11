@@ -1,7 +1,6 @@
 package ir.hesabyar.app.testutil
 
 import ir.hesabyar.app.domain.model.Category
-import ir.hesabyar.app.domain.model.SpendingBucket
 import ir.hesabyar.app.domain.model.TransactionType
 import ir.hesabyar.app.domain.repository.CategoryRepository
 import kotlinx.coroutines.flow.Flow
@@ -26,11 +25,5 @@ class FakeCategoryRepository(
 
     override suspend fun insertAll(categories: List<Category>) {
         state.value = state.value + categories
-    }
-
-    override suspend fun updateSpendingBucket(categoryId: Long, bucket: SpendingBucket?) {
-        state.value = state.value.map { category ->
-            if (category.id == categoryId) category.copy(spendingBucket = bucket) else category
-        }
     }
 }

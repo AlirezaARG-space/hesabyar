@@ -16,6 +16,7 @@ data class BackupData(
     val transactions: List<BackupTransaction> = emptyList(),
     val savingsGoals: List<BackupSavingsGoal> = emptyList(),
     val accountBudgets: List<BackupAccountBudget> = emptyList(),
+    val bucketEntries: List<BackupBucketEntry> = emptyList(),
 ) {
     companion object {
         /** Bump only when an older app can no longer read the new shape. */
@@ -55,8 +56,16 @@ data class BackupCategory(
     val iconName: String,
     val type: String,
     val monthlyBudgetRials: Long? = null,
-    /** Optional 50/30/20 bucket name; missing in backups written before 0.9.0. */
-    val spendingBucket: String? = null,
+)
+
+/** One manual 50/30/20 amount for a Jalali month and bucket. */
+data class BackupBucketEntry(
+    val id: Long,
+    val year: Int,
+    val month: Int,
+    val bucket: String,
+    val amountRials: Long,
+    val createdAt: Long,
 )
 
 data class BackupTransaction(
@@ -89,8 +98,10 @@ data class BackupSummary(
     val savingsGoals: Int,
     val skippedTransactions: Int,
     val accountBudgets: Int = 0,
+    val bucketEntries: Int = 0,
 ) {
-    val total: Int get() = accounts + categories + transactions + savingsGoals + accountBudgets
+    val total: Int
+        get() = accounts + categories + transactions + savingsGoals + accountBudgets + bucketEntries
 }
 
 class BackupFormatException(message: String, cause: Throwable? = null) : Exception(message, cause)

@@ -7,6 +7,7 @@ import dagger.hilt.components.SingletonComponent
 import ir.hesabyar.app.data.backup.BackupRepositoryImpl
 import ir.hesabyar.app.data.repository.AccountBudgetRepositoryImpl
 import ir.hesabyar.app.data.repository.AccountRepositoryImpl
+import ir.hesabyar.app.data.repository.BucketEntryRepositoryImpl
 import ir.hesabyar.app.data.repository.CategoryRepositoryImpl
 import ir.hesabyar.app.data.repository.CryptoPriceRepositoryImpl
 import ir.hesabyar.app.data.repository.CryptoRepositoryImpl
@@ -20,6 +21,7 @@ import ir.hesabyar.app.data.sms.SmsInboxSource
 import ir.hesabyar.app.domain.repository.AccountBudgetRepository
 import ir.hesabyar.app.domain.repository.AccountRepository
 import ir.hesabyar.app.domain.repository.BackupRepository
+import ir.hesabyar.app.domain.repository.BucketEntryRepository
 import ir.hesabyar.app.domain.repository.CategoryRepository
 import ir.hesabyar.app.domain.repository.CryptoPriceRepository
 import ir.hesabyar.app.domain.repository.CryptoRepository
@@ -55,6 +57,12 @@ abstract class RepositoryModule {
     @Binds
     @Singleton
     abstract fun bindCategoryRepository(impl: CategoryRepositoryImpl): CategoryRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindBucketEntryRepository(
+        impl: BucketEntryRepositoryImpl,
+    ): BucketEntryRepository
 
     @Binds
     @Singleton

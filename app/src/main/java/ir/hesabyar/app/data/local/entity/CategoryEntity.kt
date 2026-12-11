@@ -16,6 +16,9 @@ data class CategoryEntity(
     val iconName: String,
     val type: TransactionType,
     val monthlyBudgetRials: Long? = null,
-    /** 50/30/20 bucket; null until the user classifies the category. */
+    /**
+     * Legacy 0.9.0 category mapping. The insight now tracks manual per-month entries in
+     * `bucket_entries`, but the column stays so existing schema v6 databases keep validating.
+     */
     val spendingBucket: SpendingBucket? = null,
 )

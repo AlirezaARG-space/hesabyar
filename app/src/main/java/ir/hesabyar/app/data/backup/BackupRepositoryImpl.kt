@@ -5,16 +5,19 @@ import ir.hesabyar.app.BuildConfig
 import ir.hesabyar.app.data.local.AppDatabase
 import ir.hesabyar.app.data.local.dao.AccountBudgetDao
 import ir.hesabyar.app.data.local.dao.AccountDao
+import ir.hesabyar.app.data.local.dao.BucketEntryDao
 import ir.hesabyar.app.data.local.dao.CategoryDao
 import ir.hesabyar.app.data.local.dao.SavingsGoalDao
 import ir.hesabyar.app.data.local.dao.TransactionDao
 import ir.hesabyar.app.data.local.entity.AccountBudgetEntity
 import ir.hesabyar.app.data.local.entity.AccountEntity
+import ir.hesabyar.app.data.local.entity.BucketEntryEntity
 import ir.hesabyar.app.data.local.entity.CategoryEntity
 import ir.hesabyar.app.data.local.entity.SavingsGoalEntity
 import ir.hesabyar.app.data.local.entity.TransactionEntity
 import ir.hesabyar.app.domain.backup.BackupAccount
 import ir.hesabyar.app.domain.backup.BackupAccountBudget
+import ir.hesabyar.app.domain.backup.BackupBucketEntry
 import ir.hesabyar.app.domain.backup.BackupCategory
 import ir.hesabyar.app.domain.backup.BackupData
 import ir.hesabyar.app.domain.backup.BackupSavingsGoal
@@ -34,6 +37,7 @@ class BackupRepositoryImpl @Inject constructor(
     private val accountDao: AccountDao,
     private val accountBudgetDao: AccountBudgetDao,
     private val categoryDao: CategoryDao,
+    private val bucketEntryDao: BucketEntryDao,
     private val transactionDao: TransactionDao,
     private val savingsGoalDao: SavingsGoalDao,
 ) : BackupRepository {
@@ -68,7 +72,6 @@ class BackupRepositoryImpl @Inject constructor(
                     iconName = entity.iconName,
                     type = entity.type.name,
                     monthlyBudgetRials = entity.monthlyBudgetRials,
-                    spendingBucket = entity.spendingBucket?.name,
                 )
             }
         val transactions = transactionDao.getAll().map { entity ->
@@ -95,6 +98,16 @@ class BackupRepositoryImpl @Inject constructor(
                 deadlineTimestamp = entity.deadlineTimestamp,
             )
         }
+        val bucketEntries = bucketEntryDao.getAll().map { entity ->
+            BackupBucketEntry(
+                id = entity.id,
+                year = entity.year,
+                month = entity.month,
+                bucket = entity.bucket.name,
+                amountRials = entity.amountRials,
+                createdAt = entity.createdAt,
+            )
+        }
 
         return BackupData(
             appVersion = BuildConfig.VERSION_NAME,
@@ -103,6 +116,7 @@ class BackupRepositoryImpl @Inject constructor(
             transactions = transactions,
             savingsGoals = goals,
             accountBudgets = budgets,
+            bucketEntries = bucketEntries,
         )
     }
 
@@ -146,6 +160,15 @@ class BackupRepositoryImpl @Inject constructor(
         } else {
             emptyList()
         }
+        val validBucketEntries = data.bucketEntries
+            .filter { entry ->
+                entry.id > 0L &&
+                    entry.bucket in VALID_BUCKETS &&
+                    entry.amountRials > 0L &&
+                    entry.month in 1..12 &&
+                    entry.year > 0
+            }
+            .distinctBy { it.id }
 
         database.withTransaction {
             // Children first: accounts delete cascades into transactions and budgets.
@@ -153,6 +176,7 @@ class BackupRepositoryImpl @Inject constructor(
             accountBudgetDao.deleteAll()
             accountDao.deleteAll()
             categoryDao.deleteAll()
+            bucketEntryDao.deleteAll()
             savingsGoalDao.deleteAll()
 
             categoryDao.insertAll(
@@ -163,8 +187,6 @@ class BackupRepositoryImpl @Inject constructor(
                         iconName = category.iconName,
                         type = TransactionType.valueOf(category.type),
                         monthlyBudgetRials = category.monthlyBudgetRials,
-                        spendingBucket = category.spendingBucket
-                            ?.let { runCatching { SpendingBucket.valueOf(it) }.getOrNull() },
                     )
                 },
             )
@@ -222,6 +244,18 @@ class BackupRepositoryImpl @Inject constructor(
                     )
                 },
             )
+            bucketEntryDao.insertAll(
+                validBucketEntries.map { entry ->
+                    BucketEntryEntity(
+                        id = entry.id,
+                        year = entry.year,
+                        month = entry.month,
+                        bucket = SpendingBucket.valueOf(entry.bucket),
+                        amountRials = entry.amountRials,
+                        createdAt = entry.createdAt,
+                    )
+                },
+            )
         }
 
         return BackupSummary(
@@ -231,6 +265,7 @@ class BackupRepositoryImpl @Inject constructor(
             savingsGoals = data.savingsGoals.size,
             skippedTransactions = skipped,
             accountBudgets = validBudgets.size + legacyBudgets.size,
+            bucketEntries = validBucketEntries.size,
         )
     }
 
@@ -255,5 +290,6 @@ class BackupRepositoryImpl @Inject constructor(
             TransactionType.EXPENSE.name,
             TransactionType.INTERNAL_TRANSFER.name,
         )
+        val VALID_BUCKETS = SpendingBucket.entries.map { it.name }.toSet()
     }
 }
