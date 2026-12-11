@@ -85,6 +85,7 @@ fun DashboardScreen(
     onNavigateToAccounts: () -> Unit,
     onNavigateToTransactions: () -> Unit,
     onNavigateToBudgets: () -> Unit,
+    onNavigateToSavingsGoals: () -> Unit,
     onAddAccount: () -> Unit,
     onEditAccount: (Long) -> Unit,
     onOpenTransaction: (Long) -> Unit,
@@ -139,6 +140,10 @@ fun DashboardScreen(
 
             item {
                 BudgetCard(state = state, onClick = onNavigateToBudgets)
+            }
+
+            item {
+                SavingsCard(state = state, onClick = onNavigateToSavingsGoals)
             }
 
             item {
@@ -597,6 +602,92 @@ private fun BudgetCard(state: DashboardUiState, onClick: () -> Unit) {
                     text = "و ${PersianDigits.toPersian(summary.rows.size - 3)} حساب دیگر",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun SavingsCard(state: DashboardUiState, onClick: () -> Unit) {
+    val summary = state.savingsSummary
+    val unit = state.amountUnit
+    Surface(
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.surface,
+        tonalElevation = 1.dp,
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        imageVector = Icons.Outlined.Savings,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(20.dp),
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        text = "قلک پس‌انداز",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                }
+                Text(
+                    text = if (summary.hasGoals) "مدیریت" else "ساخت قلک",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            }
+
+            if (!summary.hasGoals) {
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    text = "هنوز قلکی نساخته‌اید. برای هدف‌هایتان مبلغ و مهلت بگذارید تا هر هفته " +
+                        "بدانید چقدر باید کنار بگذارید.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                return@Column
+            }
+
+            Spacer(Modifier.height(10.dp))
+            Text(
+                text = "${privateDigits(summary.totalSavedRials, unit)} از " +
+                    privateMoney(summary.totalTargetRials, unit),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Spacer(Modifier.height(8.dp))
+            BudgetProgressBar(fraction = summary.progressFraction, overBudget = false)
+            Spacer(Modifier.height(6.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = if (summary.remainingRials <= 0L) {
+                        "همهٔ هدف‌ها کامل شده‌اند"
+                    } else {
+                        "باقی‌مانده: ${privateMoney(summary.remainingRials, unit)}"
+                    },
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Text(
+                    text = "${PersianDigits.toPersian(summary.progressPercent)}٪",
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.primary,
                 )
             }
         }

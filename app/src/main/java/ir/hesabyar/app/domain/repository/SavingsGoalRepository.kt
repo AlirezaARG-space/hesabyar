@@ -7,4 +7,5 @@ interface SavingsGoalRepository {
     fun observeAll(): Flow<List<SavingsGoal>>
     suspend fun upsert(goal: SavingsGoal): Long
     suspend fun delete(goal: SavingsGoal)
+    suspend fun deleteById(id: Long)
 }

@@ -200,7 +200,7 @@ Commit it. It is the migration safety net.
 | 2 | SMS ingestion + parser + tests + permissions + reconciliation | **DONE** (117 tests + debug APK verified) |
 | 2.5 | Crypto live prices (Nobitex), Toman/USD switch, offline cache | **DONE** (167 tests + debug APK verified) |
 | 3 | Onboarding, transfers, charts, password-first app lock, privacy mode, JSON/CSV, theme, card and year filters | **0.6.8 tagged** (implementation + unit tests; remaining device verification tracked in `docs/PHASES.md`) |
-| 4 | Account budgets, savings goals, 50/30/20 insights | **0.7.2 in progress** (per-month account budgets + end-of-month reminder shipped; savings goals and 50/30/20 pending) |
+| 4 | Account budgets, savings goals, 50/30/20 insights | **0.8.0 in progress** (per-month account budgets, end-of-month reminder and savings goals shipped; 50/30/20 pending) |
 
 Additional module delivered with Phase 2: **Finance → digital assets** (popular coins,
 manual holdings, optional manual Rial value, wallet-connection stub). 0.3.0 adds live
@@ -239,7 +239,10 @@ monthly category budgets; `v0.7.1` replaced that with whole-account budgets afte
 `v0.7.2` made them per month: every expense on an account counts (including uncategorized SMS
 rows), each account has a free-form tag such as «حساب پس‌انداز», and the next month can be planned
 from the same screen. A WorkManager job reminds the user in the last three days of a month when
-the upcoming month has no budget; the notification never contains amounts.
+the upcoming month has no budget; the notification never contains amounts. `v0.8.0` adds savings
+goals («قلک پس‌انداز»): target/current amounts, an optional Jalali deadline, progress, days left and
+a weekly saving hint, with a summary card on the dashboard. Goal amounts are updated by hand; they
+are not linked to transactions yet.
 
 Detailed task lists and acceptance criteria: **`docs/PHASES.md`**.
 
@@ -338,10 +341,10 @@ Detailed task lists and acceptance criteria: **`docs/PHASES.md`**.
 
 ---
 
-## 8. What to do next (Phase 4 verification, then 4.2)
+## 8. What to do next (Phase 4 verification, then 4.3)
 
-`v0.7.2` ships per-account, per-month budgets and the end-of-month reminder. Verify on a
-device/emulator:
+`v0.7.2` ships per-account, per-month budgets and the end-of-month reminder; `v0.8.0` adds savings
+goals. Verify on a device/emulator:
 
 1. The budget screen lists every active account with its own tag placeholder
    («مثلاً حساب پس‌انداز») and the selected month's total spend.
@@ -356,9 +359,13 @@ device/emulator:
    (seeded into the current month) intact.
 7. In the last three days of a month with no next-month budget, the reminder notification is
    posted once (grant POST_NOTIFICATIONS first); planning the next month suppresses it.
+8. A savings goal shows saved/target, remaining, percent and — with a future deadline — days left
+   and a weekly hint; editing and deleting update the screen and the dashboard card, and privacy
+   mode masks the amounts.
 
-Then continue Phase 4: savings goals (4.2), 50/30/20 insights (4.3), and usage-threshold
-notifications at 80%/100% (deferred from 4.1).
+Then continue Phase 4: 50/30/20 insights (4.3) and usage-threshold notifications at 80%/100%
+(deferred from 4.1). Linking goal contributions to transactions is an open 4.2 decision and needs
+a human call first.
 
 Keep the privacy invariants: no raw SMS logging, every balance change is auditable (auto-
 apply is opt-out, not silent), and parser tests must stay green. Tag the release only after

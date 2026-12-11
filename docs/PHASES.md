@@ -401,11 +401,16 @@ Implementation is complete and unit-tested; on-device verification and human rev
 > month starts empty on purpose, so the end-of-month reminder can prompt the user to plan it.
 
 ### 4.2 Savings goals (قلک پس‌انداز)
-- [ ] CRUD goals: title, target, current, optional deadline.
-- [ ] Progress UI + remaining amount + days left.
-- [ ] Suggested weekly saving = remaining / weeks left (guard zero/negative deadlines).
-- [ ] Optional contributions linked to a transaction (decide semantics with human).
-- [ ] Unit tests for progress and suggestions.
+- [x] CRUD goals: title, target, current, optional deadline (screen + Jalali date picker).
+- [x] Progress UI + remaining amount + days left, plus summary card and dashboard entry.
+- [x] Suggested weekly saving = remaining / weeks left (guarded for zero/negative deadlines).
+- [ ] Optional contributions linked to a transaction (needs a human decision; goals stay manual).
+- [x] Unit tests for progress, weekly suggestions, over-fill, overdue and view-model CRUD.
+
+> Design note (0.8.0): a goal's `currentAmountRials` is edited by hand; there is no automatic link
+> from transactions. The weekly hint spreads the remaining amount over the **whole weeks** left,
+> rounding up; it disappears when there is no deadline or the deadline has passed. Progress is
+> clamped for the bar but the label may exceed 100% when a goal is over-filled.
 
 ### 4.3 50/30/20 insights
 - [ ] Map categories to Needs/Wants/Savings (stored mapping, editable later).

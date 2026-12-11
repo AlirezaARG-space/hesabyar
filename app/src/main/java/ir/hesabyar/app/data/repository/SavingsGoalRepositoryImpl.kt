@@ -24,4 +24,8 @@ class SavingsGoalRepositoryImpl @Inject constructor(
     override suspend fun delete(goal: SavingsGoal) {
         savingsGoalDao.delete(goal.toEntity())
     }
+
+    override suspend fun deleteById(id: Long) {
+        savingsGoalDao.deleteById(id)
+    }
 }

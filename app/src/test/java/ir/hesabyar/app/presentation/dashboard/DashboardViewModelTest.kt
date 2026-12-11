@@ -2,11 +2,13 @@ package ir.hesabyar.app.presentation.dashboard
 
 import ir.hesabyar.app.domain.model.Account
 import ir.hesabyar.app.domain.model.AccountBudget
+import ir.hesabyar.app.domain.model.SavingsGoal
 import ir.hesabyar.app.domain.model.Transaction
 import ir.hesabyar.app.domain.model.TransactionType
 import ir.hesabyar.app.testutil.FakeAccountBudgetRepository
 import ir.hesabyar.app.testutil.FakeAccountRepository
 import ir.hesabyar.app.testutil.FakePreferencesRepository
+import ir.hesabyar.app.testutil.FakeSavingsGoalRepository
 import ir.hesabyar.app.testutil.FakeTransactionRepository
 import ir.hesabyar.app.util.JalaliDate
 import kotlinx.coroutines.Dispatchers
@@ -98,6 +100,15 @@ class DashboardViewModelTest {
             accountRepository = accounts,
             transactionRepository = transactions,
             budgetRepository = budgets,
+            savingsGoalRepository = FakeSavingsGoalRepository(
+                listOf(
+                    SavingsGoal(
+                        title = "سفر",
+                        targetAmountRials = 10_000_000L,
+                        currentAmountRials = 4_000_000L,
+                    ),
+                ),
+            ),
             preferencesRepository = FakePreferencesRepository(),
         )
     }
@@ -153,5 +164,16 @@ class DashboardViewModelTest {
         assertEquals(0L, cardOne.budgetSummary.totalBudgetRials)
         assertEquals(0L, cardOne.budgetSummary.totalSpentRials)
         assertTrue(cardOne.budgetSummary.rows.isEmpty())
+    }
+
+    @Test
+    fun `savings summary is exposed for the dashboard card`() = runTest {
+        val state = buildViewModel().uiState.first { !it.isLoading }
+
+        assertEquals(1, state.savingsSummary.goalCount)
+        assertEquals(10_000_000L, state.savingsSummary.totalTargetRials)
+        assertEquals(4_000_000L, state.savingsSummary.totalSavedRials)
+        assertEquals(6_000_000L, state.savingsSummary.remainingRials)
+        assertEquals(40, state.savingsSummary.progressPercent)
     }
 }

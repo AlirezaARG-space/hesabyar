@@ -8,12 +8,16 @@ import ir.hesabyar.app.domain.analytics.AccountBudgetSummary
 import ir.hesabyar.app.domain.analytics.AnalyticsCalculator
 import ir.hesabyar.app.domain.analytics.CategorySlice
 import ir.hesabyar.app.domain.analytics.MonthSeries
+import ir.hesabyar.app.domain.analytics.SavingsGoalCalculator
+import ir.hesabyar.app.domain.analytics.SavingsSummary
 import ir.hesabyar.app.domain.model.Account
+import ir.hesabyar.app.domain.model.SavingsGoal
 import ir.hesabyar.app.domain.model.Transaction
 import ir.hesabyar.app.domain.model.TransactionType
 import ir.hesabyar.app.domain.repository.AccountBudgetRepository
 import ir.hesabyar.app.domain.repository.AccountRepository
 import ir.hesabyar.app.domain.repository.PreferencesRepository
+import ir.hesabyar.app.domain.repository.SavingsGoalRepository
 import ir.hesabyar.app.domain.repository.TransactionRepository
 import ir.hesabyar.app.presentation.components.cardLabel
 import ir.hesabyar.app.util.AmountUnit
@@ -43,6 +47,7 @@ data class DashboardUiState(
     val expenseSlices: List<CategorySlice> = emptyList(),
     val monthSeries: List<MonthSeries> = emptyList(),
     val budgetSummary: AccountBudgetSummary = AccountBudgetSummary(),
+    val savingsSummary: SavingsSummary = SavingsSummary(),
     val recentTransactions: List<Transaction> = emptyList(),
     val amountUnit: AmountUnit = AmountUnit.TOMAN,
     val privacyMode: Boolean = false,
@@ -58,6 +63,7 @@ class DashboardViewModel @Inject constructor(
     accountRepository: AccountRepository,
     transactionRepository: TransactionRepository,
     budgetRepository: AccountBudgetRepository,
+    savingsGoalRepository: SavingsGoalRepository,
     private val preferencesRepository: PreferencesRepository,
 ) : ViewModel() {
 
@@ -67,10 +73,15 @@ class DashboardViewModel @Inject constructor(
     private data class MonthWindow(
         val month: JalaliDate,
         val accountId: Long?,
+        val savingsGoals: List<SavingsGoal>,
     )
 
-    private val monthWindow = combine(selectedMonth, selectedAccountId) { month, id ->
-        MonthWindow(month, id)
+    private val monthWindow = combine(
+        selectedMonth,
+        selectedAccountId,
+        savingsGoalRepository.observeAll(),
+    ) { month, id, goals ->
+        MonthWindow(month, id, goals)
     }
 
     private data class DisplayPrefs(
@@ -148,6 +159,7 @@ class DashboardViewModel @Inject constructor(
                 transactions = allMonthTransactions,
                 month = window.month,
             ),
+            savingsSummary = SavingsGoalCalculator.summarize(window.savingsGoals),
             recentTransactions = monthTransactions.take(6),
             amountUnit = prefs.amountUnit,
             privacyMode = prefs.privacyMode,
