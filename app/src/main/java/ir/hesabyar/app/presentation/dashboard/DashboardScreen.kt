@@ -497,7 +497,11 @@ private fun BudgetCard(state: DashboardUiState, onClick: () -> Unit) {
                     )
                     Spacer(Modifier.width(8.dp))
                     Text(
-                        text = "برای دسته‌های هزینه سقف ماهانه تعیین کنید تا قبل از تمام شدن پول خبردار شوید.",
+                        text = if (state.selectedAccountId != null) {
+                            "برای همین حساب سقف ماهانه تعیین کنید تا پیش از تمام شدن پول خبردار شوید."
+                        } else {
+                            "برای هر حساب سقف ماهانه تعیین کنید تا پیش از تمام شدن پول خبردار شوید."
+                        },
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -566,7 +570,7 @@ private fun BudgetCard(state: DashboardUiState, onClick: () -> Unit) {
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
-                        text = row.name,
+                        text = row.tag ?: "${row.bankName} • ${PersianDigits.toPersian(row.lastFour)}",
                         style = MaterialTheme.typography.bodySmall,
                         modifier = Modifier.weight(1f),
                         maxLines = 1,
@@ -586,7 +590,7 @@ private fun BudgetCard(state: DashboardUiState, onClick: () -> Unit) {
             }
             if (summary.rows.size > 3) {
                 Text(
-                    text = "و ${PersianDigits.toPersian(summary.rows.size - 3)} دستهٔ دیگر",
+                    text = "و ${PersianDigits.toPersian(summary.rows.size - 3)} حساب دیگر",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

@@ -44,6 +44,8 @@ class BackupRepositoryImpl @Inject constructor(
                 smsSenderIds = SmsSenderIds.parse(entity.smsSenderIdsCsv),
                 colorHex = entity.colorHex,
                 isActive = entity.isActive,
+                monthlyBudgetRials = entity.monthlyBudgetRials,
+                budgetTag = entity.budgetTag,
             )
         }
         val categories = categoryDao.getAll().map { entity ->
@@ -132,6 +134,8 @@ class BackupRepositoryImpl @Inject constructor(
                         smsSenderIdsCsv = SmsSenderIds.format(account.smsSenderIds),
                         colorHex = account.colorHex,
                         isActive = account.isActive,
+                        monthlyBudgetRials = account.monthlyBudgetRials,
+                        budgetTag = account.budgetTag,
                     )
                 },
             )

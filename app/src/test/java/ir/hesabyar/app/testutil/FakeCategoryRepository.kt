@@ -26,14 +26,4 @@ class FakeCategoryRepository(
     override suspend fun insertAll(categories: List<Category>) {
         state.value = state.value + categories
     }
-
-    override suspend fun setMonthlyBudget(categoryId: Long, budgetRials: Long?) {
-        state.value = state.value.map { category ->
-            if (category.id == categoryId) {
-                category.copy(monthlyBudgetRials = budgetRials)
-            } else {
-                category
-            }
-        }
-    }
 }

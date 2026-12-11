@@ -198,7 +198,7 @@ Commit it. It is the migration safety net.
 | 2 | SMS ingestion + parser + tests + permissions + reconciliation | **DONE** (117 tests + debug APK verified) |
 | 2.5 | Crypto live prices (Nobitex), Toman/USD switch, offline cache | **DONE** (167 tests + debug APK verified) |
 | 3 | Onboarding, transfers, charts, password-first app lock, privacy mode, JSON/CSV, theme, card and year filters | **0.6.8 tagged** (implementation + unit tests; remaining device verification tracked in `docs/PHASES.md`) |
-| 4 | Budgets, savings goals, 50/30/20 insights | **0.7.0 started** (category budgets shipped; savings goals and 50/30/20 pending) |
+| 4 | Account budgets, savings goals, 50/30/20 insights | **0.7.1 in progress** (whole-account budgets shipped; savings goals and 50/30/20 pending) |
 
 Additional module delivered with Phase 2: **Finance → digital assets** (popular coins,
 manual holdings, optional manual Rial value, wallet-connection stub). 0.3.0 adds live
@@ -232,9 +232,11 @@ to one card; the duplicated balance card is removed from the transactions tab. `
 the separate fingerprint and pattern switches with one «روش ورود» dropdown and a shared dropdown
 component for other multi-choice settings rows. `v0.6.8` adds a parser+router regression test for
 the Bank Melli shape where every card shares one sender and the SMS names only the five-digit
-`شماره حساب`, verified on the emulator with three Melli cards. `v0.7.0` starts Phase 4 with
-monthly category budgets: a per-category limit, a budget overview screen, and a dashboard card
-that tracks spend, remaining and over-budget categories (notifications still pending).
+`شماره حساب`, verified on the emulator with three Melli cards. `v0.7.0` started Phase 4 with
+monthly category budgets; `v0.7.1` replaces that with whole-account budgets after review: every
+expense on an account counts, including uncategorized SMS rows, and each account can carry a
+free-form tag such as «حساب پس‌انداز». A budget screen and dashboard card track spend, remaining
+and over-budget accounts (notifications still pending).
 
 Detailed task lists and acceptance criteria: **`docs/PHASES.md`**.
 
@@ -333,22 +335,22 @@ Detailed task lists and acceptance criteria: **`docs/PHASES.md`**.
 
 ---
 
-## 8. What to do next (Phase 3 verification, then Phase 4)
+## 8. What to do next (Phase 4 verification, then 4.2)
 
-Phase 3 implementation is complete; `docs/PHASES.md` tracks the remaining verification and
-human review before Phase 4 starts. Verify on a device/emulator:
+`v0.7.1` ships whole-account monthly budgets (0.7.0's category budgets were replaced after
+review). Verify on a device/emulator:
 
-1. Onboarding: fresh install shows name → lock → first account (sender ID + optional inbox
-   sync, with «فعلاً رد کن») → ready → dashboard; an existing install skips account creation.
-   The greeting matches the entered name.
-2. Transfers appear as a single `INTERNAL_TRANSFER` row and never change income/expense totals.
-3. Detail/edit/delete moves balances correctly and leaves no orphan delta.
-4. Dashboard charts match repository totals for the selected Jalali month.
-5. Lock: enable, relaunch, background >30 s, disable (requires re-auth); fall back to the device
-   credential and confirm no data is lost.
-6. Privacy: toggle on, every balance is masked, relaunch keeps it on.
-7. Backup: export, restore on a clean install, compare all four tables; corrupt files are
-   rejected. CSV opens in Excel with Persian intact.
+1. The budget screen lists every active account with its own tag placeholder
+   («مثلاً حساب پس‌انداز») and this month's total spend.
+2. Setting a limit and a tag updates the account row, the summary and the dashboard card;
+   clearing the limit works and the tag can be saved without a limit.
+3. An uncategorized SMS expense counts: spending is summed by account, not by category.
+4. Income and internal transfers never consume a budget; a selected card scopes the dashboard
+   card to that account only.
+5. Migration from 0.7.0 keeps accounts, transactions and balances intact (schema v4).
+
+Then continue Phase 4: savings goals (4.2), 50/30/20 insights (4.3), and local 80%/100%
+notifications (deferred from 4.1).
 
 Keep the privacy invariants: no raw SMS logging, every balance change is auditable (auto-
 apply is opt-out, not silent), and parser tests must stay green. Tag the release only after

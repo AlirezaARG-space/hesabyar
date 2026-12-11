@@ -29,6 +29,8 @@ fun AccountEntity.toDomain(): Account = Account(
     smsSenderIds = SmsSenderIds.parse(smsSenderIdsCsv),
     colorHex = colorHex,
     isActive = isActive,
+    monthlyBudgetRials = monthlyBudgetRials,
+    budgetTag = budgetTag,
 )
 
 fun Account.toEntity(): AccountEntity = AccountEntity(
@@ -41,6 +43,8 @@ fun Account.toEntity(): AccountEntity = AccountEntity(
     smsSenderIdsCsv = SmsSenderIds.format(smsSenderIds),
     colorHex = colorHex,
     isActive = isActive,
+    monthlyBudgetRials = monthlyBudgetRials,
+    budgetTag = budgetTag,
 )
 
 fun TransactionEntity.toDomain(): Transaction = Transaction(

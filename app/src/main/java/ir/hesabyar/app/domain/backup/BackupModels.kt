@@ -32,6 +32,8 @@ data class BackupAccount(
     val smsSenderIds: List<String> = emptyList(),
     val colorHex: String,
     val isActive: Boolean = true,
+    val monthlyBudgetRials: Long? = null,
+    val budgetTag: String? = null,
 )
 
 data class BackupCategory(

@@ -1,11 +1,9 @@
 package ir.hesabyar.app.presentation.dashboard
 
 import ir.hesabyar.app.domain.model.Account
-import ir.hesabyar.app.domain.model.Category
 import ir.hesabyar.app.domain.model.Transaction
 import ir.hesabyar.app.domain.model.TransactionType
 import ir.hesabyar.app.testutil.FakeAccountRepository
-import ir.hesabyar.app.testutil.FakeCategoryRepository
 import ir.hesabyar.app.testutil.FakePreferencesRepository
 import ir.hesabyar.app.testutil.FakeTransactionRepository
 import ir.hesabyar.app.util.JalaliDate
@@ -38,12 +36,21 @@ class DashboardViewModelTest {
 
     private val todayTimestamp = JalaliDate.today().startOfDayMillis()
 
-    private fun account(id: Long, bank: String, lastFour: String, balance: Long) = Account(
+    private fun account(
+        id: Long,
+        bank: String,
+        lastFour: String,
+        balance: Long,
+        budget: Long? = null,
+        tag: String? = null,
+    ) = Account(
         id = id,
         bankName = bank,
         cardNumber = "603799000000$lastFour",
         balanceRials = balance,
         colorHex = "#123456",
+        monthlyBudgetRials = budget,
+        budgetTag = tag,
     )
 
     private suspend fun buildViewModel(): DashboardViewModel {
@@ -61,31 +68,25 @@ class DashboardViewModelTest {
                 accountId = 2L,
                 type = TransactionType.EXPENSE,
                 amountRials = 2_000_000L,
-                categoryId = 1L,
                 timestamp = todayTimestamp,
             ),
         )
         val accounts = FakeAccountRepository(
             listOf(
                 account(1L, "بانک ملی ایران", "4663", 5_000_000L),
-                account(2L, "بانک ملی ایران", "3489", 7_000_000L),
-            ),
-        )
-        val categories = FakeCategoryRepository(
-            listOf(
-                Category(
-                    id = 1L,
-                    name = "خوراک",
-                    iconName = "restaurant",
-                    type = TransactionType.EXPENSE,
-                    monthlyBudgetRials = 3_000_000L,
+                account(
+                    id = 2L,
+                    bank = "بانک ملی ایران",
+                    lastFour = "3489",
+                    balance = 7_000_000L,
+                    budget = 3_000_000L,
+                    tag = "حساب پس‌انداز",
                 ),
             ),
         )
         return DashboardViewModel(
             accountRepository = accounts,
             transactionRepository = transactions,
-            categoryRepository = categories,
             preferencesRepository = FakePreferencesRepository(),
         )
     }
@@ -122,21 +123,24 @@ class DashboardViewModelTest {
     }
 
     @Test
-    fun `budget summary uses the month and follows the selected card`() = runTest {
+    fun `budget summary is account based and follows the selected card`() = runTest {
         val viewModel = buildViewModel()
         val all = viewModel.uiState.first { !it.isLoading }
 
         assertEquals(3_000_000L, all.budgetSummary.totalBudgetRials)
         assertEquals(2_000_000L, all.budgetSummary.totalSpentRials)
         assertEquals(67, all.budgetSummary.usedPercent)
+        assertEquals("حساب پس‌انداز", all.budgetSummary.rows.single().tag)
 
         viewModel.selectAccount(2L)
         val cardTwo = viewModel.uiState.first { it.selectedAccountId == 2L }
+        assertEquals(3_000_000L, cardTwo.budgetSummary.totalBudgetRials)
         assertEquals(2_000_000L, cardTwo.budgetSummary.totalSpentRials)
 
         viewModel.selectAccount(1L)
         val cardOne = viewModel.uiState.first { it.selectedAccountId == 1L }
+        assertEquals(0L, cardOne.budgetSummary.totalBudgetRials)
         assertEquals(0L, cardOne.budgetSummary.totalSpentRials)
-        assertEquals(3_000_000L, cardOne.budgetSummary.totalBudgetRials)
+        assertTrue(cardOne.budgetSummary.rows.isEmpty())
     }
 }

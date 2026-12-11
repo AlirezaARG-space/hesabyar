@@ -24,4 +24,8 @@ data class AccountEntity(
     val smsSenderIdsCsv: String? = null,
     val colorHex: String,
     val isActive: Boolean = true,
+    /** Monthly spending ceiling for the whole account, in Rials. Null means no budget. */
+    val monthlyBudgetRials: Long? = null,
+    /** Free-form badge such as «حساب پس‌انداز» shown on the budget page. */
+    val budgetTag: String? = null,
 )

@@ -30,6 +30,12 @@ interface AccountDao {
     @Query("UPDATE accounts SET balanceRials = :balanceRials WHERE id = :accountId")
     suspend fun setBalance(accountId: Long, balanceRials: Long)
 
+    @Query("UPDATE accounts SET monthlyBudgetRials = :budgetRials WHERE id = :accountId")
+    suspend fun setMonthlyBudget(accountId: Long, budgetRials: Long?)
+
+    @Query("UPDATE accounts SET budgetTag = :tag WHERE id = :accountId")
+    suspend fun setBudgetTag(accountId: Long, tag: String?)
+
     @Insert
     suspend fun insert(account: AccountEntity): Long
 

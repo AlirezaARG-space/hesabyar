@@ -43,17 +43,15 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import ir.hesabyar.app.domain.analytics.CategoryBudgetStatus
 import ir.hesabyar.app.presentation.components.AmountWordsPreview
+import ir.hesabyar.app.presentation.components.BankLogo
 import ir.hesabyar.app.presentation.components.BudgetProgressBar
-import ir.hesabyar.app.presentation.components.CategoryIcons
 import ir.hesabyar.app.presentation.components.SectionHeader
 import ir.hesabyar.app.presentation.theme.privateDigits
 import ir.hesabyar.app.presentation.theme.privateMoney
@@ -65,9 +63,11 @@ import ir.hesabyar.app.util.UiMoney
 import kotlinx.coroutines.flow.collectLatest
 
 private data class BudgetEditTarget(
-    val categoryId: Long,
-    val name: String,
+    val accountId: Long,
+    val bankName: String,
+    val lastFour: String,
     val budgetRials: Long?,
+    val tag: String?,
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -122,35 +122,20 @@ fun BudgetsScreen(
             ) {
                 item { BudgetSummaryCard(state = state) }
 
-                if (state.summary.rows.isNotEmpty()) {
-                    item { SectionHeader(title = "دسته‌های بودجه‌دار") }
-                    items(state.summary.rows, key = { "budget-${it.categoryId}" }) { row ->
-                        BudgetedRow(
+                if (state.rows.isNotEmpty()) {
+                    item { SectionHeader(title = "بودجه هر حساب") }
+                    items(state.rows, key = { "account-${it.accountId}" }) { row ->
+                        AccountBudgetRowCard(
                             row = row,
                             unit = state.amountUnit,
                             onClick = {
-                                editing = BudgetEditTarget(row.categoryId, row.name, row.budgetRials)
-                            },
-                        )
-                    }
-                }
-
-                if (state.unbudgeted.isNotEmpty()) {
-                    item {
-                        SectionHeader(
-                            title = if (state.summary.rows.isEmpty()) {
-                                "دسته‌های هزینه"
-                            } else {
-                                "دسته‌های بدون بودجه"
-                            },
-                        )
-                    }
-                    items(state.unbudgeted, key = { "free-${it.id}" }) { row ->
-                        UnbudgetedRow(
-                            row = row,
-                            unit = state.amountUnit,
-                            onClick = {
-                                editing = BudgetEditTarget(row.id, row.name, null)
+                                editing = BudgetEditTarget(
+                                    accountId = row.accountId,
+                                    bankName = row.bankName,
+                                    lastFour = row.lastFour,
+                                    budgetRials = row.budgetRials,
+                                    tag = row.tag,
+                                )
                             },
                         )
                     }
@@ -158,8 +143,9 @@ fun BudgetsScreen(
 
                 item {
                     Text(
-                        text = "بودجه فقط هزینه‌های دسته‌بندی‌شدهٔ همین ماه را می‌سنجد؛ انتقال بین حساب‌ها " +
-                            "و هزینه‌های بدون دسته در آن حساب نمی‌شوند.",
+                        text = "بودجه به حساب بسته می‌شود، نه به دسته‌بندی: همهٔ هزینه‌های همین حساب " +
+                            "در این ماه سنجیده می‌شوند، از جمله تراکنش‌های پیامکی که دسته ندارند. " +
+                            "انتقال بین حساب‌ها هزینه نیست و در بودجه حساب نمی‌شود.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(horizontal = 4.dp, vertical = 8.dp),
@@ -174,8 +160,8 @@ fun BudgetsScreen(
             target = target,
             unit = state.amountUnit,
             onDismiss = { editing = null },
-            onSave = { budgetRials ->
-                viewModel.saveBudget(target.categoryId, budgetRials)
+            onSave = { budgetRials, tag ->
+                viewModel.saveBudget(target.accountId, budgetRials, tag)
                 editing = null
             },
         )
@@ -221,8 +207,8 @@ private fun BudgetSummaryCard(state: BudgetsUiState) {
                     )
                     Spacer(Modifier.width(8.dp))
                     Text(
-                        text = "هنوز بودجه‌ای تعیین نکرده‌اید. برای هر دسته یک سقف ماهانه بگذارید تا " +
-                            "هزینه‌ها را قبل از تمام شدن پول ببینید.",
+                        text = "هنوز برای هیچ حسابی بودجه تعیین نکرده‌اید. برای هر حساب یک سقف " +
+                            "ماهانه بگذارید تا پیش از تمام شدن پول خبردار شوید.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -279,8 +265,8 @@ private fun BudgetSummaryCard(state: BudgetsUiState) {
 }
 
 @Composable
-private fun BudgetedRow(
-    row: CategoryBudgetStatus,
+private fun AccountBudgetRowCard(
+    row: BudgetAccountRow,
     unit: AmountUnit,
     onClick: () -> Unit,
 ) {
@@ -295,118 +281,119 @@ private fun BudgetedRow(
             modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            CategoryAvatar(iconName = row.iconName)
+            BankLogo(
+                bankName = row.bankName,
+                colorHex = row.colorHex,
+                size = 40.dp,
+            )
             Spacer(Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "${row.bankName} • ${PersianDigits.toPersian(row.lastFour)}",
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.Medium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        TagLine(tag = row.tag)
+                    }
+                    if (row.hasBudget) {
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            text = "${PersianDigits.toPersian(row.usedPercent)}٪",
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = if (row.isOverBudget) {
+                                MaterialTheme.colorScheme.error
+                            } else {
+                                MaterialTheme.colorScheme.primary
+                            },
+                        )
+                    }
+                }
+
+                if (row.hasBudget) {
+                    Spacer(Modifier.height(6.dp))
                     Text(
-                        text = row.name,
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.Medium,
+                        text = "${privateDigits(row.spentRials, unit)} از " +
+                            privateMoney(row.budgetRials ?: 0L, unit),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
+                    Spacer(Modifier.height(6.dp))
+                    BudgetProgressBar(
+                        fraction = fractionOf(row.spentRials, row.budgetRials ?: 0L),
+                        overBudget = row.isOverBudget,
+                    )
+                    Spacer(Modifier.height(4.dp))
                     Text(
-                        text = "${PersianDigits.toPersian(row.usedPercent)}٪",
+                        text = if (row.isOverBudget) {
+                            "بیش از بودجه: ${privateMoney(-row.remainingRials, unit)}"
+                        } else {
+                            "باقی‌مانده: ${privateMoney(row.remainingRials, unit)}"
+                        },
                         style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.SemiBold,
                         color = if (row.isOverBudget) {
                             MaterialTheme.colorScheme.error
                         } else {
-                            MaterialTheme.colorScheme.primary
+                            MaterialTheme.colorScheme.onSurfaceVariant
                         },
                     )
+                } else {
+                    Spacer(Modifier.height(4.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = "این ماه: ${privateMoney(row.spentRials, unit)}",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Spacer(Modifier.weight(1f))
+                        Text(
+                            text = "تعیین بودجه",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                    }
                 }
-                Spacer(Modifier.height(2.dp))
-                Text(
-                    text = "${privateDigits(row.spentRials, unit)} از ${privateMoney(row.budgetRials, unit)}",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Spacer(Modifier.height(6.dp))
-                BudgetProgressBar(
-                    fraction = fractionOf(row.spentRials, row.budgetRials),
-                    overBudget = row.isOverBudget,
-                )
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    text = if (row.isOverBudget) {
-                        "بیش از بودجه: ${privateMoney(-row.remainingRials, unit)}"
-                    } else {
-                        "باقی‌مانده: ${privateMoney(row.remainingRials, unit)}"
-                    },
-                    style = MaterialTheme.typography.labelSmall,
-                    color = if (row.isOverBudget) {
-                        MaterialTheme.colorScheme.error
-                    } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    },
-                )
             }
         }
     }
 }
 
 @Composable
-private fun UnbudgetedRow(
-    row: UnbudgetedCategory,
-    unit: AmountUnit,
-    onClick: () -> Unit,
-) {
-    Surface(
-        onClick = onClick,
-        modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.medium,
-        color = MaterialTheme.colorScheme.surface,
-        tonalElevation = 1.dp,
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
+private fun TagLine(tag: String?) {
+    if (tag != null) {
+        Spacer(Modifier.height(3.dp))
+        Box(
+            modifier = Modifier
+                .background(
+                    color = MaterialTheme.colorScheme.primaryContainer,
+                    shape = RoundedCornerShape(50),
+                )
+                .padding(horizontal = 8.dp, vertical = 2.dp),
         ) {
-            CategoryAvatar(iconName = row.iconName)
-            Spacer(Modifier.width(12.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = row.name,
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.Medium,
-                )
-                Text(
-                    text = "این ماه: ${privateMoney(row.spentRials, unit)}",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
             Text(
-                text = "تعیین بودجه",
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.primary,
+                text = tag,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
         }
-    }
-}
-
-@Composable
-private fun CategoryAvatar(iconName: String?) {
-    Box(
-        modifier = Modifier
-            .size(38.dp)
-            .clip(RoundedCornerShape(50))
-            .background(MaterialTheme.colorScheme.primaryContainer),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(
-            imageVector = CategoryIcons.iconFor(iconName),
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onPrimaryContainer,
-            modifier = Modifier.size(20.dp),
+    } else {
+        Text(
+            text = "برچسب (مثلاً حساب پس‌انداز)",
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
     }
 }
@@ -419,23 +406,35 @@ private fun BudgetEditDialog(
     target: BudgetEditTarget,
     unit: AmountUnit,
     onDismiss: () -> Unit,
-    onSave: (Long?) -> Unit,
+    onSave: (Long?, String?) -> Unit,
 ) {
-    var input by rememberSaveable(target.categoryId) {
+    var input by rememberSaveable(target.accountId) {
         mutableStateOf(target.budgetRials?.let { UiMoney.inputValue(it, unit) } ?: "")
     }
+    var tag by rememberSaveable(target.accountId) { mutableStateOf(target.tag.orEmpty()) }
     val parsed = MoneyFormatter.parseToRials(input, unit)
     val invalid = input.isNotBlank() && (parsed == null || parsed <= 0L)
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("بودجه «${target.name}»") },
+        title = {
+            Text("بودجه حساب ${PersianDigits.toPersian(target.lastFour)}")
+        },
         text = {
             Column {
                 Text(
-                    text = "سقف هزینهٔ ماهانهٔ این دسته. هر ماه دوباره اعمال می‌شود.",
+                    text = "سقف هزینهٔ ماهانهٔ کل این حساب. مستقل از دسته‌بندی است و همهٔ " +
+                        "هزینه‌های حساب را می‌سنجد.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(Modifier.height(12.dp))
+                OutlinedTextField(
+                    value = tag,
+                    onValueChange = { tag = it.take(24) },
+                    label = { Text("برچسب حساب") },
+                    placeholder = { Text("مثلاً حساب پس‌انداز") },
+                    singleLine = true,
                 )
                 Spacer(Modifier.height(12.dp))
                 OutlinedTextField(
@@ -458,13 +457,13 @@ private fun BudgetEditDialog(
                                 amountRials = parsed,
                                 unit = unit,
                             )
-                            else -> Text("خالی بگذارید تا بودجه‌ای برای این دسته نباشد.")
+                            else -> Text("خالی بگذارید تا این حساب بودجه‌ای نداشته باشد.")
                         }
                     },
                 )
                 if (target.budgetRials != null) {
                     Spacer(Modifier.height(4.dp))
-                    TextButton(onClick = { onSave(null) }) {
+                    TextButton(onClick = { onSave(null, tag) }) {
                         Text(
                             text = "حذف بودجه",
                             color = MaterialTheme.colorScheme.error,
@@ -475,7 +474,7 @@ private fun BudgetEditDialog(
         },
         confirmButton = {
             TextButton(
-                onClick = { onSave(parsed?.takeIf { it > 0L }) },
+                onClick = { onSave(parsed?.takeIf { it > 0L }, tag) },
                 enabled = !invalid,
             ) {
                 Text("ذخیره")

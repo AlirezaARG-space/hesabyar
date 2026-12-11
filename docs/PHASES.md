@@ -383,14 +383,20 @@ Implementation is complete and unit-tested; on-device verification and human rev
 
 **Goal:** proactive, local-only budgeting and savings guidance.
 
-### 4.1 Category budgets
-- [x] Set/edit `monthlyBudgetRials` per expense category (UI + repository) — shipped in 0.7.0.
-- [x] Progress per category for the current Jalali month (spent/limit, remaining).
-- [ ] Local notifications at 80% and 100% via WorkManager/notification channel (deferred to 0.7.1).
-- [ ] Notify at most once per threshold per category per month (persist notification state; 0.7.1).
+### 4.1 Account budgets
+- [x] Set/edit a whole-account `monthlyBudgetRials` per account (schema v4 + repository + UI).
+- [x] Monthly progress per account for the current Jalali month (all expenses, any category,
+      including SMS rows with no category).
+- [x] Free-form budget tag per account (placeholder «مثلاً حساب پس‌انداز»).
+- [ ] Local notifications at 80% and 100% via WorkManager/notification channel (deferred to 0.7.2).
+- [ ] Notify at most once per threshold per account per month (persist notification state; 0.7.2).
 - [x] Budget overview screen + dashboard card; over-budget styling.
 - [x] Unit tests for monthly spend, remaining, percent and over-budget math.
-- [ ] Unit tests for threshold calculation and once-per-threshold logic (with notifications; 0.7.1).
+- [ ] Unit tests for threshold calculation and once-per-threshold logic (with notifications; 0.7.2).
+
+> Design note (0.7.1): budgets are **per account**, not per category. SMS automation leaves most
+> rows uncategorized, so category budgets would undercount real spending. Every `EXPENSE` row on
+> the account counts; internal transfers and income do not. The tag is a free-form display badge.
 
 ### 4.2 Savings goals (قلک پس‌انداز)
 - [ ] CRUD goals: title, target, current, optional deadline.

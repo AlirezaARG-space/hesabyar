@@ -125,3 +125,17 @@ val MIGRATION_2_3 = object : Migration(2, 3) {
         db.execSQL("ALTER TABLE `transactions` ADD COLUMN `balanceAfterRials` INTEGER")
     }
 }
+
+/**
+ * v3 -> v4: whole-account monthly budgets.
+ *
+ * A budget belongs to the account, not to a category: every expense from that card counts,
+ * including SMS-imported rows that were never categorized. The optional tag is a free-form
+ * badge (for example «حساب پس‌انداز») shown next to the account on the budget page.
+ */
+val MIGRATION_3_4 = object : Migration(3, 4) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE `accounts` ADD COLUMN `monthlyBudgetRials` INTEGER")
+        db.execSQL("ALTER TABLE `accounts` ADD COLUMN `budgetTag` TEXT")
+    }
+}
