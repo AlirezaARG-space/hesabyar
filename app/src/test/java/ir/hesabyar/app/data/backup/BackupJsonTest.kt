@@ -1,6 +1,7 @@
 package ir.hesabyar.app.data.backup
 
 import ir.hesabyar.app.domain.backup.BackupAccount
+import ir.hesabyar.app.domain.backup.BackupAccountBudget
 import ir.hesabyar.app.domain.backup.BackupCategory
 import ir.hesabyar.app.domain.backup.BackupData
 import ir.hesabyar.app.domain.backup.BackupFormatException
@@ -60,6 +61,14 @@ class BackupJsonTest {
                 currentAmountRials = 10_000_000L,
             ),
         ),
+        accountBudgets = listOf(
+            BackupAccountBudget(
+                accountId = 7L,
+                year = 1405,
+                month = 9,
+                budgetRials = 3_000_000L,
+            ),
+        ),
     )
 
     @Test
@@ -70,6 +79,9 @@ class BackupJsonTest {
         assertEquals(1, decoded.transactions.size)
         assertEquals(5_000_000L, decoded.categories.single().monthlyBudgetRials)
         assertEquals(listOf("9830009417", "BankSample"), decoded.accounts.single().smsSenderIds)
+        assertEquals(3_000_000L, decoded.accountBudgets.single().budgetRials)
+        assertEquals(1405, decoded.accountBudgets.single().year)
+        assertEquals(9, decoded.accountBudgets.single().month)
     }
 
     @Test

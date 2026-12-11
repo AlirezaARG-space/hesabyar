@@ -15,6 +15,7 @@ data class BackupData(
     val categories: List<BackupCategory> = emptyList(),
     val transactions: List<BackupTransaction> = emptyList(),
     val savingsGoals: List<BackupSavingsGoal> = emptyList(),
+    val accountBudgets: List<BackupAccountBudget> = emptyList(),
 ) {
     companion object {
         /** Bump only when an older app can no longer read the new shape. */
@@ -32,8 +33,20 @@ data class BackupAccount(
     val smsSenderIds: List<String> = emptyList(),
     val colorHex: String,
     val isActive: Boolean = true,
+    /**
+     * Legacy 0.7.1 single-account budget. Still read when a backup predates per-month budgets,
+     * so restoring an old file seeds the current month. New exports also carry [accountBudgets].
+     */
     val monthlyBudgetRials: Long? = null,
     val budgetTag: String? = null,
+)
+
+/** One account's budget for one Jalali month. */
+data class BackupAccountBudget(
+    val accountId: Long,
+    val year: Int,
+    val month: Int,
+    val budgetRials: Long,
 )
 
 data class BackupCategory(
@@ -73,8 +86,9 @@ data class BackupSummary(
     val transactions: Int,
     val savingsGoals: Int,
     val skippedTransactions: Int,
+    val accountBudgets: Int = 0,
 ) {
-    val total: Int get() = accounts + categories + transactions + savingsGoals
+    val total: Int get() = accounts + categories + transactions + savingsGoals + accountBudgets
 }
 
 class BackupFormatException(message: String, cause: Throwable? = null) : Exception(message, cause)

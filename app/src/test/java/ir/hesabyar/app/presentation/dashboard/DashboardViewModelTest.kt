@@ -1,8 +1,10 @@
 package ir.hesabyar.app.presentation.dashboard
 
 import ir.hesabyar.app.domain.model.Account
+import ir.hesabyar.app.domain.model.AccountBudget
 import ir.hesabyar.app.domain.model.Transaction
 import ir.hesabyar.app.domain.model.TransactionType
+import ir.hesabyar.app.testutil.FakeAccountBudgetRepository
 import ir.hesabyar.app.testutil.FakeAccountRepository
 import ir.hesabyar.app.testutil.FakePreferencesRepository
 import ir.hesabyar.app.testutil.FakeTransactionRepository
@@ -41,7 +43,6 @@ class DashboardViewModelTest {
         bank: String,
         lastFour: String,
         balance: Long,
-        budget: Long? = null,
         tag: String? = null,
     ) = Account(
         id = id,
@@ -49,7 +50,6 @@ class DashboardViewModelTest {
         cardNumber = "603799000000$lastFour",
         balanceRials = balance,
         colorHex = "#123456",
-        monthlyBudgetRials = budget,
         budgetTag = tag,
     )
 
@@ -79,14 +79,25 @@ class DashboardViewModelTest {
                     bank = "بانک ملی ایران",
                     lastFour = "3489",
                     balance = 7_000_000L,
-                    budget = 3_000_000L,
                     tag = "حساب پس‌انداز",
+                ),
+            ),
+        )
+        val today = JalaliDate.today()
+        val budgets = FakeAccountBudgetRepository(
+            listOf(
+                AccountBudget(
+                    accountId = 2L,
+                    year = today.year,
+                    month = today.month,
+                    budgetRials = 3_000_000L,
                 ),
             ),
         )
         return DashboardViewModel(
             accountRepository = accounts,
             transactionRepository = transactions,
+            budgetRepository = budgets,
             preferencesRepository = FakePreferencesRepository(),
         )
     }

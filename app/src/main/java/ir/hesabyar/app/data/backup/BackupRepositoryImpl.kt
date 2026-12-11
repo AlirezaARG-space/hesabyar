@@ -3,15 +3,18 @@ package ir.hesabyar.app.data.backup
 import androidx.room.withTransaction
 import ir.hesabyar.app.BuildConfig
 import ir.hesabyar.app.data.local.AppDatabase
+import ir.hesabyar.app.data.local.dao.AccountBudgetDao
 import ir.hesabyar.app.data.local.dao.AccountDao
 import ir.hesabyar.app.data.local.dao.CategoryDao
 import ir.hesabyar.app.data.local.dao.SavingsGoalDao
 import ir.hesabyar.app.data.local.dao.TransactionDao
+import ir.hesabyar.app.data.local.entity.AccountBudgetEntity
 import ir.hesabyar.app.data.local.entity.AccountEntity
 import ir.hesabyar.app.data.local.entity.CategoryEntity
 import ir.hesabyar.app.data.local.entity.SavingsGoalEntity
 import ir.hesabyar.app.data.local.entity.TransactionEntity
 import ir.hesabyar.app.domain.backup.BackupAccount
+import ir.hesabyar.app.domain.backup.BackupAccountBudget
 import ir.hesabyar.app.domain.backup.BackupCategory
 import ir.hesabyar.app.domain.backup.BackupData
 import ir.hesabyar.app.domain.backup.BackupSavingsGoal
@@ -20,6 +23,7 @@ import ir.hesabyar.app.domain.backup.BackupTransaction
 import ir.hesabyar.app.domain.model.TransactionType
 import ir.hesabyar.app.domain.repository.BackupRepository
 import ir.hesabyar.app.domain.sms.SmsSenderIds
+import ir.hesabyar.app.util.JalaliCalendar
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -27,6 +31,7 @@ import javax.inject.Singleton
 class BackupRepositoryImpl @Inject constructor(
     private val database: AppDatabase,
     private val accountDao: AccountDao,
+    private val accountBudgetDao: AccountBudgetDao,
     private val categoryDao: CategoryDao,
     private val transactionDao: TransactionDao,
     private val savingsGoalDao: SavingsGoalDao,
@@ -44,8 +49,15 @@ class BackupRepositoryImpl @Inject constructor(
                 smsSenderIds = SmsSenderIds.parse(entity.smsSenderIdsCsv),
                 colorHex = entity.colorHex,
                 isActive = entity.isActive,
-                monthlyBudgetRials = entity.monthlyBudgetRials,
                 budgetTag = entity.budgetTag,
+            )
+        }
+        val budgets = accountBudgetDao.getAll().map { entity ->
+            BackupAccountBudget(
+                accountId = entity.accountId,
+                year = entity.year,
+                month = entity.month,
+                budgetRials = entity.budgetRials,
             )
         }
         val categories = categoryDao.getAll().map { entity ->
@@ -88,6 +100,7 @@ class BackupRepositoryImpl @Inject constructor(
             categories = categories,
             transactions = transactions,
             savingsGoals = goals,
+            accountBudgets = budgets,
         )
     }
 
@@ -104,9 +117,38 @@ class BackupRepositoryImpl @Inject constructor(
         }
         val skipped = data.transactions.size - validTransactions.size
 
+        val validBudgets = data.accountBudgets
+            .filter { budget ->
+                budget.accountId in accountIds &&
+                    budget.budgetRials > 0L &&
+                    budget.month in 1..12 &&
+                    budget.year > 0
+            }
+            .distinctBy { it.accountId to (it.year to it.month) }
+        // A 0.7.1 backup has no per-month rows; keep its single budget for the current month.
+        val legacyBudgets = if (data.accountBudgets.isEmpty()) {
+            val today = JalaliCalendar.today()
+            data.accounts.mapNotNull { account ->
+                val legacy = account.monthlyBudgetRials
+                if (legacy != null && legacy > 0L) {
+                    BackupAccountBudget(
+                        accountId = account.id,
+                        year = today.year,
+                        month = today.month,
+                        budgetRials = legacy,
+                    )
+                } else {
+                    null
+                }
+            }
+        } else {
+            emptyList()
+        }
+
         database.withTransaction {
-            // Children first: accounts delete cascades into transactions.
+            // Children first: accounts delete cascades into transactions and budgets.
             transactionDao.deleteAll()
+            accountBudgetDao.deleteAll()
             accountDao.deleteAll()
             categoryDao.deleteAll()
             savingsGoalDao.deleteAll()
@@ -134,8 +176,17 @@ class BackupRepositoryImpl @Inject constructor(
                         smsSenderIdsCsv = SmsSenderIds.format(account.smsSenderIds),
                         colorHex = account.colorHex,
                         isActive = account.isActive,
-                        monthlyBudgetRials = account.monthlyBudgetRials,
                         budgetTag = account.budgetTag,
+                    )
+                },
+            )
+            accountBudgetDao.insertAll(
+                (validBudgets + legacyBudgets).map { budget ->
+                    AccountBudgetEntity(
+                        accountId = budget.accountId,
+                        year = budget.year,
+                        month = budget.month,
+                        budgetRials = budget.budgetRials,
                     )
                 },
             )
@@ -175,6 +226,7 @@ class BackupRepositoryImpl @Inject constructor(
             transactions = validTransactions.size,
             savingsGoals = data.savingsGoals.size,
             skippedTransactions = skipped,
+            accountBudgets = validBudgets.size + legacyBudgets.size,
         )
     }
 

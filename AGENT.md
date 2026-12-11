@@ -126,7 +126,9 @@ concrete build-time reason; the package boundaries already enforce the layers.
    `data/remote/`. No other dependency may perform network I/O; keep unit tests hermetic.
 9. **Deleting an account cascades its transactions** (`ON DELETE CASCADE`). The UI warns first.
 10. **Room migrations matter.** v1 is the original baseline; v2 adds SMS review,
-    reconciliation and crypto tables via `MIGRATION_1_2`. For every schema change:
+    reconciliation and crypto tables via `MIGRATION_1_2`; v3 adds `balanceAfterRials` via
+    `MIGRATION_2_3`; v4 adds account budget columns via `MIGRATION_3_4`; v5 adds the
+    `account_budgets` table via `MIGRATION_4_5`. For every schema change:
     bump version, write a `Migration`, add/execute a migration check, commit the exported
     schema JSON (`1.json`, `2.json`, …). Never add `fallbackToDestructiveMigration()`.
 
@@ -198,7 +200,7 @@ Commit it. It is the migration safety net.
 | 2 | SMS ingestion + parser + tests + permissions + reconciliation | **DONE** (117 tests + debug APK verified) |
 | 2.5 | Crypto live prices (Nobitex), Toman/USD switch, offline cache | **DONE** (167 tests + debug APK verified) |
 | 3 | Onboarding, transfers, charts, password-first app lock, privacy mode, JSON/CSV, theme, card and year filters | **0.6.8 tagged** (implementation + unit tests; remaining device verification tracked in `docs/PHASES.md`) |
-| 4 | Account budgets, savings goals, 50/30/20 insights | **0.7.1 in progress** (whole-account budgets shipped; savings goals and 50/30/20 pending) |
+| 4 | Account budgets, savings goals, 50/30/20 insights | **0.7.2 in progress** (per-month account budgets + end-of-month reminder shipped; savings goals and 50/30/20 pending) |
 
 Additional module delivered with Phase 2: **Finance → digital assets** (popular coins,
 manual holdings, optional manual Rial value, wallet-connection stub). 0.3.0 adds live
@@ -233,10 +235,11 @@ the separate fingerprint and pattern switches with one «روش ورود» dropd
 component for other multi-choice settings rows. `v0.6.8` adds a parser+router regression test for
 the Bank Melli shape where every card shares one sender and the SMS names only the five-digit
 `شماره حساب`, verified on the emulator with three Melli cards. `v0.7.0` started Phase 4 with
-monthly category budgets; `v0.7.1` replaces that with whole-account budgets after review: every
-expense on an account counts, including uncategorized SMS rows, and each account can carry a
-free-form tag such as «حساب پس‌انداز». A budget screen and dashboard card track spend, remaining
-and over-budget accounts (notifications still pending).
+monthly category budgets; `v0.7.1` replaced that with whole-account budgets after review, and
+`v0.7.2` made them per month: every expense on an account counts (including uncategorized SMS
+rows), each account has a free-form tag such as «حساب پس‌انداز», and the next month can be planned
+from the same screen. A WorkManager job reminds the user in the last three days of a month when
+the upcoming month has no budget; the notification never contains amounts.
 
 Detailed task lists and acceptance criteria: **`docs/PHASES.md`**.
 
@@ -337,20 +340,25 @@ Detailed task lists and acceptance criteria: **`docs/PHASES.md`**.
 
 ## 8. What to do next (Phase 4 verification, then 4.2)
 
-`v0.7.1` ships whole-account monthly budgets (0.7.0's category budgets were replaced after
-review). Verify on a device/emulator:
+`v0.7.2` ships per-account, per-month budgets and the end-of-month reminder. Verify on a
+device/emulator:
 
 1. The budget screen lists every active account with its own tag placeholder
-   («مثلاً حساب پس‌انداز») and this month's total spend.
-2. Setting a limit and a tag updates the account row, the summary and the dashboard card;
-   clearing the limit works and the tag can be saved without a limit.
-3. An uncategorized SMS expense counts: spending is summed by account, not by category.
-4. Income and internal transfers never consume a budget; a selected card scopes the dashboard
+   («مثلاً حساب پس‌انداز») and the selected month's total spend.
+2. «ماه بعد» is selectable, saves an independent ceiling, and never changes the running month;
+   clearing a next-month limit keeps this month's limit.
+3. Setting a limit and a tag updates the account row, the summary and the dashboard card;
+   the tag can be saved without a limit.
+4. An uncategorized SMS expense counts: spending is summed by account, not by category.
+5. Income and internal transfers never consume a budget; a selected card scopes the dashboard
    card to that account only.
-5. Migration from 0.7.0 keeps accounts, transactions and balances intact (schema v4).
+6. Migration from 0.7.1 (schema v4) keeps accounts, transactions, balances and the old budget
+   (seeded into the current month) intact.
+7. In the last three days of a month with no next-month budget, the reminder notification is
+   posted once (grant POST_NOTIFICATIONS first); planning the next month suppresses it.
 
-Then continue Phase 4: savings goals (4.2), 50/30/20 insights (4.3), and local 80%/100%
-notifications (deferred from 4.1).
+Then continue Phase 4: savings goals (4.2), 50/30/20 insights (4.3), and usage-threshold
+notifications at 80%/100% (deferred from 4.1).
 
 Keep the privacy invariants: no raw SMS logging, every balance change is auditable (auto-
 apply is opt-out, not silent), and parser tests must stay green. Tag the release only after

@@ -3,6 +3,8 @@ package ir.hesabyar.app
 import android.app.Application
 import android.util.Log
 import dagger.hilt.android.HiltAndroidApp
+import ir.hesabyar.app.data.notification.BudgetReminderNotifier
+import ir.hesabyar.app.data.notification.BudgetReminderScheduler
 import ir.hesabyar.app.di.ApplicationScope
 import ir.hesabyar.app.domain.repository.CryptoRepository
 import ir.hesabyar.app.domain.usecase.SeedDefaultCategoriesUseCase
@@ -25,6 +27,8 @@ class HesabYarApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        BudgetReminderNotifier.ensureChannel(this)
+        runCatching { BudgetReminderScheduler.schedule(this) }
         applicationScope.launch {
             runCatching { seedDefaultCategories() }
                 .onFailure { Log.e(TAG, "Seeding default categories failed", it) }

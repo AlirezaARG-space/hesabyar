@@ -1,6 +1,7 @@
 package ir.hesabyar.app.domain.analytics
 
 import ir.hesabyar.app.domain.model.Account
+import ir.hesabyar.app.domain.model.AccountBudget
 import ir.hesabyar.app.domain.model.Transaction
 import ir.hesabyar.app.domain.model.TransactionType
 import ir.hesabyar.app.util.JalaliCalendar
@@ -13,12 +14,12 @@ import org.junit.Test
 class AccountBudgetCalculatorTest {
 
     private val month = JalaliDate(1405, 9, 1)
+    private val nextMonth = JalaliDate(1405, 10, 1)
     private val previousMonth = JalaliDate(1405, 8, 1)
 
     private fun account(
         id: Long,
         lastFour: String,
-        budgetRials: Long? = null,
         tag: String? = null,
         active: Boolean = true,
     ) = Account(
@@ -28,8 +29,18 @@ class AccountBudgetCalculatorTest {
         balanceRials = 10_000_000L,
         colorHex = "#123456",
         isActive = active,
-        monthlyBudgetRials = budgetRials,
         budgetTag = tag,
+    )
+
+    private fun budget(
+        accountId: Long,
+        amount: Long,
+        date: JalaliDate = month,
+    ) = AccountBudget(
+        accountId = accountId,
+        year = date.year,
+        month = date.month,
+        budgetRials = amount,
     )
 
     private fun tx(
@@ -51,9 +62,13 @@ class AccountBudgetCalculatorTest {
     @Test
     fun `summarize reports spend, remaining and combined totals`() {
         val accounts = listOf(
-            account(1L, "4663", budgetRials = 5_000_000L, tag = "حساب پس‌انداز"),
-            account(2L, "3489", budgetRials = 2_000_000L),
+            account(1L, "4663", tag = "حساب پس‌انداز"),
+            account(2L, "3489"),
             account(3L, "5127"),
+        )
+        val budgets = listOf(
+            budget(1L, 5_000_000L),
+            budget(2L, 2_000_000L),
         )
         val transactions = listOf(
             tx(3_000_000L, accountId = 1L),
@@ -62,7 +77,7 @@ class AccountBudgetCalculatorTest {
             tx(9_000_000L, accountId = 3L),
         )
 
-        val summary = AccountBudgetCalculator.summarize(accounts, transactions, month)
+        val summary = AccountBudgetCalculator.summarize(accounts, budgets, transactions, month)
 
         assertEquals(2, summary.rows.size)
         assertTrue(summary.hasBudgets)
@@ -82,12 +97,17 @@ class AccountBudgetCalculatorTest {
 
     @Test
     fun `uncategorized SMS expenses still count against the account`() {
-        val accounts = listOf(account(1L, "4663", budgetRials = 1_000_000L))
+        val accounts = listOf(account(1L, "4663"))
         val transactions = listOf(
             tx(1_250_000L, accountId = 1L, categoryId = null),
         )
 
-        val summary = AccountBudgetCalculator.summarize(accounts, transactions, month)
+        val summary = AccountBudgetCalculator.summarize(
+            accounts,
+            listOf(budget(1L, 1_000_000L)),
+            transactions,
+            month,
+        )
 
         val row = summary.rows.single()
         assertEquals(1_250_000L, row.spentRials)
@@ -98,15 +118,20 @@ class AccountBudgetCalculatorTest {
     @Test
     fun `over-budget accounts are flagged and ordered first`() {
         val accounts = listOf(
-            account(1L, "4663", budgetRials = 1_000_000L),
-            account(2L, "3489", budgetRials = 1_500_000L),
+            account(1L, "4663"),
+            account(2L, "3489"),
         )
         val transactions = listOf(
             tx(2_000_000L, accountId = 1L),
             tx(1_000_000L, accountId = 2L),
         )
 
-        val summary = AccountBudgetCalculator.summarize(accounts, transactions, month)
+        val summary = AccountBudgetCalculator.summarize(
+            accounts,
+            listOf(budget(1L, 1_000_000L), budget(2L, 1_500_000L)),
+            transactions,
+            month,
+        )
 
         val first = summary.rows.first()
         assertEquals(1L, first.accountId)
@@ -119,8 +144,8 @@ class AccountBudgetCalculatorTest {
     @Test
     fun `income, transfers, other months and inactive accounts are not budgeted`() {
         val accounts = listOf(
-            account(1L, "4663", budgetRials = 5_000_000L),
-            account(2L, "3489", budgetRials = 5_000_000L, active = false),
+            account(1L, "4663"),
+            account(2L, "3489", active = false),
         )
         val transactions = listOf(
             tx(1_000_000L, accountId = 1L),
@@ -130,7 +155,12 @@ class AccountBudgetCalculatorTest {
             tx(3_000_000L, accountId = 3L),
         )
 
-        val summary = AccountBudgetCalculator.summarize(accounts, transactions, month)
+        val summary = AccountBudgetCalculator.summarize(
+            accounts,
+            listOf(budget(1L, 5_000_000L), budget(2L, 5_000_000L)),
+            transactions,
+            month,
+        )
 
         assertEquals(1, summary.rows.size)
         assertEquals(1_000_000L, summary.totalSpentRials)
@@ -140,12 +170,13 @@ class AccountBudgetCalculatorTest {
     @Test
     fun `a zero or missing budget is treated as not set`() {
         val accounts = listOf(
-            account(1L, "4663", budgetRials = 0L),
+            account(1L, "4663"),
             account(2L, "3489"),
         )
 
         val summary = AccountBudgetCalculator.summarize(
             accounts,
+            listOf(budget(1L, 0L)),
             listOf(tx(1_000_000L, accountId = 1L), tx(2_000_000L, accountId = 2L)),
             month,
         )
@@ -154,6 +185,26 @@ class AccountBudgetCalculatorTest {
         assertEquals(0L, summary.totalBudgetRials)
         assertEquals(0L, summary.totalSpentRials)
         assertEquals(0, summary.usedPercent)
+    }
+
+    @Test
+    fun `next month uses its own budget and has no spending yet`() {
+        val accounts = listOf(account(1L, "4663"))
+        val budgets = listOf(
+            budget(1L, 5_000_000L, month),
+            budget(1L, 9_000_000L, nextMonth),
+        )
+        val transactions = listOf(tx(4_000_000L, accountId = 1L, date = month))
+
+        val current = AccountBudgetCalculator.summarize(accounts, budgets, transactions, month)
+        assertEquals(5_000_000L, current.totalBudgetRials)
+        assertEquals(4_000_000L, current.totalSpentRials)
+
+        val planned = AccountBudgetCalculator.summarize(accounts, budgets, transactions, nextMonth)
+        assertEquals(9_000_000L, planned.totalBudgetRials)
+        assertEquals(0L, planned.totalSpentRials)
+        assertEquals(0, planned.usedPercent)
+        assertEquals(9_000_000L, planned.rows.single().budgetRials)
     }
 
     @Test

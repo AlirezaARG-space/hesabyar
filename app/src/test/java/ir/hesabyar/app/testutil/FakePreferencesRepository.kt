@@ -56,6 +56,10 @@ class FakePreferencesRepository(
     private val _onboardingCompleted = MutableStateFlow(onboardingDone)
     override val onboardingCompleted: StateFlow<Boolean> = _onboardingCompleted.asStateFlow()
 
+    private val _budgetReminderNotifiedMonth = MutableStateFlow<String?>(null)
+    override val budgetReminderNotifiedMonth: StateFlow<String?> =
+        _budgetReminderNotifiedMonth.asStateFlow()
+
     override fun setAmountUnit(unit: AmountUnit) {
         _amountUnit.value = unit
     }
@@ -111,6 +115,10 @@ class FakePreferencesRepository(
 
     override fun setOnboardingCompleted(completed: Boolean) {
         _onboardingCompleted.value = completed
+    }
+
+    override fun setBudgetReminderNotifiedMonth(monthKey: String?) {
+        _budgetReminderNotifiedMonth.value = monthKey
     }
 
     override suspend fun rememberDetectedSender(sender: String, bankName: String?) {

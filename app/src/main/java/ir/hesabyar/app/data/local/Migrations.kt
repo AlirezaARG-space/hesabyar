@@ -139,3 +139,40 @@ val MIGRATION_3_4 = object : Migration(3, 4) {
         db.execSQL("ALTER TABLE `accounts` ADD COLUMN `budgetTag` TEXT")
     }
 }
+
+/**
+ * v4 -> v5: budgets become per month so next month can be planned.
+ *
+ * 0.7.1 stored one limit per account. That value is carried into the current Jalali month;
+ * later months start empty on purpose, which is what enables the end-of-month reminder.
+ * The old `accounts.monthlyBudgetRials` column stays for schema compatibility but is unused.
+ */
+val MIGRATION_4_5 = object : Migration(4, 5) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS `account_budgets` (
+                `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                `accountId` INTEGER NOT NULL,
+                `year` INTEGER NOT NULL,
+                `month` INTEGER NOT NULL,
+                `budgetRials` INTEGER NOT NULL,
+                FOREIGN KEY(`accountId`) REFERENCES `accounts`(`id`)
+                    ON UPDATE NO ACTION ON DELETE CASCADE
+            )
+            """.trimIndent(),
+        )
+        db.execSQL(
+            "CREATE UNIQUE INDEX IF NOT EXISTS `index_account_budgets_accountId_year_month` " +
+                "ON `account_budgets` (`accountId`, `year`, `month`)",
+        )
+
+        val today = ir.hesabyar.app.util.JalaliCalendar.today()
+        db.execSQL(
+            "INSERT INTO `account_budgets` (`accountId`, `year`, `month`, `budgetRials`) " +
+                "SELECT `id`, ?, ?, `monthlyBudgetRials` FROM `accounts` " +
+                "WHERE `monthlyBudgetRials` IS NOT NULL AND `monthlyBudgetRials` > 0",
+            arrayOf(today.year, today.month),
+        )
+    }
+}

@@ -52,6 +52,12 @@ interface PreferencesRepository {
     /** True once the welcome flow finished on this install. */
     val onboardingCompleted: StateFlow<Boolean>
 
+    /**
+     * Key of the upcoming month ("1405-10") for which the end-of-month reminder was already
+     * posted. Keeps the reminder to once per month even though the worker runs daily.
+     */
+    val budgetReminderNotifiedMonth: StateFlow<String?>
+
     fun setAmountUnit(unit: AmountUnit)
 
     fun setAutoApplySmsBalance(enabled: Boolean)
@@ -80,6 +86,8 @@ interface PreferencesRepository {
     fun setUserName(name: String)
 
     fun setOnboardingCompleted(completed: Boolean)
+
+    fun setBudgetReminderNotifiedMonth(monthKey: String?)
 
     /** Records (or bumps) a sender that no account matched. */
     suspend fun rememberDetectedSender(sender: String, bankName: String?)

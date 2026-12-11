@@ -8,19 +8,19 @@ cloud sync. The UI is Persian and fully RTL, uses the **Vazirmatn** font and the
 network capability is the optional live crypto price feed from the public Nobitex API;
 everything else works without internet.
 
-> Status: **Phase 3 is implemented and tagged `v0.6.8`; Phase 4 has started with whole-account
-> monthly budgets in `v0.7.1`, while the remaining on-device checks and human review are tracked
-> in `docs/PHASES.md`.** Phase 3 adds first-launch onboarding, internal
+> Status: **Phase 3 is implemented and tagged `v0.6.8`; Phase 4 has per-account, per-month budgets
+> plus an end-of-month reminder in `v0.7.2`, while the remaining on-device checks and human review
+> are tracked in `docs/PHASES.md`.** Phase 3 adds first-launch onboarding, internal
 > transfers, transaction detail/edit/delete, Jalali charts, a password-first app lock with optional
 > fingerprint/pattern shortcuts, privacy mode, checksummed JSON backup/restore and Excel-ready CSV
 > export. 0.6.5 adds the theme switch, month/year/all transaction scopes, a per-card filter and
 > balances, and month-end balances taken from the bank-reported `مانده`. 0.6.6 moves the privacy
 > eye beside the balance and adds the dashboard's card picker. 0.6.7 folds the lock shortcuts into
 > one «روش ورود» dropdown. 0.6.8 covers the Melli shape where all cards share one sender and the
-> SMS names only the five-digit «شماره حساب» with a parser+router regression test. 0.7.1 starts
-> Phase 4 with whole-account monthly budgets: every expense on the card counts (including
-> uncategorized SMS rows), each account can carry a tag such as «حساب پس‌انداز», and a budget
-> screen plus dashboard progress card track spend and over-budget accounts. The launcher label
+> SMS names only the five-digit «شماره حساب» with a parser+router regression test. 0.7.2 keeps
+> Phase 4's account budgets but makes them per month: next month can be planned separately, each
+> account can carry a tag such as «حساب پس‌انداز», and a local reminder appears in the last days
+> of a month when the upcoming month has no budget. The launcher label
 > follows the device language (`HesabYar` / `حساب‌یار`).
 
 ## Phase 1 features

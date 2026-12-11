@@ -384,19 +384,21 @@ Implementation is complete and unit-tested; on-device verification and human rev
 **Goal:** proactive, local-only budgeting and savings guidance.
 
 ### 4.1 Account budgets
-- [x] Set/edit a whole-account `monthlyBudgetRials` per account (schema v4 + repository + UI).
-- [x] Monthly progress per account for the current Jalali month (all expenses, any category,
+- [x] Set/edit a per-account, per-month limit (schema v5 `account_budgets` + migration 4→5 + repository + UI).
+- [x] Monthly progress per account for the selected Jalali month (all expenses, any category,
       including SMS rows with no category).
+- [x] Plan the next month separately; each month keeps its own ceiling.
 - [x] Free-form budget tag per account (placeholder «مثلاً حساب پس‌انداز»).
-- [ ] Local notifications at 80% and 100% via WorkManager/notification channel (deferred to 0.7.2).
-- [ ] Notify at most once per threshold per account per month (persist notification state; 0.7.2).
-- [x] Budget overview screen + dashboard card; over-budget styling.
-- [x] Unit tests for monthly spend, remaining, percent and over-budget math.
-- [ ] Unit tests for threshold calculation and once-per-threshold logic (with notifications; 0.7.2).
+- [x] End-of-month reminder (last three days) via WorkManager when next month has no budget,
+      posted at most once per upcoming month; POST_NOTIFICATIONS requested from the budget screen.
+- [ ] Usage-threshold notifications at 80% and 100% (deferred to a later 4.x release).
+- [x] Budget overview screen + two-month selector + dashboard card; over-budget styling.
+- [x] Unit tests for month-scoped spend, remaining, percent, over-budget and reminder decisions.
 
-> Design note (0.7.1): budgets are **per account**, not per category. SMS automation leaves most
-> rows uncategorized, so category budgets would undercount real spending. Every `EXPENSE` row on
-> the account counts; internal transfers and income do not. The tag is a free-form display badge.
+> Design note (0.7.2): budgets are **per account and per month**, not per category. SMS
+> automation leaves most rows uncategorized, so category budgets would undercount real spending.
+> Every `EXPENSE` row on the account counts; internal transfers and income do not. The upcoming
+> month starts empty on purpose, so the end-of-month reminder can prompt the user to plan it.
 
 ### 4.2 Savings goals (قلک پس‌انداز)
 - [ ] CRUD goals: title, target, current, optional deadline.
@@ -412,12 +414,15 @@ Implementation is complete and unit-tested; on-device verification and human rev
 - [ ] Unit tests for allocation math and edge cases.
 
 ### 4.4 Quality
-- [ ] Notification permission (Android 13+) rationale; app remains usable without it.
-- [ ] No background network; WorkManager local only.
+- [x] Notification permission (Android 13+) rationale; app remains usable without it.
+- [x] No background network; WorkManager local only.
 - [ ] Update docs; tag `v1.0.0`.
 
 ### Phase 4 acceptance criteria
-- Budget thresholds notify at 80%/100% exactly once per month per category.
+- Account budgets are per account and per month; planning the next month never changes this month.
+- In the last three days of a month, one local reminder is posted when the upcoming month has no
+  budget for any active account; it is posted at most once per upcoming month.
+- Usage-threshold notifications at 80%/100% (per account) remain pending.
 - Savings goal progress and weekly suggestion are correct for edge dates.
 - 50/30/20 insights reconcile with monthly income/expense totals.
 - All notifications are local, cancellable, and require no account.

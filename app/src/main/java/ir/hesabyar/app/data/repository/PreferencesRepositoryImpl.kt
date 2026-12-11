@@ -69,6 +69,12 @@ class PreferencesRepositoryImpl @Inject constructor(
     )
     override val onboardingCompleted: StateFlow<Boolean> = _onboardingCompleted.asStateFlow()
 
+    private val _budgetReminderNotifiedMonth = MutableStateFlow(
+        preferences.getString(KEY_BUDGET_REMINDER_MONTH, null),
+    )
+    override val budgetReminderNotifiedMonth: StateFlow<String?> =
+        _budgetReminderNotifiedMonth.asStateFlow()
+
     override fun setAmountUnit(unit: AmountUnit) {
         preferences.edit().putString(KEY_AMOUNT_UNIT, unit.name).apply()
         _amountUnit.value = unit
@@ -149,6 +155,15 @@ class PreferencesRepositoryImpl @Inject constructor(
     override fun setOnboardingCompleted(completed: Boolean) {
         preferences.edit().putBoolean(KEY_ONBOARDING_COMPLETED, completed).apply()
         _onboardingCompleted.value = completed
+    }
+
+    override fun setBudgetReminderNotifiedMonth(monthKey: String?) {
+        if (monthKey == null) {
+            preferences.edit().remove(KEY_BUDGET_REMINDER_MONTH).apply()
+        } else {
+            preferences.edit().putString(KEY_BUDGET_REMINDER_MONTH, monthKey).apply()
+        }
+        _budgetReminderNotifiedMonth.value = monthKey
     }
 
     override suspend fun rememberDetectedSender(sender: String, bankName: String?) {
@@ -256,6 +271,7 @@ class PreferencesRepositoryImpl @Inject constructor(
         const val KEY_THEME_MODE = "theme_mode"
         const val KEY_USER_NAME = "user_name"
         const val KEY_ONBOARDING_COMPLETED = "onboarding_completed"
+        const val KEY_BUDGET_REMINDER_MONTH = "budget_reminder_notified_month"
         const val MAX_DETECTED_SENDERS = 25
         const val MAX_NAME_LENGTH = 40
     }

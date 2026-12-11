@@ -475,7 +475,11 @@ private fun BudgetCard(state: DashboardUiState, onClick: () -> Unit) {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    text = "بودجه این ماه",
+                    text = if (state.isCurrentMonth) {
+                        "بودجه این ماه"
+                    } else {
+                        "بودجه ${state.monthLabel}"
+                    },
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold,
                 )

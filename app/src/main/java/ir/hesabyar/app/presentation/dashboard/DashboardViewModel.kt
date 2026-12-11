@@ -11,6 +11,7 @@ import ir.hesabyar.app.domain.analytics.MonthSeries
 import ir.hesabyar.app.domain.model.Account
 import ir.hesabyar.app.domain.model.Transaction
 import ir.hesabyar.app.domain.model.TransactionType
+import ir.hesabyar.app.domain.repository.AccountBudgetRepository
 import ir.hesabyar.app.domain.repository.AccountRepository
 import ir.hesabyar.app.domain.repository.PreferencesRepository
 import ir.hesabyar.app.domain.repository.TransactionRepository
@@ -56,6 +57,7 @@ data class DashboardUiState(
 class DashboardViewModel @Inject constructor(
     accountRepository: AccountRepository,
     transactionRepository: TransactionRepository,
+    budgetRepository: AccountBudgetRepository,
     private val preferencesRepository: PreferencesRepository,
 ) : ViewModel() {
 
@@ -90,9 +92,10 @@ class DashboardViewModel @Inject constructor(
     val uiState: StateFlow<DashboardUiState> = combine(
         accountRepository.observeAccounts(),
         transactionRepository.observeAll(),
+        budgetRepository.observeAll(),
         monthWindow,
         displayPrefs,
-    ) { accounts, allTransactions, window, prefs ->
+    ) { accounts, allTransactions, budgets, window, prefs ->
         val range = JalaliCalendar.monthRange(window.month)
         val today = JalaliDate.today()
         val isCurrentMonth = window.month.startOfMonth() == today.startOfMonth()
@@ -141,6 +144,7 @@ class DashboardViewModel @Inject constructor(
             monthSeries = AnalyticsCalculator.monthlySeries(scopedTransactions, window.month),
             budgetSummary = AccountBudgetCalculator.summarize(
                 accounts = selectedAccount?.let { listOf(it) } ?: accounts,
+                budgets = budgets,
                 transactions = allMonthTransactions,
                 month = window.month,
             ),

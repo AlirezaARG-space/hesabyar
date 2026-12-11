@@ -5,13 +5,15 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import ir.hesabyar.app.domain.analytics.AccountBudgetCalculator
 import ir.hesabyar.app.domain.analytics.AccountBudgetSummary
+import ir.hesabyar.app.domain.analytics.AnalyticsCalculator
+import ir.hesabyar.app.domain.repository.AccountBudgetRepository
 import ir.hesabyar.app.domain.repository.AccountRepository
 import ir.hesabyar.app.domain.repository.PreferencesRepository
 import ir.hesabyar.app.domain.repository.TransactionRepository
 import ir.hesabyar.app.util.AmountUnit
-import ir.hesabyar.app.util.JalaliCalendar
 import ir.hesabyar.app.util.JalaliDate
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -48,25 +50,38 @@ data class BudgetAccountRow(
 
 data class BudgetsUiState(
     val isLoading: Boolean = true,
-    val monthLabel: String = "",
+    val selectedMonth: JalaliDate = JalaliDate.today().startOfMonth(),
+    val selectedMonthLabel: String = "",
+    val currentMonthLabel: String = "",
+    val nextMonthLabel: String = "",
+    val isNextMonth: Boolean = false,
+    val hasNextMonthBudget: Boolean = false,
     val rows: List<BudgetAccountRow> = emptyList(),
     val summary: AccountBudgetSummary = AccountBudgetSummary(),
     val amountUnit: AmountUnit = AmountUnit.TOMAN,
 )
 
 /**
- * Whole-account monthly budgets. A limit is stored once per account and reused every month;
- * spending is the sum of all `EXPENSE` rows on that account for the current Jalali month,
- * regardless of category. The optional tag is a free-form badge («حساب پس‌انداز», …).
+ * Per-account monthly budgets with a two-month view: the running month and the next one.
+ *
+ * A limit is stored per account *and* per month (see [AccountBudget]), so planning next month
+ * never overwrites this month's ceiling. Spending is the sum of all `EXPENSE` rows on the
+ * account inside the selected Jalali month, regardless of category. The optional tag is a
+ * free-form badge on the account («حساب پس‌انداز», …) and is shared by both months.
  */
 @HiltViewModel
 class BudgetsViewModel @Inject constructor(
     private val accountRepository: AccountRepository,
+    private val budgetRepository: AccountBudgetRepository,
     transactionRepository: TransactionRepository,
     preferencesRepository: PreferencesRepository,
 ) : ViewModel() {
 
-    private val month = JalaliDate.today()
+    private val currentMonth = JalaliDate.today().startOfMonth()
+    private val nextMonth = AnalyticsCalculator.shiftMonth(currentMonth, 1).startOfMonth()
+
+    /** 0 = this month, 1 = next month. */
+    private val selectedOffset = MutableStateFlow(0)
 
     private val eventsFlow = MutableSharedFlow<String>(extraBufferCapacity = 4)
     val events: SharedFlow<String> = eventsFlow.asSharedFlow()
@@ -74,16 +89,29 @@ class BudgetsViewModel @Inject constructor(
     val uiState: StateFlow<BudgetsUiState> = combine(
         accountRepository.observeAccounts(),
         transactionRepository.observeAll(),
+        budgetRepository.observeAll(),
         preferencesRepository.amountUnit,
-    ) { accounts, transactions, amountUnit ->
-        val monthTransactions = transactions.filter {
-            it.timestamp in JalaliCalendar.monthRange(month)
-        }
+        selectedOffset,
+    ) { accounts, transactions, budgets, amountUnit, offset ->
+        val month = monthFor(offset)
         val spent = AccountBudgetCalculator.spentByAccount(transactions, month)
-        val summary = AccountBudgetCalculator.summarize(accounts, monthTransactions, month)
+        val limits = budgets.asSequence()
+            .filter { it.isFor(month) }
+            .associate { it.accountId to it.budgetRials }
+        val summary = AccountBudgetCalculator.summarize(
+            accounts = accounts,
+            budgets = budgets,
+            transactions = transactions,
+            month = month,
+        )
         BudgetsUiState(
             isLoading = false,
-            monthLabel = month.formatMonthYear(),
+            selectedMonth = month,
+            selectedMonthLabel = month.formatMonthYear(),
+            currentMonthLabel = currentMonth.formatMonthYear(),
+            nextMonthLabel = nextMonth.formatMonthYear(),
+            isNextMonth = offset == 1,
+            hasNextMonthBudget = budgets.any { it.isFor(nextMonth) },
             rows = accounts.asSequence()
                 .filter { it.isActive }
                 .map { account ->
@@ -93,7 +121,7 @@ class BudgetsViewModel @Inject constructor(
                         lastFour = account.lastFourDigits,
                         colorHex = account.colorHex,
                         tag = account.budgetTag,
-                        budgetRials = account.monthlyBudgetRials?.takeIf { it > 0L },
+                        budgetRials = limits[account.id]?.takeIf { it > 0L },
                         spentRials = spent[account.id] ?: 0L,
                     )
                 }
@@ -112,21 +140,35 @@ class BudgetsViewModel @Inject constructor(
         initialValue = BudgetsUiState(),
     )
 
-    /** Null or zero clears the limit; the tag can be saved independently. */
+    /** Use 1 to plan the next month; 0 returns to the running month. */
+    fun selectMonth(offset: Int) {
+        selectedOffset.value = offset.coerceIn(0, 1)
+    }
+
+    /**
+     * Null or zero clears the limit for the selected month; the tag is account-level and is
+     * saved independently, so it survives clearing the amount.
+     */
     fun saveBudget(accountId: Long, budgetRials: Long?, tag: String?) {
+        val month = monthFor(selectedOffset.value)
         viewModelScope.launch {
-            accountRepository.setMonthlyBudget(
+            budgetRepository.setBudget(
                 accountId = accountId,
+                month = month,
                 budgetRials = budgetRials?.takeIf { it > 0L },
             )
             accountRepository.setBudgetTag(accountId = accountId, tag = tag)
+            val monthLabel = month.formatMonthYear()
             eventsFlow.emit(
                 if (budgetRials == null || budgetRials <= 0L) {
-                    "بودجه حذف شد."
+                    "بودجهٔ $monthLabel حذف شد."
                 } else {
-                    "بودجه ذخیره شد."
+                    "بودجهٔ $monthLabel ذخیره شد."
                 },
             )
         }
     }
+
+    private fun monthFor(offset: Int): JalaliDate =
+        if (offset == 1) nextMonth else currentMonth
 }

@@ -32,14 +32,6 @@ class FakeAccountDao : AccountDao {
         }
     }
 
-    override suspend fun setMonthlyBudget(accountId: Long, budgetRials: Long?) {
-        state.update { list ->
-            list.map {
-                if (it.id == accountId) it.copy(monthlyBudgetRials = budgetRials) else it
-            }
-        }
-    }
-
     override suspend fun setBudgetTag(accountId: Long, tag: String?) {
         state.update { list ->
             list.map { if (it.id == accountId) it.copy(budgetTag = tag) else it }

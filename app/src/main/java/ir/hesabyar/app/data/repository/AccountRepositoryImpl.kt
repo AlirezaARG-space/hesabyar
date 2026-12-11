@@ -39,10 +39,6 @@ class AccountRepositoryImpl @Inject constructor(
         accountDao.setBalance(accountId, balanceRials)
     }
 
-    override suspend fun setMonthlyBudget(accountId: Long, budgetRials: Long?) {
-        accountDao.setMonthlyBudget(accountId, budgetRials?.takeIf { it > 0L })
-    }
-
     override suspend fun setBudgetTag(accountId: Long, tag: String?) {
         accountDao.setBudgetTag(accountId, tag?.trim()?.takeIf { it.isNotEmpty() })
     }

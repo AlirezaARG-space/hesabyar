@@ -1,6 +1,7 @@
 package ir.hesabyar.app.domain.analytics
 
 import ir.hesabyar.app.domain.model.Account
+import ir.hesabyar.app.domain.model.AccountBudget
 import ir.hesabyar.app.domain.model.Transaction
 import ir.hesabyar.app.domain.model.TransactionType
 import ir.hesabyar.app.util.JalaliCalendar
@@ -34,7 +35,7 @@ data class AccountBudgetStatus(
         }
 }
 
-/** Budget state of every active account that has a limit, plus the combined totals. */
+/** Budget state of every active account that has a limit for one month, plus combined totals. */
 data class AccountBudgetSummary(
     val rows: List<AccountBudgetStatus> = emptyList(),
     val totalBudgetRials: Long = 0L,
@@ -57,6 +58,9 @@ data class AccountBudgetSummary(
  * Only `EXPENSE` rows inside the Jalali month are summed. Income and internal transfers are
  * not spending, so they never consume a budget. Category is deliberately ignored: an SMS
  * expense that was never categorized still belongs to the account that paid it.
+ *
+ * Budgets are looked up per month, so the same calculator produces this month's progress and
+ * next month's plan (which naturally has no spending yet).
  */
 object AccountBudgetCalculator {
 
@@ -73,19 +77,24 @@ object AccountBudgetCalculator {
     }
 
     /**
-     * Budgets for [month]. Only active accounts with a positive limit are included, so the
-     * caller can pass the full account list. Rows are ordered by usage, then by bank/last four.
+     * Budgets for [month]. [budgets] may contain other months (the budget screen observes all
+     * rows); only matching rows are used. Rows are ordered by usage, then by bank/last four.
      */
     fun summarize(
         accounts: List<Account>,
+        budgets: List<AccountBudget>,
         transactions: List<Transaction>,
         month: JalaliDate,
     ): AccountBudgetSummary {
         val spent = spentByAccount(transactions, month)
+        val limits = budgets.asSequence()
+            .filter { it.isFor(month) && it.budgetRials > 0L }
+            .associate { it.accountId to it.budgetRials }
+
         val rows = accounts.asSequence()
             .filter { it.isActive }
             .mapNotNull { account ->
-                val budget = account.monthlyBudgetRials?.takeIf { it > 0L } ?: return@mapNotNull null
+                val budget = limits[account.id] ?: return@mapNotNull null
                 AccountBudgetStatus(
                     accountId = account.id,
                     bankName = account.bankName,
