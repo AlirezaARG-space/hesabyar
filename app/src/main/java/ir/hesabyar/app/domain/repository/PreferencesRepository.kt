@@ -58,6 +58,12 @@ interface PreferencesRepository {
      */
     val budgetReminderNotifiedMonth: StateFlow<String?>
 
+    /**
+     * First Jalali month ("1405-09") the 50/30/20 insight may show, captured on this install's
+     * first launch. The insight can move forward from here but never before it.
+     */
+    val insightStartMonth: StateFlow<String?>
+
     fun setAmountUnit(unit: AmountUnit)
 
     fun setAutoApplySmsBalance(enabled: Boolean)
@@ -88,6 +94,9 @@ interface PreferencesRepository {
     fun setOnboardingCompleted(completed: Boolean)
 
     fun setBudgetReminderNotifiedMonth(monthKey: String?)
+
+    /** Stores the first month the 50/30/20 insight may show; null clears it. */
+    fun setInsightStartMonth(monthKey: String?)
 
     /** Records (or bumps) a sender that no account matched. */
     suspend fun rememberDetectedSender(sender: String, bankName: String?)

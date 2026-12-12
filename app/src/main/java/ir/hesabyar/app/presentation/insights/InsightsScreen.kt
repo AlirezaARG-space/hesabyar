@@ -20,6 +20,8 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.ChevronLeft
+import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material3.Button
@@ -67,7 +69,8 @@ import ir.hesabyar.app.util.ThousandsSeparatorVisualTransformation
 /**
  * Monthly 50/30/20 insight: the month's income suggests a share for each bucket, and the user
  * records actual amounts through the month with the plus button on each card. A wrong entry can be
- * deleted from the same expanded card. Categories and transactions are not mapped to buckets.
+ * deleted from the same expanded card. The month starts at the install month and can move forward
+ * to the running month. Categories and transactions are not mapped to buckets.
  * Amounts go through [privateMoney], so privacy mode masks them all.
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -112,7 +115,13 @@ fun InsightsScreen(
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 item {
-                    MonthHeader(label = state.monthLabel)
+                    MonthHeader(
+                        label = state.monthLabel,
+                        canGoPreviousMonth = state.canGoPreviousMonth,
+                        canGoNextMonth = state.canGoNextMonth,
+                        onPreviousMonth = viewModel::previousMonth,
+                        onNextMonth = viewModel::nextMonth,
+                    )
                 }
 
                 item {
@@ -121,12 +130,14 @@ fun InsightsScreen(
 
                 item { SectionHeader(title = "سه سهم") }
 
+                val monthKey = "${state.selectedMonth.year}-${state.selectedMonth.month}"
                 SpendingBucket.entries.forEach { bucket ->
-                    item(key = "bucket-${bucket.name}") {
+                    item(key = "bucket-${bucket.name}-$monthKey") {
                         BucketCard(
                             split = state.insight.splitFor(bucket),
                             hasIncome = state.insight.hasIncome,
                             unit = state.amountUnit,
+                            monthKey = monthKey,
                             entries = state.entriesByBucket[bucket].orEmpty(),
                             onAdd = { amount -> viewModel.addToBucket(bucket, amount) },
                             onDeleteEntry = viewModel::removeEntry,
@@ -151,12 +162,17 @@ fun InsightsScreen(
 }
 
 /**
- * The insight is fixed to the running month; there is intentionally no arrow into earlier months.
- * The feature records amounts from the month it ships in, so earlier months would only ever show
- * an empty, misleading suggestion card.
+ * Month navigation for the insight. In RTL the right chevron goes to the previous month and the
+ * left one to the next. Previous stops at the install month; next stops at the running month.
  */
 @Composable
-private fun MonthHeader(label: String) {
+private fun MonthHeader(
+    label: String,
+    canGoPreviousMonth: Boolean,
+    canGoNextMonth: Boolean,
+    onPreviousMonth: () -> Unit,
+    onNextMonth: () -> Unit,
+) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
@@ -164,9 +180,20 @@ private fun MonthHeader(label: String) {
         tonalElevation = 1.dp,
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+            modifier = Modifier.padding(horizontal = 6.dp, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            IconButton(onClick = onPreviousMonth, enabled = canGoPreviousMonth) {
+                Icon(
+                    imageVector = Icons.Outlined.ChevronRight,
+                    contentDescription = "ماه قبل",
+                    tint = if (canGoPreviousMonth) {
+                        MaterialTheme.colorScheme.onSurface
+                    } else {
+                        MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+                    },
+                )
+            }
             Text(
                 text = label,
                 style = MaterialTheme.typography.titleMedium,
@@ -174,6 +201,17 @@ private fun MonthHeader(label: String) {
                 textAlign = TextAlign.Center,
                 modifier = Modifier.weight(1f),
             )
+            IconButton(onClick = onNextMonth, enabled = canGoNextMonth) {
+                Icon(
+                    imageVector = Icons.Outlined.ChevronLeft,
+                    contentDescription = "ماه بعد",
+                    tint = if (canGoNextMonth) {
+                        MaterialTheme.colorScheme.onSurface
+                    } else {
+                        MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+                    },
+                )
+            }
         }
     }
 }
@@ -263,6 +301,7 @@ private fun BucketCard(
     split: BucketSplit,
     hasIncome: Boolean,
     unit: AmountUnit,
+    monthKey: String,
     entries: List<BucketEntry>,
     onAdd: (Long) -> Unit,
     onDeleteEntry: (Long) -> Unit,
@@ -274,8 +313,8 @@ private fun BucketCard(
     } else {
         0f
     }
-    var expanded by rememberSaveable(bucket) { mutableStateOf(false) }
-    var input by rememberSaveable(bucket) { mutableStateOf("") }
+    var expanded by rememberSaveable(monthKey, bucket) { mutableStateOf(false) }
+    var input by rememberSaveable(monthKey, bucket) { mutableStateOf("") }
     val parsed = MoneyFormatter.parseToRials(input, unit)
     val focusRequester = remember { FocusRequester() }
 

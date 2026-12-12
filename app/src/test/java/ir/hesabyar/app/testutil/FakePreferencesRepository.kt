@@ -18,6 +18,7 @@ class FakePreferencesRepository(
     lockEnabled: Boolean = false,
     privacyOn: Boolean = false,
     initialThemeMode: AppThemeMode = AppThemeMode.SYSTEM,
+    initialInsightStartMonth: String? = null,
 ) : PreferencesRepository {
 
     private val _amountUnit = MutableStateFlow(initialUnit)
@@ -59,6 +60,9 @@ class FakePreferencesRepository(
     private val _budgetReminderNotifiedMonth = MutableStateFlow<String?>(null)
     override val budgetReminderNotifiedMonth: StateFlow<String?> =
         _budgetReminderNotifiedMonth.asStateFlow()
+
+    private val _insightStartMonth = MutableStateFlow(initialInsightStartMonth)
+    override val insightStartMonth: StateFlow<String?> = _insightStartMonth.asStateFlow()
 
     override fun setAmountUnit(unit: AmountUnit) {
         _amountUnit.value = unit
@@ -119,6 +123,10 @@ class FakePreferencesRepository(
 
     override fun setBudgetReminderNotifiedMonth(monthKey: String?) {
         _budgetReminderNotifiedMonth.value = monthKey
+    }
+
+    override fun setInsightStartMonth(monthKey: String?) {
+        _insightStartMonth.value = monthKey
     }
 
     override suspend fun rememberDetectedSender(sender: String, bankName: String?) {

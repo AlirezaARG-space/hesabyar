@@ -30,6 +30,7 @@ class InsightsViewModelTest {
     private val today = JalaliDate.today()
     private val currentMonth = today.startOfMonth()
     private val previousMonth = AnalyticsCalculator.shiftMonth(currentMonth, -1).startOfMonth()
+    private val twoMonthsAgo = AnalyticsCalculator.shiftMonth(currentMonth, -2).startOfMonth()
 
     @Before
     fun setUp() {
@@ -40,6 +41,8 @@ class InsightsViewModelTest {
     fun tearDown() {
         Dispatchers.resetMain()
     }
+
+    private fun monthKey(month: JalaliDate): String = "${month.year}-${month.month}"
 
     private fun expense(
         amount: Long,
@@ -75,21 +78,22 @@ class InsightsViewModelTest {
     private suspend fun build(
         transactions: List<Transaction>,
         entries: List<BucketEntry> = emptyList(),
-    ): Pair<InsightsViewModel, FakeBucketEntryRepository> {
+        preferences: FakePreferencesRepository = FakePreferencesRepository(),
+    ): Triple<InsightsViewModel, FakeBucketEntryRepository, FakePreferencesRepository> {
         val transactionRepository = FakeTransactionRepository()
         transactions.forEach { transactionRepository.add(it) }
         val bucketRepository = FakeBucketEntryRepository(entries)
         val viewModel = InsightsViewModel(
             transactionRepository = transactionRepository,
             bucketEntryRepository = bucketRepository,
-            preferencesRepository = FakePreferencesRepository(),
+            preferencesRepository = preferences,
         )
-        return viewModel to bucketRepository
+        return Triple(viewModel, bucketRepository, preferences)
     }
 
     @Test
     fun `income drives the suggestion and manual entries fill the buckets`() = runTest {
-        val (viewModel, _) = build(
+        val (viewModel, _, _) = build(
             transactions = listOf(
                 income(10_000_000L),
                 // An expense never changes the recorded side; categories are not involved.
@@ -120,8 +124,102 @@ class InsightsViewModelTest {
     }
 
     @Test
+    fun `a fresh install starts at the running month with no past navigation`() = runTest {
+        val preferences = FakePreferencesRepository()
+        val (viewModel, _, _) = build(
+            transactions = emptyList(),
+            preferences = preferences,
+        )
+        val state = viewModel.uiState.first { !it.isLoading }
+
+        assertEquals(currentMonth, state.selectedMonth)
+        assertFalse(state.canGoPreviousMonth)
+        assertFalse(state.canGoNextMonth)
+        // The install month is captured so it survives the next launch.
+        assertEquals(monthKey(currentMonth), preferences.insightStartMonth.value)
+    }
+
+    @Test
+    fun `opens on the install month and walks forward to the running month`() = runTest {
+        val preferences = FakePreferencesRepository(
+            initialInsightStartMonth = monthKey(twoMonthsAgo),
+        )
+        val (viewModel, _, _) = build(
+            transactions = emptyList(),
+            entries = listOf(
+                entry(SpendingBucket.NEEDS, 700_000L, month = twoMonthsAgo),
+                entry(SpendingBucket.WANTS, 400_000L, month = previousMonth),
+                entry(SpendingBucket.NEEDS, 200_000L, month = currentMonth),
+            ),
+            preferences = preferences,
+        )
+
+        // The install month is the first month shown, even though two months have passed.
+        val opening = viewModel.uiState.first {
+            it.selectedMonth == twoMonthsAgo && !it.isLoading
+        }
+        assertEquals(700_000L, opening.insight.splitFor(SpendingBucket.NEEDS).recordedRials)
+        assertFalse(opening.canGoPreviousMonth)
+        assertTrue(opening.canGoNextMonth)
+
+        viewModel.nextMonth()
+        val previous = viewModel.uiState.first { it.selectedMonth == previousMonth }
+        assertEquals(400_000L, previous.insight.splitFor(SpendingBucket.WANTS).recordedRials)
+        assertEquals(0L, previous.insight.splitFor(SpendingBucket.NEEDS).recordedRials)
+        assertTrue(previous.canGoPreviousMonth)
+        assertTrue(previous.canGoNextMonth)
+
+        viewModel.nextMonth()
+        val current = viewModel.uiState.first { it.selectedMonth == currentMonth }
+        assertEquals(200_000L, current.insight.splitFor(SpendingBucket.NEEDS).recordedRials)
+        assertTrue(current.canGoPreviousMonth)
+        assertFalse(current.canGoNextMonth)
+
+        // A further "next" must not move past the running month.
+        viewModel.nextMonth()
+        assertEquals(currentMonth, viewModel.uiState.first().selectedMonth)
+
+        // Going back stops at the install month and never crosses it.
+        viewModel.previousMonth()
+        viewModel.previousMonth()
+        val oldest = viewModel.uiState.first { it.selectedMonth == twoMonthsAgo }
+        assertFalse(oldest.canGoPreviousMonth)
+        viewModel.previousMonth()
+        assertEquals(twoMonthsAgo, viewModel.uiState.first().selectedMonth)
+
+        // An addition on the install month belongs to that month only.
+        viewModel.addToBucket(SpendingBucket.WANTS, 300_000L)
+        val oldestAfterAdd = viewModel.uiState.first { it.insight.totalRecordedRials == 1_000_000L }
+        assertEquals(300_000L, oldestAfterAdd.insight.splitFor(SpendingBucket.WANTS).recordedRials)
+    }
+
+    @Test
+    fun `a relaunch reopens on the stored install month`() = runTest {
+        val preferences = FakePreferencesRepository(
+            initialInsightStartMonth = monthKey(previousMonth),
+        )
+        val (first, _, _) = build(
+            transactions = emptyList(),
+            entries = listOf(entry(SpendingBucket.NEEDS, 100_000L, month = previousMonth)),
+            preferences = preferences,
+        )
+        assertEquals(previousMonth, first.uiState.first { !it.isLoading }.selectedMonth)
+
+        // A second ViewModel using the same preferences behaves like a fresh launch.
+        val relaunched = InsightsViewModel(
+            transactionRepository = FakeTransactionRepository(),
+            bucketEntryRepository = FakeBucketEntryRepository(),
+            preferencesRepository = preferences,
+        )
+        val state = relaunched.uiState.first { !it.isLoading }
+        assertEquals(previousMonth, state.selectedMonth)
+        assertTrue(state.canGoNextMonth)
+        assertEquals(monthKey(previousMonth), preferences.insightStartMonth.value)
+    }
+
+    @Test
     fun `adding an amount accumulates on the selected bucket and persists`() = runTest {
-        val (viewModel, bucketRepository) = build(transactions = listOf(income(10_000_000L)))
+        val (viewModel, bucketRepository, _) = build(transactions = listOf(income(10_000_000L)))
         viewModel.uiState.first { !it.isLoading }
 
         viewModel.addToBucket(SpendingBucket.NEEDS, 2_000_000L)
@@ -143,28 +241,8 @@ class InsightsViewModelTest {
     }
 
     @Test
-    fun `the insight always starts at the running month and ignores earlier months`() = runTest {
-        val (viewModel, _) = build(
-            transactions = emptyList(),
-            entries = listOf(
-                entry(SpendingBucket.NEEDS, 700_000L, month = previousMonth),
-                entry(SpendingBucket.NEEDS, 200_000L, month = currentMonth),
-            ),
-        )
-
-        val state = viewModel.uiState.first {
-            it.selectedMonth == currentMonth && !it.isLoading
-        }
-
-        // There is intentionally no navigation into past months any more.
-        assertEquals(currentMonth, state.selectedMonth)
-        assertEquals(200_000L, state.insight.totalRecordedRials)
-        assertEquals(200_000L, state.insight.splitFor(SpendingBucket.NEEDS).recordedRials)
-    }
-
-    @Test
     fun `each recorded amount is listed and can be deleted`() = runTest {
-        val (viewModel, bucketRepository) = build(transactions = listOf(income(10_000_000L)))
+        val (viewModel, bucketRepository, _) = build(transactions = listOf(income(10_000_000L)))
         viewModel.uiState.first { !it.isLoading }
 
         viewModel.addToBucket(SpendingBucket.NEEDS, 2_000_000L)
@@ -188,7 +266,7 @@ class InsightsViewModelTest {
 
     @Test
     fun `deleting a missing id changes nothing`() = runTest {
-        val (viewModel, bucketRepository) = build(transactions = listOf(income(1_000_000L)))
+        val (viewModel, bucketRepository, _) = build(transactions = listOf(income(1_000_000L)))
         viewModel.uiState.first { !it.isLoading }
         viewModel.addToBucket(SpendingBucket.WANTS, 100_000L)
         viewModel.uiState.first { !it.isLoading && it.insight.totalRecordedRials == 100_000L }
@@ -202,7 +280,7 @@ class InsightsViewModelTest {
 
     @Test
     fun `zero income has no recommendations but still shows manual amounts`() = runTest {
-        val (viewModel, _) = build(
+        val (viewModel, _, _) = build(
             transactions = emptyList(),
             entries = listOf(entry(SpendingBucket.NEEDS, 900_000L)),
         )
@@ -219,7 +297,7 @@ class InsightsViewModelTest {
 
     @Test
     fun `non-positive additions are ignored`() = runTest {
-        val (viewModel, bucketRepository) = build(transactions = listOf(income(1_000_000L)))
+        val (viewModel, bucketRepository, _) = build(transactions = listOf(income(1_000_000L)))
         viewModel.uiState.first { !it.isLoading }
 
         viewModel.addToBucket(SpendingBucket.NEEDS, 0L)

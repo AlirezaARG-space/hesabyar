@@ -429,7 +429,7 @@ Implementation is complete and unit-tested; on-device verification and human rev
 - [x] App suggests 50/30/20 of the month's income with Persian explanations.
 - [x] The user records each bucket's amount by hand through the month.
 - [x] Each recorded amount is listed so a wrong entry can be deleted.
-- [x] The insight starts at the running month; earlier months have no navigation target.
+- [x] The insight opens on the stored install month and can move forward up to the running month.
 - [x] Dashboard analytics shows the buckets as a donut, coloured as the user records them.
 - [x] Tapping a donut slice (or its legend chip) reveals the amount and share of income.
 - [x] Closing the amount field with X clears the typed value.
@@ -449,15 +449,21 @@ Implementation is complete and unit-tested; on-device verification and human rev
 > the «پس‌انداز» category stays as a normal expense category. Bucket entries are part of the JSON
 > backup.
 >
-> Review note (0.9.2): the insight is fixed to the current Jalali month — the feature records amounts
-> from the month it ships in, so past months would only show an empty suggestion card and the arrows
-> were removed. Each bucket card lists its individual entries (amount + delete) so a wrong addition
-> can be undone without touching the others. Closing the inline amount field with X discards the
-> typed value, so reopening starts from zero. The dashboard analytics card now draws a
-> Needs/Wants/Savings donut using the same bucket colours and only includes buckets that actually
+> Review note (0.9.2): each bucket card lists its individual entries (amount + delete) so a wrong
+> addition can be undone without touching the others. Closing the inline amount field with X
+> discards the typed value, so reopening starts from zero. The dashboard analytics card now draws
+> a Needs/Wants/Savings donut using the same bucket colours and only includes buckets that actually
 > have a recorded amount; tapping a slice or its legend chip shows that bucket's amount and percent
 > of income, which is the touch equivalent of a tooltip (all masked in privacy mode). Savings goals
 > reject a deadline earlier than today in both the date picker (`minDate`) and the view model.
+>
+> Month-bound note (0.9.3): the install month is stored once in preferences (`insight_start_month`,
+> `"1405-9"`) on the app's first launch. The insight opens on that stored month, the left arrow walks
+> forward as far as the running month, and the right arrow walks back only to the stored month. A
+> fresh install therefore starts at its own install month (e.g. دی for a December install), while a
+> device set up in آذر keeps آذر as the first month after the calendar moves on. The ViewModel falls
+> back to the running month and writes it if the preference is missing, which also covers upgrades
+> from 0.9.2.
 
 ### 4.4 Quality
 - [x] Notification permission (Android 13+) rationale; app remains usable without it.
@@ -473,8 +479,8 @@ Implementation is complete and unit-tested; on-device verification and human rev
 - A new or edited savings goal cannot carry a deadline in the past (today is allowed).
 - 50/30/20 suggestions are 50/30/20 of the month's income; actuals are the user's manual
   per-bucket entries for that month, and categories never affect either side.
-- A recorded bucket amount can be deleted individually, and the insight never navigates to a month
-  before the current one.
+- A recorded bucket amount can be deleted individually; the insight can reach the stored install
+  month but never an earlier month, and never a month after today.
 - All notifications are local, cancellable, and require no account.
 
 ---

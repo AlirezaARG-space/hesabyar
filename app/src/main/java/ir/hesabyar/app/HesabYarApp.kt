@@ -7,7 +7,9 @@ import ir.hesabyar.app.data.notification.BudgetReminderNotifier
 import ir.hesabyar.app.data.notification.BudgetReminderScheduler
 import ir.hesabyar.app.di.ApplicationScope
 import ir.hesabyar.app.domain.repository.CryptoRepository
+import ir.hesabyar.app.domain.repository.PreferencesRepository
 import ir.hesabyar.app.domain.usecase.SeedDefaultCategoriesUseCase
+import ir.hesabyar.app.util.JalaliDate
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -22,6 +24,9 @@ class HesabYarApp : Application() {
     lateinit var cryptoRepository: CryptoRepository
 
     @Inject
+    lateinit var preferencesRepository: PreferencesRepository
+
+    @Inject
     @ApplicationScope
     lateinit var applicationScope: CoroutineScope
 
@@ -29,6 +34,12 @@ class HesabYarApp : Application() {
         super.onCreate()
         BudgetReminderNotifier.ensureChannel(this)
         runCatching { BudgetReminderScheduler.schedule(this) }
+        // The 50/30/20 insight starts at the month this install first ran and may only move
+        // forward. Capture it once; upgrades get the month they first launch on 0.9.3.
+        if (preferencesRepository.insightStartMonth.value == null) {
+            val today = JalaliDate.today()
+            preferencesRepository.setInsightStartMonth("${today.year}-${today.month}")
+        }
         applicationScope.launch {
             runCatching { seedDefaultCategories() }
                 .onFailure { Log.e(TAG, "Seeding default categories failed", it) }
