@@ -6,16 +6,19 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import ir.hesabyar.app.domain.analytics.AccountBudgetCalculator
 import ir.hesabyar.app.domain.analytics.AccountBudgetSummary
 import ir.hesabyar.app.domain.analytics.AnalyticsCalculator
-import ir.hesabyar.app.domain.analytics.CategorySlice
+import ir.hesabyar.app.domain.analytics.BucketSplit
+import ir.hesabyar.app.domain.analytics.FiftyThirtyTwentyCalculator
 import ir.hesabyar.app.domain.analytics.MonthSeries
 import ir.hesabyar.app.domain.analytics.SavingsGoalCalculator
 import ir.hesabyar.app.domain.analytics.SavingsSummary
 import ir.hesabyar.app.domain.model.Account
+import ir.hesabyar.app.domain.model.BucketEntry
 import ir.hesabyar.app.domain.model.SavingsGoal
 import ir.hesabyar.app.domain.model.Transaction
 import ir.hesabyar.app.domain.model.TransactionType
 import ir.hesabyar.app.domain.repository.AccountBudgetRepository
 import ir.hesabyar.app.domain.repository.AccountRepository
+import ir.hesabyar.app.domain.repository.BucketEntryRepository
 import ir.hesabyar.app.domain.repository.PreferencesRepository
 import ir.hesabyar.app.domain.repository.SavingsGoalRepository
 import ir.hesabyar.app.domain.repository.TransactionRepository
@@ -28,6 +31,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
 import javax.inject.Inject
 
@@ -44,7 +48,8 @@ data class DashboardUiState(
     val canGoNextMonth: Boolean = false,
     val monthlyIncomeRials: Long = 0L,
     val monthlyExpenseRials: Long = 0L,
-    val expenseSlices: List<CategorySlice> = emptyList(),
+    /** Manual 50/30/20 amounts for the selected month, next to their suggested share. */
+    val bucketSplits: List<BucketSplit> = emptyList(),
     val monthSeries: List<MonthSeries> = emptyList(),
     val budgetSummary: AccountBudgetSummary = AccountBudgetSummary(),
     val savingsSummary: SavingsSummary = SavingsSummary(),
@@ -58,12 +63,14 @@ data class DashboardUiState(
     val activeAccountCount: Int get() = accounts.count { it.isActive }
 }
 
+@OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class DashboardViewModel @Inject constructor(
     accountRepository: AccountRepository,
     transactionRepository: TransactionRepository,
     budgetRepository: AccountBudgetRepository,
     savingsGoalRepository: SavingsGoalRepository,
+    bucketEntryRepository: BucketEntryRepository,
     private val preferencesRepository: PreferencesRepository,
 ) : ViewModel() {
 
@@ -74,14 +81,18 @@ class DashboardViewModel @Inject constructor(
         val month: JalaliDate,
         val accountId: Long?,
         val savingsGoals: List<SavingsGoal>,
+        val bucketEntries: List<BucketEntry>,
     )
 
     private val monthWindow = combine(
         selectedMonth,
         selectedAccountId,
         savingsGoalRepository.observeAll(),
-    ) { month, id, goals ->
-        MonthWindow(month, id, goals)
+        selectedMonth.flatMapLatest { month ->
+            bucketEntryRepository.observeForMonth(month.year, month.month)
+        },
+    ) { month, id, goals, entries ->
+        MonthWindow(month, id, goals, entries)
     }
 
     private data class DisplayPrefs(
@@ -151,7 +162,12 @@ class DashboardViewModel @Inject constructor(
             monthlyExpenseRials = monthTransactions
                 .filter { it.type == TransactionType.EXPENSE }
                 .sumOf { it.amountRials },
-            expenseSlices = AnalyticsCalculator.expenseBreakdown(monthTransactions),
+            bucketSplits = FiftyThirtyTwentyCalculator.summarize(
+                monthTransactions = monthTransactions,
+                recordedByBucket = window.bucketEntries
+                    .groupBy { it.bucket }
+                    .mapValues { (_, rows) -> rows.sumOf { it.amountRials } },
+            ).splits,
             monthSeries = AnalyticsCalculator.monthlySeries(scopedTransactions, window.month),
             budgetSummary = AccountBudgetCalculator.summarize(
                 accounts = selectedAccount?.let { listOf(it) } ?: accounts,

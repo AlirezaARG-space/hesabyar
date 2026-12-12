@@ -2,11 +2,14 @@ package ir.hesabyar.app.presentation.dashboard
 
 import ir.hesabyar.app.domain.model.Account
 import ir.hesabyar.app.domain.model.AccountBudget
+import ir.hesabyar.app.domain.model.BucketEntry
 import ir.hesabyar.app.domain.model.SavingsGoal
+import ir.hesabyar.app.domain.model.SpendingBucket
 import ir.hesabyar.app.domain.model.Transaction
 import ir.hesabyar.app.domain.model.TransactionType
 import ir.hesabyar.app.testutil.FakeAccountBudgetRepository
 import ir.hesabyar.app.testutil.FakeAccountRepository
+import ir.hesabyar.app.testutil.FakeBucketEntryRepository
 import ir.hesabyar.app.testutil.FakePreferencesRepository
 import ir.hesabyar.app.testutil.FakeSavingsGoalRepository
 import ir.hesabyar.app.testutil.FakeTransactionRepository
@@ -55,7 +58,9 @@ class DashboardViewModelTest {
         budgetTag = tag,
     )
 
-    private suspend fun buildViewModel(): DashboardViewModel {
+    private suspend fun buildViewModel(
+        bucketEntries: List<BucketEntry> = emptyList(),
+    ): DashboardViewModel {
         val transactions = FakeTransactionRepository()
         transactions.add(
             Transaction(
@@ -110,6 +115,7 @@ class DashboardViewModelTest {
                 ),
             ),
             preferencesRepository = FakePreferencesRepository(),
+            bucketEntryRepository = FakeBucketEntryRepository(bucketEntries),
         )
     }
 
@@ -175,5 +181,41 @@ class DashboardViewModelTest {
         assertEquals(4_000_000L, state.savingsSummary.totalSavedRials)
         assertEquals(6_000_000L, state.savingsSummary.remainingRials)
         assertEquals(40, state.savingsSummary.progressPercent)
+    }
+
+    @Test
+    fun `manual bucket entries feed the dashboard split with income percentages`() = runTest {
+        val today = JalaliDate.today()
+        val state = buildViewModel(
+            bucketEntries = listOf(
+                BucketEntry(
+                    year = today.year,
+                    month = today.month,
+                    bucket = SpendingBucket.NEEDS,
+                    amountRials = 400_000L,
+                ),
+                BucketEntry(
+                    year = today.year,
+                    month = today.month,
+                    bucket = SpendingBucket.SAVINGS,
+                    amountRials = 200_000L,
+                ),
+                // A previous month never leaks into this month's split.
+                BucketEntry(
+                    year = 1404,
+                    month = 1,
+                    bucket = SpendingBucket.WANTS,
+                    amountRials = 900_000L,
+                ),
+            ),
+        ).uiState.first { !it.isLoading }
+
+        assertEquals(1_000_000L, state.monthlyIncomeRials)
+        val needs = state.bucketSplits.single { it.bucket == SpendingBucket.NEEDS }
+        assertEquals(400_000L, needs.recordedRials)
+        assertEquals(500_000L, needs.recommendedRials)
+        assertEquals(40, needs.percentOfIncome)
+        assertEquals(0L, state.bucketSplits.single { it.bucket == SpendingBucket.WANTS }.recordedRials)
+        assertEquals(200_000L, state.bucketSplits.single { it.bucket == SpendingBucket.SAVINGS }.recordedRials)
     }
 }

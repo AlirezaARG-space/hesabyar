@@ -29,7 +29,9 @@ everything else works without internet.
 > today; `v0.9.0` adds a monthly 50/30/20 insight; `v0.9.1` simplifies it after review: the app
 > still suggests 50/30/20 of the month's recorded income, but the user now records each bucket's
 > amount by hand through the month with a plus button, and categories/transactions are no longer
-> mapped to buckets. The launcher label
+> mapped to buckets. `v0.9.2` keeps the insight on the running month, lets a wrong manual entry be
+> deleted from its card, clears the amount field when it is closed, shows the dashboard buckets as a
+> tap-to-read donut and refuses a savings-goal deadline before today. The launcher label
 > follows the device language (`HesabYar` / `حساب‌یار`).
 
 ## Phase 1 features
@@ -154,7 +156,7 @@ If the **Install anyway** button does not appear:
 | 2 | Bank SMS parsing, Persian parser, dedupe, permissions, tests | ✅ |
 | 2.5 | Live crypto prices (Nobitex), Toman/USD switch, offline cache | ✅ |
 | 3 | Internal transfers, charts, biometric lock, privacy mode, JSON/CSV | ⏳ |
-| 4 | Monthly budgets, savings goals, 50/30/20 insights | 🚧 0.9.1 |
+| 4 | Monthly budgets, savings goals, 50/30/20 insights | 🚧 0.9.2 |
 
 Full details: [`docs/PHASES.md`](docs/PHASES.md) — developer/agent guide:
 [`AGENT.md`](AGENT.md). Release notes: [`release-notes-0.5.3.md`](release-notes-0.5.3.md).

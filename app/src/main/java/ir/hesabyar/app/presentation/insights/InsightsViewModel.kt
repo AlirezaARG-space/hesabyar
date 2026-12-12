@@ -3,9 +3,9 @@ package ir.hesabyar.app.presentation.insights
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
-import ir.hesabyar.app.domain.analytics.AnalyticsCalculator
 import ir.hesabyar.app.domain.analytics.FiftyThirtyTwentyCalculator
 import ir.hesabyar.app.domain.analytics.FiftyThirtyTwentyInsight
+import ir.hesabyar.app.domain.model.BucketEntry
 import ir.hesabyar.app.domain.model.SpendingBucket
 import ir.hesabyar.app.domain.repository.BucketEntryRepository
 import ir.hesabyar.app.domain.repository.PreferencesRepository
@@ -13,12 +13,9 @@ import ir.hesabyar.app.domain.repository.TransactionRepository
 import ir.hesabyar.app.util.AmountUnit
 import ir.hesabyar.app.util.JalaliCalendar
 import ir.hesabyar.app.util.JalaliDate
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -27,20 +24,22 @@ data class InsightsUiState(
     val isLoading: Boolean = true,
     val selectedMonth: JalaliDate = JalaliDate.today().startOfMonth(),
     val monthLabel: String = "",
-    val canGoNextMonth: Boolean = false,
     val insight: FiftyThirtyTwentyInsight = FiftyThirtyTwentyCalculator.summarize(
         monthTransactions = emptyList(),
         recordedByBucket = emptyMap(),
     ),
+    /** The month's manual entries grouped by bucket, oldest first; used to undo a mistake. */
+    val entriesByBucket: Map<SpendingBucket, List<BucketEntry>> = emptyMap(),
     val amountUnit: AmountUnit = AmountUnit.TOMAN,
 )
 
 /**
- * 50/30/20 insight for one Jalali month.
+ * 50/30/20 insight for the running Jalali month.
  *
- * The screen suggests 50/30/20 of the month's income. The recorded amounts are manual entries the
- * user adds through the month with the plus button on each bucket; categories and transactions are
- * not mapped to buckets. Internal transfers are not income, so they never affect the suggestion.
+ * The screen starts at this month and never navigates into earlier months: the feature was
+ * introduced for amounts the user records from now on. The app suggests 50/30/20 of the month's
+ * income; each bucket's actual amount is the sum of its manual entries, added with the plus
+ * button and removable individually. Categories and transactions are not mapped to buckets.
  */
 @HiltViewModel
 class InsightsViewModel @Inject constructor(
@@ -49,35 +48,31 @@ class InsightsViewModel @Inject constructor(
     preferencesRepository: PreferencesRepository,
 ) : ViewModel() {
 
-    private val selectedMonth = MutableStateFlow(JalaliDate.today().startOfMonth())
+    private val currentMonth = JalaliDate.today().startOfMonth()
 
-    @OptIn(ExperimentalCoroutinesApi::class)
-    private val entriesForMonth = selectedMonth.flatMapLatest { month ->
-        bucketEntryRepository.observeForMonth(month.year, month.month)
-    }
+    private val entriesForMonth =
+        bucketEntryRepository.observeForMonth(currentMonth.year, currentMonth.month)
 
     val uiState: StateFlow<InsightsUiState> = combine(
         transactionRepository.observeAll(),
         entriesForMonth,
-        selectedMonth,
         preferencesRepository.amountUnit,
-    ) { transactions, entries, month, amountUnit ->
-        val range = JalaliCalendar.monthRange(month)
+    ) { transactions, entries, amountUnit ->
+        val range = JalaliCalendar.monthRange(currentMonth)
         val monthTransactions = transactions.filter { it.timestamp in range }
         val recordedByBucket = entries
             .groupBy { it.bucket }
             .mapValues { (_, rows) -> rows.sumOf { it.amountRials } }
-        val today = JalaliDate.today()
 
         InsightsUiState(
             isLoading = false,
-            selectedMonth = month,
-            monthLabel = month.formatMonthYear(),
-            canGoNextMonth = month.startOfMonth() < today.startOfMonth(),
+            selectedMonth = currentMonth,
+            monthLabel = currentMonth.formatMonthYear(),
             insight = FiftyThirtyTwentyCalculator.summarize(
                 monthTransactions = monthTransactions,
                 recordedByBucket = recordedByBucket,
             ),
+            entriesByBucket = entries.groupBy { it.bucket },
             amountUnit = amountUnit,
         )
     }.stateIn(
@@ -86,23 +81,22 @@ class InsightsViewModel @Inject constructor(
         initialValue = InsightsUiState(),
     )
 
-    fun previousMonth() {
-        selectedMonth.value = AnalyticsCalculator.shiftMonth(selectedMonth.value, -1)
-    }
-
-    fun nextMonth() {
-        val next = AnalyticsCalculator.shiftMonth(selectedMonth.value, 1)
-        if (next.startOfMonth() <= JalaliDate.today().startOfMonth()) {
-            selectedMonth.value = next
-        }
-    }
-
-    /** Adds a manual amount to [bucket] for the selected month. Non-positive values are ignored. */
+    /** Adds a manual amount to [bucket] for this month. Non-positive values are ignored. */
     fun addToBucket(bucket: SpendingBucket, amountRials: Long) {
         if (amountRials <= 0L) return
-        val month = selectedMonth.value
         viewModelScope.launch {
-            bucketEntryRepository.add(month.year, month.month, bucket, amountRials)
+            bucketEntryRepository.add(
+                year = currentMonth.year,
+                month = currentMonth.month,
+                bucket = bucket,
+                amountRials = amountRials,
+            )
         }
+    }
+
+    /** Removes one recorded amount so a wrong entry can be undone. */
+    fun removeEntry(entryId: Long) {
+        if (entryId <= 0L) return
+        viewModelScope.launch { bucketEntryRepository.delete(entryId) }
     }
 }

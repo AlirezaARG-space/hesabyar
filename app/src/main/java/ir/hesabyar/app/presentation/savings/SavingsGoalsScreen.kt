@@ -641,6 +641,7 @@ private fun GoalEditDialog(
     if (showDatePicker) {
         JalaliDatePickerDialog(
             initialDate = deadline ?: JalaliDate.today(),
+            minDate = JalaliDate.today(),
             onDismiss = { showDatePicker = false },
             onConfirm = { picked ->
                 deadline = picked

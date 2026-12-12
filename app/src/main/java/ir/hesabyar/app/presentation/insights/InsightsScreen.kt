@@ -20,9 +20,8 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.ChevronLeft
-import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -55,6 +54,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ir.hesabyar.app.domain.analytics.BucketSplit
+import ir.hesabyar.app.domain.model.BucketEntry
 import ir.hesabyar.app.domain.model.SpendingBucket
 import ir.hesabyar.app.presentation.components.SectionHeader
 import ir.hesabyar.app.presentation.theme.bucketColor
@@ -66,9 +66,9 @@ import ir.hesabyar.app.util.ThousandsSeparatorVisualTransformation
 
 /**
  * Monthly 50/30/20 insight: the month's income suggests a share for each bucket, and the user
- * records actual amounts through the month with the plus button on each card. Categories and
- * transactions are not mapped to buckets. Amounts go through [privateMoney], so privacy mode
- * masks them all.
+ * records actual amounts through the month with the plus button on each card. A wrong entry can be
+ * deleted from the same expanded card. Categories and transactions are not mapped to buckets.
+ * Amounts go through [privateMoney], so privacy mode masks them all.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -112,12 +112,7 @@ fun InsightsScreen(
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 item {
-                    MonthHeader(
-                        label = state.monthLabel,
-                        canGoNextMonth = state.canGoNextMonth,
-                        onPreviousMonth = viewModel::previousMonth,
-                        onNextMonth = viewModel::nextMonth,
-                    )
+                    MonthHeader(label = state.monthLabel)
                 }
 
                 item {
@@ -126,15 +121,15 @@ fun InsightsScreen(
 
                 item { SectionHeader(title = "سه سهم") }
 
-                val monthKey = "${state.selectedMonth.year}-${state.selectedMonth.month}"
                 SpendingBucket.entries.forEach { bucket ->
-                    item(key = "bucket-${bucket.name}-$monthKey") {
+                    item(key = "bucket-${bucket.name}") {
                         BucketCard(
                             split = state.insight.splitFor(bucket),
                             hasIncome = state.insight.hasIncome,
                             unit = state.amountUnit,
-                            monthKey = monthKey,
+                            entries = state.entriesByBucket[bucket].orEmpty(),
                             onAdd = { amount -> viewModel.addToBucket(bucket, amount) },
+                            onDeleteEntry = viewModel::removeEntry,
                         )
                     }
                 }
@@ -142,9 +137,9 @@ fun InsightsScreen(
                 item {
                     Text(
                         text = "پیشنهادها فقط راهنما هستند و سقف نیستند. مبالغی که با دکمهٔ + ثبت " +
-                            "می‌کنید فقط روی همین دستگاه و برای همین ماه ذخیره می‌شوند. درآمد از " +
-                            "تراکنش‌های درآمدی همین ماه گرفته می‌شود؛ انتقال بین حساب‌های خودتان " +
-                            "درآمد نیست.",
+                            "می‌کنید فقط روی همین دستگاه و برای همین ماه ذخیره می‌شوند و هر ثبت " +
+                            "را می‌توانید از همان کارت حذف کنید. درآمد از تراکنش‌های درآمدی همین " +
+                            "ماه گرفته می‌شود؛ انتقال بین حساب‌های خودتان درآمد نیست.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp),
@@ -155,13 +150,13 @@ fun InsightsScreen(
     }
 }
 
+/**
+ * The insight is fixed to the running month; there is intentionally no arrow into earlier months.
+ * The feature records amounts from the month it ships in, so earlier months would only ever show
+ * an empty, misleading suggestion card.
+ */
 @Composable
-private fun MonthHeader(
-    label: String,
-    canGoNextMonth: Boolean,
-    onPreviousMonth: () -> Unit,
-    onNextMonth: () -> Unit,
-) {
+private fun MonthHeader(label: String) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
@@ -169,12 +164,9 @@ private fun MonthHeader(
         tonalElevation = 1.dp,
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 6.dp, vertical = 4.dp),
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            IconButton(onClick = onPreviousMonth) {
-                Icon(Icons.Outlined.ChevronRight, contentDescription = "ماه قبل")
-            }
             Text(
                 text = label,
                 style = MaterialTheme.typography.titleMedium,
@@ -182,17 +174,6 @@ private fun MonthHeader(
                 textAlign = TextAlign.Center,
                 modifier = Modifier.weight(1f),
             )
-            IconButton(onClick = onNextMonth, enabled = canGoNextMonth) {
-                Icon(
-                    imageVector = Icons.Outlined.ChevronLeft,
-                    contentDescription = "ماه بعد",
-                    tint = if (canGoNextMonth) {
-                        MaterialTheme.colorScheme.onSurface
-                    } else {
-                        MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
-                    },
-                )
-            }
         }
     }
 }
@@ -282,8 +263,9 @@ private fun BucketCard(
     split: BucketSplit,
     hasIncome: Boolean,
     unit: AmountUnit,
-    monthKey: String,
+    entries: List<BucketEntry>,
     onAdd: (Long) -> Unit,
+    onDeleteEntry: (Long) -> Unit,
 ) {
     val bucket = split.bucket
     val color = bucketColor(bucket)
@@ -292,8 +274,8 @@ private fun BucketCard(
     } else {
         0f
     }
-    var expanded by rememberSaveable(monthKey, bucket) { mutableStateOf(false) }
-    var input by rememberSaveable(monthKey, bucket) { mutableStateOf("") }
+    var expanded by rememberSaveable(bucket) { mutableStateOf(false) }
+    var input by rememberSaveable(bucket) { mutableStateOf("") }
     val parsed = MoneyFormatter.parseToRials(input, unit)
     val focusRequester = remember { FocusRequester() }
 
@@ -330,7 +312,14 @@ private fun BucketCard(
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                IconButton(onClick = { expanded = !expanded }) {
+                IconButton(
+                    onClick = {
+                        // Closing the field discards anything typed but not added, so reopening
+                        // starts from zero instead of resurrecting the old number.
+                        if (expanded) input = ""
+                        expanded = !expanded
+                    },
+                ) {
                     Icon(
                         imageVector = if (expanded) Icons.Outlined.Close else Icons.Outlined.Add,
                         contentDescription = if (expanded) {
@@ -444,6 +433,35 @@ private fun BucketCard(
                         enabled = parsed != null && parsed > 0L,
                     ) {
                         Text("افزودن")
+                    }
+                }
+
+                if (entries.isNotEmpty()) {
+                    Spacer(Modifier.height(14.dp))
+                    Text(
+                        text = "ثبت‌های این ماه — برای اصلاح هر کدام را حذف کنید",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Spacer(Modifier.height(2.dp))
+                    entries.forEach { entry ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                text = privateMoney(entry.amountRials, unit),
+                                style = MaterialTheme.typography.bodySmall,
+                                modifier = Modifier.weight(1f),
+                            )
+                            IconButton(onClick = { onDeleteEntry(entry.id) }) {
+                                Icon(
+                                    imageVector = Icons.Outlined.DeleteOutline,
+                                    contentDescription = "حذف این ثبت از ${bucket.labelFa}",
+                                    tint = MaterialTheme.colorScheme.error,
+                                )
+                            }
+                        }
                     }
                 }
             }

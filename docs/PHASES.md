@@ -416,6 +416,7 @@ Implementation is complete and unit-tested; on-device verification and human rev
 - [x] Suggested weekly saving = remaining / weeks left (guarded for zero/negative deadlines).
 - [ ] Optional contributions linked to a transaction (needs a human decision; goals stay manual).
 - [x] Unit tests for progress, weekly suggestions, over-fill, overdue and view-model CRUD.
+- [x] New or edited goals reject a deadline before today (picker `minDate` + view-model check).
 
 > Design note (0.8.0): a goal's `currentAmountRials` is edited by hand; there is no automatic link
 > from transactions. 0.8.1 adds quick top-ups (preset chips and a free-form amount) that add on top
@@ -427,6 +428,11 @@ Implementation is complete and unit-tested; on-device verification and human rev
 ### 4.3 50/30/20 insights
 - [x] App suggests 50/30/20 of the month's income with Persian explanations.
 - [x] The user records each bucket's amount by hand through the month.
+- [x] Each recorded amount is listed so a wrong entry can be deleted.
+- [x] The insight starts at the running month; earlier months have no navigation target.
+- [x] Dashboard analytics shows the buckets as a donut, coloured as the user records them.
+- [x] Tapping a donut slice (or its legend chip) reveals the amount and share of income.
+- [x] Closing the amount field with X clears the typed value.
 - [x] Handle zero/negative income and transfers (excluded).
 - [x] Unit tests for allocation math and edge cases.
 
@@ -442,6 +448,16 @@ Implementation is complete and unit-tested; on-device verification and human rev
 > `categories.spendingBucket` column remains for schema compatibility but is not read or written;
 > the «پس‌انداز» category stays as a normal expense category. Bucket entries are part of the JSON
 > backup.
+>
+> Review note (0.9.2): the insight is fixed to the current Jalali month — the feature records amounts
+> from the month it ships in, so past months would only show an empty suggestion card and the arrows
+> were removed. Each bucket card lists its individual entries (amount + delete) so a wrong addition
+> can be undone without touching the others. Closing the inline amount field with X discards the
+> typed value, so reopening starts from zero. The dashboard analytics card now draws a
+> Needs/Wants/Savings donut using the same bucket colours and only includes buckets that actually
+> have a recorded amount; tapping a slice or its legend chip shows that bucket's amount and percent
+> of income, which is the touch equivalent of a tooltip (all masked in privacy mode). Savings goals
+> reject a deadline earlier than today in both the date picker (`minDate`) and the view model.
 
 ### 4.4 Quality
 - [x] Notification permission (Android 13+) rationale; app remains usable without it.
@@ -454,8 +470,11 @@ Implementation is complete and unit-tested; on-device verification and human rev
   budget for any active account; it is posted at most once per upcoming month.
 - Usage-threshold notifications at 80%/100% (per account) remain pending.
 - Savings goal progress and weekly suggestion are correct for edge dates.
+- A new or edited savings goal cannot carry a deadline in the past (today is allowed).
 - 50/30/20 suggestions are 50/30/20 of the month's income; actuals are the user's manual
   per-bucket entries for that month, and categories never affect either side.
+- A recorded bucket amount can be deleted individually, and the insight never navigates to a month
+  before the current one.
 - All notifications are local, cancellable, and require no account.
 
 ---

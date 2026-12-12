@@ -1,6 +1,5 @@
 package ir.hesabyar.app.presentation.dashboard
 
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -52,18 +51,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ir.hesabyar.app.domain.MAX_ACCOUNTS
-import ir.hesabyar.app.domain.analytics.CategorySlice
 import ir.hesabyar.app.domain.analytics.MonthSeries
 import ir.hesabyar.app.domain.model.Account
 import ir.hesabyar.app.presentation.components.AddAccountCard
 import ir.hesabyar.app.presentation.components.BankCard
+import ir.hesabyar.app.presentation.components.BucketDonut
 import ir.hesabyar.app.presentation.components.BudgetProgressBar
 import ir.hesabyar.app.presentation.components.EmptyState
 import ir.hesabyar.app.presentation.components.SectionHeader
@@ -71,7 +69,6 @@ import ir.hesabyar.app.presentation.components.ThemeModeButton
 import ir.hesabyar.app.presentation.components.TransactionRow
 import ir.hesabyar.app.presentation.components.cardLabel
 import ir.hesabyar.app.presentation.theme.LocalAmountUnit
-import ir.hesabyar.app.presentation.theme.chartColor
 import ir.hesabyar.app.presentation.theme.expenseColor
 import ir.hesabyar.app.presentation.theme.incomeColor
 import ir.hesabyar.app.presentation.theme.privateDigits
@@ -714,58 +711,19 @@ private fun AnalyticsCard(state: DashboardUiState, onOpenInsights: () -> Unit) {
             )
             Spacer(Modifier.height(12.dp))
 
-            if (state.expenseSlices.isEmpty()) {
+            if (state.bucketSplits.none { it.recordedRials > 0L }) {
                 Text(
-                    text = "برای این ماه هزینه‌ای ثبت نشده است.",
+                    text = "هنوز مبلغی در سه سهم این ماه ثبت نشده است. با دکمهٔ «تحلیل ۵۰/۳۰/۲۰» " +
+                        "در همین پایین، نیازها، خواسته‌ها و پس‌انداز را ثبت کنید.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             } else {
-                Box(
-                    modifier = Modifier.fillMaxWidth(),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    ExpenseDonut(
-                        slices = state.expenseSlices,
-                        totalRials = state.monthlyExpenseRials,
-                        unit = unit,
-                    )
-                }
-                Spacer(Modifier.height(12.dp))
-                state.expenseSlices.forEachIndexed { index, slice ->
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 3.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(10.dp)
-                                .clip(RoundedCornerShape(50))
-                                .background(chartColor(index)),
-                        )
-                        Spacer(Modifier.width(8.dp))
-                        Text(
-                            text = slice.name,
-                            style = MaterialTheme.typography.bodySmall,
-                            modifier = Modifier.weight(1f),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        Text(
-                            text = "${PersianDigits.toPersian((slice.shareBasisPoints + 50) / 100)}٪",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        Spacer(Modifier.width(10.dp))
-                        Text(
-                            text = privateMoney(slice.amountRials, unit),
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.SemiBold,
-                        )
-                    }
-                }
+                BucketDonut(
+                    splits = state.bucketSplits,
+                    incomeRials = state.monthlyIncomeRials,
+                    unit = unit,
+                )
             }
 
             Spacer(Modifier.height(18.dp))
@@ -794,49 +752,6 @@ private fun AnalyticsCard(state: DashboardUiState, onOpenInsights: () -> Unit) {
                 Spacer(Modifier.width(6.dp))
                 Text("تحلیل ۵۰/۳۰/۲۰")
             }
-        }
-    }
-}
-
-@Composable
-private fun ExpenseDonut(
-    slices: List<CategorySlice>,
-    totalRials: Long,
-    unit: AmountUnit,
-) {
-    Box(modifier = Modifier.size(150.dp), contentAlignment = Alignment.Center) {
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            var startAngle = -90f
-            slices.forEachIndexed { index, slice ->
-                val sweep = (slice.amountRials.toFloat() / totalRials.toFloat()) * 360f
-                drawArc(
-                    color = chartColor(index),
-                    startAngle = startAngle,
-                    sweepAngle = sweep,
-                    useCenter = false,
-                    style = Stroke(width = 20.dp.toPx()),
-                )
-                startAngle += sweep
-            }
-        }
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(
-                text = "هزینه",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Text(
-                text = privateMoney(totalRials, unit, withUnit = false),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-                text = unit.labelFa,
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
         }
     }
 }

@@ -107,7 +107,6 @@ class InsightsViewModelTest {
 
         assertEquals(currentMonth, state.selectedMonth)
         assertEquals(currentMonth.formatMonthYear(), state.monthLabel)
-        assertFalse(state.canGoNextMonth)
         assertEquals(10_000_000L, state.insight.incomeRials)
         assertEquals(5_000_000L, state.insight.splitFor(SpendingBucket.NEEDS).recommendedRials)
         assertEquals(3_000_000L, state.insight.splitFor(SpendingBucket.WANTS).recommendedRials)
@@ -144,8 +143,8 @@ class InsightsViewModelTest {
     }
 
     @Test
-    fun `entries are isolated per month and navigation stops at the current month`() = runTest {
-        val (viewModel, bucketRepository) = build(
+    fun `the insight always starts at the running month and ignores earlier months`() = runTest {
+        val (viewModel, _) = build(
             transactions = emptyList(),
             entries = listOf(
                 entry(SpendingBucket.NEEDS, 700_000L, month = previousMonth),
@@ -153,36 +152,52 @@ class InsightsViewModelTest {
             ),
         )
 
-        val current = viewModel.uiState.first {
-            it.selectedMonth == currentMonth && it.insight.totalRecordedRials == 200_000L
+        val state = viewModel.uiState.first {
+            it.selectedMonth == currentMonth && !it.isLoading
         }
-        assertFalse(current.canGoNextMonth)
 
-        viewModel.previousMonth()
-        val previous = viewModel.uiState.first {
-            it.selectedMonth == previousMonth && it.insight.totalRecordedRials == 700_000L
+        // There is intentionally no navigation into past months any more.
+        assertEquals(currentMonth, state.selectedMonth)
+        assertEquals(200_000L, state.insight.totalRecordedRials)
+        assertEquals(200_000L, state.insight.splitFor(SpendingBucket.NEEDS).recordedRials)
+    }
+
+    @Test
+    fun `each recorded amount is listed and can be deleted`() = runTest {
+        val (viewModel, bucketRepository) = build(transactions = listOf(income(10_000_000L)))
+        viewModel.uiState.first { !it.isLoading }
+
+        viewModel.addToBucket(SpendingBucket.NEEDS, 2_000_000L)
+        viewModel.addToBucket(SpendingBucket.NEEDS, 500_000L)
+
+        val withEntries = viewModel.uiState.first {
+            !it.isLoading && it.insight.totalRecordedRials == 2_500_000L
         }
-        assertTrue(previous.canGoNextMonth)
+        val needsEntries = withEntries.entriesByBucket.getValue(SpendingBucket.NEEDS)
+        assertEquals(listOf(2_000_000L, 500_000L), needsEntries.map { it.amountRials })
 
-        // An addition on the past month belongs to that month only.
-        viewModel.addToBucket(SpendingBucket.WANTS, 300_000L)
-        val previousAfterAdd = viewModel.uiState.first {
-            it.selectedMonth == previousMonth && it.insight.totalRecordedRials == 1_000_000L
+        // Deleting a single wrong entry leaves the other one intact.
+        viewModel.removeEntry(needsEntries.first().id)
+
+        val afterDelete = viewModel.uiState.first {
+            !it.isLoading && it.insight.totalRecordedRials == 500_000L
         }
-        assertEquals(300_000L, previousAfterAdd.insight.splitFor(SpendingBucket.WANTS).recordedRials)
-        assertEquals(1_000_000L, bucketRepository.entries()
-            .filter { it.year == previousMonth.year && it.month == previousMonth.month }
-            .sumOf { it.amountRials })
+        assertEquals(500_000L, afterDelete.insight.splitFor(SpendingBucket.NEEDS).recordedRials)
+        assertEquals(listOf(500_000L), bucketRepository.entries().map { it.amountRials })
+    }
 
-        viewModel.nextMonth()
-        val back = viewModel.uiState.first {
-            it.selectedMonth == currentMonth && it.insight.totalRecordedRials == 200_000L
-        }
-        assertFalse(back.canGoNextMonth)
+    @Test
+    fun `deleting a missing id changes nothing`() = runTest {
+        val (viewModel, bucketRepository) = build(transactions = listOf(income(1_000_000L)))
+        viewModel.uiState.first { !it.isLoading }
+        viewModel.addToBucket(SpendingBucket.WANTS, 100_000L)
+        viewModel.uiState.first { !it.isLoading && it.insight.totalRecordedRials == 100_000L }
 
-        // A second "next" must not move past the running month.
-        viewModel.nextMonth()
-        assertEquals(currentMonth, viewModel.uiState.first().selectedMonth)
+        viewModel.removeEntry(0L)
+        viewModel.removeEntry(9_999L)
+
+        assertEquals(1, bucketRepository.entries().size)
+        assertEquals(100_000L, viewModel.uiState.first().insight.totalRecordedRials)
     }
 
     @Test

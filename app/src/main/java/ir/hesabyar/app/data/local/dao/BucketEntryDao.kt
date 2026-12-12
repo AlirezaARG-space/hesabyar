@@ -24,6 +24,9 @@ interface BucketEntryDao {
     @Insert
     suspend fun insertAll(entries: List<BucketEntryEntity>)
 
+    @Query("DELETE FROM bucket_entries WHERE id = :id")
+    suspend fun deleteById(id: Long)
+
     @Query("DELETE FROM bucket_entries")
     suspend fun deleteAll()
 }

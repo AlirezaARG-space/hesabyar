@@ -37,4 +37,9 @@ class BucketEntryRepositoryImpl @Inject constructor(
             ),
         )
     }
+
+    override suspend fun delete(id: Long) {
+        if (id <= 0L) return
+        bucketEntryDao.deleteById(id)
+    }
 }

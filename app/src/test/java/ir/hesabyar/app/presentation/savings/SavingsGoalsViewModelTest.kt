@@ -253,6 +253,33 @@ class SavingsGoalsViewModelTest {
     }
 
     @Test
+    fun `saving a goal with a past deadline is rejected`() = runTest {
+        val (viewModel, repository) = build()
+        viewModel.uiState.first { !it.isLoading }
+
+        viewModel.saveGoal(
+            id = 0L,
+            title = "هدف قدیمی",
+            targetRials = 10_000_000L,
+            currentRials = 0L,
+            deadline = today.plusDays(-1),
+        )
+        viewModel.saveGoal(
+            id = 0L,
+            title = "هدف امروز",
+            targetRials = 10_000_000L,
+            currentRials = 0L,
+            deadline = today,
+        )
+        advanceUntilIdle()
+
+        // Only today's deadline is accepted; yesterday never reaches the repository.
+        val stored = repository.observeAll().first().single()
+        assertEquals("هدف امروز", stored.title)
+        assertEquals(today.startOfDayMillis(), stored.deadlineTimestamp)
+    }
+
+    @Test
     fun `deadline round-trips through the epoch timestamp`() = runTest {
         val deadline = JalaliDate(1405, 12, 29)
         val (viewModel, _) = build(

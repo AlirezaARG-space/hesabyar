@@ -200,7 +200,7 @@ Commit it. It is the migration safety net.
 | 2 | SMS ingestion + parser + tests + permissions + reconciliation | **DONE** (117 tests + debug APK verified) |
 | 2.5 | Crypto live prices (Nobitex), Toman/USD switch, offline cache | **DONE** (167 tests + debug APK verified) |
 | 3 | Onboarding, transfers, charts, password-first app lock, privacy mode, JSON/CSV, theme, card and year filters | **0.6.8 tagged** (implementation + unit tests; remaining device verification tracked in `docs/PHASES.md`) |
-| 4 | Account budgets, savings goals, 50/30/20 insights | **0.9.1** (per-month account budgets, end-of-month reminder, savings goals with quick top-ups and a manual 50/30/20 insight shipped; usage-threshold notifications pending) |
+| 4 | Account budgets, savings goals, 50/30/20 insights | **0.9.2** (per-month account budgets, end-of-month reminder, savings goals with quick top-ups and a manual 50/30/20 insight shipped; usage-threshold notifications pending) |
 
 Additional module delivered with Phase 2: **Finance → digital assets** (popular coins,
 manual holdings, optional manual Rial value, wallet-connection stub). 0.3.0 adds live
@@ -257,6 +257,11 @@ new `bucket_entries` table (schema v7, migration 6→7), accumulates on top, and
 selected Jalali month. The legacy category column stays for schema compatibility but is never read
 or written; the «پس‌انداز» category stays as a normal expense category. Bucket entries are included
 in the JSON backup. Goal amounts are updated by hand; they are not linked to transactions yet.
+`v0.9.2` tightens that flow after a second review: the insight is fixed to the running month (no
+arrow into earlier months whose suggestions would be empty), each card lists its recorded amounts so
+a wrong row can be deleted, closing the amount field with the X clears it, the dashboard analytics
+card turns into a 50/30/20 donut coloured by bucket where a tap reveals the amount and its share of
+income, and a savings goal can no longer be saved with a deadline before today.
 
 Detailed task lists and acceptance criteria: **`docs/PHASES.md`**.
 
@@ -385,8 +390,9 @@ goals. Verify on a device/emulator:
    explanatory state instead of percentages. Categories and expenses do not affect the split.
 
 Then continue Phase 4: usage-threshold notifications at 80%/100% (deferred from 4.1). The
-50/30/20 insight (4.3) is shipped in `v0.9.1` with manual per-month amounts. Linking goal
-contributions to transactions is an open 4.2 decision and needs a human call first.
+50/30/20 insight (4.3) is shipped in `v0.9.2` with manual per-month amounts, per-entry deletion and
+a tap-to-read dashboard donut. Linking goal contributions to transactions is an open 4.2 decision
+and needs a human call first.
 
 Keep the privacy invariants: no raw SMS logging, every balance change is auditable (auto-
 apply is opt-out, not silent), and parser tests must stay green. Tag the release only after

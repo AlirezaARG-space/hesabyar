@@ -41,17 +41,23 @@ import ir.hesabyar.app.util.PersianDigits
  * Empty cells before the 1st keep the Persian week grid aligned.
  *
  * When [maxDate] is set, later days are disabled and the «next month» arrow stops at that
- * month, so callers can forbid future dates (e.g. manual transactions).
+ * month, so callers can forbid future dates (e.g. manual transactions). [minDate] works the same
+ * way in the other direction, for deadlines that cannot be in the past.
  */
 @Composable
 fun JalaliDatePickerDialog(
     initialDate: JalaliDate = JalaliDate.today(),
     maxDate: JalaliDate? = null,
+    minDate: JalaliDate? = null,
     onDismiss: () -> Unit,
     onConfirm: (JalaliDate) -> Unit,
     confirmLabel: String = "تأیید",
 ) {
-    val startDate = if (maxDate != null && initialDate > maxDate) maxDate else initialDate
+    val startDate = when {
+        minDate != null && initialDate < minDate -> minDate
+        maxDate != null && initialDate > maxDate -> maxDate
+        else -> initialDate
+    }
     var viewYear by remember(startDate) { mutableIntStateOf(startDate.year) }
     var viewMonth by remember(startDate) { mutableIntStateOf(startDate.month) }
     var pendingDate by remember(startDate) { mutableStateOf(startDate) }
@@ -59,6 +65,9 @@ fun JalaliDatePickerDialog(
     val canGoNextMonth = maxDate == null ||
         viewYear < maxDate.year ||
         (viewYear == maxDate.year && viewMonth < maxDate.month)
+    val canGoPreviousMonth = minDate == null ||
+        viewYear > minDate.year ||
+        (viewYear == minDate.year && viewMonth > minDate.month)
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -100,6 +109,7 @@ fun JalaliDatePickerDialog(
                                 viewMonth -= 1
                             }
                         },
+                        enabled = canGoPreviousMonth,
                     ) {
                         Icon(Icons.Outlined.ChevronRight, contentDescription = "ماه قبل")
                     }
@@ -158,7 +168,8 @@ fun JalaliDatePickerDialog(
                             ) {
                                 if (day != null) {
                                     val date = JalaliDate(viewYear, viewMonth, day)
-                                    val enabled = maxDate == null || date <= maxDate
+                                    val enabled = (maxDate == null || date <= maxDate) &&
+                                        (minDate == null || date >= minDate)
                                     val isSelected = pendingDate == date
                                     Surface(
                                         onClick = {

@@ -41,4 +41,8 @@ class FakeBucketEntryRepository(
     }
 
     suspend fun entries(): List<BucketEntry> = state.value
+
+    override suspend fun delete(id: Long) {
+        state.update { entries -> entries.filterNot { it.id == id } }
+    }
 }

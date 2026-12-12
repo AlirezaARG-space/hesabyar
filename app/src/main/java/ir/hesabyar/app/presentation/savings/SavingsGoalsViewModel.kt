@@ -106,6 +106,10 @@ class SavingsGoalsViewModel @Inject constructor(
                 viewModelScope.launch { eventsFlow.emit("مبلغ پس‌انداز نمی‌تواند منفی باشد.") }
                 return
             }
+            deadline != null && deadline < JalaliDate.today() -> {
+                viewModelScope.launch { eventsFlow.emit("مهلت نمی‌تواند قبل از امروز باشد.") }
+                return
+            }
         }
 
         viewModelScope.launch {
