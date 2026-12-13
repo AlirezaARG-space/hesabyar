@@ -22,8 +22,8 @@ import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.ChevronLeft
 import androidx.compose.material.icons.outlined.ChevronRight
-import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.DeleteOutline
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -35,6 +35,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -68,8 +69,9 @@ import ir.hesabyar.app.util.ThousandsSeparatorVisualTransformation
 
 /**
  * Monthly 50/30/20 insight: the month's income suggests a share for each bucket, and the user
- * records actual amounts through the month with the plus button on each card. A wrong entry can be
- * deleted from the same expanded card. The month starts at the install month and can move forward
+ * records actual amounts through the month with the plus button on each card. The plus opens a
+ * small dialog so the keyboard cannot cover the number being typed. A wrong entry can be deleted
+ * from the same card. The month starts at the install month and can move forward
  * to the running month. Categories and transactions are not mapped to buckets.
  * Amounts go through [privateMoney], so privacy mode masks them all.
  */
@@ -313,14 +315,7 @@ private fun BucketCard(
     } else {
         0f
     }
-    var expanded by rememberSaveable(monthKey, bucket) { mutableStateOf(false) }
-    var input by rememberSaveable(monthKey, bucket) { mutableStateOf("") }
-    val parsed = MoneyFormatter.parseToRials(input, unit)
-    val focusRequester = remember { FocusRequester() }
-
-    LaunchedEffect(expanded) {
-        if (expanded) focusRequester.requestFocus()
-    }
+    var showAddDialog by rememberSaveable(monthKey, bucket) { mutableStateOf(false) }
 
     Surface(
         modifier = Modifier.fillMaxWidth(),
@@ -351,21 +346,10 @@ private fun BucketCard(
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                IconButton(
-                    onClick = {
-                        // Closing the field discards anything typed but not added, so reopening
-                        // starts from zero instead of resurrecting the old number.
-                        if (expanded) input = ""
-                        expanded = !expanded
-                    },
-                ) {
+                IconButton(onClick = { showAddDialog = true }) {
                     Icon(
-                        imageVector = if (expanded) Icons.Outlined.Close else Icons.Outlined.Add,
-                        contentDescription = if (expanded) {
-                            "بستن ورود مبلغ برای ${bucket.labelFa}"
-                        } else {
-                            "افزودن مبلغ به ${bucket.labelFa}"
-                        },
+                        imageVector = Icons.Outlined.Add,
+                        contentDescription = "افزودن مبلغ به ${bucket.labelFa}",
                         tint = color,
                     )
                 }
@@ -435,77 +419,115 @@ private fun BucketCard(
                 )
             }
 
-            if (expanded) {
+            if (entries.isNotEmpty()) {
                 HorizontalDivider(Modifier.padding(top = 12.dp, bottom = 10.dp))
                 Text(
-                    text = amountHint(split, unit),
+                    text = "ثبت‌های این ماه — برای اصلاح هر کدام را حذف کنید",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                Spacer(Modifier.height(6.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    OutlinedTextField(
-                        value = input,
-                        onValueChange = { value ->
-                            input = PersianDigits.normalize(value)
-                                .filter { it.isDigit() }
-                                .take(15)
-                        },
-                        modifier = Modifier
-                            .weight(1f)
-                            .focusRequester(focusRequester),
-                        label = { Text("مبلغ") },
-                        suffix = { Text(unit.labelFa) },
-                        singleLine = true,
-                        visualTransformation = ThousandsSeparatorVisualTransformation(),
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    )
-                    Spacer(Modifier.width(8.dp))
-                    Button(
-                        onClick = {
-                            val amount = parsed
-                            if (amount != null && amount > 0L) {
-                                onAdd(amount)
-                                input = ""
-                            }
-                        },
-                        enabled = parsed != null && parsed > 0L,
+                Spacer(Modifier.height(2.dp))
+                entries.forEach { entry ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Text("افزودن")
-                    }
-                }
-
-                if (entries.isNotEmpty()) {
-                    Spacer(Modifier.height(14.dp))
-                    Text(
-                        text = "ثبت‌های این ماه — برای اصلاح هر کدام را حذف کنید",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Spacer(Modifier.height(2.dp))
-                    entries.forEach { entry ->
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Text(
-                                text = privateMoney(entry.amountRials, unit),
-                                style = MaterialTheme.typography.bodySmall,
-                                modifier = Modifier.weight(1f),
+                        Text(
+                            text = privateMoney(entry.amountRials, unit),
+                            style = MaterialTheme.typography.bodySmall,
+                            modifier = Modifier.weight(1f),
+                        )
+                        IconButton(onClick = { onDeleteEntry(entry.id) }) {
+                            Icon(
+                                imageVector = Icons.Outlined.DeleteOutline,
+                                contentDescription = "حذف این ثبت از ${bucket.labelFa}",
+                                tint = MaterialTheme.colorScheme.error,
                             )
-                            IconButton(onClick = { onDeleteEntry(entry.id) }) {
-                                Icon(
-                                    imageVector = Icons.Outlined.DeleteOutline,
-                                    contentDescription = "حذف این ثبت از ${bucket.labelFa}",
-                                    tint = MaterialTheme.colorScheme.error,
-                                )
-                            }
                         }
                     }
                 }
             }
         }
     }
+
+    // A dialog keeps the keyboard from covering the field: the platform pans the dialog window so
+    // the user can always read the digits being typed, even on small screens.
+    if (showAddDialog) {
+        AddBucketAmountDialog(
+            bucketLabel = bucket.labelFa,
+            hint = amountHint(split, unit),
+            unit = unit,
+            onDismiss = { showAddDialog = false },
+            onAdd = { amount ->
+                onAdd(amount)
+                showAddDialog = false
+            },
+        )
+    }
+}
+
+/**
+ * Small amount entry for one bucket. The typed value is cleared when the dialog closes, so every
+ * opening starts from zero as the user expects.
+ */
+@Composable
+private fun AddBucketAmountDialog(
+    bucketLabel: String,
+    hint: String,
+    unit: AmountUnit,
+    onDismiss: () -> Unit,
+    onAdd: (Long) -> Unit,
+) {
+    var input by rememberSaveable { mutableStateOf("") }
+    val parsed = MoneyFormatter.parseToRials(input, unit)
+    val focusRequester = remember { FocusRequester() }
+
+    LaunchedEffect(Unit) { focusRequester.requestFocus() }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("افزودن مبلغ به $bucketLabel") },
+        text = {
+            Column {
+                Text(
+                    text = hint,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(Modifier.height(8.dp))
+                OutlinedTextField(
+                    value = input,
+                    onValueChange = { value ->
+                        input = PersianDigits.normalize(value)
+                            .filter { it.isDigit() }
+                            .take(15)
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .focusRequester(focusRequester),
+                    label = { Text("مبلغ") },
+                    suffix = { Text(unit.labelFa) },
+                    singleLine = true,
+                    visualTransformation = ThousandsSeparatorVisualTransformation(),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    val amount = parsed
+                    if (amount != null && amount > 0L) onAdd(amount)
+                },
+                enabled = parsed != null && parsed > 0L,
+            ) {
+                Text("افزودن")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("انصراف") }
+        },
+    )
 }
 
 /**

@@ -55,7 +55,8 @@ Jalali dates, Room schema ready for all later features.
       preview, account, category, Jalali date picker, note, validation, saving state. The picker
       only allows today or earlier — future days are disabled and the next-month arrow stops at
       the current month; the domain layer rejects a future timestamp as well.
-- [x] Transactions: day-grouped list, today/yesterday labels, filters, totals, empty state.
+- [x] Transactions: day-grouped list, today/yesterday labels, filters, totals, empty state. Each row
+      and the detail screen show the time of day the transaction happened.
 - [x] Settings: privacy statement, Toman/Rial display unit, roadmap, version.
 
 > Design note (0.8.3): a manual entry can be backdated freely but never dated in the future, so
@@ -432,7 +433,7 @@ Implementation is complete and unit-tested; on-device verification and human rev
 - [x] The insight opens on the stored install month and can move forward up to the running month.
 - [x] Dashboard analytics shows the buckets as a donut, coloured as the user records them.
 - [x] Tapping a donut slice (or its legend chip) reveals the amount and share of income.
-- [x] Closing the amount field with X clears the typed value.
+- [x] Closing the amount dialog discards the typed value, so every opening starts from zero.
 - [x] Handle zero/negative income and transfers (excluded).
 - [x] Unit tests for allocation math and edge cases.
 
@@ -464,6 +465,12 @@ Implementation is complete and unit-tested; on-device verification and human rev
 > device set up in آذر keeps آذر as the first month after the calendar moves on. The ViewModel falls
 > back to the running month and writes it if the preference is missing, which also covers upgrades
 > from 0.9.2.
+>
+> Keyboard note (0.9.4): the plus button opens a compact `AlertDialog` instead of expanding the card,
+> because the inline field sat at the bottom of a long card and the numeric keyboard covered it. The
+> platform repositions dialog windows above the keyboard, so the digits stay readable on small
+> screens. «انصراف» or a tap outside discards the value, so reopening always starts empty; the
+> per-entry delete list is now always visible, not only while entering an amount.
 
 ### 4.4 Quality
 - [x] Notification permission (Android 13+) rationale; app remains usable without it.

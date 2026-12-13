@@ -200,7 +200,7 @@ Commit it. It is the migration safety net.
 | 2 | SMS ingestion + parser + tests + permissions + reconciliation | **DONE** (117 tests + debug APK verified) |
 | 2.5 | Crypto live prices (Nobitex), Toman/USD switch, offline cache | **DONE** (167 tests + debug APK verified) |
 | 3 | Onboarding, transfers, charts, password-first app lock, privacy mode, JSON/CSV, theme, card and year filters | **0.6.8 tagged** (implementation + unit tests; remaining device verification tracked in `docs/PHASES.md`) |
-| 4 | Account budgets, savings goals, 50/30/20 insights | **0.9.3** (per-month account budgets, end-of-month reminder, savings goals with quick top-ups and a manual 50/30/20 insight shipped; usage-threshold notifications pending) |
+| 4 | Account budgets, savings goals, 50/30/20 insights | **0.9.4** (per-month account budgets, end-of-month reminder, savings goals with quick top-ups and a manual 50/30/20 insight shipped; usage-threshold notifications pending) |
 
 Additional module delivered with Phase 2: **Finance → digital assets** (popular coins,
 manual holdings, optional manual Rial value, wallet-connection stub). 0.3.0 adds live
@@ -266,6 +266,10 @@ income, and a savings goal can no longer be saved with a deadline before today.
 captured on the app's first launch) is stored, and the insight opens on it but may move forward up
 to the running month. A fresh install in دی therefore starts at دی; a device installed in آذر keeps
 آذر as its first month. Entries remain scoped to their own month.
+`v0.9.4` closes two review gaps: every transaction row shows its time of day (and the detail screen
+has a «ساعت» row), and the 50/30/20 plus button now opens a small amount dialog instead of an inline
+field, so the numeric keyboard can never hide the digits being typed. The per-entry delete list is
+always visible instead of only while the field is open.
 
 Detailed task lists and acceptance criteria: **`docs/PHASES.md`**.
 
@@ -389,13 +393,13 @@ goals. Verify on a device/emulator:
    free-form amount add on top of the collected amount; editing and deleting update the screen and
    the dashboard card, and privacy mode masks the amounts.
 9. 50/30/20 opens from the dashboard analytics card: income drives the 50/30/20 recommendations,
-   the plus button on each bucket reveals an amount field whose hint shows the remaining suggested
-   amount, additions accumulate for that Jalali month only, and zero/negative income shows the
-   explanatory state instead of percentages. Categories and expenses do not affect the split. The
-   screen opens on the stored install month and steps forward to the running month.
+   the plus button on each bucket opens an amount dialog (kept above the keyboard) whose hint shows
+   the remaining suggested amount, additions accumulate for that Jalali month only, and zero/negative
+   income shows the explanatory state instead of percentages. Categories and expenses do not affect
+   the split. The screen opens on the stored install month and steps forward to the running month.
 
 Then continue Phase 4: usage-threshold notifications at 80%/100% (deferred from 4.1). The
-50/30/20 insight (4.3) is shipped in `v0.9.3` with manual per-month amounts, per-entry deletion,
+50/30/20 insight (4.3) is shipped in `v0.9.4` with manual per-month amounts, per-entry deletion,
 navigation bounded by the stored install month and a tap-to-read dashboard donut. Linking goal
 contributions to transactions is an open 4.2 decision and needs a human call first.
 

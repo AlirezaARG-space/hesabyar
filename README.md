@@ -33,7 +33,9 @@ everything else works without internet.
 > deleted from its card, clears the amount field when it is closed, shows the dashboard buckets as a
 > tap-to-read donut and refuses a savings-goal deadline before today. `v0.9.3` stores the install
 > month, opens the insight on it and lets it move forward from there up to today, so a device set up
-> in آذر keeps آذر as its first month while a fresh install in دی starts at دی. The launcher label
+> in آذر keeps آذر as its first month while a fresh install in دی starts at دی. `v0.9.4` adds the
+> time of day to transaction rows and the detail screen, and moves the 50/30/20 amount entry into a
+> dialog so the keyboard never hides the typed digits. The launcher label
 > follows the device language (`HesabYar` / `حساب‌یار`).
 
 ## Phase 1 features
@@ -158,7 +160,7 @@ If the **Install anyway** button does not appear:
 | 2 | Bank SMS parsing, Persian parser, dedupe, permissions, tests | ✅ |
 | 2.5 | Live crypto prices (Nobitex), Toman/USD switch, offline cache | ✅ |
 | 3 | Internal transfers, charts, biometric lock, privacy mode, JSON/CSV | ⏳ |
-| 4 | Monthly budgets, savings goals, 50/30/20 insights | 🚧 0.9.3 |
+| 4 | Monthly budgets, savings goals, 50/30/20 insights | 🚧 0.9.4 |
 
 Full details: [`docs/PHASES.md`](docs/PHASES.md) — developer/agent guide:
 [`AGENT.md`](AGENT.md). Release notes: [`release-notes-0.5.3.md`](release-notes-0.5.3.md).

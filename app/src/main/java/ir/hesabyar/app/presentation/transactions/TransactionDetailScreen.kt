@@ -75,6 +75,7 @@ import ir.hesabyar.app.util.CardFormatter
 import ir.hesabyar.app.util.JalaliDate
 import ir.hesabyar.app.util.MoneyFormatter
 import ir.hesabyar.app.util.PersianDigits
+import ir.hesabyar.app.util.PersianTime
 import ir.hesabyar.app.util.UiMoney
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -258,6 +259,7 @@ private fun TransactionSummaryCard(transaction: Transaction) {
             HorizontalDivider()
             Spacer(Modifier.height(10.dp))
             DetailRow("تاریخ", JalaliDate.fromEpochMillis(transaction.timestamp).formatShort())
+            DetailRow("ساعت", PersianTime.format(transaction.timestamp))
             DetailRow(
                 "حساب",
                 cardLabel(transaction.accountName, transaction.accountLastFour) ?: "—",

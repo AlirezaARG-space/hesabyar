@@ -30,6 +30,7 @@ import ir.hesabyar.app.presentation.theme.transferColor
 import ir.hesabyar.app.presentation.theme.LocalAmountUnit
 import ir.hesabyar.app.presentation.theme.privateDigits
 import ir.hesabyar.app.util.JalaliDate
+import ir.hesabyar.app.util.PersianTime
 import ir.hesabyar.app.util.UiMoney
 
 @Composable
@@ -66,6 +67,7 @@ fun TransactionRow(
             else -> cardLabel(transaction.accountName, transaction.accountLastFour)?.let { add(it) }
         }
         if (showDate) add(JalaliDate.fromEpochMillis(transaction.timestamp).formatShort())
+        add(PersianTime.format(transaction.timestamp))
     }.joinToString(" • ")
 
     Row(
