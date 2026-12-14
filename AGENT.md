@@ -183,7 +183,17 @@ Requirements: JDK 17, Android SDK 35 + Build Tools 35.
 
 # all checks
 ./gradlew lintDebug testDebugUnitTest assembleDebug
+
+# signed release APK (needs the git-ignored keystore.properties at the repo root)
+./gradlew assembleRelease
 ```
+
+Release signing: `app/build.gradle.kts` reads `keystore.properties` from the repo root
+(`storeFile`, `storePassword`, `keyAlias`, `keyPassword`). Keep the `.jks` outside the repository
+and never commit the keystore or the properties file. Without the properties file the release
+build is unsigned (`app-release-unsigned.apk`); CI only builds the debug APK and runs unit tests.
+Moving from the debug package to the release package requires a JSON backup/restore because the
+package ids and signatures differ.
 
 On Windows use `gradlew.bat`. Open the repo root in Android Studio and let it sync.
 
@@ -278,8 +288,13 @@ preferences so an alert is posted once even across restarts, a single large expe
 straight past 100% posts only the 100% alert, and the notification names the account label and
 month but never an amount. Income, transfers and backdated rows never trigger alerts.
 
-`v1.0.0` closes Phase 4: version bump only since `v0.9.5`, no behavior change, no schema change.
-All four phases are shipped; the only intentionally omitted item is linking savings-goal
+`v1.0.0` closes Phase 4: version bump only since `v0.9.5`, no feature or schema change. The
+`v1.0.0` release also adds `app-release.apk`: the minified release build (package `ir.hesabyar.app`)
+signed with a project-owned RSA 4096 release key via Android's `apksigner` (v2 scheme). The
+keystore lives outside the repo (`C:\Users\Alireza\hesabyar-signing\`, with a README there) and is
+loaded through a git-ignored `keystore.properties` at the repo root; never commit either file. The
+debug-signed `app-debug.apk` (`ir.hesabyar.app.debug`) stays attached for already-installed debug
+users. All four phases are shipped; the only intentionally omitted item is linking savings-goal
 contributions to transactions (4.2), which stays manual.
 
 Detailed task lists and acceptance criteria: **`docs/PHASES.md`**.

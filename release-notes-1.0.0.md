@@ -9,9 +9,18 @@ displayed by default, and no account or cloud sync.
 - Version bumped to `1.0.0` (versionCode 35).
 - The Settings roadmap badge for «فاز ۴ — دستیار مالی» now reads «تکمیل‌شده» (completed) instead
   of «در انتظار».
+- **Signed release APK.** The v1.0.0 release now carries `app-release.apk`: a minified release build
+  (package `ir.hesabyar.app`, versionName `1.0.0`, no debug suffix) signed with the project's own
+  RSA 4096 release key using Android's `apksigner` (APK Signature Scheme v2). The previous
+  debug-signed `app-debug.apk` (package `ir.hesabyar.app.debug`) stays attached for devices already
+  running the debug package. The keystore and its credentials live outside the repository and are
+  never committed.
+- Moving from the debug app to the release app: Android treats the two packages as separate apps.
+  In the debug app open Settings → «ساخت فایل پشتیبان JSON»; install `app-release.apk`; complete
+  its short first-run screen; then open Settings → «بازیابی از فایل پشتیبان». The release app
+  cannot install as an in-place update over the debug package (different signature and package).
 - Documentation finalized for 1.0.0 (`README.md`, `AGENT.md`, `docs/PHASES.md`).
-- No behavior, database schema, permission or dependency changes; the debug APK keeps the same
-  features and data compatibility as 0.9.5.
+- No feature, database schema, permission or dependency changes.
 
 ## What is in 1.0.0
 
@@ -45,8 +54,8 @@ displayed by default, and no account or cloud sync.
 
 ## Verified on the emulator
 
-Installed `1.0.0-debug` (versionCode 35) in place over `0.9.5-debug` (versionCode 34, DB v7) on the
-LDPlayer Android 9 image.
+**Debug APK** — installed `1.0.0-debug` (versionCode 35) in place over `0.9.5-debug` (versionCode
+34, DB v7) on the LDPlayer Android 9 image.
 
 - The database stayed at `PRAGMA user_version=7`; **6105** transactions, 16 categories and the 3
   `bucket_entries` were preserved; `PRAGMA integrity_check` returned `ok`.
@@ -55,19 +64,41 @@ LDPlayer Android 9 image.
   card. No `AndroidRuntime` crash. Preferences kept `insight_start_month=1405-9`, privacy off and
   no pending threshold keys.
 
+**Signed release APK** — fresh install of `app-release.apk` (package `ir.hesabyar.app`, versionCode
+35) alongside the debug app on the same emulator.
+
+- `apksigner verify --print-certs` reports the APK as verified with the v2 scheme, signed by
+  `CN=HesabYar, OU=Mobile, O=HesabYar, L=Tehran, ST=Tehran, C=IR`, certificate SHA-256
+  `995a9b80467f21ff49f9ed0c2af55ec7c80c5963e8b4e5a8958b7f353bad5510`.
+- First-run onboarding completed with synthetic data: name, skip lock, first account with a test
+  card number (bank auto-detected, inbox sync off) → «همه چیز آماده است» → dashboard.
+- Added a synthetic 100,000 تومان income; the dashboard and the account reflected it immediately
+  (balance 100,000 تومان). Settings showed «نسخه 1.0.0» (no debug suffix) and the completed roadmap
+  badge.
+- JSON backup export wrote a valid file `hesabyar-backup-1405-09-24.json` (3,274 bytes) with
+  `appVersion: 1.0.0` and the test account/transaction, confirming Gson/R8 keep rules work in the
+  minified build.
+- No `AndroidRuntime` crash. The release test app and its exported file were removed afterwards;
+  the debug app with the original data was left untouched.
+
 ## Build details
 
-- Version `1.0.0` (versionCode 35), debug APK.
-- `lintDebug testDebugUnitTest assembleDebug` green; **330 unit tests**, 0 failures, 0 lint errors
-  (5 warnings).
-- Debug APK: 22,702,766 bytes, SHA-256
+- Version `1.0.0` (versionCode 35).
+- `lintDebug testDebugUnitTest assembleDebug assembleRelease` green; **330 unit tests**, 0
+  failures, 0 lint errors (5 warnings).
+- **Release APK** (`app-release.apk`, package `ir.hesabyar.app`): 3,704,741 bytes, SHA-256
+  `C3736D094984D00D21FE5A6E5826B70E22F9A806CF4AAA948F18F81A1007A8B4`; signed with the project
+  release key (certificate SHA-256 `995a9b80467f21ff49f9ed0c2af55ec7c80c5963e8b4e5a8958b7f353bad5510`).
+- **Debug APK** (`app-debug.apk`, package `ir.hesabyar.app.debug`): 22,702,766 bytes, SHA-256
   `203A837E298C7F336578E8FF90B38C5F70060EEFBD8112ABF4595E73E661161D`.
 - Room schema v7 unchanged. No new permissions, no new network calls, no analytics or cloud sync;
   `allowBackup=false`.
 
 ## Known limitations (intentional)
 
-- Releases are debug-signed APKs; a public-store release would need its own signing key.
+- The release APK is signed with a self-managed release key, not distributed through Google Play;
+  Play Protect's "unknown source" prompt still applies when installing from a browser. The keystore
+  must be backed up: losing it prevents in-place updates of the release app.
 - Savings-goal contributions stay manual; linking them to transactions was left as an optional
   future decision.
 - Wallet "connect" for crypto assets remains price-only; holdings are entered by hand.

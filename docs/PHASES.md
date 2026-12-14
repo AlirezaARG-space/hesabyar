@@ -490,9 +490,13 @@ Implementation is complete and unit-tested; on-device verification and human rev
 - [x] No background network; WorkManager local only.
 - [x] Update docs; tag `v1.0.0`.
 
-> Release note (1.0.0): version bump from 0.9.5 with no behavior, schema or permission change.
-> Phases 1–4 are complete and verified build/test/lint green. The optional 4.2 item (linking
-> goal contributions to transactions) stays unchecked by design: goals remain manual.
+> Release note (1.0.0): no feature or schema change compared to 0.9.5. Phases 1–4 are complete and
+> verified build/test/lint green. The GitHub release now carries `app-release.apk` — a minified
+> release build (package `ir.hesabyar.app`, versionName `1.0.0`) signed with a project-owned release
+> key (certificate SHA-256 `995a9b80…bad5510`, APK Signature Scheme v2) — alongside the debug APK
+> for existing debug installs. Release signing reads a git-ignored `keystore.properties`; the
+> keystore is kept outside the repository. The optional 4.2 item (linking goal contributions to
+> transactions) stays unchecked by design: goals remain manual.
 
 ### Phase 4 acceptance criteria
 - Account budgets are per account and per month; planning the next month never changes this month.

@@ -13,7 +13,9 @@ everything else works without internet.
 > network call); charts, privacy mode, app lock and JSON/CSV backup; per-account monthly budgets
 > with reminders and 80%/100% alerts; savings goals; and the manual 50/30/20 insight. The optional
 > link from savings-goal contributions to transactions is intentionally left out (goals are
-> manual). `docs/PHASES.md` is the acceptance checklist for a device pass.
+> manual). Release `v1.0.0` ships a signed, minified `app-release.apk` (package `ir.hesabyar.app`)
+> next to the debug-signed APK; see «Installing the APK and Play Protect» below.
+> `docs/PHASES.md` is the acceptance checklist for a device pass.
 >
 > Release history: `v0.6.0` added first-launch onboarding, internal transfers, transaction
 > detail/edit/delete, Jalali charts, a password-first app lock with optional fingerprint/pattern
@@ -144,6 +146,7 @@ Kotlin · Jetpack Compose (Material 3) · Hilt · Room · Coroutines/Flow · Nav
 # Requires JDK 17 and Android SDK 35
 ./gradlew testDebugUnitTest
 ./gradlew assembleDebug
+./gradlew assembleRelease   # signed when keystore.properties is present, otherwise unsigned
 ./gradlew installDebug
 ```
 
@@ -151,9 +154,17 @@ Or open the project folder in Android Studio.
 
 ## Installing the APK and Play Protect
 
-Releases are **debug** builds (the project has no commercial release key), so Android and
-Play Protect sometimes stop the install with an "unknown app / may be harmful" warning. That
-warning comes from the debug signature and the SMS permission, not from the app's code.
+The **v1.0.0 release attaches two APKs**:
+
+- **`app-release.apk` (recommended)** — the minified release build, package `ir.hesabyar.app`,
+  versionName `1.0.0`, signed with the project's own RSA 4096 release key (APK Signature Scheme
+  v2). This is the normal app build. Build it with `./gradlew assembleRelease`.
+- **`app-debug.apk`** — the debug-signed build, package `ir.hesabyar.app.debug`, versionName
+  `1.0.0-debug`. It stays available so a phone already running the debug package can update in
+  place. New installs should use `app-release.apk`.
+
+Android shows an "unknown app / may be harmful" warning for any APK installed from a browser
+because it did not come from the Play Store, not because of the app's code.
 
 If the **Install anyway** button does not appear:
 
@@ -163,12 +174,26 @@ If the **Install anyway** button does not appear:
    icon → turn off "Scan apps with Play Protect", install, then turn it back on.
 3. **Xiaomi/MIUI devices**: toggle "MIUI Optimization" and "Install via USB" in Developer
    options and retry.
-4. **From a computer**: `adb install -r app-debug.apk` usually bypasses Play Protect.
+4. **From a computer**: `adb install -r app-release.apk` usually bypasses Play Protect.
 5. If you see "Restricted setting", enable "Allow restricted settings" in that app's
    settings page (browser / file manager).
 
-> For public distribution, a **release-signed** APK (release build type + signing key)
-> reduces these warnings. This project currently publishes debug APKs only.
+**Moving data from the debug app to the release app.** The two packages are separate apps to
+Android, and the release app cannot install as an update over the debug app (different package and
+signature). Keep the debug app installed for a moment and:
+
+1. In the debug app: Settings → «ساخت فایل پشتیبان JSON» and save the file somewhere you can find.
+2. Install `app-release.apk` (it installs alongside the debug app).
+3. Complete the release app's short first-run screen, then open Settings → «بازیابی از فایل
+   پشتیبان» and pick the JSON file. Accounts, transactions, budgets, goals and 50/30/20 entries
+   come back. The debug app can then be removed.
+
+**Keep the signing key safe.** The release keystore lives outside this repository
+(`C:\Users\Alireza\hesabyar-signing\` by default) and is loaded through a git-ignored
+`keystore.properties` at the repo root. Back it up: every future update of the release app must be
+signed with the same key, and losing it means users would have to uninstall and restore from
+backup. A fresh clone without `keystore.properties` still builds an unsigned `app-release-unsigned.apk`
+with `./gradlew assembleRelease`; CI builds the debug APK only.
 
 ## Roadmap
 
