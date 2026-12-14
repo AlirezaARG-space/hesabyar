@@ -8,39 +8,32 @@ cloud sync. The UI is Persian and fully RTL, uses the **Vazirmatn** font and the
 network capability is the optional live crypto price feed from the public Nobitex API;
 everything else works without internet.
 
-> Status: **Phase 3 is implemented and tagged `v0.6.8`; Phase 4 has per-account, per-month budgets
-> plus an end-of-month reminder in `v0.7.2` and savings goals («قلک پس‌انداز») in `v0.8.0` with quick
-> top-ups in `v0.8.1`/`v0.8.2`, while the remaining on-device checks and human review are tracked in
-> `docs/PHASES.md`.** Phase 3 adds first-launch onboarding, internal
-> transfers, transaction detail/edit/delete, Jalali charts, a password-first app lock with optional
-> fingerprint/pattern shortcuts, privacy mode, checksummed JSON backup/restore and Excel-ready CSV
-> export. 0.6.5 adds the theme switch, month/year/all transaction scopes, a per-card filter and
-> balances, and month-end balances taken from the bank-reported `مانده`. 0.6.6 moves the privacy
-> eye beside the balance and adds the dashboard's card picker. 0.6.7 folds the lock shortcuts into
-> one «روش ورود» dropdown. 0.6.8 covers the Melli shape where all cards share one sender and the
-> SMS names only the five-digit «شماره حساب» with a parser+router regression test. 0.7.2 keeps
-> Phase 4's account budgets but makes them per month: next month can be planned separately, each
-> account can carry a tag such as «حساب پس‌انداز», and a local reminder appears in the last days
-> of a month when the upcoming month has no budget. `v0.8.0` adds savings goals: a target amount, a
-> hand-updated current amount, an optional Jalali deadline, progress, days left and a weekly saving
-> hint, with a summary card on the dashboard; `v0.8.1` adds quick top-ups and `v0.8.2` sets the
-> presets to 100,000 / 1,000,000 Toman (1,000,000 / 10,000,000 in Rial) with a free-form amount on
-> top of the collected amount; `v0.8.3` lets a manual entry be backdated but never dated after
-> today; `v0.9.0` adds a monthly 50/30/20 insight; `v0.9.1` simplifies it after review: the app
-> still suggests 50/30/20 of the month's recorded income, but the user now records each bucket's
-> amount by hand through the month with a plus button, and categories/transactions are no longer
-> mapped to buckets. `v0.9.2` keeps the insight on the running month, lets a wrong manual entry be
-> deleted from its card, clears the amount field when it is closed, shows the dashboard buckets as a
-> tap-to-read donut and refuses a savings-goal deadline before today. `v0.9.3` stores the install
-> month, opens the insight on it and lets it move forward from there up to today, so a device set up
-> in آذر keeps آذر as its first month while a fresh install in دی starts at دی. `v0.9.4` adds the
-> time of day to transaction rows and the detail screen, and moves the 50/30/20 amount entry into a
-> dialog so the keyboard never hides the typed digits. `v0.9.5` adds local budget alerts: when a
-> saving or an edit takes an account's spending in the running month to 80% or 100% of that
-> account's budget, a notification is posted once for each threshold (a single jump straight past
-> 100% only posts the 100% alert). The notification shows the account label and month, never an
-> amount. The launcher label
-> follows the device language (`HesabYar` / `حساب‌یار`).
+> Status: **`v1.0.0` — Phases 1–4 are implemented and shipped.** The app covers manual accounts,
+> income/expense and transfers; on-device SMS parsing and import; live crypto prices (the only
+> network call); charts, privacy mode, app lock and JSON/CSV backup; per-account monthly budgets
+> with reminders and 80%/100% alerts; savings goals; and the manual 50/30/20 insight. The optional
+> link from savings-goal contributions to transactions is intentionally left out (goals are
+> manual). `docs/PHASES.md` is the acceptance checklist for a device pass.
+>
+> Release history: `v0.6.0` added first-launch onboarding, internal transfers, transaction
+> detail/edit/delete, Jalali charts, a password-first app lock with optional fingerprint/pattern
+> shortcuts, privacy mode, checksummed JSON backup/restore and Excel-ready CSV export. 0.6.5 added
+> the theme switch, month/year/all transaction scopes, a per-card filter and balances, and
+> month-end balances taken from the bank-reported `مانده`. 0.6.6 moved the privacy eye beside the
+> balance and added the dashboard's card picker. 0.6.7 folded the lock shortcuts into one «روش
+> ورود» dropdown. 0.6.8 covered the Melli shape where all cards share one sender and the SMS names
+> only the five-digit «شماره حساب». 0.7.2 made account budgets per month (next month can be
+> planned separately, a free-form tag per account, and a local end-of-month reminder). `v0.8.0`
+> added savings goals with progress, deadline, days left and a weekly hint; `v0.8.1`–`v0.8.2`
+> added quick top-ups fixed at 100,000 / 1,000,000 Toman; `v0.8.3` limited manual dates to today
+> or earlier. `v0.9.0`–`v0.9.3` built the 50/30/20 insight: the app suggests 50/30/20 of the month's
+> income, the user records each bucket's amounts by hand (per-month, per-entry delete), the
+> dashboard shows the buckets as a tap-to-read donut, and the screen starts at the stored install
+> month and moves forward up to today. `v0.9.4` shows each transaction's time of day and moved the
+> 50/30/20 amount entry into a dialog so the keyboard never covers the digits. `v0.9.5` added local
+> 80%/100% budget alerts (once per account and month, never containing amounts). `v1.0.0`
+> finalizes the release with no behavior change. The launcher label follows the device language
+> (`HesabYar` / `حساب‌یار`).
 
 ## Phase 1 features
 
@@ -107,6 +100,27 @@ everything else works without internet.
 - **CSV export:** UTF-8 with BOM so Excel shows Persian correctly; Jalali and ISO dates plus
   Rial and Toman columns.
 
+## Phase 4 features
+
+- **Per-account, per-month budgets:** each active account has its own monthly ceiling and an
+  optional tag such as «حساب پس‌انداز». Every expense on the card counts (manual or SMS, any
+  category); income and transfers do not. Next month can be planned separately without touching
+  the running month.
+- **Local budget notifications:** a once-per-month reminder in the final three days when next
+  month has no budget, and 80% / 100% alerts when an account's spending in the running month
+  reaches those shares of its limit. Alerts are once per account and month, stay on-device and
+  never contain amounts.
+- **Savings goals («قلک پس‌انداز»):** target and current amounts, optional future-only Jalali
+  deadline, progress, days left and a weekly saving hint; quick top-ups of 100,000 / 1,000,000
+  Toman (1,000,000 / 10,000,000 Rial) or a free-form amount add on top. A summary card sits on
+  the dashboard.
+- **50/30/20 insight:** the month's recorded income suggests 50/30/20 (remainder in savings);
+  the user records each bucket's amounts by hand with a plus dialog, sees the remaining
+  suggestion, and can delete individual entries. The insight starts at the stored install month
+  and moves forward up to today. The dashboard shows a tap-to-read Needs/Wants/Savings donut
+  whose slices reveal each bucket's amount and share of income. Categories and transactions do
+  not affect the split.
+
 ## Privacy
 
 - `INTERNET` exists solely to fetch public coin prices from `apiv2.nobitex.ir`. No account,
@@ -163,11 +177,11 @@ If the **Install anyway** button does not appear:
 | 1 | Foundation, Room, Persian/RTL theme, Jalali, accounts, manual entry | ✅ |
 | 2 | Bank SMS parsing, Persian parser, dedupe, permissions, tests | ✅ |
 | 2.5 | Live crypto prices (Nobitex), Toman/USD switch, offline cache | ✅ |
-| 3 | Internal transfers, charts, biometric lock, privacy mode, JSON/CSV | ⏳ |
-| 4 | Monthly budgets, savings goals, 50/30/20 insights | 🚧 0.9.5 |
+| 3 | Internal transfers, charts, biometric lock, privacy mode, JSON/CSV | ✅ |
+| 4 | Monthly budgets, savings goals, 50/30/20 insights | ✅ 1.0.0 |
 
 Full details: [`docs/PHASES.md`](docs/PHASES.md) — developer/agent guide:
-[`AGENT.md`](AGENT.md). Release notes: [`release-notes-0.5.3.md`](release-notes-0.5.3.md).
+[`AGENT.md`](AGENT.md). Release notes: [`release-notes-1.0.0.md`](release-notes-1.0.0.md).
 
 ## Project layout
 

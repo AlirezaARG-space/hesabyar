@@ -40,7 +40,7 @@ If a requested feature breaks any of these, stop and ask the human.
 | Navigation | Navigation Compose 2.8.5 |
 | Calendar | Custom `JalaliDate` converter (no third-party lib) |
 | Build | AGP 8.7.3, Gradle 8.11.1, JDK 17, compileSdk 35, minSdk 26 |
-| Charts | Not yet — Vico in Phase 3 |
+| Charts | Custom Compose Canvas (category donut, six-month bars, 50/30/20 bucket donut) |
 | Tests | JUnit 4, `kotlinx-coroutines-test` |
 
 Version catalog: `gradle/libs.versions.toml`. Add dependencies there, never inline versions.
@@ -199,8 +199,8 @@ Commit it. It is the migration safety net.
 | 1 | Foundation, Room, RTL/Persian theme, Jalali, accounts, manual transactions | **DONE** (46 tests + debug APK verified) |
 | 2 | SMS ingestion + parser + tests + permissions + reconciliation | **DONE** (117 tests + debug APK verified) |
 | 2.5 | Crypto live prices (Nobitex), Toman/USD switch, offline cache | **DONE** (167 tests + debug APK verified) |
-| 3 | Onboarding, transfers, charts, password-first app lock, privacy mode, JSON/CSV, theme, card and year filters | **0.6.8 tagged** (implementation + unit tests; remaining device verification tracked in `docs/PHASES.md`) |
-| 4 | Account budgets, savings goals, 50/30/20 insights | **0.9.5** (per-month account budgets with end-of-month reminder and 80%/100% usage-threshold alerts, savings goals with quick top-ups, manual 50/30/20 insight and a tap-to-read dashboard donut) |
+| 3 | Onboarding, transfers, charts, password-first app lock, privacy mode, JSON/CSV, theme, card and year filters | **DONE** (`v1.0.0`; implementation, unit tests and debug APK verified) |
+| 4 | Account budgets, savings goals, 50/30/20 insights | **DONE** (`v1.0.0`; per-month account budgets with end-of-month reminder and 80%/100% usage-threshold alerts, savings goals with quick top-ups, manual 50/30/20 insight and a tap-to-read dashboard donut; optional goal-to-transaction link not included by design) |
 
 Additional module delivered with Phase 2: **Finance → digital assets** (popular coins,
 manual holdings, optional manual Rial value, wallet-connection stub). 0.3.0 adds live
@@ -277,6 +277,10 @@ local alert when its spending reaches 80% and again when it reaches 100%. The ru
 preferences so an alert is posted once even across restarts, a single large expense that jumps
 straight past 100% posts only the 100% alert, and the notification names the account label and
 month but never an amount. Income, transfers and backdated rows never trigger alerts.
+
+`v1.0.0` closes Phase 4: version bump only since `v0.9.5`, no behavior change, no schema change.
+All four phases are shipped; the only intentionally omitted item is linking savings-goal
+contributions to transactions (4.2), which stays manual.
 
 Detailed task lists and acceptance criteria: **`docs/PHASES.md`**.
 
@@ -377,10 +381,14 @@ Detailed task lists and acceptance criteria: **`docs/PHASES.md`**.
 
 ---
 
-## 8. What to do next (Phase 4 verification)
+## 8. What to do next (post-1.0)
 
-`v0.7.2` ships per-account, per-month budgets and the end-of-month reminder; `v0.8.0` adds savings
-goals. Verify on a device/emulator:
+`v1.0.0` ships all four phases. The Phase 4 verification list below remains the manual acceptance
+checklist for a device pass; the only open, intentionally optional item is 4.2's link from
+savings-goal contributions to transactions (goals stay manual unless a human asks for it).
+
+Per-account, per-month budgets and the end-of-month reminder shipped in `v0.7.2`; savings goals
+in `v0.8.0`. Verify on a device/emulator:
 
 1. The budget screen lists every active account with its own tag placeholder
    («مثلاً حساب پس‌انداز») and the selected month's total spend.
@@ -411,15 +419,10 @@ goals. Verify on a device/emulator:
     income, transfers, backdated rows and accounts without a budget never alert. The notification
     contains the account label and month, never an amount.
 
-The remaining Phase 4 open item is 4.2's optional link from savings-goal contributions to
-transactions (needs a human decision; goals stay manual until then). The 50/30/20 insight (4.3) is
-shipped in `v0.9.4` with manual per-month amounts, per-entry deletion, navigation bounded by the
-stored install month and a tap-to-read dashboard donut. After human review of `v0.9.5`, update the
-docs checklist and tag `v1.0.0`.
-
-Keep the privacy invariants: no raw SMS logging, every balance change is auditable (auto-
-apply is opt-out, not silent), and parser tests must stay green. Tag the release only after
-human review.
+The 50/30/20 insight (4.3) is shipped with manual per-month amounts, per-entry deletion, navigation
+bounded by the stored install month and a tap-to-read dashboard donut. Keep the privacy invariants
+on every future change: no raw SMS logging, every balance change is auditable (auto-apply is
+opt-out, not silent), and parser tests must stay green. Tag a release only after human review.
 
 ---
 

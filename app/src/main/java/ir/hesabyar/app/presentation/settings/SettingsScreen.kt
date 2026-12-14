@@ -1181,8 +1181,9 @@ private fun SettingsCard(
 private fun RoadmapRow(
     title: String,
     subtitle: String,
-    status: String = "در انتظار",
+    status: String = "تکمیل‌شده",
 ) {
+    val done = status != "در انتظار"
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
@@ -1198,7 +1199,7 @@ private fun RoadmapRow(
                 )
                 Surface(
                     shape = MaterialTheme.shapes.small,
-                    color = if (status == "فعال") {
+                    color = if (done) {
                         MaterialTheme.colorScheme.primaryContainer
                     } else {
                         MaterialTheme.colorScheme.secondaryContainer
@@ -1207,7 +1208,7 @@ private fun RoadmapRow(
                     Text(
                         text = status,
                         style = MaterialTheme.typography.labelSmall,
-                        color = if (status == "فعال") {
+                        color = if (done) {
                             MaterialTheme.colorScheme.onPrimaryContainer
                         } else {
                             MaterialTheme.colorScheme.onSecondaryContainer

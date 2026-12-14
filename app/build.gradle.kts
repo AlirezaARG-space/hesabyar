@@ -15,8 +15,8 @@ android {
         applicationId = "ir.hesabyar.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 34
-        versionName = "0.9.5"
+        versionCode = 35
+        versionName = "1.0.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables.useSupportLibrary = true

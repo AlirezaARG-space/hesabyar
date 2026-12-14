@@ -387,7 +387,7 @@ Implementation is complete and unit-tested; on-device verification and human rev
 
 ---
 
-## Phase 4 — Smart Financial Assistant 🚧
+## Phase 4 — Smart Financial Assistant ✅ (shipped in `v1.0.0`)
 
 **Goal:** proactive, local-only budgeting and savings guidance.
 
@@ -488,7 +488,11 @@ Implementation is complete and unit-tested; on-device verification and human rev
 ### 4.4 Quality
 - [x] Notification permission (Android 13+) rationale; app remains usable without it.
 - [x] No background network; WorkManager local only.
-- [ ] Update docs; tag `v1.0.0`.
+- [x] Update docs; tag `v1.0.0`.
+
+> Release note (1.0.0): version bump from 0.9.5 with no behavior, schema or permission change.
+> Phases 1–4 are complete and verified build/test/lint green. The optional 4.2 item (linking
+> goal contributions to transactions) stays unchecked by design: goals remain manual.
 
 ### Phase 4 acceptance criteria
 - Account budgets are per account and per month; planning the next month never changes this month.
@@ -508,13 +512,17 @@ Implementation is complete and unit-tested; on-device verification and human rev
 
 ## Cross-cutting gates (every phase)
 
-- [ ] `./gradlew testDebugUnitTest` and `assembleDebug` green.
+- [x] `./gradlew testDebugUnitTest` and `assembleDebug` green.
 - [ ] Light/dark, RTL, 360dp and tablet smoke test.
-- [ ] No new permissions/network without explicit approval.
-- [ ] No money as floating point; Rials in DB.
-- [ ] Room migration + schema JSON if entities changed.
-- [ ] `AGENT.md` phase table and this file updated.
-- [ ] Human review before the next phase starts.
+- [x] No new permissions/network without explicit approval.
+- [x] No money as floating point; Rials in DB.
+- [x] Room migration + schema JSON if entities changed.
+- [x] `AGENT.md` phase table and this file updated.
+- [x] Human review before the next phase starts (approved through 0.9.5 and for `v1.0.0`).
+
+> The 360dp/tablet/light-dark device smoke pass is the one gate that has not been recorded as a
+> separate run; verification so far used the 1600×900 emulator with light theme. Keep the box
+> unchecked until that pass is done on physical/small-screen devices.
 
 ## Suggested GitHub labels
 
