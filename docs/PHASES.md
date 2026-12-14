@@ -57,7 +57,8 @@ Jalali dates, Room schema ready for all later features.
       the current month; the domain layer rejects a future timestamp as well.
 - [x] Transactions: day-grouped list, today/yesterday labels, filters, totals, empty state. Each row
       and the detail screen show the time of day the transaction happened.
-- [x] Settings: privacy statement, Toman/Rial display unit, roadmap, version.
+- [x] Settings: privacy statement, Toman/Rial display unit, version (the temporary roadmap section
+      was removed entirely in 1.0.1).
 
 > Design note (0.8.3): a manual entry can be backdated freely but never dated in the future, so
 > no row can land in a month that has not started. Both the add sheet and the edit screen pass
@@ -497,6 +498,12 @@ Implementation is complete and unit-tested; on-device verification and human rev
 > for existing debug installs. Release signing reads a git-ignored `keystore.properties`; the
 > keystore is kept outside the repository. The optional 4.2 item (linking goal contributions to
 > transactions) stays unchecked by design: goals remain manual.
+>
+> Release note (1.0.1): the «نقشه راه» (Roadmap) section was removed from Settings entirely — its
+> heading, the Phase 4 row and the `RoadmapRow` composable. «درباره حساب‌یار» now follows the
+> display-unit card directly. No other behavior, schema, permission or dependency change. The
+> release attaches both `app-release.apk` (signed minified build, versionCode 36) and
+> `app-debug.apk` (`ir.hesabyar.app.debug`, 1.0.1-debug).
 
 ### Phase 4 acceptance criteria
 - Account budgets are per account and per month; planning the next month never changes this month.

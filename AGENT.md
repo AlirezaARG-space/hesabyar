@@ -90,7 +90,7 @@ hesabyar/
 │       │   │   ├── navigation/
 │       │   │   ├── onboarding/   # first-launch name → lock → first account → ready
 │       │   │   ├── security/     # biometric prompt + launch lock screen
-│       │   │   ├── settings/     # permissions, sync, unit, lock, backup/CSV, roadmap
+│       │   │   ├── settings/     # permissions, sync, unit, lock, backup/CSV, about
 │       │   │   ├── sms/          # unassigned SMS + reconciliation review
 │       │   │   ├── theme/        # colors, Vazirmatn typography, shapes, privacy providers
 │       │   │   └── transactions/ # list, filters, add sheet, detail/edit/delete
@@ -210,7 +210,7 @@ Commit it. It is the migration safety net.
 | 2 | SMS ingestion + parser + tests + permissions + reconciliation | **DONE** (117 tests + debug APK verified) |
 | 2.5 | Crypto live prices (Nobitex), Toman/USD switch, offline cache | **DONE** (167 tests + debug APK verified) |
 | 3 | Onboarding, transfers, charts, password-first app lock, privacy mode, JSON/CSV, theme, card and year filters | **DONE** (`v1.0.0`; implementation, unit tests and debug APK verified) |
-| 4 | Account budgets, savings goals, 50/30/20 insights | **DONE** (`v1.0.0`; per-month account budgets with end-of-month reminder and 80%/100% usage-threshold alerts, savings goals with quick top-ups, manual 50/30/20 insight and a tap-to-read dashboard donut; optional goal-to-transaction link not included by design) |
+| 4 | Account budgets, savings goals, 50/30/20 insights | **DONE** (`v1.0.0`, refined in `v1.0.1`; per-month account budgets with end-of-month reminder and 80%/100% usage-threshold alerts, savings goals with quick top-ups, manual 50/30/20 insight and a tap-to-read dashboard donut; optional goal-to-transaction link not included by design) |
 
 Additional module delivered with Phase 2: **Finance → digital assets** (popular coins,
 manual holdings, optional manual Rial value, wallet-connection stub). 0.3.0 adds live
@@ -296,6 +296,9 @@ loaded through a git-ignored `keystore.properties` at the repo root; never commi
 debug-signed `app-debug.apk` (`ir.hesabyar.app.debug`) stays attached for already-installed debug
 users. All four phases are shipped; the only intentionally omitted item is linking savings-goal
 contributions to transactions (4.2), which stays manual.
+`v1.0.1` removes the «نقشه راه» (Roadmap) section from Settings entirely: the «نقشه راه» heading,
+the Phase 4 row and the `RoadmapRow` composable are gone, so «درباره حساب‌یار» follows the display
+unit card directly. Both APKs (signed release and debug) are attached to the release.
 
 Detailed task lists and acceptance criteria: **`docs/PHASES.md`**.
 
@@ -320,7 +323,7 @@ Detailed task lists and acceptance criteria: **`docs/PHASES.md`**.
   picker allows today or any earlier day — future days are disabled and the next-month arrow stops
   at the current month, with the same rule enforced in the domain layer.
 - Seeded default Persian categories.
-- Settings/roadmap screen with privacy statement and display-unit choice.
+- Settings screen with privacy statement and display-unit choice.
 - Unit tests: Jalali, BIN, card/money/Persian digits, amount words, bidi isolation, account
   limit, save-account, add-transaction.
 

@@ -8,13 +8,13 @@ cloud sync. The UI is Persian and fully RTL, uses the **Vazirmatn** font and the
 network capability is the optional live crypto price feed from the public Nobitex API;
 everything else works without internet.
 
-> Status: **`v1.0.0` — Phases 1–4 are implemented and shipped.** The app covers manual accounts,
+> Status: **`v1.0.1` — Phases 1–4 are implemented and shipped.** The app covers manual accounts,
 > income/expense and transfers; on-device SMS parsing and import; live crypto prices (the only
 > network call); charts, privacy mode, app lock and JSON/CSV backup; per-account monthly budgets
 > with reminders and 80%/100% alerts; savings goals; and the manual 50/30/20 insight. The optional
 > link from savings-goal contributions to transactions is intentionally left out (goals are
-> manual). Release `v1.0.0` ships a signed, minified `app-release.apk` (package `ir.hesabyar.app`)
-> next to the debug-signed APK; see «Installing the APK and Play Protect» below.
+> manual). The latest release attaches a signed, minified `app-release.apk` (package
+> `ir.hesabyar.app`) next to the debug-signed APK; see «Installing the APK and Play Protect» below.
 > `docs/PHASES.md` is the acceptance checklist for a device pass.
 >
 > Release history: `v0.6.0` added first-launch onboarding, internal transfers, transaction
@@ -34,7 +34,8 @@ everything else works without internet.
 > month and moves forward up to today. `v0.9.4` shows each transaction's time of day and moved the
 > 50/30/20 amount entry into a dialog so the keyboard never covers the digits. `v0.9.5` added local
 > 80%/100% budget alerts (once per account and month, never containing amounts). `v1.0.0`
-> finalizes the release with no behavior change. The launcher label follows the device language
+> finalized the release with no behavior change and a signed release APK, and `v1.0.1` removed the
+> «نقشه راه» (Roadmap) section from Settings. The launcher label follows the device language
 > (`HesabYar` / `حساب‌یار`).
 
 ## Phase 1 features
@@ -154,13 +155,13 @@ Or open the project folder in Android Studio.
 
 ## Installing the APK and Play Protect
 
-The **v1.0.0 release attaches two APKs**:
+The **latest release (v1.0.1) attaches two APKs**:
 
 - **`app-release.apk` (recommended)** — the minified release build, package `ir.hesabyar.app`,
-  versionName `1.0.0`, signed with the project's own RSA 4096 release key (APK Signature Scheme
+  versionName `1.0.1`, signed with the project's own RSA 4096 release key (APK Signature Scheme
   v2). This is the normal app build. Build it with `./gradlew assembleRelease`.
 - **`app-debug.apk`** — the debug-signed build, package `ir.hesabyar.app.debug`, versionName
-  `1.0.0-debug`. It stays available so a phone already running the debug package can update in
+  `1.0.1-debug`. It stays available so a phone already running the debug package can update in
   place. New installs should use `app-release.apk`.
 
 Android shows an "unknown app / may be harmful" warning for any APK installed from a browser
@@ -203,10 +204,10 @@ with `./gradlew assembleRelease`; CI builds the debug APK only.
 | 2 | Bank SMS parsing, Persian parser, dedupe, permissions, tests | ✅ |
 | 2.5 | Live crypto prices (Nobitex), Toman/USD switch, offline cache | ✅ |
 | 3 | Internal transfers, charts, biometric lock, privacy mode, JSON/CSV | ✅ |
-| 4 | Monthly budgets, savings goals, 50/30/20 insights | ✅ 1.0.0 |
+| 4 | Monthly budgets, savings goals, 50/30/20 insights | ✅ 1.0.1 |
 
 Full details: [`docs/PHASES.md`](docs/PHASES.md) — developer/agent guide:
-[`AGENT.md`](AGENT.md). Release notes: [`release-notes-1.0.0.md`](release-notes-1.0.0.md).
+[`AGENT.md`](AGENT.md). Release notes: [`release-notes-1.0.1.md`](release-notes-1.0.1.md).
 
 ## Project layout
 

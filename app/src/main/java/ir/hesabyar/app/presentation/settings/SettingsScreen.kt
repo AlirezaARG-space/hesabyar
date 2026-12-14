@@ -240,19 +240,6 @@ fun SettingsScreen(
                 onSelect = viewModel::setAmountUnit,
             )
 
-            Text(
-                text = "نقشه راه",
-                style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.padding(top = 8.dp),
-            )
-
-            RoadmapRow(
-                title = "فاز ۴ — دستیار مالی",
-                subtitle = "بودجهٔ ماهانهٔ هر حساب (مستقل از دسته‌بندی، با امکان برنامه‌ریزی ماه بعد، " +
-                    "یادآور پایان ماه و هشدار ۸۰٪ و ۱۰۰٪ بودجه)، قلک پس‌انداز با افزودن سریع " +
-                    "مبلغ و تحلیل ۵۰/۳۰/۲۰ با ثبت دستی مبالغ فعال شدند.",
-            )
-
             SettingsCard(
                 icon = Icons.Outlined.Info,
                 title = "درباره حساب‌یار",
@@ -1173,56 +1160,6 @@ private fun SettingsCard(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-        }
-    }
-}
-
-@Composable
-private fun RoadmapRow(
-    title: String,
-    subtitle: String,
-    status: String = "تکمیل‌شده",
-) {
-    val done = status != "در انتظار"
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
-    ) {
-        Column(modifier = Modifier.padding(14.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.weight(1f),
-                )
-                Surface(
-                    shape = MaterialTheme.shapes.small,
-                    color = if (done) {
-                        MaterialTheme.colorScheme.primaryContainer
-                    } else {
-                        MaterialTheme.colorScheme.secondaryContainer
-                    },
-                ) {
-                    Text(
-                        text = status,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = if (done) {
-                            MaterialTheme.colorScheme.onPrimaryContainer
-                        } else {
-                            MaterialTheme.colorScheme.onSecondaryContainer
-                        },
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
-                    )
-                }
-            }
-            Spacer(Modifier.height(3.dp))
-            Text(
-                text = subtitle,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
         }
     }
 }
