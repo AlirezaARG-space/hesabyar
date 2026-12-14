@@ -75,6 +75,13 @@ class PreferencesRepositoryImpl @Inject constructor(
     override val budgetReminderNotifiedMonth: StateFlow<String?> =
         _budgetReminderNotifiedMonth.asStateFlow()
 
+    private val _budgetThresholdNotifiedKeys = MutableStateFlow(
+        // SharedPreferences hands back a live set; copy it so callers only see immutable snapshots.
+        preferences.getStringSet(KEY_BUDGET_THRESHOLD_KEYS, null)?.toSet().orEmpty(),
+    )
+    override val budgetThresholdNotifiedKeys: StateFlow<Set<String>> =
+        _budgetThresholdNotifiedKeys.asStateFlow()
+
     private val _insightStartMonth = MutableStateFlow(
         preferences.getString(KEY_INSIGHT_START_MONTH, null),
     )
@@ -169,6 +176,13 @@ class PreferencesRepositoryImpl @Inject constructor(
             preferences.edit().putString(KEY_BUDGET_REMINDER_MONTH, monthKey).apply()
         }
         _budgetReminderNotifiedMonth.value = monthKey
+    }
+
+    override fun addBudgetThresholdNotifiedKeys(keys: Set<String>) {
+        if (keys.isEmpty()) return
+        val merged = _budgetThresholdNotifiedKeys.value + keys
+        preferences.edit().putStringSet(KEY_BUDGET_THRESHOLD_KEYS, merged).apply()
+        _budgetThresholdNotifiedKeys.value = merged
     }
 
     override fun setInsightStartMonth(monthKey: String?) {
@@ -286,6 +300,7 @@ class PreferencesRepositoryImpl @Inject constructor(
         const val KEY_USER_NAME = "user_name"
         const val KEY_ONBOARDING_COMPLETED = "onboarding_completed"
         const val KEY_BUDGET_REMINDER_MONTH = "budget_reminder_notified_month"
+        const val KEY_BUDGET_THRESHOLD_KEYS = "budget_threshold_notified_keys"
         const val KEY_INSIGHT_START_MONTH = "insight_start_month"
         const val MAX_DETECTED_SENDERS = 25
         const val MAX_NAME_LENGTH = 40

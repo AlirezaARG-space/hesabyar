@@ -544,16 +544,18 @@ private fun BudgetReminderCard() {
             Spacer(Modifier.width(10.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = if (enabled) "یادآور پایان ماه فعال است" else "یادآور پایان ماه",
+                    text = if (enabled) "اعلان‌های بودجه فعال است" else "اعلان‌های بودجه",
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.Medium,
                 )
                 Spacer(Modifier.height(2.dp))
                 Text(
                     text = if (enabled) {
-                        "در روزهای آخر هر ماه، اگر بودجهٔ ماه بعد تعیین نشده باشد یک اعلان می‌گیرید."
+                        "هنگام رسیدن هزینه‌های هر حساب به ۸۰٪ و ۱۰۰٪ بودجه و در روزهای آخر ماه " +
+                            "برای تعیین بودجهٔ ماه بعد، اعلان محلی می‌گیرید."
                     } else {
-                        "آخر هر ماه، اگر بودجهٔ ماه بعد را تعیین نکرده باشید یادآوری می‌شوید."
+                        "هشدار ۸۰٪ و ۱۰۰٪ بودجهٔ هر حساب و یادآور تعیین بودجهٔ ماه بعد را با " +
+                            "اعلان محلی دریافت کنید."
                     },
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,

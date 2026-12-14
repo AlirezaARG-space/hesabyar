@@ -9,6 +9,12 @@ import ir.hesabyar.app.data.local.entity.TransactionWithDetails
 import ir.hesabyar.app.domain.model.TransactionType
 import kotlinx.coroutines.flow.Flow
 
+/** Expense total for one account inside a time range; feeds the 80% / 100% budget alerts. */
+data class AccountSpentRow(
+    val accountId: Long,
+    val spentRials: Long,
+)
+
 @Dao
 interface TransactionDao {
 
@@ -126,6 +132,20 @@ interface TransactionDao {
 
     @Query("SELECT * FROM transactions ORDER BY timestamp ASC")
     suspend fun getAll(): List<TransactionEntity>
+
+    @Query(
+        """
+        SELECT accountId, COALESCE(SUM(amountRials), 0) AS spentRials
+        FROM transactions
+        WHERE type = :type AND timestamp BETWEEN :fromTimestamp AND :toTimestamp
+        GROUP BY accountId
+        """,
+    )
+    suspend fun sumByAccount(
+        type: TransactionType,
+        fromTimestamp: Long,
+        toTimestamp: Long,
+    ): List<AccountSpentRow>
 
     @Query(
         """

@@ -399,7 +399,7 @@ Implementation is complete and unit-tested; on-device verification and human rev
 - [x] Free-form budget tag per account (placeholder «مثلاً حساب پس‌انداز»).
 - [x] End-of-month reminder (last three days) via WorkManager when next month has no budget,
       posted at most once per upcoming month; POST_NOTIFICATIONS requested from the budget screen.
-- [ ] Usage-threshold notifications at 80% and 100% (deferred to a later 4.x release).
+- [x] Usage-threshold notifications at 80% and 100% (per account, once per account and month).
 - [x] Budget overview screen + two-month selector + dashboard card; over-budget styling.
 - [x] Unit tests for month-scoped spend, remaining, percent, over-budget and reminder decisions.
 
@@ -407,6 +407,19 @@ Implementation is complete and unit-tested; on-device verification and human rev
 > automation leaves most rows uncategorized, so category budgets would undercount real spending.
 > Every `EXPENSE` row on the account counts; internal transfers and income do not. The upcoming
 > month starts empty on purpose, so the end-of-month reminder can prompt the user to plan it.
+>
+> Threshold note (0.9.5): after an expense dated inside the running Jalali month is inserted or
+> edited, `TransactionRepositoryImpl` asks `BudgetThresholdNotifier` to re-check the month. The pure
+> `BudgetThresholdPlanner` compares each active account's monthly spending with its budget:
+> `spent × 100 ≥ budget × 80` reaches the 80% alert and `spent ≥ budget` reaches the 100% alert.
+> Announced keys (`1405-9:<accountId>:80` and `:100`) are stored in local preferences so each alert
+> fires once per account and month across restarts; one large expense that jumps past 100% posts
+> only the 100% alert and records both keys; a new month starts fresh. Alerts go to the «هشدار
+> بودجه» channel, name the account label and Jalali month, and never include an amount. If the user
+> has not granted notification permission the keys are not recorded, so after enabling notifications
+> the current state is reported on the next expense. Income, transfers, backdated rows and accounts
+> without a budget never trigger alerts. The budget screen's notification card now asks for the
+> permission for both alerts and the end-of-month reminder.
 
 ### 4.2 Savings goals (قلک پس‌انداز)
 - [x] CRUD goals: title, target, current, optional deadline (screen + Jalali date picker).
@@ -481,7 +494,8 @@ Implementation is complete and unit-tested; on-device verification and human rev
 - Account budgets are per account and per month; planning the next month never changes this month.
 - In the last three days of a month, one local reminder is posted when the upcoming month has no
   budget for any active account; it is posted at most once per upcoming month.
-- Usage-threshold notifications at 80%/100% (per account) remain pending.
+- Usage-threshold notifications are posted locally at 80% and 100% of an account's monthly budget,
+  once per account, month and threshold, and never include amounts.
 - Savings goal progress and weekly suggestion are correct for edge dates.
 - A new or edited savings goal cannot carry a deadline in the past (today is allowed).
 - 50/30/20 suggestions are 50/30/20 of the month's income; actuals are the user's manual

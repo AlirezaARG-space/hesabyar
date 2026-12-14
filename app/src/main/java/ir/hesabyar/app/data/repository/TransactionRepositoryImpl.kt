@@ -1,11 +1,13 @@
 package ir.hesabyar.app.data.repository
 
+import android.util.Log
 import androidx.room.withTransaction
 import ir.hesabyar.app.data.local.AppDatabase
 import ir.hesabyar.app.data.local.dao.AccountDao
 import ir.hesabyar.app.data.local.dao.TransactionDao
 import ir.hesabyar.app.data.mapper.toDomain
 import ir.hesabyar.app.data.mapper.toEntity
+import ir.hesabyar.app.data.notification.BudgetThresholdNotifier
 import ir.hesabyar.app.domain.ledger.BalanceDeltas
 import ir.hesabyar.app.domain.model.Transaction
 import ir.hesabyar.app.domain.repository.TransactionRepository
@@ -19,6 +21,7 @@ class TransactionRepositoryImpl @Inject constructor(
     private val database: AppDatabase,
     private val transactionDao: TransactionDao,
     private val accountDao: AccountDao,
+    private val budgetThresholdNotifier: BudgetThresholdNotifier,
 ) : TransactionRepository {
 
     override fun observeAll(): Flow<List<Transaction>> =
@@ -45,34 +48,44 @@ class TransactionRepositoryImpl @Inject constructor(
     override suspend fun getAllDetailed(): List<Transaction> =
         transactionDao.getAllDetailed().map { it.toDomain() }
 
-    override suspend fun add(transaction: Transaction): Long = database.withTransaction {
-        val id = transactionDao.insert(transaction.copy(id = 0L).toEntity())
-        if (id == -1L) {
-            // Deduplicated by unique rawSmsHash: no balance change.
-            return@withTransaction -1L
+    override suspend fun add(transaction: Transaction): Long {
+        val id = database.withTransaction {
+            val id = transactionDao.insert(transaction.copy(id = 0L).toEntity())
+            if (id == -1L) {
+                // Deduplicated by unique rawSmsHash: no balance change.
+                return@withTransaction -1L
+            }
+            applyBalanceDelta(transaction, forward = true)
+            id
         }
-        applyBalanceDelta(transaction, forward = true)
-        id
+        if (id != -1L) {
+            checkBudgetThresholds(transaction = transaction, previous = null)
+        }
+        return id
     }
 
     override suspend fun update(transaction: Transaction) {
+        var previous: Transaction? = null
         database.withTransaction {
-            val previous = transactionDao.getById(transaction.id)?.toDomain()
+            val old = transactionDao.getById(transaction.id)?.toDomain()
                 ?: throw IllegalArgumentException("تراکنش پیدا نشد.")
+            previous = old
             // Revert the old row first so changing account, type or target stays balanced.
-            transactionDao.deleteById(previous.id)
-            applyBalanceDelta(previous, forward = false)
+            transactionDao.deleteById(old.id)
+            applyBalanceDelta(old, forward = false)
 
             transactionDao.insert(
                 transaction.copy(
-                    id = previous.id,
+                    id = old.id,
                     // The SMS hash is the dedupe key and must survive an edit.
-                    rawSmsHash = previous.rawSmsHash,
-                    isManual = previous.isManual,
+                    rawSmsHash = old.rawSmsHash,
+                    isManual = old.isManual,
                 ).toEntity(),
             )
             applyBalanceDelta(transaction, forward = true)
         }
+        // Only an edit that touched a current-month expense can push a budget over 80% or 100%.
+        checkBudgetThresholds(transaction = transaction, previous = previous)
     }
 
     override suspend fun delete(transaction: Transaction) {
@@ -94,5 +107,18 @@ class TransactionRepositoryImpl @Inject constructor(
         }
     }
 
+    /**
+     * Posts the local 80% / 100% budget alert when this write crossed a limit. Alerting must
+     * never break a committed transaction, so any failure is logged without amounts and ignored.
+     */
+    private suspend fun checkBudgetThresholds(transaction: Transaction, previous: Transaction?) {
+        runCatching { budgetThresholdNotifier.onTransactionWritten(transaction, previous) }
+            .onFailure { Log.w(TAG, "Budget threshold check failed") }
+    }
+
     override suspend fun count(): Int = transactionDao.count()
+
+    private companion object {
+        const val TAG = "TransactionRepository"
+    }
 }

@@ -59,6 +59,12 @@ interface PreferencesRepository {
     val budgetReminderNotifiedMonth: StateFlow<String?>
 
     /**
+     * Keys ("1405-9:3:80") of monthly budget thresholds (80% / 100%) already announced on this
+     * device. Kept per account, month and threshold so each alert is posted once across restarts.
+     */
+    val budgetThresholdNotifiedKeys: StateFlow<Set<String>>
+
+    /**
      * First Jalali month ("1405-09") the 50/30/20 insight may show, captured on this install's
      * first launch. The insight can move forward from here but never before it.
      */
@@ -94,6 +100,9 @@ interface PreferencesRepository {
     fun setOnboardingCompleted(completed: Boolean)
 
     fun setBudgetReminderNotifiedMonth(monthKey: String?)
+
+    /** Adds threshold keys to the notified set; existing keys are kept. */
+    fun addBudgetThresholdNotifiedKeys(keys: Set<String>)
 
     /** Stores the first month the 50/30/20 insight may show; null clears it. */
     fun setInsightStartMonth(monthKey: String?)

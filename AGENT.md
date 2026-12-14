@@ -200,7 +200,7 @@ Commit it. It is the migration safety net.
 | 2 | SMS ingestion + parser + tests + permissions + reconciliation | **DONE** (117 tests + debug APK verified) |
 | 2.5 | Crypto live prices (Nobitex), Toman/USD switch, offline cache | **DONE** (167 tests + debug APK verified) |
 | 3 | Onboarding, transfers, charts, password-first app lock, privacy mode, JSON/CSV, theme, card and year filters | **0.6.8 tagged** (implementation + unit tests; remaining device verification tracked in `docs/PHASES.md`) |
-| 4 | Account budgets, savings goals, 50/30/20 insights | **0.9.4** (per-month account budgets, end-of-month reminder, savings goals with quick top-ups and a manual 50/30/20 insight shipped; usage-threshold notifications pending) |
+| 4 | Account budgets, savings goals, 50/30/20 insights | **0.9.5** (per-month account budgets with end-of-month reminder and 80%/100% usage-threshold alerts, savings goals with quick top-ups, manual 50/30/20 insight and a tap-to-read dashboard donut) |
 
 Additional module delivered with Phase 2: **Finance → digital assets** (popular coins,
 manual holdings, optional manual Rial value, wallet-connection stub). 0.3.0 adds live
@@ -270,6 +270,13 @@ to the running month. A fresh install in دی therefore starts at دی; a device
 has a «ساعت» row), and the 50/30/20 plus button now opens a small amount dialog instead of an inline
 field, so the numeric keyboard can never hide the digits being typed. The per-entry delete list is
 always visible instead of only while the field is open.
+`v0.9.5` finishes 4.1's notification work: after an expense dated inside the running Jalali month is
+saved or edited, the app checks each active account that has a budget for that month and posts a
+local alert when its spending reaches 80% and again when it reaches 100%. The rule is the pure
+`BudgetThresholdPlanner`; each account/month/threshold key (`1405-9:3:80`) is remembered in local
+preferences so an alert is posted once even across restarts, a single large expense that jumps
+straight past 100% posts only the 100% alert, and the notification names the account label and
+month but never an amount. Income, transfers and backdated rows never trigger alerts.
 
 Detailed task lists and acceptance criteria: **`docs/PHASES.md`**.
 
@@ -370,7 +377,7 @@ Detailed task lists and acceptance criteria: **`docs/PHASES.md`**.
 
 ---
 
-## 8. What to do next (Phase 4 verification, then usage-threshold notifications)
+## 8. What to do next (Phase 4 verification)
 
 `v0.7.2` ships per-account, per-month budgets and the end-of-month reminder; `v0.8.0` adds savings
 goals. Verify on a device/emulator:
@@ -398,10 +405,17 @@ goals. Verify on a device/emulator:
    income shows the explanatory state instead of percentages. Categories and expenses do not affect
    the split. The screen opens on the stored install month and steps forward to the running month.
 
-Then continue Phase 4: usage-threshold notifications at 80%/100% (deferred from 4.1). The
-50/30/20 insight (4.3) is shipped in `v0.9.4` with manual per-month amounts, per-entry deletion,
-navigation bounded by the stored install month and a tap-to-read dashboard donut. Linking goal
-contributions to transactions is an open 4.2 decision and needs a human call first.
+10. Each active account with a budget for the running month posts an 80% alert when its current
+    month expenses reach 80% of the limit and a 100% alert when they reach the limit; each alert is
+    posted once per account and month, a jump straight past 100% posts only the 100% alert, and
+    income, transfers, backdated rows and accounts without a budget never alert. The notification
+    contains the account label and month, never an amount.
+
+The remaining Phase 4 open item is 4.2's optional link from savings-goal contributions to
+transactions (needs a human decision; goals stay manual until then). The 50/30/20 insight (4.3) is
+shipped in `v0.9.4` with manual per-month amounts, per-entry deletion, navigation bounded by the
+stored install month and a tap-to-read dashboard donut. After human review of `v0.9.5`, update the
+docs checklist and tag `v1.0.0`.
 
 Keep the privacy invariants: no raw SMS logging, every balance change is auditable (auto-
 apply is opt-out, not silent), and parser tests must stay green. Tag the release only after
