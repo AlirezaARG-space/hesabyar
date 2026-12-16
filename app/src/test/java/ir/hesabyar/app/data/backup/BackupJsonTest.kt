@@ -5,6 +5,7 @@ import ir.hesabyar.app.domain.backup.BackupAccountBudget
 import ir.hesabyar.app.domain.backup.BackupBucketEntry
 import ir.hesabyar.app.domain.backup.BackupCategory
 import ir.hesabyar.app.domain.backup.BackupData
+import ir.hesabyar.app.domain.backup.BackupDebt
 import ir.hesabyar.app.domain.backup.BackupFormatException
 import ir.hesabyar.app.domain.backup.BackupSavingsGoal
 import ir.hesabyar.app.domain.backup.BackupTransaction
@@ -80,6 +81,28 @@ class BackupJsonTest {
                 createdAt = 1_700_000_000_000L,
             ),
         ),
+        debts = listOf(
+            BackupDebt(
+                id = 41L,
+                title = "وام مسکن",
+                creditor = "بانک نمونه",
+                kind = "BANK",
+                accountId = 7L,
+                totalAmountRials = 20_000_000L,
+                paidAmountRials = 5_000_000L,
+                isContinuous = false,
+                dueTimestamp = 1_800_000_000_000L,
+                createdAt = 1_700_000_000_000L,
+            ),
+            BackupDebt(
+                id = 42L,
+                title = "قرض",
+                kind = "PERSONAL",
+                totalAmountRials = 1_000_000L,
+                paidAmountRials = 0L,
+                isContinuous = true,
+            ),
+        ),
     )
 
     @Test
@@ -95,6 +118,31 @@ class BackupJsonTest {
         assertEquals(9, decoded.accountBudgets.single().month)
         assertEquals(2_500_000L, decoded.bucketEntries.single().amountRials)
         assertEquals("NEEDS", decoded.bucketEntries.single().bucket)
+        assertEquals(2, decoded.debts.size)
+        assertEquals("وام مسکن", decoded.debts.first().title)
+        assertEquals("BANK", decoded.debts.first().kind)
+        assertEquals(20_000_000L, decoded.debts.first().totalAmountRials)
+        assertEquals(5_000_000L, decoded.debts.first().paidAmountRials)
+        assertEquals(true, decoded.debts.last().isContinuous)
+        assertNull(decoded.debts.last().dueTimestamp)
+    }
+
+    @Test
+    fun `backup written before debts existed still validates`() {
+        val withDebts = BackupJson.encode(snapshot)
+        val withoutDebts = withDebts
+            .replace(Regex(",\\s*\"debts\":\\s*\\[[\\s\\S]*?\\]\\s*\\}"), "\n}")
+            .replace(Regex("\"checksum\": \"[0-9a-f]+\""), "\"checksum\": \"\"")
+        val legacy = withoutDebts.replace(
+            "\"checksum\": \"\"",
+            "\"checksum\": \"${sha256(withoutDebts)}\"",
+        )
+
+        val decoded = BackupJson.decode(legacy)
+
+        assertTrue(decoded.debts.isEmpty())
+        assertEquals(1, decoded.transactions.size)
+        assertEquals(2_500_000L, decoded.bucketEntries.single().amountRials)
     }
 
     @Test

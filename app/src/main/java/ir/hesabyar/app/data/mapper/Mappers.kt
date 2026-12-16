@@ -5,6 +5,7 @@ import ir.hesabyar.app.data.local.entity.BucketEntryEntity
 import ir.hesabyar.app.data.local.entity.CategoryEntity
 import ir.hesabyar.app.data.local.entity.CryptoAssetEntity
 import ir.hesabyar.app.data.local.entity.CryptoWalletEntity
+import ir.hesabyar.app.data.local.entity.DebtEntity
 import ir.hesabyar.app.data.local.entity.ReconciliationEntity
 import ir.hesabyar.app.data.local.entity.SavingsGoalEntity
 import ir.hesabyar.app.data.local.entity.SmsInboxEntity
@@ -15,6 +16,7 @@ import ir.hesabyar.app.domain.model.BucketEntry
 import ir.hesabyar.app.domain.model.Category
 import ir.hesabyar.app.domain.model.CryptoAsset
 import ir.hesabyar.app.domain.model.CryptoWallet
+import ir.hesabyar.app.domain.model.Debt
 import ir.hesabyar.app.domain.model.Reconciliation
 import ir.hesabyar.app.domain.model.SavingsGoal
 import ir.hesabyar.app.domain.model.Transaction
@@ -132,6 +134,32 @@ fun SavingsGoal.toEntity(): SavingsGoalEntity = SavingsGoalEntity(
     targetAmountRials = targetAmountRials,
     currentAmountRials = currentAmountRials,
     deadlineTimestamp = deadlineTimestamp,
+)
+
+fun DebtEntity.toDomain(): Debt = Debt(
+    id = id,
+    title = title,
+    creditor = creditor,
+    kind = kind,
+    accountId = accountId,
+    totalAmountRials = totalAmountRials,
+    paidAmountRials = paidAmountRials,
+    isContinuous = isContinuous,
+    dueTimestamp = dueTimestamp,
+    createdAt = createdAt,
+)
+
+fun Debt.toEntity(): DebtEntity = DebtEntity(
+    id = id,
+    title = title,
+    creditor = creditor,
+    kind = kind,
+    accountId = accountId,
+    totalAmountRials = totalAmountRials,
+    paidAmountRials = paidAmountRials,
+    isContinuous = isContinuous,
+    dueTimestamp = dueTimestamp,
+    createdAt = createdAt,
 )
 
 fun SmsInboxEntity.toDomain(): UnassignedSms = UnassignedSms(

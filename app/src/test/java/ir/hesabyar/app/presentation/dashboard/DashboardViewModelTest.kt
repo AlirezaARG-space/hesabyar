@@ -3,6 +3,8 @@ package ir.hesabyar.app.presentation.dashboard
 import ir.hesabyar.app.domain.model.Account
 import ir.hesabyar.app.domain.model.AccountBudget
 import ir.hesabyar.app.domain.model.BucketEntry
+import ir.hesabyar.app.domain.model.Debt
+import ir.hesabyar.app.domain.model.DebtKind
 import ir.hesabyar.app.domain.model.SavingsGoal
 import ir.hesabyar.app.domain.model.SpendingBucket
 import ir.hesabyar.app.domain.model.Transaction
@@ -10,6 +12,7 @@ import ir.hesabyar.app.domain.model.TransactionType
 import ir.hesabyar.app.testutil.FakeAccountBudgetRepository
 import ir.hesabyar.app.testutil.FakeAccountRepository
 import ir.hesabyar.app.testutil.FakeBucketEntryRepository
+import ir.hesabyar.app.testutil.FakeDebtRepository
 import ir.hesabyar.app.testutil.FakePreferencesRepository
 import ir.hesabyar.app.testutil.FakeSavingsGoalRepository
 import ir.hesabyar.app.testutil.FakeTransactionRepository
@@ -60,6 +63,7 @@ class DashboardViewModelTest {
 
     private suspend fun buildViewModel(
         bucketEntries: List<BucketEntry> = emptyList(),
+        debts: List<Debt> = emptyList(),
     ): DashboardViewModel {
         val transactions = FakeTransactionRepository()
         transactions.add(
@@ -116,7 +120,50 @@ class DashboardViewModelTest {
             ),
             preferencesRepository = FakePreferencesRepository(),
             bucketEntryRepository = FakeBucketEntryRepository(bucketEntries),
+            debtRepository = FakeDebtRepository(debts),
         )
+    }
+
+    @Test
+    fun `debt summary reflects recorded debts`() = runTest {
+        val dueSoon = JalaliDate.today().plusDays(3)
+        val overdue = JalaliDate.today().plusDays(-2)
+        val state = buildViewModel(
+            debts = listOf(
+                Debt(
+                    id = 1L,
+                    title = "وام",
+                    kind = DebtKind.BANK,
+                    accountId = 1L,
+                    totalAmountRials = 10_000_000L,
+                    paidAmountRials = 4_000_000L,
+                    dueTimestamp = dueSoon.startOfDayMillis(),
+                ),
+                Debt(
+                    id = 2L,
+                    title = "قرض",
+                    kind = DebtKind.PERSONAL,
+                    totalAmountRials = 2_000_000L,
+                    paidAmountRials = 500_000L,
+                    dueTimestamp = overdue.startOfDayMillis(),
+                ),
+                Debt(
+                    id = 3L,
+                    title = "مستمر",
+                    kind = DebtKind.PERSONAL,
+                    totalAmountRials = 1_000_000L,
+                    paidAmountRials = 1_000_000L,
+                    isContinuous = true,
+                ),
+            ),
+        ).uiState.first { !it.isLoading }
+
+        assertEquals(3, state.debtSummary.debtCount)
+        assertEquals(2, state.debtSummary.activeCount)
+        assertEquals(1, state.debtSummary.overdueCount)
+        assertEquals(13_000_000L, state.debtSummary.totalRials)
+        assertEquals(5_500_000L, state.debtSummary.paidRials)
+        assertEquals(7_500_000L, state.debtSummary.remainingRials)
     }
 
     @Test

@@ -521,6 +521,39 @@ Implementation is complete and unit-tested; on-device verification and human rev
 
 ---
 
+## Phase 5 — Debt tracking ✅ (v1.1.0)
+
+**Goal:** let the user record money they owe and follow it down over time, without touching
+account balances.
+
+- [x] Add a debt with title, original amount, already-paid amount and optional creditor.
+- [x] Debt kind: «بانکی» (bank) or «شخصی / سایر» (personal); bank debts can link to one of the
+      user's accounts (optional; account deletion clears the link with `ON DELETE SET NULL`).
+- [x] Timing: due-dated (Jalali date picker; past dates allowed for already-overdue debts) or
+      continuous (no due date, never overdue).
+- [x] Derived status: remaining = total − paid, paid percent, progress, days left, due today,
+      overdue; settled debts are never overdue.
+- [x] Repayment dialog adds on top of the paid amount, caps at the original amount, rejects
+      overpayment and offers a «تسویهٔ کامل» shortcut; editing corrects paid/title/type/timing.
+- [x] Debt list sorted with overdue/soonest active debts first, continuous next, settled last;
+      summary card with remaining, active count, paid progress and overdue count.
+- [x] Dashboard «بدهی‌ها» card (remaining, active count, progress, overdue count) opening the
+      debts screen; Rials stored, Toman/Rial display and privacy mode mask every amount.
+- [x] Room schema v8: `debts` table, `MIGRATION_7_8` and exported `8.json`.
+- [x] JSON backup includes debts; restore keeps valid rows and drops links to missing accounts.
+- [x] Unit tests for debt math/status/summary, debts view-model CRUD, validation, payments,
+      ordering and dashboard summary; backup round-trip and legacy-file coverage.
+
+> Design note (1.1.0): debts are **manual tracking**, mirroring savings goals in reverse. Paid
+> amounts are recorded by hand; repayments do not create transactions and debt balances do not
+> change account balances, so the user's ledger stays truthful to the bank. A debt is stored with
+> `totalAmountRials`, `paidAmountRials`, `isContinuous` and nullable `dueTimestamp`; the
+> calculator clamps remaining at zero and treats only active due-dated debts whose date passed as
+> overdue. Account-linked debts are scoped to the linked account's label, not to dashboard card
+> filtering. Due-date notifications for debts are not part of 1.1.0.
+
+---
+
 ## Cross-cutting gates (every phase)
 
 - [x] `./gradlew testDebugUnitTest` and `assembleDebug` green.

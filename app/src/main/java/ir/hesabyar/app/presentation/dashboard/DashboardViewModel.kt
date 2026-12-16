@@ -7,18 +7,22 @@ import ir.hesabyar.app.domain.analytics.AccountBudgetCalculator
 import ir.hesabyar.app.domain.analytics.AccountBudgetSummary
 import ir.hesabyar.app.domain.analytics.AnalyticsCalculator
 import ir.hesabyar.app.domain.analytics.BucketSplit
+import ir.hesabyar.app.domain.analytics.DebtCalculator
+import ir.hesabyar.app.domain.analytics.DebtSummary
 import ir.hesabyar.app.domain.analytics.FiftyThirtyTwentyCalculator
 import ir.hesabyar.app.domain.analytics.MonthSeries
 import ir.hesabyar.app.domain.analytics.SavingsGoalCalculator
 import ir.hesabyar.app.domain.analytics.SavingsSummary
 import ir.hesabyar.app.domain.model.Account
 import ir.hesabyar.app.domain.model.BucketEntry
+import ir.hesabyar.app.domain.model.Debt
 import ir.hesabyar.app.domain.model.SavingsGoal
 import ir.hesabyar.app.domain.model.Transaction
 import ir.hesabyar.app.domain.model.TransactionType
 import ir.hesabyar.app.domain.repository.AccountBudgetRepository
 import ir.hesabyar.app.domain.repository.AccountRepository
 import ir.hesabyar.app.domain.repository.BucketEntryRepository
+import ir.hesabyar.app.domain.repository.DebtRepository
 import ir.hesabyar.app.domain.repository.PreferencesRepository
 import ir.hesabyar.app.domain.repository.SavingsGoalRepository
 import ir.hesabyar.app.domain.repository.TransactionRepository
@@ -53,6 +57,7 @@ data class DashboardUiState(
     val monthSeries: List<MonthSeries> = emptyList(),
     val budgetSummary: AccountBudgetSummary = AccountBudgetSummary(),
     val savingsSummary: SavingsSummary = SavingsSummary(),
+    val debtSummary: DebtSummary = DebtSummary(),
     val recentTransactions: List<Transaction> = emptyList(),
     val amountUnit: AmountUnit = AmountUnit.TOMAN,
     val privacyMode: Boolean = false,
@@ -70,6 +75,7 @@ class DashboardViewModel @Inject constructor(
     transactionRepository: TransactionRepository,
     budgetRepository: AccountBudgetRepository,
     savingsGoalRepository: SavingsGoalRepository,
+    debtRepository: DebtRepository,
     bucketEntryRepository: BucketEntryRepository,
     private val preferencesRepository: PreferencesRepository,
 ) : ViewModel() {
@@ -82,6 +88,7 @@ class DashboardViewModel @Inject constructor(
         val accountId: Long?,
         val savingsGoals: List<SavingsGoal>,
         val bucketEntries: List<BucketEntry>,
+        val debts: List<Debt>,
     )
 
     private val monthWindow = combine(
@@ -91,8 +98,9 @@ class DashboardViewModel @Inject constructor(
         selectedMonth.flatMapLatest { month ->
             bucketEntryRepository.observeForMonth(month.year, month.month)
         },
-    ) { month, id, goals, entries ->
-        MonthWindow(month, id, goals, entries)
+        debtRepository.observeAll(),
+    ) { month, id, goals, entries, debts ->
+        MonthWindow(month, id, goals, entries, debts)
     }
 
     private data class DisplayPrefs(
@@ -176,6 +184,7 @@ class DashboardViewModel @Inject constructor(
                 month = window.month,
             ),
             savingsSummary = SavingsGoalCalculator.summarize(window.savingsGoals),
+            debtSummary = DebtCalculator.summarize(window.debts, today),
             recentTransactions = monthTransactions.take(6),
             amountUnit = prefs.amountUnit,
             privacyMode = prefs.privacyMode,

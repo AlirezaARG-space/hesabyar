@@ -14,11 +14,13 @@ import ir.hesabyar.app.data.local.MIGRATION_3_4
 import ir.hesabyar.app.data.local.MIGRATION_4_5
 import ir.hesabyar.app.data.local.MIGRATION_5_6
 import ir.hesabyar.app.data.local.MIGRATION_6_7
+import ir.hesabyar.app.data.local.MIGRATION_7_8
 import ir.hesabyar.app.data.local.dao.AccountBudgetDao
 import ir.hesabyar.app.data.local.dao.AccountDao
 import ir.hesabyar.app.data.local.dao.BucketEntryDao
 import ir.hesabyar.app.data.local.dao.CategoryDao
 import ir.hesabyar.app.data.local.dao.CryptoDao
+import ir.hesabyar.app.data.local.dao.DebtDao
 import ir.hesabyar.app.data.local.dao.ReconciliationDao
 import ir.hesabyar.app.data.local.dao.SavingsGoalDao
 import ir.hesabyar.app.data.local.dao.SmsInboxDao
@@ -40,6 +42,7 @@ object DatabaseModule {
                 MIGRATION_4_5,
                 MIGRATION_5_6,
                 MIGRATION_6_7,
+                MIGRATION_7_8,
             )
             .build()
 
@@ -61,6 +64,9 @@ object DatabaseModule {
 
     @Provides
     fun provideSavingsGoalDao(database: AppDatabase): SavingsGoalDao = database.savingsGoalDao()
+
+    @Provides
+    fun provideDebtDao(database: AppDatabase): DebtDao = database.debtDao()
 
     @Provides
     fun provideSmsInboxDao(database: AppDatabase): SmsInboxDao = database.smsInboxDao()

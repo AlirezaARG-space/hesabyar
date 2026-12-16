@@ -86,6 +86,7 @@ hesabyar/
 │       │   │   ├── accounts/     # list + add/edit form
 │       │   │   ├── components/   # bank card, transaction row, Jalali picker
 │       │   │   ├── dashboard/
+│       │   │   ├── debts/         # bank, personal, due-dated and continuous debts + payments
 │       │   │   ├── finance/      # digital-asset wallets + live prices
 │       │   │   ├── navigation/
 │       │   │   ├── onboarding/   # first-launch name → lock → first account → ready
@@ -128,7 +129,9 @@ concrete build-time reason; the package boundaries already enforce the layers.
 10. **Room migrations matter.** v1 is the original baseline; v2 adds SMS review,
     reconciliation and crypto tables via `MIGRATION_1_2`; v3 adds `balanceAfterRials` via
     `MIGRATION_2_3`; v4 adds account budget columns via `MIGRATION_3_4`; v5 adds the
-    `account_budgets` table via `MIGRATION_4_5`. For every schema change:
+    `account_budgets` table via `MIGRATION_4_5`; v6 adds the legacy `categories.spendingBucket`
+    via `MIGRATION_5_6`; v7 adds `bucket_entries` via `MIGRATION_6_7`; v8 adds `debts` via
+    `MIGRATION_7_8`. For every schema change:
     bump version, write a `Migration`, add/execute a migration check, commit the exported
     schema JSON (`1.json`, `2.json`, …). Never add `fallbackToDestructiveMigration()`.
 
@@ -211,6 +214,7 @@ Commit it. It is the migration safety net.
 | 2.5 | Crypto live prices (Nobitex), Toman/USD switch, offline cache | **DONE** (167 tests + debug APK verified) |
 | 3 | Onboarding, transfers, charts, password-first app lock, privacy mode, JSON/CSV, theme, card and year filters | **DONE** (`v1.0.0`; implementation, unit tests and debug APK verified) |
 | 4 | Account budgets, savings goals, 50/30/20 insights | **DONE** (`v1.0.0`, refined in `v1.0.1`; per-month account budgets with end-of-month reminder and 80%/100% usage-threshold alerts, savings goals with quick top-ups, manual 50/30/20 insight and a tap-to-read dashboard donut; optional goal-to-transaction link not included by design) |
+| 5 | Debt tracking (bank, personal, continuous) | **DONE** (`v1.1.0`; due-dated or continuous debts, optional account link for bank debts, manual repayments, dashboard card, Room v8, backup support) |
 
 Additional module delivered with Phase 2: **Finance → digital assets** (popular coins,
 manual holdings, optional manual Rial value, wallet-connection stub). 0.3.0 adds live
@@ -299,6 +303,16 @@ contributions to transactions (4.2), which stays manual.
 `v1.0.1` removes the «نقشه راه» (Roadmap) section from Settings entirely: the «نقشه راه» heading,
 the Phase 4 row and the `RoadmapRow` composable are gone, so «درباره حساب‌یار» follows the display
 unit card directly. Both APKs (signed release and debug) are attached to the release.
+`v1.1.0` adds debt tracking («بدهی‌ها»): money the user owes, with an original amount and the
+amount already paid (remaining is always `total - paid`). Each debt is either due-dated (Jalali
+date, past dates allowed so older overdue debts can be entered) or continuous (no due date, never
+overdue), and bank debts can optionally link to one of the user's accounts (`debts.accountId`,
+`ON DELETE SET NULL`). Repayments are recorded by hand through a dialog that adds on top and
+rejects overpayment; settled debts show «تسویه شد» and leave the active count. The screen is
+reached from a new dashboard «بدهی‌ها» card, which shows remaining, active count, paid progress
+and overdue count. Schema v8 adds the `debts` table (migration 7→8 and `8.json`); JSON backup
+exports/restores debts. Debts are manual tracking only and do not change account balances or
+create transactions.
 
 Detailed task lists and acceptance criteria: **`docs/PHASES.md`**.
 
@@ -401,9 +415,10 @@ Detailed task lists and acceptance criteria: **`docs/PHASES.md`**.
 
 ## 8. What to do next (post-1.0)
 
-`v1.0.0` ships all four phases. The Phase 4 verification list below remains the manual acceptance
-checklist for a device pass; the only open, intentionally optional item is 4.2's link from
-savings-goal contributions to transactions (goals stay manual unless a human asks for it).
+`v1.1.0` adds debt tracking on top of Phases 1–4. The Phase 4 verification list below remains the
+manual acceptance checklist for a device pass; the only open, intentionally optional item is 4.2's
+link from savings-goal contributions to transactions (goals stay manual unless a human asks for
+it). Debt due-date reminders and linking a repayment to a transaction are not implemented yet.
 
 Per-account, per-month budgets and the end-of-month reminder shipped in `v0.7.2`; savings goals
 in `v0.8.0`. Verify on a device/emulator:

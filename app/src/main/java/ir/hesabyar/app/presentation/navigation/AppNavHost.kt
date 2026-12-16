@@ -32,6 +32,7 @@ import ir.hesabyar.app.presentation.accounts.AccountFormScreen
 import ir.hesabyar.app.presentation.accounts.AccountsScreen
 import ir.hesabyar.app.presentation.budgets.BudgetsScreen
 import ir.hesabyar.app.presentation.dashboard.DashboardScreen
+import ir.hesabyar.app.presentation.debts.DebtsScreen
 import ir.hesabyar.app.presentation.finance.FinanceScreen
 import ir.hesabyar.app.presentation.insights.InsightsScreen
 import ir.hesabyar.app.presentation.savings.SavingsGoalsScreen
@@ -50,6 +51,7 @@ sealed class AppDestination(val route: String) {
     data object SmsReview : AppDestination("sms_review")
     data object Budgets : AppDestination("budgets")
     data object SavingsGoals : AppDestination("savings_goals")
+    data object Debts : AppDestination("debts")
     data object Insights : AppDestination("insights")
 
     data object AccountForm : AppDestination("account_form?accountId={accountId}") {
@@ -158,6 +160,11 @@ fun AppNavHost() {
                             launchSingleTop = true
                         }
                     },
+                    onNavigateToDebts = {
+                        navController.navigate(AppDestination.Debts.route) {
+                            launchSingleTop = true
+                        }
+                    },
                     onNavigateToInsights = {
                         navController.navigate(AppDestination.Insights.route) {
                             launchSingleTop = true
@@ -207,6 +214,10 @@ fun AppNavHost() {
 
             composable(AppDestination.SavingsGoals.route) {
                 SavingsGoalsScreen(onBack = { navController.popBackStack() })
+            }
+
+            composable(AppDestination.Debts.route) {
+                DebtsScreen(onBack = { navController.popBackStack() })
             }
 
             composable(AppDestination.Insights.route) {

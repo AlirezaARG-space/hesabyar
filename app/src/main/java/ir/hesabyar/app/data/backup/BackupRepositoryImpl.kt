@@ -7,12 +7,14 @@ import ir.hesabyar.app.data.local.dao.AccountBudgetDao
 import ir.hesabyar.app.data.local.dao.AccountDao
 import ir.hesabyar.app.data.local.dao.BucketEntryDao
 import ir.hesabyar.app.data.local.dao.CategoryDao
+import ir.hesabyar.app.data.local.dao.DebtDao
 import ir.hesabyar.app.data.local.dao.SavingsGoalDao
 import ir.hesabyar.app.data.local.dao.TransactionDao
 import ir.hesabyar.app.data.local.entity.AccountBudgetEntity
 import ir.hesabyar.app.data.local.entity.AccountEntity
 import ir.hesabyar.app.data.local.entity.BucketEntryEntity
 import ir.hesabyar.app.data.local.entity.CategoryEntity
+import ir.hesabyar.app.data.local.entity.DebtEntity
 import ir.hesabyar.app.data.local.entity.SavingsGoalEntity
 import ir.hesabyar.app.data.local.entity.TransactionEntity
 import ir.hesabyar.app.domain.backup.BackupAccount
@@ -20,9 +22,11 @@ import ir.hesabyar.app.domain.backup.BackupAccountBudget
 import ir.hesabyar.app.domain.backup.BackupBucketEntry
 import ir.hesabyar.app.domain.backup.BackupCategory
 import ir.hesabyar.app.domain.backup.BackupData
+import ir.hesabyar.app.domain.backup.BackupDebt
 import ir.hesabyar.app.domain.backup.BackupSavingsGoal
 import ir.hesabyar.app.domain.backup.BackupSummary
 import ir.hesabyar.app.domain.backup.BackupTransaction
+import ir.hesabyar.app.domain.model.DebtKind
 import ir.hesabyar.app.domain.model.SpendingBucket
 import ir.hesabyar.app.domain.model.TransactionType
 import ir.hesabyar.app.domain.repository.BackupRepository
@@ -40,6 +44,7 @@ class BackupRepositoryImpl @Inject constructor(
     private val bucketEntryDao: BucketEntryDao,
     private val transactionDao: TransactionDao,
     private val savingsGoalDao: SavingsGoalDao,
+    private val debtDao: DebtDao,
 ) : BackupRepository {
 
     override suspend fun export(): BackupData {
@@ -109,6 +114,21 @@ class BackupRepositoryImpl @Inject constructor(
             )
         }
 
+        val debts = debtDao.getAll().map { entity ->
+            BackupDebt(
+                id = entity.id,
+                title = entity.title,
+                creditor = entity.creditor,
+                kind = entity.kind.name,
+                accountId = entity.accountId,
+                totalAmountRials = entity.totalAmountRials,
+                paidAmountRials = entity.paidAmountRials,
+                isContinuous = entity.isContinuous,
+                dueTimestamp = entity.dueTimestamp,
+                createdAt = entity.createdAt,
+            )
+        }
+
         return BackupData(
             appVersion = BuildConfig.VERSION_NAME,
             accounts = accounts,
@@ -117,6 +137,7 @@ class BackupRepositoryImpl @Inject constructor(
             savingsGoals = goals,
             accountBudgets = budgets,
             bucketEntries = bucketEntries,
+            debts = debts,
         )
     }
 
@@ -169,11 +190,21 @@ class BackupRepositoryImpl @Inject constructor(
                     entry.year > 0
             }
             .distinctBy { it.id }
+        val validDebts = data.debts
+            .filter { debt ->
+                debt.id > 0L &&
+                    debt.title.isNotBlank() &&
+                    debt.kind in VALID_DEBT_KINDS &&
+                    debt.totalAmountRials > 0L &&
+                    debt.paidAmountRials in 0L..debt.totalAmountRials
+            }
+            .distinctBy { it.id }
 
         database.withTransaction {
             // Children first: accounts delete cascades into transactions and budgets.
             transactionDao.deleteAll()
             accountBudgetDao.deleteAll()
+            debtDao.deleteAll()
             accountDao.deleteAll()
             categoryDao.deleteAll()
             bucketEntryDao.deleteAll()
@@ -256,6 +287,23 @@ class BackupRepositoryImpl @Inject constructor(
                     )
                 },
             )
+            debtDao.insertAll(
+                validDebts.map { debt ->
+                    val continuous = debt.isContinuous || debt.dueTimestamp == null
+                    DebtEntity(
+                        id = debt.id,
+                        title = debt.title,
+                        creditor = debt.creditor,
+                        kind = DebtKind.valueOf(debt.kind),
+                        accountId = debt.accountId?.takeIf { it in accountIds },
+                        totalAmountRials = debt.totalAmountRials,
+                        paidAmountRials = debt.paidAmountRials,
+                        isContinuous = continuous,
+                        dueTimestamp = if (continuous) null else debt.dueTimestamp,
+                        createdAt = debt.createdAt,
+                    )
+                },
+            )
         }
 
         return BackupSummary(
@@ -266,6 +314,7 @@ class BackupRepositoryImpl @Inject constructor(
             skippedTransactions = skipped,
             accountBudgets = validBudgets.size + legacyBudgets.size,
             bucketEntries = validBucketEntries.size,
+            debts = validDebts.size,
         )
     }
 
@@ -291,5 +340,6 @@ class BackupRepositoryImpl @Inject constructor(
             TransactionType.INTERNAL_TRANSFER.name,
         )
         val VALID_BUCKETS = SpendingBucket.entries.map { it.name }.toSet()
+        val VALID_DEBT_KINDS = DebtKind.entries.map { it.name }.toSet()
     }
 }

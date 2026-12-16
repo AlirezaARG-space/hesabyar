@@ -158,7 +158,8 @@ class SettingsViewModel @Inject constructor(
             val snapshot = backupRepository.export()
             writeText(uri, BackupJson.encode(snapshot))
             val count = snapshot.accounts.size + snapshot.categories.size +
-                snapshot.transactions.size + snapshot.savingsGoals.size
+                snapshot.transactions.size + snapshot.savingsGoals.size +
+                snapshot.accountBudgets.size + snapshot.bucketEntries.size + snapshot.debts.size
             BackupUiState(
                 message = "پشتیبان با ${PersianDigits.toPersian(count)} رکورد ذخیره شد.",
             )

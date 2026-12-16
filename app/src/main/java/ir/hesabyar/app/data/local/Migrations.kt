@@ -245,3 +245,36 @@ val MIGRATION_6_7 = object : Migration(6, 7) {
         )
     }
 }
+
+/**
+ * v7 -> v8: debts the user owes.
+ *
+ * A debt is either due-dated (`isContinuous` 0 with `dueTimestamp`) or continuous (no deadline).
+ * Bank debts can point at one of the user's accounts; deleting that account clears the link
+ * (`ON DELETE SET NULL`) but keeps the debt itself.
+ */
+val MIGRATION_7_8 = object : Migration(7, 8) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS `debts` (
+                `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                `title` TEXT NOT NULL,
+                `creditor` TEXT,
+                `kind` TEXT NOT NULL,
+                `accountId` INTEGER,
+                `totalAmountRials` INTEGER NOT NULL,
+                `paidAmountRials` INTEGER NOT NULL,
+                `isContinuous` INTEGER NOT NULL,
+                `dueTimestamp` INTEGER,
+                `createdAt` INTEGER NOT NULL,
+                FOREIGN KEY(`accountId`) REFERENCES `accounts`(`id`)
+                    ON UPDATE NO ACTION ON DELETE SET NULL
+            )
+            """.trimIndent(),
+        )
+        db.execSQL(
+            "CREATE INDEX IF NOT EXISTS `index_debts_accountId` ON `debts` (`accountId`)",
+        )
+    }
+}

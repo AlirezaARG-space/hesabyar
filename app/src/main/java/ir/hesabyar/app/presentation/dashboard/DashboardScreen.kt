@@ -25,6 +25,7 @@ import androidx.compose.material.icons.outlined.ArrowDropDown
 import androidx.compose.material.icons.outlined.ArrowUpward
 import androidx.compose.material.icons.outlined.ChevronLeft
 import androidx.compose.material.icons.outlined.ChevronRight
+import androidx.compose.material.icons.outlined.CreditScore
 import androidx.compose.material.icons.outlined.Insights
 import androidx.compose.material.icons.outlined.ReceiptLong
 import androidx.compose.material.icons.outlined.Savings
@@ -85,6 +86,7 @@ fun DashboardScreen(
     onNavigateToTransactions: () -> Unit,
     onNavigateToBudgets: () -> Unit,
     onNavigateToSavingsGoals: () -> Unit,
+    onNavigateToDebts: () -> Unit,
     onNavigateToInsights: () -> Unit,
     onAddAccount: () -> Unit,
     onEditAccount: (Long) -> Unit,
@@ -144,6 +146,10 @@ fun DashboardScreen(
 
             item {
                 SavingsCard(state = state, onClick = onNavigateToSavingsGoals)
+            }
+
+            item {
+                DebtsCard(state = state, onClick = onNavigateToDebts)
             }
 
             item {
@@ -688,6 +694,129 @@ private fun SavingsCard(state: DashboardUiState, onClick: () -> Unit) {
                     style = MaterialTheme.typography.labelSmall,
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.primary,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun DebtsCard(state: DashboardUiState, onClick: () -> Unit) {
+    val summary = state.debtSummary
+    val unit = state.amountUnit
+    Surface(
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.surface,
+        tonalElevation = 1.dp,
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        imageVector = Icons.Outlined.CreditScore,
+                        contentDescription = null,
+                        tint = if (summary.overdueCount > 0) {
+                            MaterialTheme.colorScheme.error
+                        } else {
+                            MaterialTheme.colorScheme.primary
+                        },
+                        modifier = Modifier.size(20.dp),
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        text = "بدهی‌ها",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                }
+                Text(
+                    text = if (summary.hasDebts) "مدیریت" else "ثبت بدهی",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            }
+
+            if (!summary.hasDebts) {
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    text = "هنوز بدهی‌ای ثبت نکرده‌اید. بدهی‌های بانکی، قرض‌ها یا بدهی‌های مستمر را " +
+                        "ثبت کنید تا باقی‌مانده و سررسیدشان را ببینید.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                return@Column
+            }
+
+            Spacer(Modifier.height(10.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.Bottom,
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "باقی‌ماندهٔ بدهی‌ها",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Spacer(Modifier.height(2.dp))
+                    Text(
+                        text = privateMoney(summary.remainingRials, unit),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = if (summary.overdueCount > 0) {
+                            MaterialTheme.colorScheme.error
+                        } else {
+                            MaterialTheme.colorScheme.onSurface
+                        },
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    text = "${PersianDigits.toPersian(summary.activeCount)} بدهی فعال",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Spacer(Modifier.height(8.dp))
+            BudgetProgressBar(fraction = summary.progressFraction, overBudget = false)
+            Spacer(Modifier.height(6.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = if (summary.overdueCount > 0) {
+                        "${PersianDigits.toPersian(summary.overdueCount)} بدهی سررسید گذشته"
+                    } else if (summary.activeCount == 0) {
+                        "همهٔ بدهی‌ها تسویه شده‌اند"
+                    } else {
+                        "پرداخت‌شده: ${PersianDigits.toPersian(summary.paidPercent)}٪"
+                    },
+                    style = MaterialTheme.typography.labelSmall,
+                    color = if (summary.overdueCount > 0) {
+                        MaterialTheme.colorScheme.error
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
+                    fontWeight = if (summary.overdueCount > 0) FontWeight.SemiBold else FontWeight.Normal,
+                )
+                Text(
+                    text = "${privateDigits(summary.paidRials, unit)} از " +
+                        privateMoney(summary.totalRials, unit),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }

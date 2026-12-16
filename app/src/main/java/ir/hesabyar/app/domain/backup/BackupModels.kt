@@ -17,6 +17,7 @@ data class BackupData(
     val savingsGoals: List<BackupSavingsGoal> = emptyList(),
     val accountBudgets: List<BackupAccountBudget> = emptyList(),
     val bucketEntries: List<BackupBucketEntry> = emptyList(),
+    val debts: List<BackupDebt> = emptyList(),
 ) {
     companion object {
         /** Bump only when an older app can no longer read the new shape. */
@@ -83,6 +84,20 @@ data class BackupTransaction(
     val balanceAfterRials: Long? = null,
 )
 
+/** One debt the user owes. [kind] is `BANK` or `PERSONAL`; continuous debts have no due date. */
+data class BackupDebt(
+    val id: Long,
+    val title: String,
+    val creditor: String? = null,
+    val kind: String = "PERSONAL",
+    val accountId: Long? = null,
+    val totalAmountRials: Long,
+    val paidAmountRials: Long = 0L,
+    val isContinuous: Boolean = false,
+    val dueTimestamp: Long? = null,
+    val createdAt: Long = 0L,
+)
+
 data class BackupSavingsGoal(
     val id: Long,
     val title: String,
@@ -99,9 +114,11 @@ data class BackupSummary(
     val skippedTransactions: Int,
     val accountBudgets: Int = 0,
     val bucketEntries: Int = 0,
+    val debts: Int = 0,
 ) {
     val total: Int
-        get() = accounts + categories + transactions + savingsGoals + accountBudgets + bucketEntries
+        get() = accounts + categories + transactions + savingsGoals + accountBudgets +
+            bucketEntries + debts
 }
 
 class BackupFormatException(message: String, cause: Throwable? = null) : Exception(message, cause)
