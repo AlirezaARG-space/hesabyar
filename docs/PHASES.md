@@ -521,10 +521,10 @@ Implementation is complete and unit-tested; on-device verification and human rev
 
 ---
 
-## Phase 5 — Debt tracking ✅ (v1.1.0)
+## Phase 5 — Debt tracking ✅ (v1.1.0, extended in v1.2.0)
 
-**Goal:** let the user record money they owe and follow it down over time, without touching
-account balances.
+**Goal:** let the user record money they owe and follow it down over time, optionally reflecting
+repayments in an account and reminding them before due dates.
 
 - [x] Add a debt with title, original amount, already-paid amount and optional creditor.
 - [x] Debt kind: «بانکی» (bank) or «شخصی / سایر» (personal); bank debts can link to one of the
@@ -535,6 +535,16 @@ account balances.
       overdue; settled debts are never overdue.
 - [x] Repayment dialog adds on top of the paid amount, caps at the original amount, rejects
       overpayment and offers a «تسویهٔ کامل» shortcut; editing corrects paid/title/type/timing.
+- [x] Optional linked repayment: a «ثبت هم‌زمان از حساب» switch records the payment as an `EXPENSE`
+      transaction on the selected active account (defaulting to the linked account, description
+      «بازپرداخت بدهی — <title>», no category) so the account balance drops; unknown/inactive
+      accounts and overpayments are rejected before anything is written, and the transaction is
+      deleted again if the debt update fails.
+- [x] Local due-date reminders: a daily `DebtReminderWorker` + pure `DebtReminderPlanner` posts a
+      notification from 3 days before the due date through the due day, once per debt and due
+      timestamp, on the «یادآور بدهی» channel. No amounts are included; continuous and settled
+      debts never alert; keys are saved only when posted. Debts screen has a reminder permission
+      card for the shared POST_NOTIFICATIONS permission.
 - [x] Debt list sorted with overdue/soonest active debts first, continuous next, settled last;
       summary card with remaining, active count, paid progress and overdue count.
 - [x] Dashboard «بدهی‌ها» card (remaining, active count, progress, overdue count) opening the
@@ -542,15 +552,26 @@ account balances.
 - [x] Room schema v8: `debts` table, `MIGRATION_7_8` and exported `8.json`.
 - [x] JSON backup includes debts; restore keeps valid rows and drops links to missing accounts.
 - [x] Unit tests for debt math/status/summary, debts view-model CRUD, validation, payments,
-      ordering and dashboard summary; backup round-trip and legacy-file coverage.
+      linked-account expense creation and rollback, reminder planning/window/idempotency, ordering,
+      dashboard summary, backup round-trip and legacy-file coverage.
 
-> Design note (1.1.0): debts are **manual tracking**, mirroring savings goals in reverse. Paid
-> amounts are recorded by hand; repayments do not create transactions and debt balances do not
-> change account balances, so the user's ledger stays truthful to the bank. A debt is stored with
-> `totalAmountRials`, `paidAmountRials`, `isContinuous` and nullable `dueTimestamp`; the
-> calculator clamps remaining at zero and treats only active due-dated debts whose date passed as
-> overdue. Account-linked debts are scoped to the linked account's label, not to dashboard card
-> filtering. Due-date notifications for debts are not part of 1.1.0.
+> Design note (1.1.0): debts mirror savings goals in reverse. Paid amounts are recorded by hand,
+> so the user's ledger stays truthful to the bank; by default a repayment only lowers the debt.
+> A debt is stored with `totalAmountRials`, `paidAmountRials`, `isContinuous` and nullable
+> `dueTimestamp`; the calculator clamps remaining at zero and treats only active due-dated debts
+> whose date passed as overdue. Account-linked debts show the linked account's label and are not
+> narrowed by the dashboard card filter.
+>
+> Reminder and linked-payment note (1.2.0): the daily debt reminder runs as its own unique
+> WorkManager job (`debt_due_reminders`) alongside the budget reminder. Reminders cover days-left
+> 0..3 inclusive and are remembered per `debtId:dueTimestamp`, so moving the due date schedules a
+> new reminder while restarting the app stays quiet. The notification names the title and Jalali
+> date (today / tomorrow / N days) and no amount. The «ثبت هم‌زمان از حساب» switch on the payment
+> dialog is off by default because bank SMS installments may already be imported as expenses;
+> when enabled, the payment creates a manual `EXPENSE` transaction (no category, description
+> «بازپرداخت بدهی — <title>») after account validation and deletes it again if the debt update
+> throws, so debt and account stay in step. Deleting that transaction later does not reverse the
+> debt; the footer on the debts screen tells the user so.
 
 ---
 

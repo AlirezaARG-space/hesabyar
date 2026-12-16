@@ -20,6 +20,7 @@ class FakePreferencesRepository(
     initialThemeMode: AppThemeMode = AppThemeMode.SYSTEM,
     initialInsightStartMonth: String? = null,
     initialBudgetThresholdKeys: Set<String> = emptySet(),
+    initialDebtReminderKeys: Set<String> = emptySet(),
 ) : PreferencesRepository {
 
     private val _amountUnit = MutableStateFlow(initialUnit)
@@ -65,6 +66,10 @@ class FakePreferencesRepository(
     private val _budgetThresholdNotifiedKeys = MutableStateFlow(initialBudgetThresholdKeys)
     override val budgetThresholdNotifiedKeys: StateFlow<Set<String>> =
         _budgetThresholdNotifiedKeys.asStateFlow()
+
+    private val _debtReminderNotifiedKeys = MutableStateFlow(initialDebtReminderKeys)
+    override val debtReminderNotifiedKeys: StateFlow<Set<String>> =
+        _debtReminderNotifiedKeys.asStateFlow()
 
     private val _insightStartMonth = MutableStateFlow(initialInsightStartMonth)
     override val insightStartMonth: StateFlow<String?> = _insightStartMonth.asStateFlow()
@@ -132,6 +137,10 @@ class FakePreferencesRepository(
 
     override fun addBudgetThresholdNotifiedKeys(keys: Set<String>) {
         _budgetThresholdNotifiedKeys.value = _budgetThresholdNotifiedKeys.value + keys
+    }
+
+    override fun addDebtReminderNotifiedKeys(keys: Set<String>) {
+        _debtReminderNotifiedKeys.value = _debtReminderNotifiedKeys.value + keys
     }
 
     override fun setInsightStartMonth(monthKey: String?) {

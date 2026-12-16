@@ -82,6 +82,12 @@ class PreferencesRepositoryImpl @Inject constructor(
     override val budgetThresholdNotifiedKeys: StateFlow<Set<String>> =
         _budgetThresholdNotifiedKeys.asStateFlow()
 
+    private val _debtReminderNotifiedKeys = MutableStateFlow(
+        preferences.getStringSet(KEY_DEBT_REMINDER_KEYS, null)?.toSet().orEmpty(),
+    )
+    override val debtReminderNotifiedKeys: StateFlow<Set<String>> =
+        _debtReminderNotifiedKeys.asStateFlow()
+
     private val _insightStartMonth = MutableStateFlow(
         preferences.getString(KEY_INSIGHT_START_MONTH, null),
     )
@@ -183,6 +189,13 @@ class PreferencesRepositoryImpl @Inject constructor(
         val merged = _budgetThresholdNotifiedKeys.value + keys
         preferences.edit().putStringSet(KEY_BUDGET_THRESHOLD_KEYS, merged).apply()
         _budgetThresholdNotifiedKeys.value = merged
+    }
+
+    override fun addDebtReminderNotifiedKeys(keys: Set<String>) {
+        if (keys.isEmpty()) return
+        val merged = _debtReminderNotifiedKeys.value + keys
+        preferences.edit().putStringSet(KEY_DEBT_REMINDER_KEYS, merged).apply()
+        _debtReminderNotifiedKeys.value = merged
     }
 
     override fun setInsightStartMonth(monthKey: String?) {
@@ -301,6 +314,7 @@ class PreferencesRepositoryImpl @Inject constructor(
         const val KEY_ONBOARDING_COMPLETED = "onboarding_completed"
         const val KEY_BUDGET_REMINDER_MONTH = "budget_reminder_notified_month"
         const val KEY_BUDGET_THRESHOLD_KEYS = "budget_threshold_notified_keys"
+        const val KEY_DEBT_REMINDER_KEYS = "debt_reminder_notified_keys"
         const val KEY_INSIGHT_START_MONTH = "insight_start_month"
         const val MAX_DETECTED_SENDERS = 25
         const val MAX_NAME_LENGTH = 40

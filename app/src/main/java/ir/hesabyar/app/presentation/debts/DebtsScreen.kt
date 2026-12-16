@@ -1,5 +1,13 @@
 package ir.hesabyar.app.presentation.debts
 
+import android.Manifest
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
+import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -25,6 +33,8 @@ import androidx.compose.material.icons.outlined.AllInclusive
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.CreditScore
 import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.NotificationsActive
+import androidx.compose.material.icons.outlined.NotificationsNone
 import androidx.compose.material.icons.outlined.Payments
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material3.AlertDialog
@@ -35,6 +45,7 @@ import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -45,6 +56,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -57,11 +69,15 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ir.hesabyar.app.domain.model.Account
 import ir.hesabyar.app.domain.model.DebtKind
@@ -193,15 +209,19 @@ fun DebtsScreen(
 
                 item {
                     Text(
-                        text = "بدهی‌ها فقط برای پیگیری دستی هستند و موجودی حساب‌ها را تغییر نمی‌دهند. " +
-                            "بدهی مستمر سررسید ندارد و هیچ‌وقت معوق نمی‌شود؛ بدهی بانکی را می‌توانید " +
-                            "به یکی از حساب‌هایتان وصل کنید. ثبت پرداخت فقط از باقی‌ماندهٔ بدهی کم " +
-                            "می‌کند؛ اگر هزینه از حسابتان کم شده، آن را جداگانه ثبت کنید.",
+                        text = "بدهی مستمر سررسید ندارد و هیچ‌وقت معوق نمی‌شود؛ بدهی بانکی را " +
+                            "می‌توانید به یکی از حساب‌هایتان وصل کنید. با ثبت پرداخت می‌توانید همان " +
+                            "مبلغ را هم‌زمان به‌عنوان هزینه از یکی از حساب‌ها ثبت کنید تا از موجودی آن " +
+                            "کم شود؛ اگر پرداخت را بدون حساب ثبت کنید، فقط باقی‌ماندهٔ بدهی کم می‌شود. " +
+                            "حذف جداگانهٔ آن تراکنش، بدهی را برنمی‌گرداند. برای بدهی‌های سررسیددار، سه " +
+                            "روز مانده به سررسید یک یادآور محلی فرستاده می‌شود.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(horizontal = 4.dp, vertical = 8.dp),
                     )
                 }
+
+                item { DebtReminderCard() }
             }
         }
     }
@@ -233,10 +253,12 @@ fun DebtsScreen(
     paying?.let { row ->
         DebtPaymentDialog(
             row = row,
+            accounts = state.accounts,
+            linkedAccountId = row.accountId,
             unit = state.amountUnit,
             onDismiss = { paying = null },
-            onPay = { amount ->
-                viewModel.addPayment(row.id, amount)
+            onPay = { amount, fromAccountId ->
+                viewModel.addPayment(row.id, amount, fromAccountId)
                 paying = null
             },
         )
@@ -550,23 +572,35 @@ private fun DebtTimingRow(row: DebtRow) {
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun DebtPaymentDialog(
     row: DebtRow,
+    accounts: List<Account>,
+    linkedAccountId: Long?,
     unit: AmountUnit,
     onDismiss: () -> Unit,
-    onPay: (Long) -> Unit,
+    onPay: (Long, Long?) -> Unit,
 ) {
+    val activeAccounts = accounts.filter { it.isActive }
+    val activeIds = activeAccounts.map { it.id }
     var input by rememberSaveable(row.id, row.remainingRials) { mutableStateOf("") }
+    var chargeAccount by rememberSaveable(row.id, row.remainingRials) { mutableStateOf(false) }
+    var selectedAccountId by rememberSaveable(row.id, row.remainingRials) {
+        mutableStateOf<Long?>(null)
+    }
     val parsed = MoneyFormatter.parseToRials(input, unit)
     val invalidAmount = input.isNotBlank() && (parsed == null || parsed <= 0L)
     val overRemaining = parsed != null && parsed > row.remainingRials
+    val accountMissing = chargeAccount &&
+        (selectedAccountId == null || selectedAccountId !in activeIds)
+    val canPay = parsed != null && parsed > 0L && !overRemaining && !accountMissing
 
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("ثبت پرداخت") },
         text = {
-            Column {
+            Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
                 Text(
                     text = row.title,
                     style = MaterialTheme.typography.bodyMedium,
@@ -613,17 +647,62 @@ private fun DebtPaymentDialog(
                 ) {
                     Text("تسویهٔ کامل (${privateMoney(row.remainingRials, unit)})")
                 }
+
+                Spacer(Modifier.height(6.dp))
+                HorizontalDivider()
+                Spacer(Modifier.height(10.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "ثبت هم‌زمان از حساب",
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.Medium,
+                        )
+                        Spacer(Modifier.height(2.dp))
+                        Text(
+                            text = if (activeAccounts.isEmpty()) {
+                                "حساب فعالی برای ثبت تراکنش ندارید."
+                            } else {
+                                "مبلغ به‌عنوان هزینه از حساب انتخاب‌شده کم و در تراکنش‌ها ثبت می‌شود."
+                            },
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    Spacer(Modifier.width(8.dp))
+                    Switch(
+                        checked = chargeAccount && activeAccounts.isNotEmpty(),
+                        enabled = activeAccounts.isNotEmpty(),
+                        onCheckedChange = { checked ->
+                            chargeAccount = checked
+                            if (checked) {
+                                selectedAccountId = linkedAccountId?.takeIf { it in activeIds }
+                                    ?: activeIds.firstOrNull()
+                            }
+                        },
+                    )
+                }
+                if (chargeAccount && activeAccounts.isNotEmpty()) {
+                    Spacer(Modifier.height(10.dp))
+                    DebtAccountSelector(
+                        accounts = activeAccounts,
+                        selectedId = selectedAccountId,
+                        label = "حساب پرداخت‌کننده",
+                        noneLabel = null,
+                        onSelected = { id -> if (id != null) selectedAccountId = id },
+                    )
+                }
             }
         },
         confirmButton = {
             TextButton(
                 onClick = {
                     val amount = parsed
-                    if (amount != null && amount > 0L && amount <= row.remainingRials) {
-                        onPay(amount)
+                    if (amount != null && canPay) {
+                        onPay(amount, if (chargeAccount) selectedAccountId else null)
                     }
                 },
-                enabled = parsed != null && parsed > 0L && parsed <= row.remainingRials,
+                enabled = canPay,
             ) {
                 Text("ثبت پرداخت")
             }
@@ -726,6 +805,8 @@ private fun DebtEditDialog(
                     DebtAccountSelector(
                         accounts = accounts,
                         selectedId = accountId,
+                        label = "حساب مرتبط (اختیاری)",
+                        noneLabel = "بدون حساب مرتبط",
                         onSelected = { accountId = it },
                     )
                 }
@@ -894,13 +975,15 @@ private fun DebtEditDialog(
 private fun DebtAccountSelector(
     accounts: List<Account>,
     selectedId: Long?,
+    label: String,
+    noneLabel: String?,
     onSelected: (Long?) -> Unit,
 ) {
     var expanded by remember { mutableStateOf(false) }
     val selected = accounts.firstOrNull { it.id == selectedId }
     val value = selected?.let {
         "${it.bankName} • ${BidiText.isolate(CardFormatter.mask(it.cardNumber))}"
-    } ?: "بدون حساب مرتبط"
+    } ?: (noneLabel ?: "انتخاب حساب")
 
     ExposedDropdownMenuBox(
         expanded = expanded,
@@ -910,7 +993,7 @@ private fun DebtAccountSelector(
             value = value,
             onValueChange = {},
             readOnly = true,
-            label = { Text("حساب مرتبط (اختیاری)") },
+            label = { Text(label) },
             leadingIcon = selected?.let { account ->
                 {
                     BankLogoSmall(
@@ -928,13 +1011,15 @@ private fun DebtAccountSelector(
             expanded = expanded,
             onDismissRequest = { expanded = false },
         ) {
-            DropdownMenuItem(
-                text = { Text("بدون حساب مرتبط") },
-                onClick = {
-                    onSelected(null)
-                    expanded = false
-                },
-            )
+            if (noneLabel != null) {
+                DropdownMenuItem(
+                    text = { Text(noneLabel) },
+                    onClick = {
+                        onSelected(null)
+                        expanded = false
+                    },
+                )
+            }
             accounts.forEach { account ->
                 DropdownMenuItem(
                     leadingIcon = {
@@ -961,4 +1046,95 @@ private fun DebtAccountSelector(
             }
         }
     }
+}
+
+@Composable
+private fun DebtReminderCard() {
+    val context = LocalContext.current
+    var enabled by remember { mutableStateOf(debtReminderNotificationsEnabled(context)) }
+
+    LifecycleResumeEffect(Unit) {
+        enabled = debtReminderNotificationsEnabled(context)
+        onPauseOrDispose { }
+    }
+
+    val permissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission(),
+    ) { granted ->
+        enabled = granted && debtReminderNotificationsEnabled(context)
+    }
+
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.medium,
+        color = MaterialTheme.colorScheme.surfaceVariant,
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                imageVector = if (enabled) {
+                    Icons.Outlined.NotificationsActive
+                } else {
+                    Icons.Outlined.NotificationsNone
+                },
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(24.dp),
+            )
+            Spacer(Modifier.width(10.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = if (enabled) "یادآور بدهی فعال است" else "یادآور بدهی",
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.Medium,
+                )
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    text = if (enabled) {
+                        "سه روز مانده به سررسید هر بدهی سررسیددار، یک اعلان محلی بدون مبلغ " +
+                            "می‌گیرید؛ بدهی‌های مستمر و تسویه‌شده یادآور ندارند."
+                    } else {
+                        "برای بدهی‌های سررسیددار، سه روز مانده به سررسید و روز سررسید " +
+                            "یادآوری محلی بگیرید."
+                    },
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            if (!enabled) {
+                TextButton(
+                    onClick = {
+                        if (needsNotificationPermission(context)) {
+                            permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                        } else {
+                            openDebtNotificationSettings(context)
+                        }
+                    },
+                ) {
+                    Text("فعال‌سازی")
+                }
+            }
+        }
+    }
+}
+
+private fun needsNotificationPermission(context: Context): Boolean =
+    Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+        ContextCompat.checkSelfPermission(
+            context,
+            Manifest.permission.POST_NOTIFICATIONS,
+        ) != PackageManager.PERMISSION_GRANTED
+
+private fun debtReminderNotificationsEnabled(context: Context): Boolean {
+    if (needsNotificationPermission(context)) return false
+    return NotificationManagerCompat.from(context).areNotificationsEnabled()
+}
+
+private fun openDebtNotificationSettings(context: Context) {
+    val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+        .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    runCatching { context.startActivity(intent) }
 }

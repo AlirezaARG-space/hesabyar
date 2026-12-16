@@ -6,6 +6,8 @@ import kotlinx.coroutines.flow.Flow
 interface DebtRepository {
     fun observeAll(): Flow<List<Debt>>
 
+    suspend fun getAll(): List<Debt>
+
     /** Creates the debt when [Debt.id] is 0, otherwise updates the existing row. */
     suspend fun upsert(debt: Debt): Long
 

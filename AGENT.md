@@ -214,7 +214,7 @@ Commit it. It is the migration safety net.
 | 2.5 | Crypto live prices (Nobitex), Toman/USD switch, offline cache | **DONE** (167 tests + debug APK verified) |
 | 3 | Onboarding, transfers, charts, password-first app lock, privacy mode, JSON/CSV, theme, card and year filters | **DONE** (`v1.0.0`; implementation, unit tests and debug APK verified) |
 | 4 | Account budgets, savings goals, 50/30/20 insights | **DONE** (`v1.0.0`, refined in `v1.0.1`; per-month account budgets with end-of-month reminder and 80%/100% usage-threshold alerts, savings goals with quick top-ups, manual 50/30/20 insight and a tap-to-read dashboard donut; optional goal-to-transaction link not included by design) |
-| 5 | Debt tracking (bank, personal, continuous) | **DONE** (`v1.1.0`; due-dated or continuous debts, optional account link for bank debts, manual repayments, dashboard card, Room v8, backup support) |
+| 5 | Debt tracking (bank, personal, continuous) | **DONE** (`v1.1.0`, refined in `v1.2.0`; due-dated or continuous debts, optional account link for bank debts, manual repayments, optional linked expense transaction, due-date reminders, dashboard card, Room v8, backup support) |
 
 Additional module delivered with Phase 2: **Finance → digital assets** (popular coins,
 manual holdings, optional manual Rial value, wallet-connection stub). 0.3.0 adds live
@@ -311,8 +311,22 @@ overdue), and bank debts can optionally link to one of the user's accounts (`deb
 rejects overpayment; settled debts show «تسویه شد» and leave the active count. The screen is
 reached from a new dashboard «بدهی‌ها» card, which shows remaining, active count, paid progress
 and overdue count. Schema v8 adds the `debts` table (migration 7→8 and `8.json`); JSON backup
-exports/restores debts. Debts are manual tracking only and do not change account balances or
-create transactions.
+exports/restores debts. In 1.1.0 debts were manual tracking only and did not change account
+balances or create transactions.
+`v1.2.0` adds debt due-date reminders and optional linked repayments. A unique daily WorkManager
+job (`DebtReminderWorker`, `debt_due_reminders`) evaluates active due-dated debts through the pure
+`DebtReminderPlanner`: reminders are posted from three days before the due date through the due
+day itself, once per debt and due timestamp (`debt_reminder_notified_keys`, e.g. `4:1797539400000`)
+on the «یادآور بدهی» channel. Continuous and settled debts never alert; the notification names the
+debt title and Jalali date (today / tomorrow / N days) and never an amount; keys are stored only
+when the notification really posted. The debts screen has a reminder permission card (shared
+POST_NOTIFICATIONS permission). The payment dialog also has a «ثبت همزمان از حساب» switch (off by
+default, to avoid double counting SMS-imported installments): when enabled, the payment is also
+created as a manual `EXPENSE` transaction on the selected active account (defaulting to the debt's
+linked account) with description «بازپرداخت بدهی — <title>» and no category, so the account
+balance decreases. The account is validated before anything is written and the transaction is
+deleted again if the debt update fails. Overpayment and unknown/inactive accounts are rejected
+before creating anything.
 
 Detailed task lists and acceptance criteria: **`docs/PHASES.md`**.
 
@@ -415,10 +429,10 @@ Detailed task lists and acceptance criteria: **`docs/PHASES.md`**.
 
 ## 8. What to do next (post-1.0)
 
-`v1.1.0` adds debt tracking on top of Phases 1–4. The Phase 4 verification list below remains the
-manual acceptance checklist for a device pass; the only open, intentionally optional item is 4.2's
-link from savings-goal contributions to transactions (goals stay manual unless a human asks for
-it). Debt due-date reminders and linking a repayment to a transaction are not implemented yet.
+`v1.1.0` adds debt tracking on top of Phases 1–4; `v1.2.0` adds debt due-date reminders and the
+optional linked repayment transaction. The Phase 4 verification list below remains the manual
+acceptance checklist for a device pass. The remaining open item — linking savings-goal
+contributions to transactions — stays manual unless a human asks for it.
 
 Per-account, per-month budgets and the end-of-month reminder shipped in `v0.7.2`; savings goals
 in `v0.8.0`. Verify on a device/emulator:

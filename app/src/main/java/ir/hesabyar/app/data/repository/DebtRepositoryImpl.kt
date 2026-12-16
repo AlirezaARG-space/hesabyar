@@ -18,6 +18,9 @@ class DebtRepositoryImpl @Inject constructor(
     override fun observeAll(): Flow<List<Debt>> =
         debtDao.observeAll().map { entities -> entities.map { it.toDomain() } }
 
+    override suspend fun getAll(): List<Debt> =
+        debtDao.getAll().map { it.toDomain() }
+
     override suspend fun upsert(debt: Debt): Long =
         debtDao.upsert(debt.toEntity())
 

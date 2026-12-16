@@ -8,15 +8,17 @@ cloud sync. The UI is Persian and fully RTL, uses the **Vazirmatn** font and the
 network capability is the optional live crypto price feed from the public Nobitex API;
 everything else works without internet.
 
-> Status: **`v1.1.0` — Phases 1–4 shipped, plus debt tracking.** The app covers manual accounts,
+> Status: **`v1.2.0` — Phases 1–4 shipped, plus debt tracking with reminders and linked payments.**
+> The app covers manual accounts,
 > income/expense and transfers; on-device SMS parsing and import; live crypto prices (the only
 > network call); charts, privacy mode, app lock and JSON/CSV backup; per-account monthly budgets
 > with reminders and 80%/100% alerts; savings goals; the manual 50/30/20 insight; and debts you
 > owe (bank loans linked to an account, personal debts, due-dated or continuous, with manual
-> repayments). The optional link from savings-goal contributions to transactions is intentionally
-> left out (goals are manual). The latest release attaches a signed, minified `app-release.apk`
-> (package `ir.hesabyar.app`) next to the debug-signed APK; see «Installing the APK and Play
-> Protect» below. `docs/PHASES.md` is the acceptance checklist for a device pass.
+> repayments, optional linked account expenses and local due-date reminders). The optional link
+> from savings-goal contributions to transactions is intentionally left out (goals are manual).
+> The latest release attaches a signed, minified `app-release.apk` (package `ir.hesabyar.app`) next
+> to the debug-signed APK; see «Installing the APK and Play Protect» below. `docs/PHASES.md` is the
+> acceptance checklist for a device pass.
 >
 > Release history: `v0.6.0` added first-launch onboarding, internal transfers, transaction
 > detail/edit/delete, Jalali charts, a password-first app lock with optional fingerprint/pattern
@@ -39,8 +41,11 @@ everything else works without internet.
 > «نقشه راه» (Roadmap) section from Settings. `v1.1.0` adds debt tracking («بدهی‌ها»): enter what
 > you owe — bank loans optionally linked to one of your accounts, or personal debts — as either
 > due-dated or continuous (no deadline), record repayments by hand, and see remaining balances,
-> overdue warnings and a summary card on the dashboard. The launcher label follows the device
-> language (`HesabYar` / `حساب‌یار`).
+> overdue warnings and a summary card on the dashboard. `v1.2.0` adds local due-date reminders for
+> due-dated debts (three days before through the due day, never containing amounts) and an optional
+> «ثبت همزمان از حساب» switch on repayments that records the payment as an expense transaction on
+> the selected account so its balance drops. The launcher label follows the device language
+> (`HesabYar` / `حساب‌یار`).
 
 ## Phase 1 features
 
@@ -128,7 +133,7 @@ everything else works without internet.
   whose slices reveal each bucket's amount and share of income. Categories and transactions do
   not affect the split.
 
-## Debts (v1.1.0)
+## Debts (v1.1.0; reminders and linked payments in v1.2.0)
 
 - **What you owe:** add a debt with a title, the original amount and how much has been repaid so
   far (plus an optional creditor name). Remaining balance is always derived as `total - paid`.
@@ -142,13 +147,26 @@ everything else works without internet.
 - **Repayments:** «ثبت پرداخت» opens a dialog with the remaining amount, a «تسویهٔ کامل» shortcut
   and validation that rejects paying more than what is left. A settled debt shows «تسویه شد» and
   leaves the active count. Paid amounts can also be corrected by editing the debt.
+- **Optional linked expense:** the payment dialog has a «ثبت همزمان از حساب» switch, off by
+  default so a bank SMS that was already imported as an installment expense is not double-counted.
+  When turned on, the payment is also saved as a manual expense transaction on the selected active
+  account (preselected to the debt's linked account when it has one) with the description
+  «بازپرداخت بدهی — <عنوان بدهی>» and no category, so the account balance decreases and the
+  expense appears in the transactions list. Unknown or inactive accounts and overpayments are
+  rejected before anything is written; deleting that transaction later does not reverse the debt.
 - **Dashboard and privacy:** a «بدهی‌ها» card on the dashboard shows the total remaining, number of
   active debts, paid progress and how many are overdue; tapping it opens the debts screen. All
   amounts respect the Toman/Rial unit and are masked in privacy mode. Debt rows and the dashboard
   card are sorted so overdue and soonest debts appear first and settled ones last.
-- **Backup and storage:** debts are stored locally in a new Room table (schema v8, migration 7→8,
-  `8.json`) and travel with the JSON backup/restore. Debts are manual tracking only: they do not
-  change account balances and do not create transactions.
+- **Due-date reminders:** a daily local check posts a notification from three days before a
+  due-dated debt's due date through the due day itself — once per debt and due date (editing the
+  due date schedules a fresh reminder). Reminders name the debt title and Jalali date (today /
+  tomorrow / N days left) and never include an amount. Continuous and settled debts never alert.
+  The debts screen has a «یادآور بدهی» card to enable the shared notification permission; the
+  channel is «یادآور بدهی».
+- **Storage and backup:** debts are stored locally in a new Room table (schema v8, migration 7→8,
+  `8.json`) and travel with the JSON backup/restore. Debts do not change account balances unless a
+  repayment is recorded with «ثبت همزمان از حساب» enabled.
 
 ## Privacy
 
@@ -181,13 +199,13 @@ Or open the project folder in Android Studio.
 
 ## Installing the APK and Play Protect
 
-The **latest release (v1.1.0) attaches two APKs**:
+The **latest release (v1.2.0) attaches two APKs**:
 
 - **`app-release.apk` (recommended)** — the minified release build, package `ir.hesabyar.app`,
-  versionName `1.1.0`, signed with the project's own RSA 4096 release key (APK Signature Scheme
+  versionName `1.2.0`, signed with the project's own RSA 4096 release key (APK Signature Scheme
   v2). This is the normal app build. Build it with `./gradlew assembleRelease`.
 - **`app-debug.apk`** — the debug-signed build, package `ir.hesabyar.app.debug`, versionName
-  `1.1.0-debug`. It stays available so a phone already running the debug package can update in
+  `1.2.0-debug`. It stays available so a phone already running the debug package can update in
   place. New installs should use `app-release.apk`.
 
 Android shows an "unknown app / may be harmful" warning for any APK installed from a browser
@@ -231,10 +249,10 @@ with `./gradlew assembleRelease`; CI builds the debug APK only.
 | 2.5 | Live crypto prices (Nobitex), Toman/USD switch, offline cache | ✅ |
 | 3 | Internal transfers, charts, biometric lock, privacy mode, JSON/CSV | ✅ |
 | 4 | Monthly budgets, savings goals, 50/30/20 insights | ✅ 1.0.1 |
-| 5 | Debt tracking (bank, personal, continuous) | ✅ 1.1.0 |
+| 5 | Debt tracking (bank, personal, continuous), reminders, linked repayments | ✅ 1.2.0 |
 
 Full details: [`docs/PHASES.md`](docs/PHASES.md) — developer/agent guide:
-[`AGENT.md`](AGENT.md). Release notes: [`release-notes-1.1.0.md`](release-notes-1.1.0.md).
+[`AGENT.md`](AGENT.md). Release notes: [`release-notes-1.2.0.md`](release-notes-1.2.0.md).
 
 ## Project layout
 

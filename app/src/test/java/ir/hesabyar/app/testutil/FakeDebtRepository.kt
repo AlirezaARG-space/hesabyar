@@ -15,6 +15,10 @@ class FakeDebtRepository(
 
     override fun observeAll(): Flow<List<Debt>> = state
 
+    override suspend fun getAll(): List<Debt> = state.value
+
+    var failNextPayment: Boolean = false
+
     override suspend fun upsert(debt: Debt): Long {
         val id = if (debt.id == 0L) nextId++ else debt.id
         val stored = debt.copy(id = id)
@@ -36,6 +40,10 @@ class FakeDebtRepository(
 
     override suspend fun addPayment(id: Long, deltaRials: Long) {
         if (deltaRials <= 0L) return
+        if (failNextPayment) {
+            failNextPayment = false
+            throw IllegalStateException("simulated debt update failure")
+        }
         state.update { list ->
             list.map { debt ->
                 if (debt.id == id) {

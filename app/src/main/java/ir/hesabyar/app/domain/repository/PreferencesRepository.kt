@@ -65,6 +65,12 @@ interface PreferencesRepository {
     val budgetThresholdNotifiedKeys: StateFlow<Set<String>>
 
     /**
+     * Keys ("<debtId>:<dueTimestamp>") of debt due-date reminders already posted on this device.
+     * Keeping the due timestamp means editing a debt's due date schedules a fresh reminder.
+     */
+    val debtReminderNotifiedKeys: StateFlow<Set<String>>
+
+    /**
      * First Jalali month ("1405-09") the 50/30/20 insight may show, captured on this install's
      * first launch. The insight can move forward from here but never before it.
      */
@@ -103,6 +109,9 @@ interface PreferencesRepository {
 
     /** Adds threshold keys to the notified set; existing keys are kept. */
     fun addBudgetThresholdNotifiedKeys(keys: Set<String>)
+
+    /** Adds debt due-date reminder keys to the notified set; existing keys are kept. */
+    fun addDebtReminderNotifiedKeys(keys: Set<String>)
 
     /** Stores the first month the 50/30/20 insight may show; null clears it. */
     fun setInsightStartMonth(monthKey: String?)

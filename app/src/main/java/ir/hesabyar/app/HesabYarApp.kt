@@ -6,6 +6,8 @@ import dagger.hilt.android.HiltAndroidApp
 import ir.hesabyar.app.data.notification.BudgetReminderNotifier
 import ir.hesabyar.app.data.notification.BudgetReminderScheduler
 import ir.hesabyar.app.data.notification.BudgetThresholdNotifier
+import ir.hesabyar.app.data.notification.DebtReminderNotifier
+import ir.hesabyar.app.data.notification.DebtReminderScheduler
 import ir.hesabyar.app.di.ApplicationScope
 import ir.hesabyar.app.domain.repository.CryptoRepository
 import ir.hesabyar.app.domain.repository.PreferencesRepository
@@ -35,7 +37,9 @@ class HesabYarApp : Application() {
         super.onCreate()
         BudgetReminderNotifier.ensureChannel(this)
         BudgetThresholdNotifier.ensureChannel(this)
+        DebtReminderNotifier.ensureChannel(this)
         runCatching { BudgetReminderScheduler.schedule(this) }
+        runCatching { DebtReminderScheduler.schedule(this) }
         // The 50/30/20 insight starts at the month this install first ran and may only move
         // forward. Capture it once; upgrades get the month they first launch on 0.9.3.
         if (preferencesRepository.insightStartMonth.value == null) {

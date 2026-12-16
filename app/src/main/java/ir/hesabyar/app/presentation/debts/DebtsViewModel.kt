@@ -8,12 +8,16 @@ import ir.hesabyar.app.domain.analytics.DebtSummary
 import ir.hesabyar.app.domain.model.Account
 import ir.hesabyar.app.domain.model.Debt
 import ir.hesabyar.app.domain.model.DebtKind
+import ir.hesabyar.app.domain.model.Transaction
+import ir.hesabyar.app.domain.model.TransactionType
 import ir.hesabyar.app.domain.repository.AccountRepository
 import ir.hesabyar.app.domain.repository.DebtRepository
 import ir.hesabyar.app.domain.repository.PreferencesRepository
+import ir.hesabyar.app.domain.repository.TransactionRepository
 import ir.hesabyar.app.util.AmountUnit
 import ir.hesabyar.app.util.JalaliDate
 import ir.hesabyar.app.util.PersianDigits
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -66,6 +70,7 @@ data class DebtsUiState(
 class DebtsViewModel @Inject constructor(
     private val debtRepository: DebtRepository,
     private val accountRepository: AccountRepository,
+    private val transactionRepository: TransactionRepository,
     preferencesRepository: PreferencesRepository,
 ) : ViewModel() {
 
@@ -169,8 +174,15 @@ class DebtsViewModel @Inject constructor(
         }
     }
 
-    /** Adds a repayment on top of the paid amount; never more than what is still remaining. */
-    fun addPayment(id: Long, amountRials: Long) {
+    /**
+     * Adds a repayment on top of the paid amount; never more than what is still remaining.
+     *
+     * When [fromAccountId] is set the same amount is also recorded as an `EXPENSE` transaction on
+     * that active account («بازپرداخت بدهی — <title>»), so the account balance reflects the
+     * payment. The transaction is created after validating the account and is deleted again if
+     * updating the debt fails, keeping the two sides in step.
+     */
+    fun addPayment(id: Long, amountRials: Long, fromAccountId: Long? = null) {
         if (amountRials <= 0L) {
             viewModelScope.launch { eventsFlow.emit("مبلغ پرداخت باید بیشتر از صفر باشد.") }
             return
@@ -182,17 +194,66 @@ class DebtsViewModel @Inject constructor(
                 return@launch
             }
             val status = DebtCalculator.status(debt)
-            when {
-                status.isSettled -> eventsFlow.emit("این بدهی قبلاً تسویه شده است.")
-                amountRials > status.remainingRials ->
-                    eventsFlow.emit("مبلغ پرداخت از باقی‌ماندهٔ بدهی بیشتر است.")
-                else -> {
-                    debtRepository.addPayment(id, amountRials)
-                    eventsFlow.emit(
-                        if (amountRials == status.remainingRials) "بدهی تسویه شد." else "پرداخت ثبت شد.",
-                    )
-                }
+            if (status.isSettled) {
+                eventsFlow.emit("این بدهی قبلاً تسویه شده است.")
+                return@launch
             }
+            if (amountRials > status.remainingRials) {
+                eventsFlow.emit("مبلغ پرداخت از باقی‌ماندهٔ بدهی بیشتر است.")
+                return@launch
+            }
+
+            var createdTransaction: Transaction? = null
+            if (fromAccountId != null) {
+                val account = accountRepository.getAccount(fromAccountId)
+                if (account == null) {
+                    eventsFlow.emit("حساب انتخاب‌شده پیدا نشد.")
+                    return@launch
+                }
+                if (!account.isActive) {
+                    eventsFlow.emit("این حساب غیرفعال است.")
+                    return@launch
+                }
+                val transaction = Transaction(
+                    accountId = fromAccountId,
+                    type = TransactionType.EXPENSE,
+                    amountRials = amountRials,
+                    categoryId = null,
+                    timestamp = System.currentTimeMillis(),
+                    description = "بازپرداخت بدهی — ${debt.title}",
+                    isManual = true,
+                )
+                val newId = runCatching { transactionRepository.add(transaction) }
+                    .getOrElse { error ->
+                        if (error is CancellationException) throw error
+                        eventsFlow.emit("ثبت تراکنش پرداخت انجام نشد.")
+                        return@launch
+                    }
+                createdTransaction = transaction.copy(id = newId)
+            }
+
+            val settled = amountRials == status.remainingRials
+            try {
+                debtRepository.addPayment(id, amountRials)
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                // Roll back the expense so a failed debt update cannot leave a stray charge.
+                createdTransaction?.let { transaction ->
+                    runCatching { transactionRepository.delete(transaction) }
+                }
+                eventsFlow.emit("ثبت پرداخت انجام نشد.")
+                return@launch
+            }
+            val charged = createdTransaction != null
+            eventsFlow.emit(
+                when {
+                    settled && charged -> "بدهی تسویه شد و پرداخت از حساب ثبت شد."
+                    settled -> "بدهی تسویه شد."
+                    charged -> "پرداخت ثبت شد و از حساب کم شد."
+                    else -> "پرداخت ثبت شد."
+                },
+            )
         }
     }
 
