@@ -131,7 +131,8 @@ concrete build-time reason; the package boundaries already enforce the layers.
     `MIGRATION_2_3`; v4 adds account budget columns via `MIGRATION_3_4`; v5 adds the
     `account_budgets` table via `MIGRATION_4_5`; v6 adds the legacy `categories.spendingBucket`
     via `MIGRATION_5_6`; v7 adds `bucket_entries` via `MIGRATION_6_7`; v8 adds `debts` via
-    `MIGRATION_7_8`. For every schema change:
+    `MIGRATION_7_8`; v9 adds `transactions.debtId`/`debtAppliedRials` and `debts.autoLinkSms`
+    via `MIGRATION_8_9`. For every schema change:
     bump version, write a `Migration`, add/execute a migration check, commit the exported
     schema JSON (`1.json`, `2.json`, …). Never add `fallbackToDestructiveMigration()`.
 
@@ -214,7 +215,7 @@ Commit it. It is the migration safety net.
 | 2.5 | Crypto live prices (Nobitex), Toman/USD switch, offline cache | **DONE** (167 tests + debug APK verified) |
 | 3 | Onboarding, transfers, charts, password-first app lock, privacy mode, JSON/CSV, theme, card and year filters | **DONE** (`v1.0.0`; implementation, unit tests and debug APK verified) |
 | 4 | Account budgets, savings goals, 50/30/20 insights | **DONE** (`v1.0.0`, refined in `v1.0.1`; per-month account budgets with end-of-month reminder and 80%/100% usage-threshold alerts, savings goals with quick top-ups, manual 50/30/20 insight and a tap-to-read dashboard donut; optional goal-to-transaction link not included by design) |
-| 5 | Debt tracking (bank, personal, continuous) | **DONE** (`v1.1.0`, refined in `v1.2.0`; due-dated or continuous debts, optional account link for bank debts, manual repayments, optional linked expense transaction, due-date reminders, dashboard card, Room v8, backup support) |
+| 5 | Debt tracking (bank, personal, continuous) | **DONE** (`v1.1.0`, refined in `v1.2.0` and `v1.3.0`; due-dated or continuous debts, optional account link for bank debts, manual repayments that only lower the debt, expense transactions linked/unlinked to debts from transaction detail, automatic linking of loan/installment SMS expenses to a bank debt's account, due-date reminders, dashboard card, Room v9, backup support) |
 
 Additional module delivered with Phase 2: **Finance → digital assets** (popular coins,
 manual holdings, optional manual Rial value, wallet-connection stub). 0.3.0 adds live
@@ -327,6 +328,23 @@ linked account) with description «بازپرداخت بدهی — <title>» and
 balance decreases. The account is validated before anything is written and the transaction is
 deleted again if the debt update fails. Overpayment and unknown/inactive accounts are rejected
 before creating anything.
+`v1.3.0` replaces that auto-created linked expense with transaction ↔ debt linking. Manual
+repayments («ثبت پرداخت») now only lower the debt and never create a transaction or touch a
+balance. Any `EXPENSE` transaction (SMS-imported or manual) can be linked to a debt from its
+detail screen («وصل به بدهی», «تغییر بدهی», «حذف ارتباط»); linking adds
+`min(amountRials, remaining)` to `debts.paidAmountRials` and stores `debtId` +
+`debtAppliedRials` on the transaction in one Room transaction (`DebtLinkRepositoryImpl`).
+Unlinking, deleting the expense, changing its type away from expense, or editing its amount
+releases/re-applies exactly the stored applied amount (capped at the debt total); deleting a debt
+clears links on its expenses without deleting them. `DebtSmsMatcher` covers automatic linking:
+an ingested `EXPENSE` SMS whose normalized body contains one of `قسط`, `اقساط`, `وام`, `تسهیلات`,
+`قرض`, `بدهی` is linked at ingest time when that account has exactly one debt with `autoLinkSms`
+enabled and remaining > 0 (zero or several candidates ⇒ no auto-link, manual link instead). The
+debt edit dialog shows the «ثبت خودکار پرداخت از پیامک» switch only for a bank debt with a linked
+account (default on for new debts; stored false otherwise). Schema v9 (`MIGRATION_8_9`, `9.json`)
+adds nullable `transactions.debtId`/`debtAppliedRials` and `debts.autoLinkSms` (existing bank
+debts with an account are set to 1); JSON backup round-trips the fields and validates links
+against existing debts and positive expense amounts.
 
 Detailed task lists and acceptance criteria: **`docs/PHASES.md`**.
 
@@ -430,7 +448,9 @@ Detailed task lists and acceptance criteria: **`docs/PHASES.md`**.
 ## 8. What to do next (post-1.0)
 
 `v1.1.0` adds debt tracking on top of Phases 1–4; `v1.2.0` adds debt due-date reminders and the
-optional linked repayment transaction. The Phase 4 verification list below remains the manual
+optional linked repayment transaction; `v1.3.0` removes the auto-created expense and links
+existing expense transactions to debts (manually from transaction detail, automatically from
+loan/installment SMS for a single auto-link bank debt). The Phase 4 verification list below remains the manual
 acceptance checklist for a device pass. The remaining open item — linking savings-goal
 contributions to transactions — stays manual unless a human asks for it.
 

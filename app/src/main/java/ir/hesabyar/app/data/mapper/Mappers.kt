@@ -61,6 +61,8 @@ fun TransactionEntity.toDomain(): Transaction = Transaction(
     rawSmsHash = rawSmsHash,
     isManual = isManual,
     balanceAfterRials = balanceAfterRials,
+    debtId = debtId,
+    debtAppliedRials = debtAppliedRials,
 )
 
 fun TransactionWithDetails.toDomain(): Transaction = transaction.toDomain().copy(
@@ -84,6 +86,8 @@ fun Transaction.toEntity(): TransactionEntity = TransactionEntity(
     rawSmsHash = rawSmsHash,
     isManual = isManual,
     balanceAfterRials = balanceAfterRials,
+    debtId = debtId,
+    debtAppliedRials = debtAppliedRials,
 )
 
 fun CategoryEntity.toDomain(): Category = Category(
@@ -147,6 +151,7 @@ fun DebtEntity.toDomain(): Debt = Debt(
     isContinuous = isContinuous,
     dueTimestamp = dueTimestamp,
     createdAt = createdAt,
+    autoLinkSms = autoLinkSms,
 )
 
 fun Debt.toEntity(): DebtEntity = DebtEntity(
@@ -160,6 +165,7 @@ fun Debt.toEntity(): DebtEntity = DebtEntity(
     isContinuous = isContinuous,
     dueTimestamp = dueTimestamp,
     createdAt = createdAt,
+    autoLinkSms = autoLinkSms,
 )
 
 fun SmsInboxEntity.toDomain(): UnassignedSms = UnassignedSms(

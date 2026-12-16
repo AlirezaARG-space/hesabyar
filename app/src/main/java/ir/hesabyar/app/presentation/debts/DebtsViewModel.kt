@@ -8,16 +8,12 @@ import ir.hesabyar.app.domain.analytics.DebtSummary
 import ir.hesabyar.app.domain.model.Account
 import ir.hesabyar.app.domain.model.Debt
 import ir.hesabyar.app.domain.model.DebtKind
-import ir.hesabyar.app.domain.model.Transaction
-import ir.hesabyar.app.domain.model.TransactionType
 import ir.hesabyar.app.domain.repository.AccountRepository
 import ir.hesabyar.app.domain.repository.DebtRepository
 import ir.hesabyar.app.domain.repository.PreferencesRepository
-import ir.hesabyar.app.domain.repository.TransactionRepository
 import ir.hesabyar.app.util.AmountUnit
 import ir.hesabyar.app.util.JalaliDate
 import ir.hesabyar.app.util.PersianDigits
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -48,6 +44,7 @@ data class DebtRow(
     val isOverdue: Boolean,
     val isDueToday: Boolean,
     val createdAt: Long,
+    val autoLinkSms: Boolean,
 )
 
 data class DebtsUiState(
@@ -63,14 +60,14 @@ data class DebtsUiState(
  * Debts the user owes: bank loans linked to an account, personal debts, due-dated or continuous.
  *
  * Remaining, percentages, days left and overdue state all come from [DebtCalculator]; this view
- * model only validates input, maps persisted rows and forwards edits. Repayments add on top of
- * the paid amount (capped at the original debt) and are recorded by hand, like savings goals.
+ * model only validates input, maps persisted rows and forwards edits. Repayments are recorded by
+ * hand or arrive through linked SMS expense transactions; manual additions go on top of the paid
+ * amount (capped at the original debt), like savings goals.
  */
 @HiltViewModel
 class DebtsViewModel @Inject constructor(
     private val debtRepository: DebtRepository,
     private val accountRepository: AccountRepository,
-    private val transactionRepository: TransactionRepository,
     preferencesRepository: PreferencesRepository,
 ) : ViewModel() {
 
@@ -109,7 +106,8 @@ class DebtsViewModel @Inject constructor(
 
     /**
      * Creates a debt when [id] is 0, otherwise edits it. A due-dated debt requires [dueDate]; a
-     * continuous debt stores no due date. Linked accounts only apply to bank debts.
+     * continuous debt stores no due date. Linked accounts only apply to bank debts, and
+     * [autoLinkSms] only applies to a bank debt that is linked to an account.
      */
     fun saveDebt(
         id: Long,
@@ -121,6 +119,7 @@ class DebtsViewModel @Inject constructor(
         paidRials: Long,
         isContinuous: Boolean,
         dueDate: JalaliDate?,
+        autoLinkSms: Boolean = false,
         createdAt: Long = 0L,
     ) {
         val cleanTitle = title.trim()
@@ -160,6 +159,7 @@ class DebtsViewModel @Inject constructor(
                     isContinuous = isContinuous,
                     dueTimestamp = if (isContinuous) null else dueDate?.startOfDayMillis(),
                     createdAt = timestamp,
+                    autoLinkSms = kind == DebtKind.BANK && cleanAccountId != null && autoLinkSms,
                 ),
             )
             eventsFlow.emit(if (id == 0L) "بدهی ثبت شد." else "بدهی به‌روزرسانی شد.")
@@ -175,14 +175,11 @@ class DebtsViewModel @Inject constructor(
     }
 
     /**
-     * Adds a repayment on top of the paid amount; never more than what is still remaining.
-     *
-     * When [fromAccountId] is set the same amount is also recorded as an `EXPENSE` transaction on
-     * that active account («بازپرداخت بدهی — <title>»), so the account balance reflects the
-     * payment. The transaction is created after validating the account and is deleted again if
-     * updating the debt fails, keeping the two sides in step.
+     * Records a manual repayment on top of the paid amount; never more than what is remaining.
+     * This only moves the debt's paid total — no account balance or transaction is touched, since
+     * bank payments arrive as SMS transactions and are linked to the debt instead.
      */
-    fun addPayment(id: Long, amountRials: Long, fromAccountId: Long? = null) {
+    fun addPayment(id: Long, amountRials: Long) {
         if (amountRials <= 0L) {
             viewModelScope.launch { eventsFlow.emit("مبلغ پرداخت باید بیشتر از صفر باشد.") }
             return
@@ -194,66 +191,17 @@ class DebtsViewModel @Inject constructor(
                 return@launch
             }
             val status = DebtCalculator.status(debt)
-            if (status.isSettled) {
-                eventsFlow.emit("این بدهی قبلاً تسویه شده است.")
-                return@launch
-            }
-            if (amountRials > status.remainingRials) {
-                eventsFlow.emit("مبلغ پرداخت از باقی‌ماندهٔ بدهی بیشتر است.")
-                return@launch
-            }
-
-            var createdTransaction: Transaction? = null
-            if (fromAccountId != null) {
-                val account = accountRepository.getAccount(fromAccountId)
-                if (account == null) {
-                    eventsFlow.emit("حساب انتخاب‌شده پیدا نشد.")
-                    return@launch
+            when {
+                status.isSettled -> eventsFlow.emit("این بدهی قبلاً تسویه شده است.")
+                amountRials > status.remainingRials ->
+                    eventsFlow.emit("مبلغ پرداخت از باقی‌ماندهٔ بدهی بیشتر است.")
+                else -> {
+                    debtRepository.addPayment(id, amountRials)
+                    eventsFlow.emit(
+                        if (amountRials == status.remainingRials) "بدهی تسویه شد." else "پرداخت ثبت شد.",
+                    )
                 }
-                if (!account.isActive) {
-                    eventsFlow.emit("این حساب غیرفعال است.")
-                    return@launch
-                }
-                val transaction = Transaction(
-                    accountId = fromAccountId,
-                    type = TransactionType.EXPENSE,
-                    amountRials = amountRials,
-                    categoryId = null,
-                    timestamp = System.currentTimeMillis(),
-                    description = "بازپرداخت بدهی — ${debt.title}",
-                    isManual = true,
-                )
-                val newId = runCatching { transactionRepository.add(transaction) }
-                    .getOrElse { error ->
-                        if (error is CancellationException) throw error
-                        eventsFlow.emit("ثبت تراکنش پرداخت انجام نشد.")
-                        return@launch
-                    }
-                createdTransaction = transaction.copy(id = newId)
             }
-
-            val settled = amountRials == status.remainingRials
-            try {
-                debtRepository.addPayment(id, amountRials)
-            } catch (error: CancellationException) {
-                throw error
-            } catch (error: Exception) {
-                // Roll back the expense so a failed debt update cannot leave a stray charge.
-                createdTransaction?.let { transaction ->
-                    runCatching { transactionRepository.delete(transaction) }
-                }
-                eventsFlow.emit("ثبت پرداخت انجام نشد.")
-                return@launch
-            }
-            val charged = createdTransaction != null
-            eventsFlow.emit(
-                when {
-                    settled && charged -> "بدهی تسویه شد و پرداخت از حساب ثبت شد."
-                    settled -> "بدهی تسویه شد."
-                    charged -> "پرداخت ثبت شد و از حساب کم شد."
-                    else -> "پرداخت ثبت شد."
-                },
-            )
         }
     }
 
@@ -280,6 +228,7 @@ class DebtsViewModel @Inject constructor(
             isOverdue = status.isOverdue,
             isDueToday = status.isDueToday,
             createdAt = createdAt,
+            autoLinkSms = autoLinkSms && accountId != null,
         )
     }
 }

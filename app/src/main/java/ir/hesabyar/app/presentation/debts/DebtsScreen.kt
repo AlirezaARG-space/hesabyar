@@ -110,6 +110,7 @@ private data class DebtEditTarget(
     val isContinuous: Boolean = false,
     val dueDate: JalaliDate? = null,
     val createdAt: Long = 0L,
+    val autoLinkSms: Boolean = false,
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -188,6 +189,7 @@ fun DebtsScreen(
                                     isContinuous = row.isContinuous,
                                     dueDate = row.dueDate,
                                     createdAt = row.createdAt,
+                                    autoLinkSms = row.autoLinkSms,
                                 )
                             },
                             onDelete = { deleting = row },
@@ -210,11 +212,14 @@ fun DebtsScreen(
                 item {
                     Text(
                         text = "بدهی مستمر سررسید ندارد و هیچ‌وقت معوق نمی‌شود؛ بدهی بانکی را " +
-                            "می‌توانید به یکی از حساب‌هایتان وصل کنید. با ثبت پرداخت می‌توانید همان " +
-                            "مبلغ را هم‌زمان به‌عنوان هزینه از یکی از حساب‌ها ثبت کنید تا از موجودی آن " +
-                            "کم شود؛ اگر پرداخت را بدون حساب ثبت کنید، فقط باقی‌ماندهٔ بدهی کم می‌شود. " +
-                            "حذف جداگانهٔ آن تراکنش، بدهی را برنمی‌گرداند. برای بدهی‌های سررسیددار، سه " +
-                            "روز مانده به سررسید یک یادآور محلی فرستاده می‌شود.",
+                            "می‌توانید به یکی از حساب‌هایتان وصل کنید. تراکنش‌های پیامکی همان حساب " +
+                            "که واژه‌هایی مثل قسط، وام یا تسهیلات دارند، اگر گزینهٔ «ثبت خودکار " +
+                            "پرداخت از پیامک» روشن باشد، خودکار به بدهی وصل می‌شوند و از باقی‌مانده " +
+                            "کم می‌کنند. هر هزینهٔ دیگر (پیامکی یا دستی) را هم می‌توانید از صفحهٔ " +
+                            "جزئیات همان تراکنش بهصورت دستی به یک بدهی وصل یا از آن جدا کنید. «ثبت " +
+                            "پرداخت» برای پرداخت‌های نقدی و بدون تراکنش است و فقط باقی‌ماندهٔ بدهی را " +
+                            "کم می‌کند. برای بدهی‌های سررسیددار، سه روز مانده به سررسید یک یادآور " +
+                            "محلی فرستاده می‌شود.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(horizontal = 4.dp, vertical = 8.dp),
@@ -232,7 +237,7 @@ fun DebtsScreen(
             accounts = state.accounts,
             unit = state.amountUnit,
             onDismiss = { editing = null },
-            onSave = { title, creditor, kind, accountId, totalRials, paidRials, isContinuous, dueDate ->
+            onSave = { title, creditor, kind, accountId, totalRials, paidRials, isContinuous, dueDate, autoLinkSms ->
                 viewModel.saveDebt(
                     id = target.id,
                     title = title,
@@ -243,6 +248,7 @@ fun DebtsScreen(
                     paidRials = paidRials,
                     isContinuous = isContinuous,
                     dueDate = dueDate,
+                    autoLinkSms = autoLinkSms,
                     createdAt = target.createdAt,
                 )
                 editing = null
@@ -253,12 +259,10 @@ fun DebtsScreen(
     paying?.let { row ->
         DebtPaymentDialog(
             row = row,
-            accounts = state.accounts,
-            linkedAccountId = row.accountId,
             unit = state.amountUnit,
             onDismiss = { paying = null },
-            onPay = { amount, fromAccountId ->
-                viewModel.addPayment(row.id, amount, fromAccountId)
+            onPay = { amount ->
+                viewModel.addPayment(row.id, amount)
                 paying = null
             },
         )
@@ -475,6 +479,15 @@ private fun DebtCard(
             Spacer(Modifier.height(6.dp))
             DebtTimingRow(row = row)
 
+            if (row.autoLinkSms && !row.isSettled) {
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    text = "ثبت خودکار پرداخت از پیامک این حساب فعال است",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            }
+
             if (!row.isSettled) {
                 Spacer(Modifier.height(8.dp))
                 OutlinedButton(
@@ -576,25 +589,14 @@ private fun DebtTimingRow(row: DebtRow) {
 @Composable
 private fun DebtPaymentDialog(
     row: DebtRow,
-    accounts: List<Account>,
-    linkedAccountId: Long?,
     unit: AmountUnit,
     onDismiss: () -> Unit,
-    onPay: (Long, Long?) -> Unit,
+    onPay: (Long) -> Unit,
 ) {
-    val activeAccounts = accounts.filter { it.isActive }
-    val activeIds = activeAccounts.map { it.id }
     var input by rememberSaveable(row.id, row.remainingRials) { mutableStateOf("") }
-    var chargeAccount by rememberSaveable(row.id, row.remainingRials) { mutableStateOf(false) }
-    var selectedAccountId by rememberSaveable(row.id, row.remainingRials) {
-        mutableStateOf<Long?>(null)
-    }
     val parsed = MoneyFormatter.parseToRials(input, unit)
     val invalidAmount = input.isNotBlank() && (parsed == null || parsed <= 0L)
     val overRemaining = parsed != null && parsed > row.remainingRials
-    val accountMissing = chargeAccount &&
-        (selectedAccountId == null || selectedAccountId !in activeIds)
-    val canPay = parsed != null && parsed > 0L && !overRemaining && !accountMissing
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -647,62 +649,24 @@ private fun DebtPaymentDialog(
                 ) {
                     Text("تسویهٔ کامل (${privateMoney(row.remainingRials, unit)})")
                 }
-
-                Spacer(Modifier.height(6.dp))
-                HorizontalDivider()
-                Spacer(Modifier.height(10.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = "ثبت هم‌زمان از حساب",
-                            style = MaterialTheme.typography.bodyMedium,
-                            fontWeight = FontWeight.Medium,
-                        )
-                        Spacer(Modifier.height(2.dp))
-                        Text(
-                            text = if (activeAccounts.isEmpty()) {
-                                "حساب فعالی برای ثبت تراکنش ندارید."
-                            } else {
-                                "مبلغ به‌عنوان هزینه از حساب انتخاب‌شده کم و در تراکنش‌ها ثبت می‌شود."
-                            },
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                    Spacer(Modifier.width(8.dp))
-                    Switch(
-                        checked = chargeAccount && activeAccounts.isNotEmpty(),
-                        enabled = activeAccounts.isNotEmpty(),
-                        onCheckedChange = { checked ->
-                            chargeAccount = checked
-                            if (checked) {
-                                selectedAccountId = linkedAccountId?.takeIf { it in activeIds }
-                                    ?: activeIds.firstOrNull()
-                            }
-                        },
-                    )
-                }
-                if (chargeAccount && activeAccounts.isNotEmpty()) {
-                    Spacer(Modifier.height(10.dp))
-                    DebtAccountSelector(
-                        accounts = activeAccounts,
-                        selectedId = selectedAccountId,
-                        label = "حساب پرداخت‌کننده",
-                        noneLabel = null,
-                        onSelected = { id -> if (id != null) selectedAccountId = id },
-                    )
-                }
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    text = "این مبلغ فقط از باقی‌ماندهٔ بدهی کم می‌کند و تراکنشی نمی‌سازد؛ " +
+                        "تراکنش‌های پیامکی را از صفحهٔ همان تراکنش به بدهی وصل کنید.",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
         },
         confirmButton = {
             TextButton(
                 onClick = {
                     val amount = parsed
-                    if (amount != null && canPay) {
-                        onPay(amount, if (chargeAccount) selectedAccountId else null)
+                    if (amount != null && amount > 0L && amount <= row.remainingRials) {
+                        onPay(amount)
                     }
                 },
-                enabled = canPay,
+                enabled = parsed != null && parsed > 0L && parsed <= row.remainingRials,
             ) {
                 Text("ثبت پرداخت")
             }
@@ -729,6 +693,7 @@ private fun DebtEditDialog(
         paidRials: Long,
         isContinuous: Boolean,
         dueDate: JalaliDate?,
+        autoLinkSms: Boolean,
     ) -> Unit,
 ) {
     val key = target.id to target.title
@@ -743,6 +708,9 @@ private fun DebtEditDialog(
         mutableStateOf(if (target.paidRials > 0L) UiMoney.inputValue(target.paidRials, unit) else "")
     }
     var isContinuous by rememberSaveable(key) { mutableStateOf(target.isContinuous) }
+    var autoLinkSms by rememberSaveable(key) {
+        mutableStateOf(target.autoLinkSms || target.id == 0L)
+    }
     var dueDate by remember(key) { mutableStateOf(target.dueDate) }
     var showDatePicker by remember { mutableStateOf(false) }
 
@@ -809,6 +777,31 @@ private fun DebtEditDialog(
                         noneLabel = "بدون حساب مرتبط",
                         onSelected = { accountId = it },
                     )
+                }
+
+                if (kind == DebtKind.BANK && accountId != null) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "ثبت خودکار پرداخت از پیامک",
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.Medium,
+                            )
+                            Spacer(Modifier.height(2.dp))
+                            Text(
+                                text = "اگر پیامک بانکی همین حساب واژه‌هایی مثل قسط، وام یا " +
+                                    "تسهیلات داشته باشد، تراکنش آن خودکار به این بدهی وصل و " +
+                                    "به‌عنوان پرداخت ثبت می‌شود.",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        Spacer(Modifier.width(8.dp))
+                        Switch(
+                            checked = autoLinkSms,
+                            onCheckedChange = { autoLinkSms = it },
+                        )
+                    }
                 }
 
                 OutlinedTextField(
@@ -946,6 +939,7 @@ private fun DebtEditDialog(
                         parsedPaid ?: 0L,
                         isContinuous,
                         if (isContinuous) null else dueDate,
+                        if (kind == DebtKind.BANK && accountId != null) autoLinkSms else false,
                     )
                 },
                 enabled = canSave,

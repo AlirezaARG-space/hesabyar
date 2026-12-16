@@ -92,6 +92,8 @@ class BackupRepositoryImpl @Inject constructor(
                 rawSmsHash = entity.rawSmsHash,
                 isManual = entity.isManual,
                 balanceAfterRials = entity.balanceAfterRials,
+                debtId = entity.debtId,
+                debtAppliedRials = entity.debtAppliedRials,
             )
         }
         val goals = savingsGoalDao.getAll().map { entity ->
@@ -126,6 +128,7 @@ class BackupRepositoryImpl @Inject constructor(
                 isContinuous = entity.isContinuous,
                 dueTimestamp = entity.dueTimestamp,
                 createdAt = entity.createdAt,
+                autoLinkSms = entity.autoLinkSms,
             )
         }
 
@@ -199,6 +202,8 @@ class BackupRepositoryImpl @Inject constructor(
                     debt.paidAmountRials in 0L..debt.totalAmountRials
             }
             .distinctBy { it.id }
+        // Links are only kept when both sides exist and the applied part is a positive expense amount.
+        val validDebtIds = validDebts.map { it.id }.toSet()
 
         database.withTransaction {
             // Children first: accounts delete cascades into transactions and budgets.
@@ -249,6 +254,11 @@ class BackupRepositoryImpl @Inject constructor(
             )
             transactionDao.insertAll(
                 validTransactions.map { transaction ->
+                    val linkDebtId = transaction.debtId?.takeIf { debtId ->
+                        transaction.type == TransactionType.EXPENSE.name &&
+                            debtId in validDebtIds &&
+                            (transaction.debtAppliedRials ?: 0L) > 0L
+                    }
                     TransactionEntity(
                         id = transaction.id,
                         accountId = transaction.accountId,
@@ -261,6 +271,11 @@ class BackupRepositoryImpl @Inject constructor(
                         rawSmsHash = transaction.rawSmsHash,
                         isManual = transaction.isManual,
                         balanceAfterRials = transaction.balanceAfterRials,
+                        debtId = linkDebtId,
+                        debtAppliedRials = linkDebtId?.let {
+                            (transaction.debtAppliedRials ?: 0L)
+                                .coerceIn(0L, transaction.amountRials)
+                        },
                     )
                 },
             )
@@ -301,6 +316,8 @@ class BackupRepositoryImpl @Inject constructor(
                         isContinuous = continuous,
                         dueTimestamp = if (continuous) null else debt.dueTimestamp,
                         createdAt = debt.createdAt,
+                        autoLinkSms = debt.autoLinkSms && debt.kind == DebtKind.BANK.name &&
+                            debt.accountId != null,
                     )
                 },
             )

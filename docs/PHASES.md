@@ -521,7 +521,7 @@ Implementation is complete and unit-tested; on-device verification and human rev
 
 ---
 
-## Phase 5 — Debt tracking ✅ (v1.1.0, extended in v1.2.0)
+## Phase 5 — Debt tracking ✅ (v1.1.0, extended in v1.2.0 and v1.3.0)
 
 **Goal:** let the user record money they owe and follow it down over time, optionally reflecting
 repayments in an account and reminding them before due dates.
@@ -535,11 +535,24 @@ repayments in an account and reminding them before due dates.
       overdue; settled debts are never overdue.
 - [x] Repayment dialog adds on top of the paid amount, caps at the original amount, rejects
       overpayment and offers a «تسویهٔ کامل» shortcut; editing corrects paid/title/type/timing.
-- [x] Optional linked repayment: a «ثبت هم‌زمان از حساب» switch records the payment as an `EXPENSE`
-      transaction on the selected active account (defaulting to the linked account, description
-      «بازپرداخت بدهی — <title>», no category) so the account balance drops; unknown/inactive
-      accounts and overpayments are rejected before anything is written, and the transaction is
-      deleted again if the debt update fails.
+- [x] Manual repayment («ثبت پرداخت») only lowers the debt's remaining amount: it never creates
+      a transaction or changes an account balance; overpayments are rejected (v1.3.0 removed the
+      1.2.0 «ثبت هم‌زمان از حساب» switch and its auto-created expense).
+- [x] Transaction ↔ debt linking (v1.3.0): on any `EXPENSE` transaction's detail screen a
+      «بدهی مرتبط» card links it to a debt with remaining > 0 («وصل به بدهی»), switches it to
+      another debt («تغییر بدهی») or releases it («حذف ارتباط»). Linking adds
+      `min(amountRials, debt remaining)` to the debt's paid total and stores `debtId` +
+      `debtAppliedRials` on the expense in one Room transaction; unlinking, deleting the expense,
+      editing its amount or changing its type away from expense releases/re-applies exactly that
+      amount. Deleting a debt clears links on its expenses (the expenses stay). Only expenses are
+      eligible; settled debts are not offered.
+- [x] Automatic SMS linking (v1.3.0): when an `EXPENSE` SMS is ingested (live or historical sync)
+      and its normalized body contains one of `قسط`, `اقساط`, `وام`, `تسهیلات`, `قرض`, `بدهی`,
+      it is linked to the single debt on the same account that has `autoLinkSms` enabled and
+      remaining > 0; zero or multiple candidates leave it as a normal expense for manual linking.
+      The debt edit dialog shows the «ثبت خودکار پرداخت از پیامک» switch only for bank debts with
+      a linked account (default on for new debts; stored false otherwise), and active auto-link
+      debts show a note on their card. Raw SMS text is only matched on-device and never stored.
 - [x] Local due-date reminders: a daily `DebtReminderWorker` + pure `DebtReminderPlanner` posts a
       notification from 3 days before the due date through the due day, once per debt and due
       timestamp, on the «یادآور بدهی» channel. No amounts are included; continuous and settled
@@ -550,10 +563,16 @@ repayments in an account and reminding them before due dates.
 - [x] Dashboard «بدهی‌ها» card (remaining, active count, progress, overdue count) opening the
       debts screen; Rials stored, Toman/Rial display and privacy mode mask every amount.
 - [x] Room schema v8: `debts` table, `MIGRATION_7_8` and exported `8.json`.
-- [x] JSON backup includes debts; restore keeps valid rows and drops links to missing accounts.
+- [x] Room schema v9 (v1.3.0): `transactions.debtId`/`debtAppliedRials`, `debts.autoLinkSms` (default
+      0; existing bank debts with an account set to 1), `MIGRATION_8_9` and exported `9.json`.
+- [x] JSON backup includes debts and transaction links; restore keeps valid rows and dropped links
+      to missing accounts, keeps transaction links only for existing debts + positive expense
+      applied amounts, and `autoLinkSms` only for bank debts with an account.
 - [x] Unit tests for debt math/status/summary, debts view-model CRUD, validation, payments,
-      linked-account expense creation and rollback, reminder planning/window/idempotency, ordering,
-      dashboard summary, backup round-trip and legacy-file coverage.
+      auto-link flag persistence, SMS loan-keyword matching and single-candidate picking, ingest
+      auto-link invocation, transaction-detail link/unlink/change state, reminder
+      planning/window/idempotency, ordering, dashboard summary, backup round-trip and legacy-file
+      coverage.
 
 > Design note (1.1.0): debts mirror savings goals in reverse. Paid amounts are recorded by hand,
 > so the user's ledger stays truthful to the bank; by default a repayment only lowers the debt.
@@ -572,6 +591,18 @@ repayments in an account and reminding them before due dates.
 > «بازپرداخت بدهی — <title>») after account validation and deletes it again if the debt update
 > throws, so debt and account stay in step. Deleting that transaction later does not reverse the
 > debt; the footer on the debts screen tells the user so.
+>
+> Linked-repayment note (1.3.0): the «ثبت هم‌زمان از حساب» switch and generated expense were removed
+> because the bank already sends a transaction SMS for the installment. Manual «ثبت پرداخت» now
+> only lowers `paidAmountRials`. Instead, expense transactions are linked to debts: the link stores
+> `transactions.debtId` and `debtAppliedRials` (the exact amount added, `min(amount, remaining)`),
+> so unlinking/editing/deleting can reverse precisely that amount; the expense remains a normal
+> account expense and is never duplicated. `DebtLinkRepositoryImpl` performs link/unlink/auto-link
+> in `database.withTransaction`, and `TransactionRepositoryImpl` keeps the link in step on
+> add/update/delete. `DebtSmsMatcher` checks the normalized SMS body for `قسط`, `اقساط`, `وام`,
+> `تسهیلات`, `قرض`, `بدهی` and picks an auto-link debt only when the account has exactly one
+> candidate (`accountId` matches, `autoLinkSms` true, remaining > 0). Schema v9 migration sets
+> `autoLinkSms = 1` for existing `kind = 'BANK' AND accountId IS NOT NULL` debts.
 
 ---
 

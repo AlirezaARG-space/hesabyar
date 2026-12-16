@@ -4,6 +4,7 @@ import ir.hesabyar.app.domain.model.Account
 import ir.hesabyar.app.domain.model.ParsedTransaction
 import ir.hesabyar.app.domain.model.TransactionType
 import ir.hesabyar.app.testutil.FakeAccountRepository
+import ir.hesabyar.app.testutil.FakeDebtLinkRepository
 import ir.hesabyar.app.testutil.FakePreferencesRepository
 import ir.hesabyar.app.testutil.FakeReconciliationRepository
 import ir.hesabyar.app.testutil.FakeSmsInboxRepository
@@ -49,6 +50,7 @@ class IngestParsedSmsUseCaseTest {
         val reconciliations: FakeReconciliationRepository,
         val accounts: FakeAccountRepository,
         val preferences: FakePreferencesRepository,
+        val debtLinks: FakeDebtLinkRepository,
     )
 
     private fun fixture(accounts: List<Account> = listOf(melli)): Fixture {
@@ -57,10 +59,12 @@ class IngestParsedSmsUseCaseTest {
         val reconciliations = FakeReconciliationRepository()
         val preferences = FakePreferencesRepository()
         val accountRepository = FakeAccountRepository(accounts)
+        val debtLinks = FakeDebtLinkRepository()
         return Fixture(
             useCase = IngestParsedSmsUseCase(
                 accountRepository = accountRepository,
                 transactionRepository = transactionRepository,
+                debtLinkRepository = debtLinks,
                 smsInboxRepository = inbox,
                 reconciliationRepository = reconciliations,
                 preferencesRepository = preferences,
@@ -70,7 +74,30 @@ class IngestParsedSmsUseCaseTest {
             reconciliations = reconciliations,
             accounts = accountRepository,
             preferences = preferences,
+            debtLinks = debtLinks,
         )
+    }
+
+    @Test
+    fun `matched expense sms offers itself for automatic debt linking`() = runTest {
+        val fixture = fixture()
+        val parsed = parsed()
+        fixture.useCase(parsed)
+
+        val call = fixture.debtLinks.autoLinkCalls.single()
+        val inserted = fixture.transactions.lastAdded!!
+        assertEquals(inserted.id, call.transactionId)
+        assertEquals(1L, call.accountId)
+        assertEquals(parsed.rawBody, call.smsBody)
+        assertEquals(TransactionType.EXPENSE, call.transactionType)
+    }
+
+    @Test
+    fun `income sms is not offered for debt linking`() = runTest {
+        val fixture = fixture()
+        fixture.useCase(parsed().copy(type = TransactionType.INCOME, hash = "hash-income"))
+
+        assertTrue(fixture.debtLinks.autoLinkCalls.isEmpty())
     }
 
     @Test

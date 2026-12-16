@@ -1,6 +1,9 @@
 package ir.hesabyar.app.data.repository
 
+import androidx.room.withTransaction
+import ir.hesabyar.app.data.local.AppDatabase
 import ir.hesabyar.app.data.local.dao.DebtDao
+import ir.hesabyar.app.data.local.dao.TransactionDao
 import ir.hesabyar.app.data.mapper.toDomain
 import ir.hesabyar.app.data.mapper.toEntity
 import ir.hesabyar.app.domain.model.Debt
@@ -12,7 +15,9 @@ import javax.inject.Singleton
 
 @Singleton
 class DebtRepositoryImpl @Inject constructor(
+    private val database: AppDatabase,
     private val debtDao: DebtDao,
+    private val transactionDao: TransactionDao,
 ) : DebtRepository {
 
     override fun observeAll(): Flow<List<Debt>> =
@@ -28,7 +33,12 @@ class DebtRepositoryImpl @Inject constructor(
         if (id <= 0L) null else debtDao.getById(id)?.toDomain()
 
     override suspend fun deleteById(id: Long) {
-        if (id > 0L) debtDao.deleteById(id)
+        if (id <= 0L) return
+        // Expense rows stay in the ledger; only their link to the removed debt is cleared.
+        database.withTransaction {
+            transactionDao.clearDebtLinks(id)
+            debtDao.deleteById(id)
+        }
     }
 
     override suspend fun addPayment(id: Long, deltaRials: Long) {
@@ -37,7 +47,10 @@ class DebtRepositoryImpl @Inject constructor(
     }
 
     override suspend fun replaceAll(debts: List<Debt>) {
-        debtDao.deleteAll()
-        debtDao.insertAll(debts.map { it.toEntity() })
+        database.withTransaction {
+            transactionDao.clearAllDebtLinks()
+            debtDao.deleteAll()
+            debtDao.insertAll(debts.map { it.toEntity() })
+        }
     }
 }

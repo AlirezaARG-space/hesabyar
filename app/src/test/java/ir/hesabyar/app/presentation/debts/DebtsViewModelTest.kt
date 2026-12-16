@@ -3,11 +3,9 @@ package ir.hesabyar.app.presentation.debts
 import ir.hesabyar.app.domain.model.Account
 import ir.hesabyar.app.domain.model.Debt
 import ir.hesabyar.app.domain.model.DebtKind
-import ir.hesabyar.app.domain.model.TransactionType
 import ir.hesabyar.app.testutil.FakeAccountRepository
 import ir.hesabyar.app.testutil.FakeDebtRepository
 import ir.hesabyar.app.testutil.FakePreferencesRepository
-import ir.hesabyar.app.testutil.FakeTransactionRepository
 import ir.hesabyar.app.util.AmountUnit
 import ir.hesabyar.app.util.JalaliDate
 import kotlinx.coroutines.CoroutineStart
@@ -80,7 +78,6 @@ class DebtsViewModelTest {
         val viewModel: DebtsViewModel,
         val debts: FakeDebtRepository,
         val preferences: FakePreferencesRepository,
-        val transactions: FakeTransactionRepository,
     )
 
     private fun build(
@@ -89,14 +86,12 @@ class DebtsViewModelTest {
         preferences: FakePreferencesRepository = FakePreferencesRepository(),
     ): Harness {
         val repository = FakeDebtRepository(debts)
-        val transactionRepository = FakeTransactionRepository()
         val viewModel = DebtsViewModel(
             debtRepository = repository,
             accountRepository = FakeAccountRepository(accounts),
-            transactionRepository = transactionRepository,
             preferencesRepository = preferences,
         )
-        return Harness(viewModel, repository, preferences, transactionRepository)
+        return Harness(viewModel, repository, preferences)
     }
 
     @Test
@@ -297,103 +292,87 @@ class DebtsViewModelTest {
         h.viewModel.addPayment(1L, -500L)
 
         assertEquals(2_000_000L, h.debts.debts().single().paidAmountRials)
-        assertTrue(h.transactions.getAll().isEmpty())
     }
 
     @Test
-    fun `a payment without an account does not create a transaction`() = runTest {
+    fun `a manual payment only moves the debt paid amount`() = runTest {
         val h = build(listOf(debt(id = 1L, total = 10_000_000L, paid = 2_000_000L)))
         h.viewModel.uiState.first { it.rows.isNotEmpty() }
 
         h.viewModel.addPayment(1L, 1_000_000L)
 
         assertEquals(3_000_000L, h.debts.debts().single().paidAmountRials)
-        assertTrue(h.transactions.getAll().isEmpty())
+        assertEquals(1, h.debts.debts().size)
     }
 
     @Test
-    fun `paying from an account records an expense transaction for the same amount`() = runTest {
-        val h = build(listOf(debt(id = 1L, title = "وام مسکن", total = 10_000_000L, paid = 2_000_000L)))
-        h.viewModel.uiState.first { it.rows.isNotEmpty() }
+    fun `auto sms link is kept only for bank debts linked to an existing account`() = runTest {
+        val h = build()
+        h.viewModel.uiState.first { !it.isLoading }
 
-        h.viewModel.addPayment(1L, 1_500_000L, fromAccountId = 1L)
-
-        assertEquals(3_500_000L, h.debts.debts().single().paidAmountRials)
-        val transaction = h.transactions.getAll().single()
-        assertEquals(1L, transaction.accountId)
-        assertEquals(TransactionType.EXPENSE, transaction.type)
-        assertEquals(1_500_000L, transaction.amountRials)
-        assertNull(transaction.categoryId)
-        assertTrue(transaction.isManual)
-        assertEquals("بازپرداخت بدهی — وام مسکن", transaction.description)
-        assertTrue(transaction.timestamp > 0L)
-    }
-
-    @Test
-    fun `settling from an account records the expense and reports both`() = runTest {
-        val h = build(listOf(debt(id = 1L, total = 10_000_000L, paid = 9_000_000L)))
-        h.viewModel.uiState.first { it.rows.isNotEmpty() }
-
-        val event = async(start = CoroutineStart.UNDISPATCHED) { h.viewModel.events.first() }
-        h.viewModel.addPayment(1L, 1_000_000L, fromAccountId = 1L)
-
-        assertEquals("بدهی تسویه شد و پرداخت از حساب ثبت شد.", event.await())
-        val row = h.viewModel.uiState.first { it.rows.single().isSettled }.rows.single()
-        assertEquals(100, row.paidPercent)
-        val transaction = h.transactions.getAll().single()
-        assertEquals(TransactionType.EXPENSE, transaction.type)
-        assertEquals(1_000_000L, transaction.amountRials)
-    }
-
-    @Test
-    fun `an unknown or inactive account rejects the linked payment and creates nothing`() = runTest {
-        val h = build(
-            debts = listOf(debt(id = 1L, total = 10_000_000L, paid = 2_000_000L)),
-            accounts = listOf(
-                account(id = 1L),
-                Account(
-                    id = 2L,
-                    bankName = "بانک ملی ایران",
-                    cardNumber = "6037990000001111",
-                    colorHex = "#00897B",
-                    isActive = false,
-                ),
-            ),
+        h.viewModel.saveDebt(
+            id = 0L,
+            title = "وام بانکی",
+            creditor = null,
+            kind = DebtKind.BANK,
+            accountId = 1L,
+            totalRials = 10_000_000L,
+            paidRials = 0L,
+            isContinuous = false,
+            dueDate = today.plusDays(5),
+            autoLinkSms = true,
         )
-        h.viewModel.uiState.first { it.rows.isNotEmpty() }
+        val bank = h.debts.debts().first { it.title == "وام بانکی" }
+        assertTrue(bank.autoLinkSms)
+        assertEquals(1L, bank.accountId)
 
-        h.viewModel.addPayment(1L, 1_000_000L, fromAccountId = 99L)
-        h.viewModel.addPayment(1L, 1_000_000L, fromAccountId = 2L)
+        h.viewModel.saveDebt(
+            id = 0L,
+            title = "وام بدون حساب",
+            creditor = null,
+            kind = DebtKind.BANK,
+            accountId = null,
+            totalRials = 10_000_000L,
+            paidRials = 0L,
+            isContinuous = false,
+            dueDate = today.plusDays(5),
+            autoLinkSms = true,
+        )
+        assertFalse(h.debts.debts().first { it.title == "وام بدون حساب" }.autoLinkSms)
 
-        assertEquals(2_000_000L, h.debts.debts().single().paidAmountRials)
-        assertTrue(h.transactions.getAll().isEmpty())
-    }
+        h.viewModel.saveDebt(
+            id = 0L,
+            title = "وام با حساب ناشناس",
+            creditor = null,
+            kind = DebtKind.BANK,
+            accountId = 99L,
+            totalRials = 10_000_000L,
+            paidRials = 0L,
+            isContinuous = false,
+            dueDate = today.plusDays(5),
+            autoLinkSms = true,
+        )
+        assertFalse(h.debts.debts().first { it.title == "وام با حساب ناشناس" }.autoLinkSms)
 
-    @Test
-    fun `overpaying from an account is rejected before any transaction is created`() = runTest {
-        val h = build(listOf(debt(id = 1L, total = 10_000_000L, paid = 2_000_000L)))
-        h.viewModel.uiState.first { it.rows.isNotEmpty() }
+        h.viewModel.saveDebt(
+            id = 0L,
+            title = "قرض شخصی",
+            creditor = null,
+            kind = DebtKind.PERSONAL,
+            accountId = 1L,
+            totalRials = 10_000_000L,
+            paidRials = 0L,
+            isContinuous = true,
+            dueDate = null,
+            autoLinkSms = true,
+        )
+        val personal = h.debts.debts().first { it.title == "قرض شخصی" }
+        assertFalse(personal.autoLinkSms)
+        assertNull(personal.accountId)
 
-        val event = async(start = CoroutineStart.UNDISPATCHED) { h.viewModel.events.first() }
-        h.viewModel.addPayment(1L, 9_000_000L, fromAccountId = 1L)
-
-        assertEquals("مبلغ پرداخت از باقی‌ماندهٔ بدهی بیشتر است.", event.await())
-        assertEquals(2_000_000L, h.debts.debts().single().paidAmountRials)
-        assertTrue(h.transactions.getAll().isEmpty())
-    }
-
-    @Test
-    fun `the expense is rolled back when updating the debt fails`() = runTest {
-        val h = build(listOf(debt(id = 1L, total = 10_000_000L, paid = 2_000_000L)))
-        h.viewModel.uiState.first { it.rows.isNotEmpty() }
-        h.debts.failNextPayment = true
-
-        val event = async(start = CoroutineStart.UNDISPATCHED) { h.viewModel.events.first() }
-        h.viewModel.addPayment(1L, 1_000_000L, fromAccountId = 1L)
-
-        assertEquals("ثبت پرداخت انجام نشد.", event.await())
-        assertEquals(2_000_000L, h.debts.debts().single().paidAmountRials)
-        assertTrue(h.transactions.getAll().isEmpty())
+        val state = h.viewModel.uiState.first { it.rows.size == 4 }
+        assertEquals(true, state.rows.first { it.title == "وام بانکی" }.autoLinkSms)
+        assertEquals(false, state.rows.first { it.title == "قرض شخصی" }.autoLinkSms)
     }
 
     @Test

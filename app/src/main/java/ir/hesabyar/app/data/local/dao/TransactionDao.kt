@@ -183,6 +183,26 @@ interface TransactionDao {
     @Query("DELETE FROM transactions WHERE id = :id")
     suspend fun deleteById(id: Long): Int
 
+    /** Links an expense transaction to a debt and stores the amount applied to its paid total. */
+    @Query(
+        "UPDATE transactions SET debtId = :debtId, debtAppliedRials = :appliedRials " +
+            "WHERE id = :transactionId",
+    )
+    suspend fun setDebtLink(transactionId: Long, debtId: Long?, appliedRials: Long?)
+
+    /** Clears links that pointed at a debt being deleted; the expense rows themselves stay. */
+    @Query(
+        "UPDATE transactions SET debtId = NULL, debtAppliedRials = NULL " +
+            "WHERE debtId = :debtId",
+    )
+    suspend fun clearDebtLinks(debtId: Long)
+
+    @Query(
+        "UPDATE transactions SET debtId = NULL, debtAppliedRials = NULL " +
+            "WHERE debtId IS NOT NULL",
+    )
+    suspend fun clearAllDebtLinks()
+
     @Query("DELETE FROM transactions")
     suspend fun deleteAll()
 

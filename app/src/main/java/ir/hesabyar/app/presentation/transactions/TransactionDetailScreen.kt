@@ -19,6 +19,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.material.icons.outlined.CreditScore
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Sync
@@ -58,6 +59,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ir.hesabyar.app.domain.model.Account
+import ir.hesabyar.app.domain.model.Debt
 import ir.hesabyar.app.domain.model.Transaction
 import ir.hesabyar.app.domain.model.TransactionType
 import ir.hesabyar.app.presentation.components.AmountWordsPreview
@@ -77,6 +79,7 @@ import ir.hesabyar.app.util.MoneyFormatter
 import ir.hesabyar.app.util.PersianDigits
 import ir.hesabyar.app.util.PersianTime
 import ir.hesabyar.app.util.UiMoney
+import kotlinx.coroutines.delay
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -87,9 +90,17 @@ fun TransactionDetailScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     var showDatePicker by rememberSaveable { mutableStateOf(false) }
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
+    var showDebtPicker by rememberSaveable { mutableStateOf(false) }
 
     LaunchedEffect(state.deleted) {
         if (state.deleted) onBack()
+    }
+
+    LaunchedEffect(state.linkMessage) {
+        if (state.linkMessage != null) {
+            delay(3_000)
+            viewModel.clearLinkMessage()
+        }
     }
 
     Scaffold(
@@ -153,6 +164,14 @@ fun TransactionDetailScreen(
 
                 else -> {
                     TransactionSummaryCard(transaction = transaction)
+                    if (transaction.type == TransactionType.EXPENSE) {
+                        LinkedDebtCard(
+                            transaction = transaction,
+                            debts = state.debts,
+                            onPick = { showDebtPicker = true },
+                            onUnlink = viewModel::unlinkDebt,
+                        )
+                    }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Button(
                             onClick = viewModel::startEdit,
@@ -181,7 +200,31 @@ fun TransactionDetailScreen(
                     color = MaterialTheme.colorScheme.error,
                 )
             }
+
+            state.linkMessage?.let { message ->
+                Text(
+                    text = message,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            }
         }
+    }
+
+    val pickerTransaction = state.transaction
+    if (showDebtPicker && pickerTransaction != null) {
+        DebtPickerDialog(
+            debts = state.debts.filter { debt ->
+                debt.id != pickerTransaction.debtId &&
+                    (debt.totalAmountRials - debt.paidAmountRials) > 0L
+            },
+            changing = pickerTransaction.debtId != null,
+            onDismiss = { showDebtPicker = false },
+            onSelect = { debtId ->
+                viewModel.linkDebt(debtId)
+                showDebtPicker = false
+            },
+        )
     }
 
     if (showDatePicker) {
@@ -300,6 +343,164 @@ private fun TransactionSummaryCard(transaction: Transaction) {
             }
         }
     }
+}
+
+/**
+ * Shows which debt this expense is linked to as a repayment, or offers to pick one. Linking
+ * increases the debt's paid total by the applied amount (capped at what remained); unlinking
+ * releases the same amount. No new transaction or balance change happens here — the expense row
+ * itself is the payment.
+ */
+@Composable
+private fun LinkedDebtCard(
+    transaction: Transaction,
+    debts: List<Debt>,
+    onPick: () -> Unit,
+    onUnlink: () -> Unit,
+) {
+    val unit = LocalAmountUnit.current
+    val linkedDebtId = transaction.debtId
+    val linkedDebt = linkedDebtId?.let { id -> debts.firstOrNull { it.id == id } }
+    val otherChoices = debts.filter { debt ->
+        debt.id != linkedDebtId && (debt.totalAmountRials - debt.paidAmountRials) > 0L
+    }
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.surface,
+        tonalElevation = 1.dp,
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    imageVector = Icons.Outlined.CreditScore,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(20.dp),
+                )
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    text = "بدهی مرتبط",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                )
+            }
+            Spacer(Modifier.height(8.dp))
+            if (linkedDebtId != null) {
+                val debtTitle = linkedDebt?.title ?: "بدهی حذف‌شده"
+                Text(
+                    text = debtTitle,
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Spacer(Modifier.height(4.dp))
+                val applied = transaction.debtAppliedRials ?: 0L
+                val remainingText = linkedDebt?.let { debt ->
+                    val remaining = (debt.totalAmountRials - debt.paidAmountRials).coerceAtLeast(0L)
+                    " • باقی‌ماندهٔ بدهی: ${privateMoney(remaining, unit)}"
+                }.orEmpty()
+                Text(
+                    text = "این تراکنش بابت بدهی «$debtTitle» ثبت شده و " +
+                        "${privateMoney(applied, unit)} از آن کم کرده است$remainingText",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(Modifier.height(8.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(
+                        onClick = onPick,
+                        enabled = otherChoices.isNotEmpty(),
+                    ) {
+                        Text("تغییر بدهی")
+                    }
+                    TextButton(onClick = onUnlink) {
+                        Text("حذف ارتباط", color = MaterialTheme.colorScheme.error)
+                    }
+                }
+            } else {
+                Text(
+                    text = "این هزینه هنوز به بدهی‌ای وصل نیست. با وصل‌کردن، مبلغش از باقی‌ماندهٔ " +
+                        "بدهی انتخاب‌شده کم می‌شود و تراکنش جدیدی ساخته نمی‌شود.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(Modifier.height(8.dp))
+                OutlinedButton(
+                    onClick = onPick,
+                    enabled = otherChoices.isNotEmpty(),
+                ) {
+                    Text("وصل به بدهی")
+                }
+                if (otherChoices.isEmpty()) {
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        text = "بدهی فعالی برای وصل‌کردن ندارید.",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DebtPickerDialog(
+    debts: List<Debt>,
+    changing: Boolean,
+    onDismiss: () -> Unit,
+    onSelect: (Long) -> Unit,
+) {
+    val unit = LocalAmountUnit.current
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(if (changing) "تغییر بدهی" else "وصل به بدهی") },
+        text = {
+            Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+                if (debts.isEmpty()) {
+                    Text(
+                        text = "بدهی فعال دیگری برای انتخاب نیست.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                } else {
+                    debts.forEach { debt ->
+                        val remaining = (debt.totalAmountRials - debt.paidAmountRials)
+                            .coerceAtLeast(0L)
+                        Surface(
+                            onClick = { onSelect(debt.id) },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 4.dp),
+                            shape = MaterialTheme.shapes.medium,
+                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                        ) {
+                            Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
+                                Text(
+                                    text = debt.title,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    fontWeight = FontWeight.Medium,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                                Text(
+                                    text = "باقی‌ماندهٔ بدهی: ${privateMoney(remaining, unit)}",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {},
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("انصراف") }
+        },
+    )
 }
 
 @Composable

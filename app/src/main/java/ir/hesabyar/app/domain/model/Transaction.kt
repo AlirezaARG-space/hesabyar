@@ -19,6 +19,13 @@ data class Transaction(
     val isManual: Boolean = true,
     /** Bank-reported balance right after this transaction (`مانده`/`موجودی` in the SMS). */
     val balanceAfterRials: Long? = null,
+    /**
+     * Debt this expense is linked to as a repayment. [debtAppliedRials] is the part of the
+     * amount that was added to that debt's paid total (capped at what remained), so unlinking or
+     * deleting the transaction can release exactly that amount.
+     */
+    val debtId: Long? = null,
+    val debtAppliedRials: Long? = null,
     val accountName: String? = null,
     val targetAccountName: String? = null,
     val accountLastFour: String? = null,

@@ -14,6 +14,11 @@ enum class DebtKind { BANK, PERSONAL }
  * and informal loans that have no fixed deadline. A continuous debt is never shown as overdue.
  * Bank debts can optionally point at the account they belong to; deleting that account clears
  * the link without deleting the debt.
+ *
+ * [autoLinkSms] (bank debts with a linked account) turns on automatic SMS matching: an incoming
+ * bank SMS that mentions a loan/installment word and belongs to that account is linked to this
+ * debt as a repayment when it is the account's only auto-link debt. Manual linking/unlinking from
+ * a transaction works regardless of this flag.
  */
 data class Debt(
     val id: Long = 0L,
@@ -26,4 +31,5 @@ data class Debt(
     val isContinuous: Boolean = false,
     val dueTimestamp: Long? = null,
     val createdAt: Long = 0L,
+    val autoLinkSms: Boolean = false,
 )

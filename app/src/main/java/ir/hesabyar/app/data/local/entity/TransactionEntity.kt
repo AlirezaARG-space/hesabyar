@@ -50,4 +50,7 @@ data class TransactionEntity(
     val isManual: Boolean = true,
     /** Bank-reported balance after this row, when the source message carried one. */
     val balanceAfterRials: Long? = null,
+    /** Linked debt repayment, when this expense counts toward a debt (see `Transaction`). */
+    val debtId: Long? = null,
+    val debtAppliedRials: Long? = null,
 )

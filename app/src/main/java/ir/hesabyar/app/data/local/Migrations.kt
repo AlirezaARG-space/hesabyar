@@ -278,3 +278,26 @@ val MIGRATION_7_8 = object : Migration(7, 8) {
         )
     }
 }
+
+/**
+ * v8 -> v9: explicit transaction <-> debt links and automatic SMS matching flag.
+ *
+ * `transactions.debtId`/`debtAppliedRials` record when an expense counts as a repayment of a debt
+ * and exactly how much was added to that debt's paid total, so unlinking, deleting or editing the
+ * transaction can release the same amount. `debts.autoLinkSms` turns on automatic matching for a
+ * bank debt linked to an account; existing bank debts with a linked account start with it on
+ * (only new SMS containing loan/installment words are affected), personal debts stay off.
+ */
+val MIGRATION_8_9 = object : Migration(8, 9) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE `transactions` ADD COLUMN `debtId` INTEGER")
+        db.execSQL("ALTER TABLE `transactions` ADD COLUMN `debtAppliedRials` INTEGER")
+        db.execSQL(
+            "ALTER TABLE `debts` ADD COLUMN `autoLinkSms` INTEGER NOT NULL DEFAULT 0",
+        )
+        db.execSQL(
+            "UPDATE `debts` SET `autoLinkSms` = 1 " +
+                "WHERE `kind` = 'BANK' AND `accountId` IS NOT NULL",
+        )
+    }
+}

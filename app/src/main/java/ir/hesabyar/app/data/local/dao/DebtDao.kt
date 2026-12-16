@@ -42,6 +42,13 @@ interface DebtDao {
     )
     suspend fun addPayment(id: Long, deltaRials: Long)
 
+    /** Releases a previously applied repayment (unlink/edit/delete); never goes below zero. */
+    @Query(
+        "UPDATE debts SET paidAmountRials = MAX(0, paidAmountRials - :deltaRials) " +
+            "WHERE id = :id",
+    )
+    suspend fun subtractPayment(id: Long, deltaRials: Long)
+
     @Query("DELETE FROM debts")
     suspend fun deleteAll()
 }

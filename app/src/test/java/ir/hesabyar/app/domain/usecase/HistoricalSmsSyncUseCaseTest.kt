@@ -4,6 +4,7 @@ import ir.hesabyar.app.data.sms.InboxSms
 import ir.hesabyar.app.data.sms.SmsInboxSource
 import ir.hesabyar.app.domain.model.Account
 import ir.hesabyar.app.testutil.FakeAccountRepository
+import ir.hesabyar.app.testutil.FakeDebtLinkRepository
 import ir.hesabyar.app.testutil.FakePreferencesRepository
 import ir.hesabyar.app.testutil.FakeReconciliationRepository
 import ir.hesabyar.app.testutil.FakeSmsInboxRepository
@@ -54,6 +55,7 @@ class HistoricalSmsSyncUseCaseTest {
             ingest = IngestParsedSmsUseCase(
                 accountRepository = accounts,
                 transactionRepository = transactions,
+                debtLinkRepository = FakeDebtLinkRepository(),
                 smsInboxRepository = FakeSmsInboxRepository(),
                 reconciliationRepository = FakeReconciliationRepository(),
                 preferencesRepository = preferences,

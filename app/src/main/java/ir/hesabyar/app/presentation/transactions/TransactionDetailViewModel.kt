@@ -6,10 +6,14 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import ir.hesabyar.app.domain.model.Account
 import ir.hesabyar.app.domain.model.Category
+import ir.hesabyar.app.domain.model.Debt
 import ir.hesabyar.app.domain.model.Transaction
 import ir.hesabyar.app.domain.model.TransactionType
 import ir.hesabyar.app.domain.repository.AccountRepository
 import ir.hesabyar.app.domain.repository.CategoryRepository
+import ir.hesabyar.app.domain.repository.DebtLinkRepository
+import ir.hesabyar.app.domain.repository.DebtLinkResult
+import ir.hesabyar.app.domain.repository.DebtRepository
 import ir.hesabyar.app.domain.repository.PreferencesRepository
 import ir.hesabyar.app.domain.repository.TransactionRepository
 import ir.hesabyar.app.domain.usecase.TransactionDraft
@@ -45,8 +49,13 @@ data class TransactionDetailUiState(
     val isSaving: Boolean = false,
     val error: String? = null,
     val deleted: Boolean = false,
+    val debts: List<Debt> = emptyList(),
+    /** Transient feedback from linking/unlinking this expense to a debt. */
+    val linkMessage: String? = null,
 ) {
     val isTransfer: Boolean get() = type == TransactionType.INTERNAL_TRANSFER
+    val linkedDebt: Debt?
+        get() = transaction?.debtId?.let { debtId -> debts.firstOrNull { it.id == debtId } }
     val targetAccounts: List<Account>
         get() = accounts.filter { it.isActive && it.id != selectedAccountId }
     val sourceBalanceRials: Long
@@ -61,6 +70,8 @@ class TransactionDetailViewModel @Inject constructor(
     categoryRepository: CategoryRepository,
     preferencesRepository: PreferencesRepository,
     private val updateTransaction: UpdateTransactionUseCase,
+    debtRepository: DebtRepository,
+    private val debtLinkRepository: DebtLinkRepository,
 ) : ViewModel() {
 
     private val transactionId: Long = savedStateHandle[ARG_TRANSACTION_ID] ?: -1L
@@ -89,6 +100,62 @@ class TransactionDetailViewModel @Inject constructor(
                 _uiState.update { it.copy(amountUnit = unit) }
             }
         }
+        viewModelScope.launch {
+            debtRepository.observeAll().collect { debts ->
+                // Unsettled debts first so the picker puts usable choices on top.
+                val sorted = debts.sortedWith(
+                    compareBy<Debt> { (it.totalAmountRials - it.paidAmountRials) <= 0L }
+                        .thenBy { it.id },
+                )
+                _uiState.update { it.copy(debts = sorted) }
+            }
+        }
+    }
+
+    /**
+     * Manually links this expense to [debtId]. If it was already linked, the old link is released
+     * first so tapping another debt in the picker changes the link.
+     */
+    fun linkDebt(debtId: Long) {
+        val transaction = _uiState.value.transaction ?: return
+        viewModelScope.launch {
+            if (transaction.debtId != null) {
+                val unlinked = debtLinkRepository.unlink(transaction.id)
+                if (unlinked is DebtLinkResult.Failed) {
+                    _uiState.update { it.copy(linkMessage = unlinked.message) }
+                    return@launch
+                }
+            }
+            _uiState.update {
+                it.copy(
+                    linkMessage = when (val result = debtLinkRepository.link(transaction.id, debtId)) {
+                        is DebtLinkResult.Linked -> "این تراکنش به بدهی وصل شد."
+                        is DebtLinkResult.Failed -> result.message
+                        else -> null
+                    },
+                )
+            }
+        }
+    }
+
+    /** Removes this expense's debt link and releases the amount it had added to the debt. */
+    fun unlinkDebt() {
+        val transaction = _uiState.value.transaction ?: return
+        viewModelScope.launch {
+            _uiState.update {
+                it.copy(
+                    linkMessage = when (val result = debtLinkRepository.unlink(transaction.id)) {
+                        is DebtLinkResult.Unlinked -> "ارتباط این تراکنش با بدهی حذف شد."
+                        is DebtLinkResult.Failed -> result.message
+                        else -> null
+                    },
+                )
+            }
+        }
+    }
+
+    fun clearLinkMessage() {
+        _uiState.update { it.copy(linkMessage = null) }
     }
 
     fun startEdit() {

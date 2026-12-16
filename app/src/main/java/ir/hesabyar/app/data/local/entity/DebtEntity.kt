@@ -1,5 +1,6 @@
 package ir.hesabyar.app.data.local.entity
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
@@ -29,4 +30,5 @@ data class DebtEntity(
     val isContinuous: Boolean = false,
     val dueTimestamp: Long? = null,
     val createdAt: Long = 0L,
+    @ColumnInfo(defaultValue = "0") val autoLinkSms: Boolean = false,
 )

@@ -10,6 +10,7 @@ import ir.hesabyar.app.domain.backup.BackupFormatException
 import ir.hesabyar.app.domain.backup.BackupSavingsGoal
 import ir.hesabyar.app.domain.backup.BackupTransaction
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -53,6 +54,8 @@ class BackupJsonTest {
                 rawSmsHash = null,
                 isManual = true,
                 balanceAfterRials = 4_232_100L,
+                debtId = 41L,
+                debtAppliedRials = 1_000_000L,
             ),
         ),
         savingsGoals = listOf(
@@ -93,6 +96,7 @@ class BackupJsonTest {
                 isContinuous = false,
                 dueTimestamp = 1_800_000_000_000L,
                 createdAt = 1_700_000_000_000L,
+                autoLinkSms = true,
             ),
             BackupDebt(
                 id = 42L,
@@ -123,6 +127,9 @@ class BackupJsonTest {
         assertEquals("BANK", decoded.debts.first().kind)
         assertEquals(20_000_000L, decoded.debts.first().totalAmountRials)
         assertEquals(5_000_000L, decoded.debts.first().paidAmountRials)
+        assertTrue(decoded.debts.first().autoLinkSms)
+        assertEquals(41L, decoded.transactions.single().debtId)
+        assertEquals(1_000_000L, decoded.transactions.single().debtAppliedRials)
         assertEquals(true, decoded.debts.last().isContinuous)
         assertNull(decoded.debts.last().dueTimestamp)
     }
@@ -159,6 +166,28 @@ class BackupJsonTest {
 
         assertNull(decoded.transactions.single().balanceAfterRials)
         assertEquals(1_200_000L, decoded.transactions.single().amountRials)
+    }
+
+    @Test
+    fun `backup written before debt links existed still validates`() {
+        val withLinks = BackupJson.encode(snapshot)
+        val withoutLinks = withLinks
+            .replace(Regex(",\\s*\"debtId\":\\s*\\d+"), "")
+            .replace(Regex(",\\s*\"debtAppliedRials\":\\s*\\d+"), "")
+            .replace(Regex(",\\s*\"autoLinkSms\":\\s*(true|false)"), "")
+            .replace(Regex("\"checksum\": \"[0-9a-f]+\""), "\"checksum\": \"\"")
+        val legacy = withoutLinks.replace(
+            "\"checksum\": \"\"",
+            "\"checksum\": \"${sha256(withoutLinks)}\"",
+        )
+
+        val decoded = BackupJson.decode(legacy)
+
+        assertEquals(1_200_000L, decoded.transactions.single().amountRials)
+        assertNull(decoded.transactions.single().debtId)
+        assertNull(decoded.transactions.single().debtAppliedRials)
+        assertEquals(2, decoded.debts.size)
+        assertFalse(decoded.debts.any { it.autoLinkSms })
     }
 
     private fun sha256(text: String) = MessageDigest.getInstance("SHA-256")

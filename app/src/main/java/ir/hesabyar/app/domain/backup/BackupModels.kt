@@ -82,6 +82,9 @@ data class BackupTransaction(
     val isManual: Boolean = true,
     /** Balance the bank reported in the SMS that created this row, when it carried one. */
     val balanceAfterRials: Long? = null,
+    /** Debt this expense is linked to as a repayment, plus the amount applied to its paid total. */
+    val debtId: Long? = null,
+    val debtAppliedRials: Long? = null,
 )
 
 /** One debt the user owes. [kind] is `BANK` or `PERSONAL`; continuous debts have no due date. */
@@ -96,6 +99,7 @@ data class BackupDebt(
     val isContinuous: Boolean = false,
     val dueTimestamp: Long? = null,
     val createdAt: Long = 0L,
+    val autoLinkSms: Boolean = false,
 )
 
 data class BackupSavingsGoal(

@@ -6,6 +6,7 @@ import ir.hesabyar.app.domain.model.Transaction
 import ir.hesabyar.app.domain.model.TransactionType
 import ir.hesabyar.app.domain.model.UnassignedSms
 import ir.hesabyar.app.domain.repository.AccountRepository
+import ir.hesabyar.app.domain.repository.DebtLinkRepository
 import ir.hesabyar.app.domain.repository.PreferencesRepository
 import ir.hesabyar.app.domain.repository.ReconciliationRepository
 import ir.hesabyar.app.domain.repository.SmsInboxRepository
@@ -45,6 +46,7 @@ sealed interface SmsIngestResult {
 class IngestParsedSmsUseCase @Inject constructor(
     private val accountRepository: AccountRepository,
     private val transactionRepository: TransactionRepository,
+    private val debtLinkRepository: DebtLinkRepository,
     private val smsInboxRepository: SmsInboxRepository,
     private val reconciliationRepository: ReconciliationRepository,
     private val preferencesRepository: PreferencesRepository,
@@ -109,6 +111,19 @@ class IngestParsedSmsUseCase @Inject constructor(
             backfillReportedBalance(parsed)
             applyBalanceOnly(parsed, accountId, autoApplyBalance)
             return SmsIngestResult.Duplicate(parsed.hash)
+        }
+
+        // An installment/loan SMS on an account with a single auto-link debt becomes that debt's
+        // repayment without creating another transaction. Matching failures never block ingest.
+        if (type == TransactionType.EXPENSE) {
+            runCatching {
+                debtLinkRepository.autoLinkSms(
+                    transactionId = transactionId,
+                    accountId = accountId,
+                    smsBody = parsed.rawBody,
+                    transactionType = type,
+                )
+            }
         }
 
         var reconciliationQueued = false
