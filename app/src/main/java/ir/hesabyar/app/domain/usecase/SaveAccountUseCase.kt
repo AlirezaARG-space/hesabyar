@@ -19,14 +19,19 @@ class SaveAccountUseCase @Inject constructor(
 ) {
     suspend operator fun invoke(account: Account): Long {
         val digits = PersianDigits.normalize(account.cardNumber).filter { it.isDigit() }
-        if (digits.length != 16) {
-            throw AccountValidationException("شماره کارت باید ۱۶ رقم باشد.")
+        val bank = if (digits.isEmpty()) {
+            // Card-less bank accounts: the bank must be chosen explicitly from the catalogue.
+            IranianBanks.byName(account.bankName.trim())
+                ?: throw AccountValidationException("بانک را انتخاب کنید یا شماره کارت را وارد کنید.")
+        } else {
+            if (digits.length != 16) {
+                throw AccountValidationException("شماره کارت باید ۱۶ رقم باشد.")
+            }
+            IranianBanks.detect(digits)
+                ?: throw AccountValidationException(
+                    "بانک این کارت شناسایی نشد. شماره کارت یکی از بانک‌های پشتیبانی‌شده را وارد کنید.",
+                )
         }
-
-        val bank = IranianBanks.detect(digits)
-            ?: throw AccountValidationException(
-                "بانک این کارت شناسایی نشد. شماره کارت یکی از بانک‌های پشتیبانی‌شده را وارد کنید.",
-            )
 
         val iban = account.iban
             ?.trim()
@@ -49,14 +54,19 @@ class SaveAccountUseCase @Inject constructor(
             throw AccountValidationException("وارد کردن ۵ رقم آخر شماره حساب الزامی است.")
         }
 
+        val senderIds = account.smsSenderIds.mapNotNull { SmsSenderIds.normalize(it) }
+            .distinctBy { it.lowercase() }
+        if (senderIds.isEmpty()) {
+            throw AccountValidationException("حداقل یک شناسهٔ فرستندهٔ پیامک انتخاب کنید.")
+        }
+
         val normalized = account.copy(
             cardNumber = digits,
             bankName = bank.nameFa,
             colorHex = bank.colorHex,
             iban = iban,
             accountNumber = accountSuffix?.takeLast(ACCOUNT_SUFFIX_DIGITS),
-            smsSenderIds = account.smsSenderIds.mapNotNull { SmsSenderIds.normalize(it) }
-                .distinctBy { it.lowercase() },
+            smsSenderIds = senderIds,
             balanceRials = account.balanceRials.coerceAtLeast(0L),
         )
 

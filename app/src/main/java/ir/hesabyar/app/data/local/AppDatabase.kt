@@ -39,7 +39,7 @@ import ir.hesabyar.app.data.local.entity.TransactionEntity
         BucketEntryEntity::class,
         DebtEntity::class,
     ],
-    version = 9,
+    version = 10,
     exportSchema = true,
 )
 @TypeConverters(Converters::class)

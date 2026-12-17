@@ -4,10 +4,14 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import ir.hesabyar.app.domain.bank.IranianBanks
 import ir.hesabyar.app.domain.model.Account
+import ir.hesabyar.app.domain.model.BankInfo
+import ir.hesabyar.app.domain.model.SmsSenderCandidate
 import ir.hesabyar.app.domain.repository.AccountRepository
 import ir.hesabyar.app.domain.repository.PreferencesRepository
 import ir.hesabyar.app.domain.sms.SmsSenderIds
+import ir.hesabyar.app.domain.usecase.LoadSmsSenderCandidatesUseCase
 import ir.hesabyar.app.domain.usecase.SaveAccountUseCase
 import ir.hesabyar.app.util.AmountUnit
 import ir.hesabyar.app.util.MoneyFormatter
@@ -23,13 +27,18 @@ import javax.inject.Inject
 data class AccountFormUiState(
     val isLoading: Boolean = false,
     val isEditing: Boolean = false,
+    /** 16 digits, or empty for a card-less bank account. */
     val cardNumber: String = "",
+    /** Bank detected from the card BIN or chosen manually for card-less accounts. */
     val bankName: String? = null,
     val colorHex: String = "#00695C",
     val iban: String = "",
     val accountNumber: String = "",
     val balanceInput: String = "",
     val smsSenderIdsInput: String = "",
+    val senderCandidates: List<SmsSenderCandidate> = emptyList(),
+    val candidatesLoaded: Boolean = false,
+    val isLoadingCandidates: Boolean = false,
     val isActive: Boolean = true,
     val isSaving: Boolean = false,
     val error: String? = null,
@@ -44,6 +53,7 @@ class AccountFormViewModel @Inject constructor(
     private val accountRepository: AccountRepository,
     preferencesRepository: PreferencesRepository,
     private val saveAccount: SaveAccountUseCase,
+    private val loadSmsSenderCandidates: LoadSmsSenderCandidatesUseCase,
 ) : ViewModel() {
 
     private val accountId: Long = savedStateHandle["accountId"] ?: -1L
@@ -108,7 +118,22 @@ class AccountFormViewModel @Inject constructor(
 
     fun onCardNumberChange(value: String) {
         val digits = PersianDigits.normalize(value).filter { it.isDigit() }.take(16)
-        _uiState.update { it.copy(cardNumber = digits, error = null) }
+        val detected = IranianBanks.detect(digits)
+        _uiState.update { state ->
+            state.copy(
+                cardNumber = digits,
+                bankName = detected?.nameFa ?: state.bankName,
+                colorHex = detected?.colorHex ?: state.colorHex,
+                error = null,
+            )
+        }
+    }
+
+    /** Manual bank choice for accounts that have no card number to auto-detect the bank from. */
+    fun onBankSelected(bank: BankInfo) {
+        _uiState.update {
+            it.copy(bankName = bank.nameFa, colorHex = bank.colorHex, error = null)
+        }
     }
 
     fun onIbanChange(value: String) {
@@ -131,7 +156,7 @@ class AccountFormViewModel @Inject constructor(
     }
 
     fun onSmsSenderIdsChange(value: String) {
-        _uiState.update { it.copy(smsSenderIdsInput = value.take(400)) }
+        _uiState.update { it.copy(smsSenderIdsInput = value.take(400), error = null) }
     }
 
     /** Appends a suggested sender ID, ignoring one that is already present. */
@@ -141,7 +166,35 @@ class AccountFormViewModel @Inject constructor(
             if (current.any { SmsSenderIds.matches(it, sender) }) {
                 state
             } else {
-                state.copy(smsSenderIdsInput = (current + sender).joinToString(", "))
+                state.copy(
+                    smsSenderIdsInput = (current + sender).joinToString(", "),
+                    error = null,
+                )
+            }
+        }
+    }
+
+    /** Removes [sender] from the selected sender IDs (picker checkbox unticked). */
+    fun removeSmsSender(sender: String) {
+        _uiState.update { state ->
+            val remaining = SmsSenderIds.parse(state.smsSenderIdsInput)
+                .filterNot { SmsSenderIds.matches(it, sender) }
+            state.copy(smsSenderIdsInput = remaining.joinToString(", "), error = null)
+        }
+    }
+
+    /** Scans the inbox for bank sender IDs to offer in the picker sheet. */
+    fun refreshSenderCandidates() {
+        if (_uiState.value.isLoadingCandidates) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLoadingCandidates = true) }
+            val candidates = runCatching { loadSmsSenderCandidates() }.getOrDefault(emptyList())
+            _uiState.update {
+                it.copy(
+                    senderCandidates = candidates,
+                    candidatesLoaded = true,
+                    isLoadingCandidates = false,
+                )
             }
         }
     }
@@ -153,9 +206,29 @@ class AccountFormViewModel @Inject constructor(
     fun save() {
         val state = _uiState.value
         if (state.isSaving) return
+        if (state.cardNumber.isBlank() && state.bankName.isNullOrBlank()) {
+            _uiState.update {
+                it.copy(error = "بانک را انتخاب کنید یا شماره کارت را وارد کنید.")
+            }
+            return
+        }
+        if (state.cardNumber.isNotEmpty() &&
+            (state.cardNumber.length != 16 || IranianBanks.detect(state.cardNumber) == null)
+        ) {
+            _uiState.update {
+                it.copy(error = "شماره کارت باید ۱۶ رقم و از بانک‌های پشتیبانی‌شده باشد.")
+            }
+            return
+        }
         if (state.accountNumber.length != ACCOUNT_SUFFIX_DIGITS) {
             _uiState.update {
                 it.copy(error = "۵ رقم آخر شماره حساب را کامل وارد کنید.")
+            }
+            return
+        }
+        if (SmsSenderIds.parse(state.smsSenderIdsInput).isEmpty()) {
+            _uiState.update {
+                it.copy(error = "حداقل یک شناسهٔ فرستندهٔ پیامک انتخاب کنید.")
             }
             return
         }

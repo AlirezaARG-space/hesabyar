@@ -8,7 +8,7 @@ cloud sync. The UI is Persian and fully RTL, uses the **Vazirmatn** font and the
 network capability is the optional live crypto price feed from the public Nobitex API;
 everything else works without internet.
 
-> Status: **`v1.4.0` — Phases 1–4 shipped, plus debt tracking with reminders, SMS-linked repayments and a visual refresh with original bank emblems and a richer icon set.**
+> Status: **`v1.5.0` — Phases 1–4 shipped, plus debt tracking with reminders, SMS-linked repayments, card-less bank accounts, a Poolaki-style SMS sender picker and a visual refresh with original bank emblems.**
 > The app covers manual accounts,
 > income/expense and transfers; on-device SMS parsing and import; live crypto prices (the only
 > network call); charts, privacy mode, app lock and JSON/CSV backup; per-account monthly budgets
@@ -54,13 +54,21 @@ everything else works without internet.
 > own original, licence-safe vector emblem; bank cards show a gold chip, contactless waves and an
 > embossed emblem; and the dashboard, transactions, accounts, settings, add-transaction sheet and
 > detail screen gain richer icon tiles, gradient hero cards, category badges and a modernized
-> light/dark palette. The launcher label follows the device language
+> light/dark palette. `v1.5.0` adds **card-less bank accounts** (choose the bank from the list,
+> leave the card number empty, and the account still works everywhere), makes the SMS sender ID
+> **mandatory** on the account and onboarding forms, replaces the free-text sender field with a
+> **GUI sender picker** («انتخاب شناسه از پیامک‌های گوشی») that scans the inbox for bank sender
+> IDs and lets you tick the ones for this account (manual entry stays available), and softens
+> placeholder text to a lighter grey across every form. The launcher label follows the device language
 > (`HesabYar` / `حساب‌یار`).
 
 ## Phase 1 features
 
-- Up to 6 bank accounts with automatic bank detection from the first 6 card digits (13 banks)
-- Graphical card with bank color, masked card number, balance and account number
+- Up to 6 bank accounts with automatic bank detection from the first 6 card digits (13 banks);
+  accounts without a card number are supported too (v1.5.0) — pick the bank from the emblem
+  picker and leave the card field empty
+- Graphical card with bank color, masked card number (or «حساب بانکی بدون کارت» for card-less
+  accounts), balance and account number
 - Manual income/expense entry: account, category, amount, Jalali date (today or earlier), note
 - Transaction list grouped by day with income/expense filters and totals
 - Dashboard: total balance, current-month income/expense, cards, recent transactions
@@ -76,7 +84,12 @@ everything else works without internet.
   and bank; ignores promotional SMS and OTP codes
 - **Sender-ID-first import:** each account stores one or more SMS sender IDs (spaces and
   dashes inside a number are fine), and a message is ingested only when its sender matches
-  one of them. SIM-carrier messages and personal card receipts are never imported
+  one of them. SIM-carrier messages and personal card receipts are never imported. Since
+  v1.5.0 at least one sender ID is **required** for every account; «انتخاب شناسه از پیامک‌های
+  گوشی» opens a Poolaki-style picker that scans the inbox on-device for bank senders (with the
+  read-SMS permission), shows each sender with its bank emblem and message count, and lets you
+  tick the ones that belong to the account. A manual entry row covers senders the scan cannot
+  see yet. Raw message text is never stored, logged or sent to the UI
 - **Account-number fallback:** if a bank rotates its short code, a bank-like message whose
   last five `شماره حساب` digits match exactly one account is still accepted; the same suffix
   breaks ties between accounts that share a sender
@@ -101,10 +114,11 @@ everything else works without internet.
 ## Phase 3 features
 
 - **First-launch onboarding:** asks for your name, offers the app lock (fingerprint, face,
-  pattern, PIN or device password), then adds the first bank account — card, suffix, optional
-  sender ID with suggestions, and an optional inbox sync with a Persian result summary — and
-  confirms before the dashboard. You can skip the card for now and add it later; existing
-  installs keep their accounts and skip account creation.
+  pattern, PIN or device password), then adds the first bank account — card number (or bank
+  chosen from the emblem picker for card-less accounts), five-digit account suffix, **required**
+  SMS sender ID picked from the inbox GUI or entered manually, and an optional inbox sync with a
+  Persian result summary — and confirms before the dashboard. You can skip adding the account
+  for now and do it later; existing installs keep their accounts and skip account creation.
 - **Internal transfers:** move money between your own accounts; they never count as income or
   expense in reports, and both balances update atomically.
 - **Transaction detail/edit/delete:** edit an amount, account, category or note, or delete a
@@ -222,6 +236,11 @@ everything else works without internet.
 - **Private by construction.** Every emblem and icon is local vector/Canvas drawing: no images are
   downloaded, no new permissions or dependencies are added, and privacy mode still masks every
   amount shown in the new cards and dialogs.
+- **Form polish (v1.5.0).** Placeholders across every outlined field use a softer, lighter grey
+  so hints never compete with real values. The bank picker uses the same emblems; card-less
+  accounts show their five-digit account suffix wherever a card number would normally appear.
+  The app launcher gained a themed-icon layer in v1.4.0 and the screen headers share one tinted
+  icon-tile style.
 
 ## Privacy
 
@@ -254,13 +273,13 @@ Or open the project folder in Android Studio.
 
 ## Installing the APK and Play Protect
 
-The **latest release (v1.4.0) attaches two APKs**:
+The **latest release (v1.5.0) attaches two APKs**:
 
 - **`app-release.apk` (recommended)** — the minified release build, package `ir.hesabyar.app`,
-  versionName `1.4.0`, signed with the project's own RSA 4096 release key (APK Signature Scheme
+  versionName `1.5.0`, signed with the project's own RSA 4096 release key (APK Signature Scheme
   v2). This is the normal app build. Build it with `./gradlew assembleRelease`.
 - **`app-debug.apk`** — the debug-signed build, package `ir.hesabyar.app.debug`, versionName
-  `1.4.0-debug`. It stays available so a phone already running the debug package can update in
+  `1.5.0-debug`. It stays available so a phone already running the debug package can update in
   place. New installs should use `app-release.apk`.
 
 Android shows an "unknown app / may be harmful" warning for any APK installed from a browser
@@ -304,10 +323,10 @@ with `./gradlew assembleRelease`; CI builds the debug APK only.
 | 2.5 | Live crypto prices (Nobitex), Toman/USD switch, offline cache | ✅ |
 | 3 | Internal transfers, charts, biometric lock, privacy mode, JSON/CSV | ✅ |
 | 4 | Monthly budgets, savings goals, 50/30/20 insights | ✅ 1.0.1 |
-| 5 | Debt tracking (bank, personal, continuous), reminders, linked repayments, bank emblems & visual refresh | ✅ 1.4.0 |
+| 5 | Debt tracking, reminders, linked repayments, bank emblems, card-less accounts & SMS sender picker | ✅ 1.5.0 |
 
 Full details: [`docs/PHASES.md`](docs/PHASES.md) — developer/agent guide:
-[`AGENT.md`](AGENT.md). Release notes: [`release-notes-1.4.0.md`](release-notes-1.4.0.md).
+[`AGENT.md`](AGENT.md). Release notes: [`release-notes-1.5.0.md`](release-notes-1.5.0.md).
 
 ## Project layout
 

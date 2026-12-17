@@ -638,6 +638,41 @@ using only local vector/Canvas drawings and no new permissions or dependencies.
 
 ---
 
+## Account setup & SMS sender picker ✅ (v1.5.0)
+
+**Goal:** let accounts exist without a card number, make the SMS sender ID mandatory, and replace
+manual sender typing with a Poolaki-style GUI picker backed by the device inbox.
+
+- [x] **Card-less bank accounts:** `accounts.cardNumber` is nullable (schema v10,
+      `MIGRATION_9_10` rebuilds the table, unique index keeps allowing many NULLs); domain
+      `Account.cardNumber` is `""`; `SaveAccountUseCase` accepts an empty card when a supported
+      bank from `IranianBanks` is chosen, and still rejects partial cards, unknown BINs, missing
+      suffixes and missing sender IDs.
+- [x] **Bank picker:** `BankPickerField` + `BankPickerDialog` list all 13 banks with their
+      emblems and scroll to all of them; locked with a check when a valid card BIN already
+      detected the bank. The preview card shows «حساب بانکی بدون کارت» and the add/edit form
+      works end-to-end for a card-less account; Accounts screen shows «حساب ۵۴۳۲۱» in the number
+      slot and transaction joins fall back to the account suffix; backup reads/writes nullable
+      `cardNumber` (legacy missing field = card-less).
+- [x] **Sender ID mandatory:** removed the «(اختیاری)» label from onboarding, enforced at least
+      one sender ID in `SaveAccountUseCase`, `AccountFormViewModel.save` and
+      `OnboardingViewModel.saveFirstAccount`; forms show «الزامی» and a red hint while empty.
+- [x] **GUI sender picker:** `SmsSenderSelector` shows selected senders as removable, bank-badged
+      chips and opens a bottom sheet that requests SMS permission if needed, scans the inbox via
+      `LoadSmsSenderCandidatesUseCase` on `@CpuDispatcher`, and lists bank-like senders with bank
+      emblem, sender ID, message count and checkbox; manual entry stays available in the sheet.
+      Raw SMS bodies are reduced in memory and never logged, stored or shown. Onboarding and
+      account edit use the same selector.
+- [x] **Softer placeholders:** `appTextFieldColors()` makes placeholder text a lighter grey in
+      all 40 `OutlinedTextField`s across the app.
+- [x] Tests: `LoadSmsSenderCandidatesUseCaseTest`, `SaveAccountUseCaseTest` (card-less, mandatory
+      sender), `AccountFormViewModelTest` and `OnboardingViewModelTest` (mandatory sender, bank
+      choice, card-less save, picker loading), `BackupJsonTest` card-less/legacy coverage — 395
+      tests total. Emulator verified the 9→10 migration, inbox scan (Melli sender with 6102
+      messages), card-less account creation/edit/delete and every bank reachable in the picker.
+
+---
+
 ## Cross-cutting gates (every phase)
 
 - [x] `./gradlew testDebugUnitTest` and `assembleDebug` green.

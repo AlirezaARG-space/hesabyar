@@ -190,6 +190,29 @@ class BackupJsonTest {
         assertFalse(decoded.debts.any { it.autoLinkSms })
     }
 
+    @Test
+    fun `card-less accounts round trip and legacy backups without a card number still validate`() {
+        val cardless = snapshot.copy(
+            accounts = listOf(snapshot.accounts.single().copy(cardNumber = null)),
+        )
+        val decodedCardless = BackupJson.decode(BackupJson.encode(cardless))
+        assertNull(decodedCardless.accounts.single().cardNumber)
+        assertEquals("بانک نمونه", decodedCardless.accounts.single().bankName)
+
+        val withCard = BackupJson.encode(snapshot)
+        val withoutCard = withCard
+            .replace(Regex(",\\s*\"cardNumber\":\\s*\"[^\"]*\""), "")
+            .replace(Regex("\"checksum\": \"[0-9a-f]+\""), "\"checksum\": \"\"")
+        val legacy = withoutCard.replace(
+            "\"checksum\": \"\"",
+            "\"checksum\": \"${sha256(withoutCard)}\"",
+        )
+
+        val decodedLegacy = BackupJson.decode(legacy)
+        assertNull(decodedLegacy.accounts.single().cardNumber)
+        assertEquals(1, decodedLegacy.accounts.size)
+    }
+
     private fun sha256(text: String) = MessageDigest.getInstance("SHA-256")
         .digest(text.toByteArray())
         .joinToString("") { "%02x".format(it) }

@@ -1,5 +1,6 @@
 package ir.hesabyar.app.presentation.accounts
 
+import ir.hesabyar.app.presentation.theme.appTextFieldColors
 import ir.hesabyar.app.presentation.theme.AppAccents
 import ir.hesabyar.app.presentation.components.AppTopBar
 import androidx.compose.material.icons.outlined.Edit
@@ -53,11 +54,13 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ir.hesabyar.app.domain.bank.IranianBanks
 import ir.hesabyar.app.domain.model.Account
-import ir.hesabyar.app.domain.sms.BankSmsSenders
 import ir.hesabyar.app.presentation.components.AmountWordsPreview
 import ir.hesabyar.app.presentation.components.BankBadge
 import ir.hesabyar.app.presentation.components.BankCard
 import ir.hesabyar.app.presentation.components.BankLogo
+import ir.hesabyar.app.presentation.components.BankPickerDialog
+import ir.hesabyar.app.presentation.components.BankPickerField
+import ir.hesabyar.app.presentation.components.SmsSenderSelector
 import ir.hesabyar.app.util.CardNumberVisualTransformation
 import ir.hesabyar.app.util.MoneyFormatter
 import ir.hesabyar.app.util.ThousandsSeparatorVisualTransformation
@@ -73,7 +76,10 @@ fun AccountFormScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     var showDeleteConfirmation by rememberSaveable { mutableStateOf(false) }
-    val detectedBank = remember(state.cardNumber) { IranianBanks.detect(state.cardNumber) }
+    var showBankPicker by rememberSaveable { mutableStateOf(false) }
+    val detectedFromCard = remember(state.cardNumber) { IranianBanks.detect(state.cardNumber) }
+    val selectedBankName = state.bankName
+    val hasValidCard = state.cardNumber.length == 16 && detectedFromCard != null
 
     LaunchedEffect(state.saved, state.deleted) {
         if (state.saved || state.deleted) onBack()
@@ -114,13 +120,14 @@ fun AccountFormScreen(
                     modifier = Modifier.fillMaxWidth(),
                     contentAlignment = Alignment.Center,
                 ) {
-                    if (detectedBank != null) {
+                    if (selectedBankName != null) {
                         BankCard(
                             account = Account(
-                                bankName = detectedBank.nameFa,
+                                bankName = selectedBankName,
                                 cardNumber = state.cardNumber,
+                                accountNumber = state.accountNumber.ifBlank { null },
                                 balanceRials = MoneyFormatter.parseToRials(state.balanceInput, state.amountUnit) ?: 0L,
-                                colorHex = detectedBank.colorHex,
+                                colorHex = state.colorHex,
                                 isActive = state.isActive,
                             ),
                             onClick = {},
@@ -154,20 +161,21 @@ fun AccountFormScreen(
                     }
                 }
 
-                if (detectedBank != null) {
-                    BankBadge(bankName = detectedBank.nameFa, colorHex = detectedBank.colorHex)
+                if (selectedBankName != null) {
+                    BankBadge(bankName = selectedBankName, colorHex = state.colorHex)
                 }
 
                 OutlinedTextField(
+                    colors = appTextFieldColors(),
                     value = state.cardNumber,
                     onValueChange = viewModel::onCardNumberChange,
                     label = { Text("شماره کارت") },
                     placeholder = { Text("XXXX - XXXX - XXXX - XXXX") },
                     leadingIcon = {
-                        if (detectedBank != null) {
+                        if (selectedBankName != null) {
                             BankLogo(
-                                bankName = detectedBank.nameFa,
-                                colorHex = detectedBank.colorHex,
+                                bankName = selectedBankName,
+                                colorHex = state.colorHex,
                                 size = 28.dp,
                             )
                         } else {
@@ -177,17 +185,37 @@ fun AccountFormScreen(
                     visualTransformation = CardNumberVisualTransformation(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     singleLine = true,
-                    isError = state.cardNumber.length == 16 && detectedBank == null,
+                    isError = state.cardNumber.length == 16 && detectedFromCard == null,
                     supportingText = {
                         Text(
-                            detectedBank?.nameFa
-                                ?: "با وارد کردن ۶ رقم اول، بانک به‌صورت خودکار تشخیص داده می‌شود.",
+                            when {
+                                state.cardNumber.isEmpty() ->
+                                    "اگر این حساب کارت بانکی ندارد، خالی بگذارید و بانک را انتخاب کنید."
+                                detectedFromCard != null -> detectedFromCard.nameFa
+                                state.cardNumber.length == 16 ->
+                                    "بانک این شماره کارت شناسایی نشد. شماره کارت دیگری وارد کنید یا بانک را انتخاب کنید."
+                                else ->
+                                    "با وارد کردن ۶ رقم اول، بانک به‌صورت خودکار تشخیص داده می‌شود."
+                            },
                         )
                     },
                     modifier = Modifier.fillMaxWidth(),
                 )
 
+                BankPickerField(
+                    bankName = selectedBankName,
+                    colorHex = state.colorHex,
+                    enabled = !hasValidCard,
+                    supportingText = if (hasValidCard) {
+                        "بانک از روی شماره کارت تشخیص داده شد."
+                    } else {
+                        "برای حساب‌هایی که کارت بانکی ندارند، بانک را از این فهرست انتخاب کنید."
+                    },
+                    onClick = { showBankPicker = true },
+                )
+
                 OutlinedTextField(
+                    colors = appTextFieldColors(),
                     value = state.iban,
                     onValueChange = viewModel::onIbanChange,
                     label = { Text("شماره شبا (اختیاری)") },
@@ -198,6 +226,7 @@ fun AccountFormScreen(
                 )
 
                 OutlinedTextField(
+                    colors = appTextFieldColors(),
                     value = state.accountNumber,
                     onValueChange = viewModel::onAccountNumberChange,
                     label = { Text("۵ رقم آخر شماره حساب") },
@@ -224,6 +253,7 @@ fun AccountFormScreen(
                 )
 
                 OutlinedTextField(
+                    colors = appTextFieldColors(),
                     value = state.balanceInput,
                     onValueChange = viewModel::onBalanceChange,
                     label = { Text("موجودی (${state.amountUnit.labelFa})") },
@@ -240,7 +270,7 @@ fun AccountFormScreen(
                                 if (state.isEditing) {
                                     "برای هم‌خوان ماندن با تراکنش‌ها، موجودی را از طریق ثبت تراکنش تغییر دهید."
                                 } else {
-                                    "موجودی اولیه کارت را وارد کنید."
+                                    "موجودی اولیه حساب را وارد کنید."
                                 },
                             )
                         }
@@ -248,49 +278,14 @@ fun AccountFormScreen(
                     modifier = Modifier.fillMaxWidth(),
                 )
 
-                OutlinedTextField(
-                    value = state.smsSenderIdsInput,
-                    onValueChange = viewModel::onSmsSenderIdsChange,
-                    label = { Text("شناسه‌های فرستنده پیامک") },
-                    placeholder = { Text("مثلاً 0983 000 9417") },
-                    minLines = 1,
-                    maxLines = 3,
-                    supportingText = {
-                        if (state.smsSenderIdsInput.isBlank()) {
-                            Text(
-                                text = "بدون شناسهٔ فرستنده، پیامک‌های بانکی این حساب ثبت نمی‌شوند.",
-                                color = MaterialTheme.colorScheme.error,
-                            )
-                        } else {
-                            Text(
-                                "فقط پیامک‌هایی که از این شناسه‌ها بیایند ثبت می‌شوند؛ چند شناسه را با کاما جدا کنید. " +
-                                    "فاصله و خط تیره داخل شماره مشکلی ایجاد نمی‌کند.",
-                            )
-                        }
-                    },
-                    modifier = Modifier.fillMaxWidth(),
+                SmsSenderSelector(
+                    selectedInput = state.smsSenderIdsInput,
+                    onInputChange = viewModel::onSmsSenderIdsChange,
+                    candidates = state.senderCandidates,
+                    candidatesLoaded = state.candidatesLoaded,
+                    isLoadingCandidates = state.isLoadingCandidates,
+                    onLoadCandidates = viewModel::refreshSenderCandidates,
                 )
-
-                val suggestedSenders = BankSmsSenders.suggestionsFor(
-                    detectedBank?.nameFa ?: state.bankName,
-                )
-                if (suggestedSenders.isNotEmpty()) {
-                    Text(
-                        text = "پیشنهادی (از پیامک‌های خودتان تأیید کنید):",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        suggestedSenders.forEach { sender ->
-                            AssistChip(
-                                onClick = { viewModel.addSmsSender(sender) },
-                                label = { Text(sender) },
-                            )
-                        }
-                    }
-                }
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -355,6 +350,17 @@ fun AccountFormScreen(
                 Spacer(Modifier.height(8.dp))
             }
         }
+    }
+
+    if (showBankPicker) {
+        BankPickerDialog(
+            selectedBankName = selectedBankName,
+            onDismiss = { showBankPicker = false },
+            onSelect = { bank ->
+                viewModel.onBankSelected(bank)
+                showBankPicker = false
+            },
+        )
     }
 
     if (showDeleteConfirmation) {

@@ -1,5 +1,7 @@
 package ir.hesabyar.app.presentation.debts
 
+import ir.hesabyar.app.presentation.theme.appTextFieldColors
+import ir.hesabyar.app.presentation.components.maskedCardOrAccount
 import ir.hesabyar.app.presentation.theme.AppAccents
 import ir.hesabyar.app.presentation.components.AppTopBar
 import android.Manifest
@@ -613,6 +615,7 @@ private fun DebtPaymentDialog(
                 )
                 Spacer(Modifier.height(10.dp))
                 OutlinedTextField(
+                    colors = appTextFieldColors(),
                     value = input,
                     onValueChange = { value ->
                         input = PersianDigits.normalize(value)
@@ -734,6 +737,7 @@ private fun DebtEditDialog(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 OutlinedTextField(
+                    colors = appTextFieldColors(),
                     value = title,
                     onValueChange = { title = it.take(40) },
                     label = { Text("عنوان بدهی") },
@@ -800,6 +804,7 @@ private fun DebtEditDialog(
                 }
 
                 OutlinedTextField(
+                    colors = appTextFieldColors(),
                     value = creditor,
                     onValueChange = { creditor = it.take(40) },
                     label = {
@@ -818,6 +823,7 @@ private fun DebtEditDialog(
                 )
 
                 OutlinedTextField(
+                    colors = appTextFieldColors(),
                     value = totalInput,
                     onValueChange = { value ->
                         totalInput = PersianDigits.normalize(value)
@@ -843,6 +849,7 @@ private fun DebtEditDialog(
                 )
 
                 OutlinedTextField(
+                    colors = appTextFieldColors(),
                     value = paidInput,
                     onValueChange = { value ->
                         paidInput = PersianDigits.normalize(value)
@@ -971,7 +978,7 @@ private fun DebtAccountSelector(
     var expanded by remember { mutableStateOf(false) }
     val selected = accounts.firstOrNull { it.id == selectedId }
     val value = selected?.let {
-        "${it.bankName} • ${BidiText.isolate(CardFormatter.mask(it.cardNumber))}"
+        "${it.bankName} • ${BidiText.isolate(it.maskedCardOrAccount())}"
     } ?: (noneLabel ?: "انتخاب حساب")
 
     ExposedDropdownMenuBox(
@@ -979,6 +986,7 @@ private fun DebtAccountSelector(
         onExpandedChange = { expanded = it },
     ) {
         OutlinedTextField(
+            colors = appTextFieldColors(),
             value = value,
             onValueChange = {},
             readOnly = true,
@@ -1021,7 +1029,7 @@ private fun DebtAccountSelector(
                         Column {
                             Text(account.bankName)
                             Text(
-                                text = BidiText.isolate(CardFormatter.mask(account.cardNumber)),
+                                text = BidiText.isolate(account.maskedCardOrAccount()),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )

@@ -1,5 +1,6 @@
 package ir.hesabyar.app.presentation.security
 
+import ir.hesabyar.app.presentation.theme.appTextFieldColors
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -192,6 +193,7 @@ fun LockScreen(
 
             if (mode == LockMode.PASSWORD) {
                 OutlinedTextField(
+                    colors = appTextFieldColors(),
                     value = password,
                     onValueChange = {
                         password = it.take(LockSecretHasher.MAX_PASSWORD_LENGTH)

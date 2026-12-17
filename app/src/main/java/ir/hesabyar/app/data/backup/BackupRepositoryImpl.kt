@@ -231,7 +231,7 @@ class BackupRepositoryImpl @Inject constructor(
                     AccountEntity(
                         id = account.id,
                         bankName = account.bankName,
-                        cardNumber = account.cardNumber,
+                        cardNumber = account.cardNumber?.takeIf { it.isNotBlank() },
                         accountNumber = account.accountNumber,
                         iban = account.iban,
                         balanceRials = account.balanceRials,

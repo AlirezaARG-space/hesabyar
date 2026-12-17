@@ -10,6 +10,8 @@ import org.junit.Test
 
 class SaveAccountUseCaseTest {
 
+    private val sender = listOf("09830009417")
+
     @Test
     fun `normalises Persian card digits, bank and IBAN`() = runTest {
         val repository = FakeAccountRepository()
@@ -19,9 +21,10 @@ class SaveAccountUseCaseTest {
             Account(
                 bankName = "",
                 cardNumber = "۶۰۳۷ - ۹۹۱۲ - ۳۴۵۶ - ۷۸۹۰",
-                accountNumber = "۵۴۳۲۱",
+                accountNumber = "54321",
                 iban = " ir820170000000123456789012 ",
                 colorHex = "#000000",
+                smsSenderIds = listOf("۰۹۸۳۰۰۰۹۴۱۷"),
             ),
         )
 
@@ -32,6 +35,7 @@ class SaveAccountUseCaseTest {
         assertEquals("#B71C1C", saved.colorHex)
         assertEquals("IR820170000000123456789012", saved.iban)
         assertEquals("54321", saved.accountNumber)
+        assertEquals(listOf("09830009417"), saved.smsSenderIds)
     }
 
     @Test
@@ -40,7 +44,34 @@ class SaveAccountUseCaseTest {
         val useCase = SaveAccountUseCase(repository)
 
         val error = runCatching {
-            useCase(Account(bankName = "", cardNumber = "6037991234567890", colorHex = "#000000"))
+            useCase(
+                Account(
+                    bankName = "",
+                    cardNumber = "6037991234567890",
+                    colorHex = "#000000",
+                    smsSenderIds = sender,
+                ),
+            )
+        }.exceptionOrNull()
+
+        assertTrue(error is AccountValidationException)
+        assertEquals(0, repository.addCalls)
+    }
+
+    @Test
+    fun `rejects an account without SMS sender IDs`() = runTest {
+        val repository = FakeAccountRepository()
+        val useCase = SaveAccountUseCase(repository)
+
+        val error = runCatching {
+            useCase(
+                Account(
+                    bankName = "",
+                    cardNumber = "6037991234567890",
+                    accountNumber = "54321",
+                    colorHex = "#000000",
+                ),
+            )
         }.exceptionOrNull()
 
         assertTrue(error is AccountValidationException)
@@ -58,6 +89,7 @@ class SaveAccountUseCaseTest {
                 cardNumber = "6037991234567890",
                 accountNumber = "0102030405",
                 colorHex = "#000000",
+                smsSenderIds = sender,
             ),
         )
 
@@ -75,6 +107,7 @@ class SaveAccountUseCaseTest {
                 bankName = "",
                 cardNumber = "6037991234567890",
                 colorHex = "#000000",
+                smsSenderIds = sender,
             ),
         )
 
@@ -86,7 +119,14 @@ class SaveAccountUseCaseTest {
         val useCase = SaveAccountUseCase(FakeAccountRepository())
 
         val error = runCatching {
-            useCase(Account(bankName = "", cardNumber = "603799123456789", colorHex = "#000000"))
+            useCase(
+                Account(
+                    bankName = "",
+                    cardNumber = "603799123456789",
+                    colorHex = "#000000",
+                    smsSenderIds = sender,
+                ),
+            )
         }.exceptionOrNull()
 
         assertTrue(error is AccountValidationException)
@@ -97,10 +137,60 @@ class SaveAccountUseCaseTest {
         val useCase = SaveAccountUseCase(FakeAccountRepository())
 
         val error = runCatching {
-            useCase(Account(bankName = "", cardNumber = "9999991234567890", colorHex = "#000000"))
+            useCase(
+                Account(
+                    bankName = "",
+                    cardNumber = "9999991234567890",
+                    colorHex = "#000000",
+                    smsSenderIds = sender,
+                ),
+            )
         }.exceptionOrNull()
 
         assertTrue(error is AccountValidationException)
+    }
+
+    @Test
+    fun `accepts a card-less account when a supported bank is chosen`() = runTest {
+        val repository = FakeAccountRepository()
+        val useCase = SaveAccountUseCase(repository)
+
+        val id = useCase(
+            Account(
+                bankName = "بانک ملت",
+                cardNumber = "",
+                accountNumber = "54321",
+                colorHex = "#000000",
+                smsSenderIds = sender,
+            ),
+        )
+
+        assertTrue(id > 0)
+        val saved = repository.stored().single()
+        assertEquals("", saved.cardNumber)
+        assertEquals("بانک ملت", saved.bankName)
+        assertEquals("#E53935", saved.colorHex)
+    }
+
+    @Test
+    fun `rejects a card-less account without a supported bank`() = runTest {
+        val repository = FakeAccountRepository()
+        val useCase = SaveAccountUseCase(repository)
+
+        val error = runCatching {
+            useCase(
+                Account(
+                    bankName = "",
+                    cardNumber = "",
+                    accountNumber = "54321",
+                    colorHex = "#000000",
+                    smsSenderIds = sender,
+                ),
+            )
+        }.exceptionOrNull()
+
+        assertTrue(error is AccountValidationException)
+        assertEquals(0, repository.addCalls)
     }
 
     @Test
@@ -115,6 +205,7 @@ class SaveAccountUseCaseTest {
                     accountNumber = "54321",
                     iban = "IR123",
                     colorHex = "#000000",
+                    smsSenderIds = sender,
                 ),
             )
         }.exceptionOrNull()
@@ -132,6 +223,7 @@ class SaveAccountUseCaseTest {
                 cardNumber = "6037991234567890",
                 accountNumber = "54321",
                 colorHex = "#000000",
+                smsSenderIds = sender,
             ),
         )
 
@@ -143,6 +235,7 @@ class SaveAccountUseCaseTest {
                 accountNumber = "54321",
                 colorHex = "#000000",
                 balanceRials = 1_000_000L,
+                smsSenderIds = sender,
             ),
         )
 

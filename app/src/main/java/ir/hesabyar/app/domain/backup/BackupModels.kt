@@ -28,7 +28,8 @@ data class BackupData(
 data class BackupAccount(
     val id: Long,
     val bankName: String,
-    val cardNumber: String,
+    /** Null/omitted for card-less bank accounts (older backups may also lack this field). */
+    val cardNumber: String? = null,
     val accountNumber: String? = null,
     val iban: String? = null,
     val balanceRials: Long,

@@ -18,7 +18,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.AccountBalance
 import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -160,16 +162,42 @@ fun BankCard(
                 }
             }
 
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                CardChip()
-                Spacer(Modifier.width(10.dp))
-                Text(
-                    text = BidiText.isolate(CardFormatter.mask(account.cardNumber)),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = onCard.copy(alpha = 0.95f),
-                    letterSpacing = 1.1.sp,
-                    fontWeight = FontWeight.SemiBold,
-                )
+            if (account.cardNumber.isNotBlank()) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    CardChip()
+                    Spacer(Modifier.width(10.dp))
+                    Text(
+                        text = BidiText.isolate(CardFormatter.mask(account.cardNumber)),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = onCard.copy(alpha = 0.95f),
+                        letterSpacing = 1.1.sp,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                }
+            } else {
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = Color.White.copy(alpha = 0.16f),
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.AccountBalance,
+                            contentDescription = null,
+                            tint = onCard,
+                            modifier = Modifier.size(17.dp),
+                        )
+                        Spacer(Modifier.width(7.dp))
+                        Text(
+                            text = "حساب بانکی بدون کارت",
+                            style = MaterialTheme.typography.titleSmall,
+                            color = onCard.copy(alpha = 0.95f),
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                    }
+                }
             }
 
             Row(

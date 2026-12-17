@@ -114,8 +114,12 @@ concrete build-time reason; the package boundaries already enforce the layers.
    `TransactionRepositoryImpl` inside `database.withTransaction {}`. Do not adjust balances
    from ViewModels or use cases.
 3. **`MAX_ACCOUNTS = 6`** is enforced in `AccountRepositoryImpl` under a `Mutex`, not only in UI.
-4. **Card numbers are 16 ASCII digits** in the DB. Persian digits and separators are normalised
-   at the input boundary.
+4. **Card numbers are 16 ASCII digits when present; card-less accounts are valid.** Domain
+   `Account.cardNumber` uses `""` for a card-less account and `AccountEntity.cardNumber` stores
+   `NULL` (schema v10); Persian digits and separators are normalised at the input boundary. A
+   card-less account must have a supported bank chosen from `IranianBanks` (`SaveAccountUseCase`
+   rejects one without a bank or with a partial/unknown card). Every saved account also needs at
+   least one SMS sender ID — the sender is mandatory on the account form and onboarding.
 5. **Bank detection is longest-BIN-first.** BluBank (`62198619`, `62198610`) must beat
    Saman (`621986`). Keep `IranianBanksTest` green.
 6. **Jalali dates are computed, never hardcoded as strings.** `JalaliDate` is pure Kotlin and
@@ -132,7 +136,8 @@ concrete build-time reason; the package boundaries already enforce the layers.
     `account_budgets` table via `MIGRATION_4_5`; v6 adds the legacy `categories.spendingBucket`
     via `MIGRATION_5_6`; v7 adds `bucket_entries` via `MIGRATION_6_7`; v8 adds `debts` via
     `MIGRATION_7_8`; v9 adds `transactions.debtId`/`debtAppliedRials` and `debts.autoLinkSms`
-    via `MIGRATION_8_9`. For every schema change:
+    via `MIGRATION_8_9`; v10 rebuilds `accounts` with nullable `cardNumber` (card-less accounts)
+    via `MIGRATION_9_10`. For every schema change:
     bump version, write a `Migration`, add/execute a migration check, commit the exported
     schema JSON (`1.json`, `2.json`, …). Never add `fallbackToDestructiveMigration()`.
 11. **Bank emblems are original, licence-safe drawings.** `BankSymbols` + `BankLogo` draw every
@@ -140,6 +145,13 @@ concrete build-time reason; the package boundaries already enforce the layers.
     unknown bank names fall back to the generic bank-building emblem. Adding a bank to
     `IranianBanks` requires adding a symbol mapping so `BankSymbolsTest` stays green. All icons
     and emblems are local; do not introduce network-loaded images.
+12. **SMS sender IDs are required and picked through a GUI.** `SmsSenderSelector` shows selected
+    sender IDs as removable chips and opens a Poolaki-style sheet backed by
+    `LoadSmsSenderCandidatesUseCase`: with READ_SMS it scans the inbox on a background dispatcher
+    (`@CpuDispatcher`), reduces each message in memory to sender ID + bank name + count, and lists
+    only bank-like senders for ticking; manual entry remains in the sheet. Raw message bodies are
+    never logged, persisted or sent to the UI. Placeholder colours come from `appTextFieldColors()`
+    (lighter grey) and every `OutlinedTextField` should pass it.
 
 ### Money display decision
 
@@ -220,7 +232,7 @@ Commit it. It is the migration safety net.
 | 2.5 | Crypto live prices (Nobitex), Toman/USD switch, offline cache | **DONE** (167 tests + debug APK verified) |
 | 3 | Onboarding, transfers, charts, password-first app lock, privacy mode, JSON/CSV, theme, card and year filters | **DONE** (`v1.0.0`; implementation, unit tests and debug APK verified) |
 | 4 | Account budgets, savings goals, 50/30/20 insights | **DONE** (`v1.0.0`, refined in `v1.0.1`; per-month account budgets with end-of-month reminder and 80%/100% usage-threshold alerts, savings goals with quick top-ups, manual 50/30/20 insight and a tap-to-read dashboard donut; optional goal-to-transaction link not included by design) |
-| 5 | Debt tracking (bank, personal, continuous) | **DONE** (`v1.1.0`, refined in `v1.2.0`, `v1.3.0` and `v1.4.0`; due-dated or continuous debts, optional account link for bank debts, manual repayments that only lower the debt, expense transactions linked/unlinked to debts from transaction detail, automatic linking of loan/installment SMS expenses to a bank debt's account, due-date reminders, dashboard card, Room v9, backup support; `v1.4.0` adds original bank emblems for all 13 banks, expanded category icons and a full visual refresh) |
+| 5 | Debt tracking (bank, personal, continuous) | **DONE** (`v1.1.0`, refined in `v1.2.0`–`v1.5.0`; due-dated or continuous debts, optional account link for bank debts, manual repayments that only lower the debt, expense transactions linked/unlinked to debts from transaction detail, automatic linking of loan/installment SMS expenses to a bank debt's account, due-date reminders, dashboard card, Room v10, backup support; `v1.4.0` adds original bank emblems for all 13 banks, expanded category icons and a full visual refresh; `v1.5.0` adds card-less accounts, mandatory SMS sender IDs, the inbox sender picker and lighter placeholders) |
 
 Additional module delivered with Phase 2: **Finance → digital assets** (popular coins,
 manual holdings, optional manual Rial value, wallet-connection stub). 0.3.0 adds live
@@ -363,6 +375,23 @@ tones, `surface` is white in light mode), bottom navigation uses filled selected
 `BudgetProgressBar` is animated, the dashboard has avatar/month pill/frosted figures/quick-action
 tiles, Accounts and Transactions have gradient summary cards, Settings has a privacy hero card
 with colour-coded tiles, and the launcher icon has a `<monochrome>` layer.
+`v1.5.0` supports card-less bank accounts and makes SMS sender selection GUI-first. Schema v10
+(`MIGRATION_9_10`, `10.json`) rebuilds `accounts` so `cardNumber` is nullable (unique index allows
+many NULLs); `Account.cardNumber` is `""` in the domain and `CardFormatter`/`maskedCardOrAccount()`
+show the five-digit account suffix (`حساب ۵۴۳۲۱`) instead of an empty mask. `BankPickerField` +
+`BankPickerDialog` let the user choose any of the 13 banks from their emblems when there is no
+card BIN to detect the bank from; the account form and onboarding both accept a card-less account
+with a chosen bank and show «حساب بانکی بدون کارت» on the preview card. `SaveAccountUseCase`
+requires a catalogue bank for card-less rows and at least one SMS sender ID for every account.
+`SmsSenderSelector` (used on both forms) shows removable sender chips, an «الزامی» badge and the
+«انتخاب شناسه از پیامک‌های گوشی» button. Its sheet requests READ_SMS/RECEIVE_SMS when needed,
+scans the inbox via `LoadSmsSenderCandidatesUseCase` on `@CpuDispatcher`, groups by
+`SmsSenderIds.identity`, and lists only bank-like senders (Melli/Mellat/etc. with emblem and
+message count) with checkboxes plus a manual-entry row. `TransactionDao` joins fall back to the
+account suffix for card-less rows, JSON backup reads/writes nullable `cardNumber` (missing field
+= card-less, old files still load), and `appTextFieldColors()` gives every `OutlinedTextField`
+a lighter grey placeholder. Tests grew to 395 (sender-candidate loader, card-less accounts,
+mandatory sender, `SmsSenderIds` identity, backup legacy/cardless coverage).
 
 Detailed task lists and acceptance criteria: **`docs/PHASES.md`**.
 
@@ -470,7 +499,9 @@ optional linked repayment transaction; `v1.3.0` removes the auto-created expense
 existing expense transactions to debts (manually from transaction detail, automatically from
 loan/installment SMS for a single auto-link bank debt); `v1.4.0` refreshes the visuals with
 original bank emblems for every supported bank, expanded category icons and updated light/dark
-themes (no schema change). The Phase 4 verification list below remains the manual
+themes (no schema change); `v1.5.0` adds card-less accounts (schema v10), makes SMS sender IDs
+mandatory and replaces the free-text sender field with the inbox-backed sender picker
+(plus lighter placeholder text). The Phase 4 verification list below remains the manual
 acceptance checklist for a device pass. The remaining open item — linking savings-goal
 contributions to transactions — stays manual unless a human asks for it.
 

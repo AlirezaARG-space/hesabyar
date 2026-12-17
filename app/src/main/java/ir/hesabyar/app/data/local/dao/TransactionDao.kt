@@ -22,9 +22,9 @@ interface TransactionDao {
         """
         SELECT t.*,
                a.bankName AS accountName,
-               substr(a.cardNumber, -4) AS accountLastFour,
+               COALESCE(NULLIF(substr(a.cardNumber, -4), ''), substr(a.accountNumber, -4)) AS accountLastFour,
                ta.bankName AS targetAccountName,
-               substr(ta.cardNumber, -4) AS targetAccountLastFour,
+               COALESCE(NULLIF(substr(ta.cardNumber, -4), ''), substr(ta.accountNumber, -4)) AS targetAccountLastFour,
                c.name AS categoryName,
                c.iconName AS categoryIconName
         FROM transactions t
@@ -40,9 +40,9 @@ interface TransactionDao {
         """
         SELECT t.*,
                a.bankName AS accountName,
-               substr(a.cardNumber, -4) AS accountLastFour,
+               COALESCE(NULLIF(substr(a.cardNumber, -4), ''), substr(a.accountNumber, -4)) AS accountLastFour,
                ta.bankName AS targetAccountName,
-               substr(ta.cardNumber, -4) AS targetAccountLastFour,
+               COALESCE(NULLIF(substr(ta.cardNumber, -4), ''), substr(ta.accountNumber, -4)) AS targetAccountLastFour,
                c.name AS categoryName,
                c.iconName AS categoryIconName
         FROM transactions t
@@ -59,9 +59,9 @@ interface TransactionDao {
         """
         SELECT t.*,
                a.bankName AS accountName,
-               substr(a.cardNumber, -4) AS accountLastFour,
+               COALESCE(NULLIF(substr(a.cardNumber, -4), ''), substr(a.accountNumber, -4)) AS accountLastFour,
                ta.bankName AS targetAccountName,
-               substr(ta.cardNumber, -4) AS targetAccountLastFour,
+               COALESCE(NULLIF(substr(ta.cardNumber, -4), ''), substr(ta.accountNumber, -4)) AS targetAccountLastFour,
                c.name AS categoryName,
                c.iconName AS categoryIconName
         FROM transactions t
@@ -78,9 +78,9 @@ interface TransactionDao {
         """
         SELECT t.*,
                a.bankName AS accountName,
-               substr(a.cardNumber, -4) AS accountLastFour,
+               COALESCE(NULLIF(substr(a.cardNumber, -4), ''), substr(a.accountNumber, -4)) AS accountLastFour,
                ta.bankName AS targetAccountName,
-               substr(ta.cardNumber, -4) AS targetAccountLastFour,
+               COALESCE(NULLIF(substr(ta.cardNumber, -4), ''), substr(ta.accountNumber, -4)) AS targetAccountLastFour,
                c.name AS categoryName,
                c.iconName AS categoryIconName
         FROM transactions t
@@ -113,9 +113,9 @@ interface TransactionDao {
         """
         SELECT t.*,
                a.bankName AS accountName,
-               substr(a.cardNumber, -4) AS accountLastFour,
+               COALESCE(NULLIF(substr(a.cardNumber, -4), ''), substr(a.accountNumber, -4)) AS accountLastFour,
                ta.bankName AS targetAccountName,
-               substr(ta.cardNumber, -4) AS targetAccountLastFour,
+               COALESCE(NULLIF(substr(ta.cardNumber, -4), ''), substr(ta.accountNumber, -4)) AS targetAccountLastFour,
                c.name AS categoryName,
                c.iconName AS categoryIconName
         FROM transactions t
@@ -151,9 +151,9 @@ interface TransactionDao {
         """
         SELECT t.*,
                a.bankName AS accountName,
-               substr(a.cardNumber, -4) AS accountLastFour,
+               COALESCE(NULLIF(substr(a.cardNumber, -4), ''), substr(a.accountNumber, -4)) AS accountLastFour,
                ta.bankName AS targetAccountName,
-               substr(ta.cardNumber, -4) AS targetAccountLastFour,
+               COALESCE(NULLIF(substr(ta.cardNumber, -4), ''), substr(ta.accountNumber, -4)) AS targetAccountLastFour,
                c.name AS categoryName,
                c.iconName AS categoryIconName
         FROM transactions t

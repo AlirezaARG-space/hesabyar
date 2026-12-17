@@ -9,6 +9,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import ir.hesabyar.app.domain.usecase.HistoricalSmsSyncUseCase
 import ir.hesabyar.app.domain.usecase.SmsSyncRunner
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -19,6 +20,11 @@ import javax.inject.Singleton
 @Retention(AnnotationRetention.BINARY)
 annotation class ApplicationScope
 
+/** CPU-bound background work (e.g. parsing inbox messages for the sender picker). */
+@Qualifier
+@Retention(AnnotationRetention.BINARY)
+annotation class CpuDispatcher
+
 @Module
 @InstallIn(SingletonComponent::class)
 object AppModule {
@@ -28,6 +34,10 @@ object AppModule {
     @ApplicationScope
     fun provideApplicationScope(): CoroutineScope =
         CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    @Provides
+    @CpuDispatcher
+    fun provideCpuDispatcher(): CoroutineDispatcher = Dispatchers.Default
 
     /** Local-only preferences (display unit, and later privacy/lock toggles). */
     @Provides

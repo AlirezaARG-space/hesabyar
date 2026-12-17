@@ -1,5 +1,6 @@
 package ir.hesabyar.app.presentation.accounts
 
+import ir.hesabyar.app.presentation.components.maskedCardOrAccount
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -128,7 +129,7 @@ fun AccountsScreen(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
-                        text = "کارت‌های بانکی شما",
+                        text = "حساب‌های بانکی شما",
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold,
                     )
@@ -238,7 +239,7 @@ private fun AccountsSummaryCard(
                     color = Color.White.copy(alpha = 0.16f),
                 ) {
                     Text(
-                        text = "${PersianDigits.toPersian(totalCount)} از ${PersianDigits.toPersian(limit)} کارت",
+                        text = "${PersianDigits.toPersian(totalCount)} از ${PersianDigits.toPersian(limit)} حساب",
                         style = MaterialTheme.typography.labelSmall,
                         color = Color.White,
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
@@ -316,16 +317,18 @@ private fun AccountListRow(
                 }
                 Spacer(Modifier.height(2.dp))
                 Text(
-                    text = BidiText.isolate(CardFormatter.mask(account.cardNumber)),
+                    text = BidiText.isolate(account.maskedCardOrAccount()),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                account.accountNumber?.takeIf { it.isNotBlank() }?.let { number ->
-                    Text(
-                        text = "شماره حساب: ${PersianDigits.toPersian(number.takeLast(5))}",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                if (account.cardNumber.isNotBlank()) {
+                    account.accountNumber?.takeIf { it.isNotBlank() }?.let { number ->
+                        Text(
+                            text = "شماره حساب: ${PersianDigits.toPersian(number.takeLast(5))}",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
             }
             Spacer(Modifier.width(8.dp))

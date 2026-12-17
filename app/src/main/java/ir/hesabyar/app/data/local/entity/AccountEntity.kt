@@ -12,7 +12,8 @@ import androidx.room.PrimaryKey
 data class AccountEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0L,
     val bankName: String,
-    val cardNumber: String,
+    /** 16 digits when the account has a card; null for card-less accounts (unique index allows many nulls). */
+    val cardNumber: String? = null,
     val accountNumber: String? = null,
     val iban: String? = null,
     val balanceRials: Long = 0L,

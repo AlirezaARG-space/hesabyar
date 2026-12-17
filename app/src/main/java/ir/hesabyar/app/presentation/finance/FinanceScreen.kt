@@ -1,5 +1,6 @@
 package ir.hesabyar.app.presentation.finance
 
+import ir.hesabyar.app.presentation.theme.appTextFieldColors
 import ir.hesabyar.app.presentation.theme.AppAccents
 import ir.hesabyar.app.presentation.components.AppTopBar
 import androidx.compose.foundation.background
@@ -553,6 +554,7 @@ private fun WalletEditorDialog(
                     onExpandedChange = { expanded = it },
                 ) {
                     OutlinedTextField(
+                        colors = appTextFieldColors(),
                         value = selectedAsset?.let { "${it.nameFa} (${it.symbol})" }.orEmpty(),
                         onValueChange = {},
                         readOnly = true,
@@ -581,6 +583,7 @@ private fun WalletEditorDialog(
                 }
 
                 OutlinedTextField(
+                    colors = appTextFieldColors(),
                     value = label,
                     onValueChange = { label = it },
                     label = { Text("برچسب کیف پول") },
@@ -589,6 +592,7 @@ private fun WalletEditorDialog(
                 )
 
                 OutlinedTextField(
+                    colors = appTextFieldColors(),
                     value = amount,
                     onValueChange = { input ->
                         amount = input
@@ -604,6 +608,7 @@ private fun WalletEditorDialog(
                 )
 
                 OutlinedTextField(
+                    colors = appTextFieldColors(),
                     value = valueInput,
                     onValueChange = { valueInput = MoneyFormatter.groupInput(it) },
                     label = { Text("ارزش ریالی دستی (اختیاری)") },
@@ -614,6 +619,7 @@ private fun WalletEditorDialog(
                 )
 
                 OutlinedTextField(
+                    colors = appTextFieldColors(),
                     value = address,
                     onValueChange = { address = it },
                     label = { Text("آدرس یا شناسه کیف پول (اختیاری)") },

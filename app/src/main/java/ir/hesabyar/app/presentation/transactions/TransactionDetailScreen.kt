@@ -1,5 +1,7 @@
 package ir.hesabyar.app.presentation.transactions
 
+import ir.hesabyar.app.presentation.theme.appTextFieldColors
+import ir.hesabyar.app.presentation.components.maskedCardOrAccount
 import ir.hesabyar.app.presentation.theme.AppAccents
 import ir.hesabyar.app.presentation.components.CategoryBadge
 import ir.hesabyar.app.presentation.components.AppTopBar
@@ -598,6 +600,7 @@ private fun EditTransactionForm(
     }
 
     OutlinedTextField(
+        colors = appTextFieldColors(),
         value = state.amountInput,
         onValueChange = viewModel::onAmountChange,
         label = { Text("مبلغ") },
@@ -682,6 +685,7 @@ private fun EditTransactionForm(
     }
 
     OutlinedTextField(
+        colors = appTextFieldColors(),
         value = state.note,
         onValueChange = viewModel::onNoteChange,
         label = { Text("توضیحات (اختیاری)") },
@@ -724,11 +728,12 @@ private fun AccountDropdown(
     var expanded by remember { mutableStateOf(false) }
     val selected = accounts.firstOrNull { it.id == selectedId }
     val value = selected?.let {
-        "${it.bankName} • ${BidiText.isolate(CardFormatter.mask(it.cardNumber))}"
+        "${it.bankName} • ${BidiText.isolate(it.maskedCardOrAccount())}"
     } ?: "انتخاب حساب"
 
     ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = { expanded = it }) {
         OutlinedTextField(
+            colors = appTextFieldColors(),
             value = value,
             onValueChange = {},
             readOnly = true,
@@ -751,7 +756,7 @@ private fun AccountDropdown(
                         Column {
                             Text(account.bankName)
                             Text(
-                                text = BidiText.isolate(CardFormatter.mask(account.cardNumber)),
+                                text = BidiText.isolate(account.maskedCardOrAccount()),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )

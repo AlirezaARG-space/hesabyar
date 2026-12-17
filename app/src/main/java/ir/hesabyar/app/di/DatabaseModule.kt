@@ -16,6 +16,7 @@ import ir.hesabyar.app.data.local.MIGRATION_5_6
 import ir.hesabyar.app.data.local.MIGRATION_6_7
 import ir.hesabyar.app.data.local.MIGRATION_7_8
 import ir.hesabyar.app.data.local.MIGRATION_8_9
+import ir.hesabyar.app.data.local.MIGRATION_9_10
 import ir.hesabyar.app.data.local.dao.AccountBudgetDao
 import ir.hesabyar.app.data.local.dao.AccountDao
 import ir.hesabyar.app.data.local.dao.BucketEntryDao
@@ -45,6 +46,7 @@ object DatabaseModule {
                 MIGRATION_6_7,
                 MIGRATION_7_8,
                 MIGRATION_8_9,
+        MIGRATION_9_10,
             )
             .build()
 

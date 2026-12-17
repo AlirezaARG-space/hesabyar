@@ -1,5 +1,6 @@
 package ir.hesabyar.app.presentation.settings
 
+import ir.hesabyar.app.presentation.theme.appTextFieldColors
 import android.Manifest
 import android.content.Context
 import android.content.Intent
@@ -917,6 +918,7 @@ private fun <T> SettingsDropdown(
         modifier = modifier,
     ) {
         OutlinedTextField(
+            colors = appTextFieldColors(),
             value = label(selected),
             onValueChange = {},
             readOnly = true,

@@ -1,5 +1,6 @@
 package ir.hesabyar.app.presentation.budgets
 
+import ir.hesabyar.app.presentation.theme.appTextFieldColors
 import ir.hesabyar.app.presentation.theme.AppAccents
 import ir.hesabyar.app.presentation.components.AppTopBar
 import androidx.compose.material.icons.outlined.DonutLarge
@@ -625,6 +626,7 @@ private fun BudgetEditDialog(
                 )
                 Spacer(Modifier.height(12.dp))
                 OutlinedTextField(
+                    colors = appTextFieldColors(),
                     value = tag,
                     onValueChange = { tag = it.take(24) },
                     label = { Text("برچسب حساب") },
@@ -633,6 +635,7 @@ private fun BudgetEditDialog(
                 )
                 Spacer(Modifier.height(12.dp))
                 OutlinedTextField(
+                    colors = appTextFieldColors(),
                     value = input,
                     onValueChange = { value ->
                         input = PersianDigits.normalize(value)

@@ -301,3 +301,44 @@ val MIGRATION_8_9 = object : Migration(8, 9) {
         )
     }
 }
+
+/**
+ * v9 -> v10: allow card-less bank accounts.
+ *
+ * Some bank accounts have no debit card; `cardNumber` becomes nullable so those rows store NULL
+ * (SQLite unique indexes allow many NULLs, so any number of card-less accounts can coexist).
+ * SQLite cannot relax a NOT NULL constraint in place, so the table is rebuilt with the same
+ * columns and rows; child tables keep referencing `accounts` by name.
+ */
+val MIGRATION_9_10 = object : Migration(9, 10) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS `accounts_new` (
+                `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                `bankName` TEXT NOT NULL,
+                `cardNumber` TEXT,
+                `accountNumber` TEXT,
+                `iban` TEXT,
+                `balanceRials` INTEGER NOT NULL,
+                `smsSenderId` TEXT,
+                `colorHex` TEXT NOT NULL,
+                `isActive` INTEGER NOT NULL,
+                `monthlyBudgetRials` INTEGER,
+                `budgetTag` TEXT
+            )
+            """.trimIndent(),
+        )
+        db.execSQL(
+            "INSERT INTO `accounts_new` (`id`, `bankName`, `cardNumber`, `accountNumber`, `iban`, " +
+                "`balanceRials`, `smsSenderId`, `colorHex`, `isActive`, `monthlyBudgetRials`, `budgetTag`) " +
+                "SELECT `id`, `bankName`, `cardNumber`, `accountNumber`, `iban`, `balanceRials`, " +
+                "`smsSenderId`, `colorHex`, `isActive`, `monthlyBudgetRials`, `budgetTag` FROM `accounts`",
+        )
+        db.execSQL("DROP TABLE `accounts`")
+        db.execSQL("ALTER TABLE `accounts_new` RENAME TO `accounts`")
+        db.execSQL(
+            "CREATE UNIQUE INDEX IF NOT EXISTS `index_accounts_cardNumber` ON `accounts` (`cardNumber`)",
+        )
+    }
+}

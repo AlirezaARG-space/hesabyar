@@ -1,5 +1,6 @@
 package ir.hesabyar.app.presentation.onboarding
 
+import ir.hesabyar.app.presentation.theme.appTextFieldColors
 import android.Manifest
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -60,11 +61,14 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ir.hesabyar.app.domain.bank.IranianBanks
 import ir.hesabyar.app.domain.model.Account
-import ir.hesabyar.app.domain.sms.BankSmsSenders
+import ir.hesabyar.app.domain.model.BankInfo
 import ir.hesabyar.app.presentation.components.AmountWordsPreview
 import ir.hesabyar.app.presentation.components.BankBadge
 import ir.hesabyar.app.presentation.components.BankCard
 import ir.hesabyar.app.presentation.components.BankLogo
+import ir.hesabyar.app.presentation.components.BankPickerDialog
+import ir.hesabyar.app.presentation.components.BankPickerField
+import ir.hesabyar.app.presentation.components.SmsSenderSelector
 import ir.hesabyar.app.presentation.components.ThemeModeButton
 import ir.hesabyar.app.presentation.components.toPersianSummary
 import ir.hesabyar.app.presentation.security.AppLockSetupDialog
@@ -150,10 +154,11 @@ fun OnboardingScreen(
                     state = state,
                     hasSmsPermission = hasSmsPermission,
                     onCardNumberChange = viewModel::onCardNumberChange,
+                    onBankSelected = viewModel::onBankSelected,
                     onSuffixChange = viewModel::onAccountSuffixChange,
                     onBalanceChange = viewModel::onBalanceChange,
                     onSmsSenderIdsChange = viewModel::onSmsSenderIdsChange,
-                    onAddSender = viewModel::addSmsSender,
+                    onRefreshCandidates = viewModel::refreshSenderCandidates,
                     onSyncChange = viewModel::onSyncSmsChange,
                     onSave = {
                         if (!state.syncSms) {
@@ -283,6 +288,7 @@ private fun NameStep(
         Spacer(Modifier.height(8.dp))
 
         OutlinedTextField(
+            colors = appTextFieldColors(),
             value = name,
             onValueChange = onNameChange,
             label = { Text("نام شما") },
@@ -416,10 +422,11 @@ private fun FirstAccountStep(
     state: OnboardingUiState,
     hasSmsPermission: Boolean,
     onCardNumberChange: (String) -> Unit,
+    onBankSelected: (BankInfo) -> Unit,
     onSuffixChange: (String) -> Unit,
     onBalanceChange: (String) -> Unit,
     onSmsSenderIdsChange: (String) -> Unit,
-    onAddSender: (String) -> Unit,
+    onRefreshCandidates: () -> Unit,
     onSyncChange: (Boolean) -> Unit,
     onSave: () -> Unit,
     onRetrySync: () -> Unit,
@@ -432,40 +439,74 @@ private fun FirstAccountStep(
         return
     }
 
-    val detectedBank = remember(state.cardNumber) { IranianBanks.detect(state.cardNumber) }
+    val detectedFromCard = remember(state.cardNumber) { IranianBanks.detect(state.cardNumber) }
+    val selectedBankName = state.bankName
+    val hasValidCard = state.cardNumber.length == 16 && detectedFromCard != null
+    var showBankPicker by remember { mutableStateOf(false) }
 
     StepHeader(
         icon = Icons.Outlined.CreditCard,
         title = "اولین حساب",
-        body = "کارت بانکی اصلی‌تان را اضافه کنید. با وارد کردن ۶ رقم اول، بانک خودکار تشخیص داده " +
-            "می‌شود. اگر شناسهٔ فرستنده را وارد کنید، پیامک‌های بانکی همان حساب خودکار ثبت می‌شوند.",
+        body = "حساب بانکی اصلی‌تان را اضافه کنید. با وارد کردن ۶ رقم اول کارت، بانک خودکار تشخیص داده " +
+            "می‌شود؛ اگر حساب کارت بانکی ندارد، بانک را از فهرست انتخاب کنید. ثبت شناسهٔ فرستندهٔ " +
+            "پیامک برای ثبت خودکار تراکنش‌ها الزامی است.",
     )
 
-    BankCard(
-        account = Account(
-            bankName = detectedBank?.nameFa ?: "بانک",
-            cardNumber = state.cardNumber,
-            balanceRials = MoneyFormatter.parseToRials(state.balanceInput, state.amountUnit) ?: 0L,
-            colorHex = detectedBank?.colorHex ?: "#00695C",
-        ),
-        onClick = {},
-    )
-    if (detectedBank != null) {
+    if (selectedBankName != null) {
+        BankCard(
+            account = Account(
+                bankName = selectedBankName,
+                cardNumber = state.cardNumber,
+                accountNumber = state.accountSuffix.ifBlank { null },
+                balanceRials = MoneyFormatter.parseToRials(state.balanceInput, state.amountUnit) ?: 0L,
+                colorHex = state.colorHex,
+            ),
+            onClick = {},
+        )
+    } else {
+        Surface(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(178.dp),
+            shape = MaterialTheme.shapes.large,
+            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
+        ) {
+            Column(
+                modifier = Modifier.fillMaxSize(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.CreditCard,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    text = "پیش‌نمایش کارت",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
+    if (selectedBankName != null) {
         Spacer(Modifier.height(8.dp))
-        BankBadge(bankName = detectedBank.nameFa, colorHex = detectedBank.colorHex)
+        BankBadge(bankName = selectedBankName, colorHex = state.colorHex)
     }
     Spacer(Modifier.height(16.dp))
 
     OutlinedTextField(
+        colors = appTextFieldColors(),
         value = state.cardNumber,
         onValueChange = onCardNumberChange,
         label = { Text("شماره کارت") },
         placeholder = { Text("XXXX - XXXX - XXXX - XXXX") },
         leadingIcon = {
-            if (detectedBank != null) {
+            if (selectedBankName != null) {
                 BankLogo(
-                    bankName = detectedBank.nameFa,
-                    colorHex = detectedBank.colorHex,
+                    bankName = selectedBankName,
+                    colorHex = state.colorHex,
                     size = 28.dp,
                 )
             } else {
@@ -475,18 +516,38 @@ private fun FirstAccountStep(
         visualTransformation = CardNumberVisualTransformation(),
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
         singleLine = true,
-        isError = state.cardNumber.length == 16 && detectedBank == null,
+        isError = state.cardNumber.length == 16 && detectedFromCard == null,
         supportingText = {
             Text(
-                detectedBank?.nameFa
-                    ?: "شماره کارت ۱۶ رقمی یکی از بانک‌های پشتیبانی‌شده.",
+                when {
+                    state.cardNumber.isEmpty() ->
+                        "اگر حساب کارت بانکی ندارد، خالی بگذارید و بانک را انتخاب کنید."
+                    detectedFromCard != null -> detectedFromCard.nameFa
+                    state.cardNumber.length == 16 ->
+                        "شماره کارت ۱۶ رقمی یکی از بانک‌های پشتیبانی‌شده را وارد کنید."
+                    else -> "با وارد کردن ۶ رقم اول، بانک خودکار تشخیص داده می‌شود."
+                },
             )
         },
         modifier = Modifier.fillMaxWidth(),
     )
+
+    BankPickerField(
+        bankName = selectedBankName,
+        colorHex = state.colorHex,
+        enabled = !hasValidCard,
+        supportingText = if (hasValidCard) {
+            "بانک از روی شماره کارت تشخیص داده شد."
+        } else {
+            "برای حساب‌هایی که کارت بانکی ندارند، بانک را از این فهرست انتخاب کنید."
+        },
+        onClick = { showBankPicker = true },
+        modifier = Modifier.padding(top = 10.dp),
+    )
     Spacer(Modifier.height(10.dp))
 
     OutlinedTextField(
+        colors = appTextFieldColors(),
         value = state.accountSuffix,
         onValueChange = onSuffixChange,
         label = { Text("۵ رقم آخر شماره حساب") },
@@ -507,6 +568,7 @@ private fun FirstAccountStep(
     Spacer(Modifier.height(10.dp))
 
     OutlinedTextField(
+        colors = appTextFieldColors(),
         value = state.balanceInput,
         onValueChange = onBalanceChange,
         label = { Text("موجودی فعلی (${state.amountUnit.labelFa}) — اختیاری") },
@@ -527,39 +589,14 @@ private fun FirstAccountStep(
 
     Spacer(Modifier.height(10.dp))
 
-    OutlinedTextField(
-        value = state.smsSenderIdsInput,
-        onValueChange = onSmsSenderIdsChange,
-        label = { Text("شناسهٔ فرستندهٔ پیامک (اختیاری)") },
-        placeholder = { Text("مثلاً 0983 000 9417") },
-        minLines = 1,
-        maxLines = 3,
-        supportingText = {
-            Text(
-                "شناسهٔ پیامک بانک را وارد کنید تا پیامک‌های همان حساب خودکار ثبت شوند؛ " +
-                    "چند شناسه را با کاما جدا کنید.",
-            )
-        },
-        modifier = Modifier.fillMaxWidth(),
+    SmsSenderSelector(
+        selectedInput = state.smsSenderIdsInput,
+        onInputChange = onSmsSenderIdsChange,
+        candidates = state.senderCandidates,
+        candidatesLoaded = state.candidatesLoaded,
+        isLoadingCandidates = state.isLoadingCandidates,
+        onLoadCandidates = onRefreshCandidates,
     )
-
-    val suggestedSenders = BankSmsSenders.suggestionsFor(detectedBank?.nameFa.orEmpty())
-    if (suggestedSenders.isNotEmpty()) {
-        Spacer(Modifier.height(8.dp))
-        Text(
-            text = "پیشنهادی (از پیامک‌های خودتان تأیید کنید):",
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            suggestedSenders.forEach { sender ->
-                AssistChip(
-                    onClick = { onAddSender(sender) },
-                    label = { Text(sender) },
-                )
-            }
-        }
-    }
 
     Spacer(Modifier.height(12.dp))
     Row(
@@ -628,6 +665,17 @@ private fun FirstAccountStep(
     }
     Spacer(Modifier.height(4.dp))
     TextButton(onClick = onBack) { Text("بازگشت") }
+
+    if (showBankPicker) {
+        BankPickerDialog(
+            selectedBankName = selectedBankName,
+            onDismiss = { showBankPicker = false },
+            onSelect = { bank ->
+                onBankSelected(bank)
+                showBankPicker = false
+            },
+        )
+    }
 }
 
 @Composable

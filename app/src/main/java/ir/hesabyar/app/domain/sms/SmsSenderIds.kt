@@ -88,21 +88,22 @@ object SmsSenderIds {
      * matching, which is what previously let unrelated senders through.
      */
     fun matches(stored: String, incoming: String): Boolean {
-        val a = normalizeKey(stored)
-        val b = normalizeKey(incoming)
-        if (a.isEmpty() || b.isEmpty()) return false
-        if (a == b) return true
+        val a = identity(stored)
+        val b = identity(incoming)
+        return a.isNotEmpty() && a == b
+    }
 
-        val numericA = a.all(Char::isDigit)
-        val numericB = b.all(Char::isDigit)
-        if (!numericA || !numericB) return false
-
-        val trimmedA = a.trimStart('0')
-        val trimmedB = b.trimStart('0')
-        if (trimmedA == trimmedB) return true
-        // Last 10 digits is the national significant number.
-        return trimmedA.length >= 10 && trimmedB.length >= 10 &&
-            trimmedA.takeLast(10) == trimmedB.takeLast(10)
+    /**
+     * Canonical comparison key: alphanumeric IDs are compared lowercase; numeric IDs ignore
+     * leading zeros/country prefixes and compare the last 10 digits (the national significant
+     * number) when long enough. Two IDs match exactly when their identities are equal.
+     */
+    fun identity(raw: String): String {
+        val key = normalizeKey(raw)
+        if (key.isEmpty()) return ""
+        if (!key.all(Char::isDigit)) return key
+        val trimmed = key.trimStart('0').ifEmpty { "0" }
+        return if (trimmed.length >= 10) trimmed.takeLast(10) else trimmed
     }
 
     private fun normalizeKey(raw: String): String =

@@ -1,7 +1,8 @@
 package ir.hesabyar.app.domain.model
 
 /**
- * A user-owned bank account/card. [cardNumber] is stored as 16 English digits.
+ * A user-owned bank account/card. [cardNumber] is stored as 16 English digits when the account
+ * has a card; it is empty for accounts that only have an account number (card-less accounts).
  * [balanceRials] is the confirmed balance; transactions adjust it as they are recorded.
  * [smsSenderIds] holds every SMS sender ID that belongs to this account; an SMS is only
  * imported when its sender matches one of them.
@@ -9,7 +10,7 @@ package ir.hesabyar.app.domain.model
 data class Account(
     val id: Long = 0L,
     val bankName: String,
-    val cardNumber: String,
+    val cardNumber: String = "",
     val accountNumber: String? = null,
     val iban: String? = null,
     val balanceRials: Long = 0L,
@@ -19,5 +20,10 @@ data class Account(
     /** Free-form badge such as «حساب پس‌انداز» shown on the account's budget row. */
     val budgetTag: String? = null,
 ) {
-    val lastFourDigits: String get() = cardNumber.takeLast(4)
+    /** Four digits used to tell two accounts of the same bank apart (card, account or IBAN). */
+    val lastFourDigits: String
+        get() = cardNumber.takeIf { it.isNotBlank() }?.takeLast(4)
+            ?: accountNumber?.takeIf { it.isNotBlank() }?.takeLast(4)
+            ?: iban?.takeIf { it.isNotBlank() }?.takeLast(4)
+            ?: ""
 }

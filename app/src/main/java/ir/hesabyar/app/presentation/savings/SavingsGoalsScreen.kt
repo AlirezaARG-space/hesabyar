@@ -1,5 +1,6 @@
 package ir.hesabyar.app.presentation.savings
 
+import ir.hesabyar.app.presentation.theme.appTextFieldColors
 import ir.hesabyar.app.presentation.theme.AppAccents
 import ir.hesabyar.app.presentation.components.AppTopBar
 import androidx.compose.foundation.layout.Arrangement
@@ -450,6 +451,7 @@ private fun AddToGoalRow(
     Spacer(Modifier.height(8.dp))
     Row(verticalAlignment = Alignment.CenterVertically) {
         OutlinedTextField(
+            colors = appTextFieldColors(),
             value = customInput,
             onValueChange = { value ->
                 customInput = PersianDigits.normalize(value)
@@ -538,6 +540,7 @@ private fun GoalEditDialog(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 OutlinedTextField(
+                    colors = appTextFieldColors(),
                     value = title,
                     onValueChange = { title = it.take(40) },
                     label = { Text("نام قلک") },
@@ -545,6 +548,7 @@ private fun GoalEditDialog(
                     singleLine = true,
                 )
                 OutlinedTextField(
+                    colors = appTextFieldColors(),
                     value = targetInput,
                     onValueChange = { value ->
                         targetInput = PersianDigits.normalize(value)
@@ -569,6 +573,7 @@ private fun GoalEditDialog(
                     },
                 )
                 OutlinedTextField(
+                    colors = appTextFieldColors(),
                     value = currentInput,
                     onValueChange = { value ->
                         currentInput = PersianDigits.normalize(value)

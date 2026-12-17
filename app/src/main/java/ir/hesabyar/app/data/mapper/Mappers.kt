@@ -26,7 +26,7 @@ import ir.hesabyar.app.domain.sms.SmsSenderIds
 fun AccountEntity.toDomain(): Account = Account(
     id = id,
     bankName = bankName,
-    cardNumber = cardNumber,
+    cardNumber = cardNumber.orEmpty(),
     accountNumber = accountNumber,
     iban = iban,
     balanceRials = balanceRials,
@@ -39,7 +39,7 @@ fun AccountEntity.toDomain(): Account = Account(
 fun Account.toEntity(): AccountEntity = AccountEntity(
     id = id,
     bankName = bankName,
-    cardNumber = cardNumber,
+    cardNumber = cardNumber.ifBlank { null },
     accountNumber = accountNumber,
     iban = iban,
     balanceRials = balanceRials,

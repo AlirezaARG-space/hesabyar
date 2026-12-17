@@ -1,5 +1,6 @@
 package ir.hesabyar.app.presentation.security
 
+import ir.hesabyar.app.presentation.theme.appTextFieldColors
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -112,6 +113,7 @@ fun AppLockSetupDialog(
                 Spacer(Modifier.height(20.dp))
 
                 OutlinedTextField(
+                    colors = appTextFieldColors(),
                     value = password,
                     onValueChange = { password = it.take(LockSecretHasher.MAX_PASSWORD_LENGTH); error = null },
                     label = { Text("رمز برنامه") },
@@ -125,6 +127,7 @@ fun AppLockSetupDialog(
                 )
                 Spacer(Modifier.height(10.dp))
                 OutlinedTextField(
+                    colors = appTextFieldColors(),
                     value = confirm,
                     onValueChange = { confirm = it.take(LockSecretHasher.MAX_PASSWORD_LENGTH); error = null },
                     label = { Text("تکرار رمز برنامه") },
@@ -341,6 +344,7 @@ fun PasswordPromptDialog(
                 )
                 Spacer(Modifier.height(14.dp))
                 OutlinedTextField(
+                    colors = appTextFieldColors(),
                     value = password,
                     onValueChange = { password = it; error = null },
                     label = { Text("رمز برنامه") },
@@ -517,6 +521,7 @@ fun NewPasswordDialog(
                 )
                 Spacer(Modifier.height(14.dp))
                 OutlinedTextField(
+                    colors = appTextFieldColors(),
                     value = password,
                     onValueChange = { password = it.take(LockSecretHasher.MAX_PASSWORD_LENGTH); error = null },
                     label = { Text("رمز تازه") },
@@ -527,6 +532,7 @@ fun NewPasswordDialog(
                 )
                 Spacer(Modifier.height(8.dp))
                 OutlinedTextField(
+                    colors = appTextFieldColors(),
                     value = confirm,
                     onValueChange = { confirm = it.take(LockSecretHasher.MAX_PASSWORD_LENGTH); error = null },
                     label = { Text("تکرار رمز تازه") },

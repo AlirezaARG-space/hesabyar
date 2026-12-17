@@ -5,11 +5,14 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import ir.hesabyar.app.domain.bank.IranianBanks
 import ir.hesabyar.app.domain.model.Account
+import ir.hesabyar.app.domain.model.BankInfo
+import ir.hesabyar.app.domain.model.SmsSenderCandidate
 import ir.hesabyar.app.domain.repository.AccountRepository
 import ir.hesabyar.app.domain.repository.PreferencesRepository
 import ir.hesabyar.app.domain.security.LockSecret
 import ir.hesabyar.app.domain.security.LockSecretHasher
 import ir.hesabyar.app.domain.sms.SmsSenderIds
+import ir.hesabyar.app.domain.usecase.LoadSmsSenderCandidatesUseCase
 import ir.hesabyar.app.domain.usecase.SaveAccountUseCase
 import ir.hesabyar.app.domain.usecase.SmsSyncRunner
 import ir.hesabyar.app.domain.usecase.SmsSyncSummary
@@ -36,9 +39,15 @@ data class OnboardingUiState(
     val name: String = "",
     val lockEnabled: Boolean = false,
     val cardNumber: String = "",
+    /** Bank detected from the card BIN or chosen manually for card-less accounts. */
+    val bankName: String? = null,
+    val colorHex: String = "#00695C",
     val accountSuffix: String = "",
     val balanceInput: String = "",
     val smsSenderIdsInput: String = "",
+    val senderCandidates: List<SmsSenderCandidate> = emptyList(),
+    val candidatesLoaded: Boolean = false,
+    val isLoadingCandidates: Boolean = false,
     val syncSms: Boolean = true,
     val amountUnit: AmountUnit = AmountUnit.TOMAN,
     val isSaving: Boolean = false,
@@ -65,6 +74,7 @@ class OnboardingViewModel @Inject constructor(
     private val preferencesRepository: PreferencesRepository,
     private val saveAccount: SaveAccountUseCase,
     private val syncRunner: SmsSyncRunner,
+    private val loadSmsSenderCandidates: LoadSmsSenderCandidatesUseCase,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(
@@ -194,7 +204,38 @@ class OnboardingViewModel @Inject constructor(
 
     fun onCardNumberChange(value: String) {
         val digits = PersianDigits.normalize(value).filter { it.isDigit() }.take(16)
-        _uiState.update { it.copy(cardNumber = digits, error = null) }
+        val detected = IranianBanks.detect(digits)
+        _uiState.update { state ->
+            state.copy(
+                cardNumber = digits,
+                bankName = detected?.nameFa ?: state.bankName,
+                colorHex = detected?.colorHex ?: state.colorHex,
+                error = null,
+            )
+        }
+    }
+
+    /** Manual bank choice for accounts that have no card number to auto-detect the bank from. */
+    fun onBankSelected(bank: BankInfo) {
+        _uiState.update {
+            it.copy(bankName = bank.nameFa, colorHex = bank.colorHex, error = null)
+        }
+    }
+
+    /** Scans the inbox for bank sender IDs to offer in the picker sheet. */
+    fun refreshSenderCandidates() {
+        if (_uiState.value.isLoadingCandidates) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLoadingCandidates = true) }
+            val candidates = runCatching { loadSmsSenderCandidates() }.getOrDefault(emptyList())
+            _uiState.update {
+                it.copy(
+                    senderCandidates = candidates,
+                    candidatesLoaded = true,
+                    isLoadingCandidates = false,
+                )
+            }
+        }
     }
 
     fun onAccountSuffixChange(value: String) {
@@ -235,8 +276,19 @@ class OnboardingViewModel @Inject constructor(
         val state = _uiState.value
         if (state.isSaving || state.savedAccount) return
 
-        val bank = IranianBanks.detect(state.cardNumber)
-        if (state.cardNumber.length != 16 || bank == null) {
+        if (state.cardNumber.isBlank() && state.bankName.isNullOrBlank()) {
+            _uiState.update {
+                it.copy(error = "بانک را انتخاب کنید یا شماره کارت را وارد کنید.")
+            }
+            return
+        }
+        val bank: BankInfo? = if (state.cardNumber.isBlank()) {
+            IranianBanks.byName(state.bankName.orEmpty())
+        } else {
+            IranianBanks.detect(state.cardNumber)
+                ?.takeIf { state.cardNumber.length == 16 }
+        }
+        if (bank == null) {
             _uiState.update {
                 it.copy(error = "شماره کارت ۱۶ رقمی یکی از بانک‌های پشتیبانی‌شده را وارد کنید.")
             }
@@ -244,6 +296,12 @@ class OnboardingViewModel @Inject constructor(
         }
         if (state.accountSuffix.length != ACCOUNT_SUFFIX_DIGITS) {
             _uiState.update { it.copy(error = "۵ رقم آخر شماره حساب را کامل وارد کنید.") }
+            return
+        }
+        if (SmsSenderIds.parse(state.smsSenderIdsInput).isEmpty()) {
+            _uiState.update {
+                it.copy(error = "حداقل یک شناسهٔ فرستندهٔ پیامک انتخاب کنید.")
+            }
             return
         }
 
