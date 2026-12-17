@@ -1,5 +1,15 @@
 package ir.hesabyar.app.presentation.transactions
 
+import ir.hesabyar.app.presentation.theme.AppAccents
+import ir.hesabyar.app.presentation.components.CategoryBadge
+import ir.hesabyar.app.presentation.components.AppTopBar
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.material.icons.outlined.SwapHoriz
+import androidx.compose.material.icons.outlined.ReceiptLong
+import androidx.compose.material.icons.outlined.Description
+import androidx.compose.material.icons.outlined.Category
+import androidx.compose.material.icons.outlined.AccessTime
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -17,8 +27,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.material.icons.outlined.CreditCard
 import androidx.compose.material.icons.outlined.CreditScore
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Edit
@@ -42,7 +52,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -106,18 +115,11 @@ fun TransactionDetailScreen(
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        text = if (state.isEditing) "ویرایش تراکنش" else "جزئیات تراکنش",
-                        fontWeight = FontWeight.Bold,
-                    )
-                },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "بازگشت")
-                    }
-                },
+            AppTopBar(
+                title = if (state.isEditing) "ویرایش تراکنش" else "جزئیات تراکنش",
+                icon = if (state.isEditing) Icons.Outlined.Edit else Icons.Outlined.ReceiptLong,
+                iconAccent = AppAccents.Teal,
+                onBack = onBack,
                 actions = {
                     if (!state.isEditing && state.transaction != null) {
                         IconButton(onClick = viewModel::startEdit) {
@@ -282,14 +284,33 @@ private fun TransactionSummaryCard(transaction: Transaction) {
         shape = MaterialTheme.shapes.large,
         color = MaterialTheme.colorScheme.surface,
         tonalElevation = 1.dp,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.42f)),
     ) {
         Column(modifier = Modifier.padding(18.dp)) {
-            Text(
-                text = typeLabel(transaction.type),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Spacer(Modifier.height(4.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                CategoryBadge(
+                    iconName = transaction.categoryIconName,
+                    type = transaction.type,
+                    size = 42.dp,
+                )
+                Spacer(Modifier.width(10.dp))
+                Column {
+                    Text(
+                        text = typeLabel(transaction.type),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    val category = transaction.categoryName
+                    if (!category.isNullOrBlank()) {
+                        Text(
+                            text = category,
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                    }
+                }
+            }
+            Spacer(Modifier.height(10.dp))
             Text(
                 text = "$sign ${privateMoney(transaction.amountRials, unit)}".trim(),
                 style = MaterialTheme.typography.headlineMedium,
@@ -301,28 +322,40 @@ private fun TransactionSummaryCard(transaction: Transaction) {
             Spacer(Modifier.height(14.dp))
             HorizontalDivider()
             Spacer(Modifier.height(10.dp))
-            DetailRow("تاریخ", JalaliDate.fromEpochMillis(transaction.timestamp).formatShort())
-            DetailRow("ساعت", PersianTime.format(transaction.timestamp))
+            DetailRow(
+                "تاریخ",
+                JalaliDate.fromEpochMillis(transaction.timestamp).formatShort(),
+                Icons.Outlined.CalendarMonth,
+            )
+            DetailRow("ساعت", PersianTime.format(transaction.timestamp), Icons.Outlined.AccessTime)
             DetailRow(
                 "حساب",
                 cardLabel(transaction.accountName, transaction.accountLastFour) ?: "—",
+                Icons.Outlined.CreditCard,
             )
             if (transaction.type == TransactionType.INTERNAL_TRANSFER) {
                 DetailRow(
                     "حساب مقصد",
                     cardLabel(transaction.targetAccountName, transaction.targetAccountLastFour) ?: "—",
+                    Icons.Outlined.SwapHoriz,
                 )
             }
             if (transaction.type != TransactionType.INTERNAL_TRANSFER) {
-                DetailRow("دسته‌بندی", transaction.categoryName ?: "بدون دسته‌بندی")
+                DetailRow(
+                    "دسته‌بندی",
+                    transaction.categoryName ?: "بدون دسته‌بندی",
+                    Icons.Outlined.Category,
+                )
             }
             DetailRow(
                 "توضیحات",
                 transaction.description?.takeIf { it.isNotBlank() } ?: "—",
+                Icons.Outlined.Description,
             )
             DetailRow(
                 "منبع",
                 if (transaction.isManual) "ثبت دستی" else "ثبت خودکار از پیامک بانک",
+                if (transaction.isManual) Icons.Outlined.Edit else Icons.Outlined.Sync,
             )
             if (!transaction.isManual) {
                 Spacer(Modifier.height(8.dp))
@@ -504,19 +537,32 @@ private fun DebtPickerDialog(
 }
 
 @Composable
-private fun DetailRow(label: String, value: String) {
+private fun DetailRow(label: String, value: String, icon: ImageVector? = null) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .padding(vertical = 4.dp),
         verticalAlignment = Alignment.Top,
     ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.width(96.dp),
-        )
+        Row(
+            modifier = Modifier.width(112.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (icon != null) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(15.dp),
+                )
+                Spacer(Modifier.width(5.dp))
+            }
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
         Text(
             text = value,
             style = MaterialTheme.typography.bodyMedium,

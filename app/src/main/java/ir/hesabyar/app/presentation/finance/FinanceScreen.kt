@@ -1,5 +1,7 @@
 package ir.hesabyar.app.presentation.finance
 
+import ir.hesabyar.app.presentation.theme.AppAccents
+import ir.hesabyar.app.presentation.components.AppTopBar
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -46,7 +48,6 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -56,6 +57,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -71,6 +74,7 @@ import ir.hesabyar.app.domain.usecase.CryptoWalletDraft
 import ir.hesabyar.app.presentation.components.EmptyState
 import ir.hesabyar.app.presentation.components.SectionHeader
 import ir.hesabyar.app.presentation.theme.LocalAmountUnit
+import ir.hesabyar.app.presentation.theme.mix
 import ir.hesabyar.app.util.AmountUnit
 import ir.hesabyar.app.util.BidiText
 import ir.hesabyar.app.util.JalaliDate
@@ -107,7 +111,11 @@ fun FinanceScreen(
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            TopAppBar(title = { Text("دارایی دیجیتال", fontWeight = FontWeight.Bold) })
+            AppTopBar(
+                title = "دارایی دیجیتال",
+                icon = Icons.Outlined.AccountBalanceWallet,
+                iconAccent = AppAccents.Amber,
+            )
         },
         snackbarHost = { SnackbarHost(snackbarHostState) },
         floatingActionButton = {
@@ -129,10 +137,16 @@ fun FinanceScreen(
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             item {
-                Surface(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = MaterialTheme.shapes.large,
-                    color = MaterialTheme.colorScheme.primaryContainer,
+                val heroStart = MaterialTheme.colorScheme.primaryContainer
+                val heroEnd = MaterialTheme.colorScheme.tertiaryContainer
+                val heroBrush = remember(heroStart, heroEnd) {
+                    Brush.linearGradient(listOf(heroStart, heroStart.mix(heroEnd, 0.42f)))
+                }
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(MaterialTheme.shapes.large)
+                        .background(heroBrush),
                 ) {
                     Column(modifier = Modifier.padding(18.dp)) {
                         Text(

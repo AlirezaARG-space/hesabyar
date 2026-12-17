@@ -1,5 +1,8 @@
 package ir.hesabyar.app.presentation.accounts
 
+import ir.hesabyar.app.presentation.theme.AppAccents
+import ir.hesabyar.app.presentation.components.AppTopBar
+import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,7 +21,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.CreditCard
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
@@ -35,7 +37,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -81,18 +82,11 @@ fun AccountFormScreen(
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        text = if (state.isEditing) "ویرایش حساب" else "افزودن حساب",
-                        fontWeight = FontWeight.Bold,
-                    )
-                },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "بازگشت")
-                    }
-                },
+            AppTopBar(
+                title = if (state.isEditing) "ویرایش حساب" else "افزودن حساب",
+                icon = if (state.isEditing) Icons.Outlined.Edit else Icons.Outlined.CreditCard,
+                iconAccent = AppAccents.Blue,
+                onBack = onBack,
             )
         },
     ) { padding ->

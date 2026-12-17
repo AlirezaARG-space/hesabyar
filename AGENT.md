@@ -84,7 +84,7 @@ hesabyar/
 │       │   ├── di/               # Hilt modules
 │       │   ├── presentation/
 │       │   │   ├── accounts/     # list + add/edit form
-│       │   │   ├── components/   # bank card, transaction row, Jalali picker
+│       │   │   ├── components/   # bank emblems/card, icon tiles, AppTopBar, transaction row, Jalali picker
 │       │   │   ├── dashboard/
 │       │   │   ├── debts/         # bank, personal, due-dated and continuous debts + payments
 │       │   │   ├── finance/      # digital-asset wallets + live prices
@@ -135,6 +135,11 @@ concrete build-time reason; the package boundaries already enforce the layers.
     via `MIGRATION_8_9`. For every schema change:
     bump version, write a `Migration`, add/execute a migration check, commit the exported
     schema JSON (`1.json`, `2.json`, …). Never add `fallbackToDestructiveMigration()`.
+11. **Bank emblems are original, licence-safe drawings.** `BankSymbols` + `BankLogo` draw every
+    bank emblem from simple Canvas geometry (official trademarked bank logos are never bundled);
+    unknown bank names fall back to the generic bank-building emblem. Adding a bank to
+    `IranianBanks` requires adding a symbol mapping so `BankSymbolsTest` stays green. All icons
+    and emblems are local; do not introduce network-loaded images.
 
 ### Money display decision
 
@@ -215,7 +220,7 @@ Commit it. It is the migration safety net.
 | 2.5 | Crypto live prices (Nobitex), Toman/USD switch, offline cache | **DONE** (167 tests + debug APK verified) |
 | 3 | Onboarding, transfers, charts, password-first app lock, privacy mode, JSON/CSV, theme, card and year filters | **DONE** (`v1.0.0`; implementation, unit tests and debug APK verified) |
 | 4 | Account budgets, savings goals, 50/30/20 insights | **DONE** (`v1.0.0`, refined in `v1.0.1`; per-month account budgets with end-of-month reminder and 80%/100% usage-threshold alerts, savings goals with quick top-ups, manual 50/30/20 insight and a tap-to-read dashboard donut; optional goal-to-transaction link not included by design) |
-| 5 | Debt tracking (bank, personal, continuous) | **DONE** (`v1.1.0`, refined in `v1.2.0` and `v1.3.0`; due-dated or continuous debts, optional account link for bank debts, manual repayments that only lower the debt, expense transactions linked/unlinked to debts from transaction detail, automatic linking of loan/installment SMS expenses to a bank debt's account, due-date reminders, dashboard card, Room v9, backup support) |
+| 5 | Debt tracking (bank, personal, continuous) | **DONE** (`v1.1.0`, refined in `v1.2.0`, `v1.3.0` and `v1.4.0`; due-dated or continuous debts, optional account link for bank debts, manual repayments that only lower the debt, expense transactions linked/unlinked to debts from transaction detail, automatic linking of loan/installment SMS expenses to a bank debt's account, due-date reminders, dashboard card, Room v9, backup support; `v1.4.0` adds original bank emblems for all 13 banks, expanded category icons and a full visual refresh) |
 
 Additional module delivered with Phase 2: **Finance → digital assets** (popular coins,
 manual holdings, optional manual Rial value, wallet-connection stub). 0.3.0 adds live
@@ -345,6 +350,19 @@ account (default on for new debts; stored false otherwise). Schema v9 (`MIGRATIO
 adds nullable `transactions.debtId`/`debtAppliedRials` and `debts.autoLinkSms` (existing bank
 debts with an account are set to 1); JSON backup round-trips the fields and validates links
 against existing debts and positive expense amounts.
+`v1.4.0` is a visual and iconography release with no schema or behaviour change. `BankSymbols` maps
+all 13 catalogue banks to distinct `BankSymbol` values (Melli arches, Mellat sun, Saman diamonds,
+Pasargad column, Keshavarzi sprout, Sepah shield, Tejarat globe, Saderat chevrons, EN Bank hexagon
+spark, Parsian crown, BluBank droplet, Shahr skyline, Ayandeh sunrise) and `BankLogo` draws them
+with Canvas inside a brand gradient tile; unknown bank names get a generic bank-building emblem
+and light brands automatically use a dark glyph. `BankCard` gained a gold chip, contactless waves,
+an embossed watermark and English bank name. `CategoryIcons` now maps 45+ icon names to icons and
+accents with a `CategoryBadge`; `IconTile`, `AppTopBar`, `SectionHeader` and `EmptyState` share
+the tinted rounded style. Theme colours were refreshed for light/dark (explicit surface-container
+tones, `surface` is white in light mode), bottom navigation uses filled selected icons,
+`BudgetProgressBar` is animated, the dashboard has avatar/month pill/frosted figures/quick-action
+tiles, Accounts and Transactions have gradient summary cards, Settings has a privacy hero card
+with colour-coded tiles, and the launcher icon has a `<monochrome>` layer.
 
 Detailed task lists and acceptance criteria: **`docs/PHASES.md`**.
 
@@ -450,7 +468,9 @@ Detailed task lists and acceptance criteria: **`docs/PHASES.md`**.
 `v1.1.0` adds debt tracking on top of Phases 1–4; `v1.2.0` adds debt due-date reminders and the
 optional linked repayment transaction; `v1.3.0` removes the auto-created expense and links
 existing expense transactions to debts (manually from transaction detail, automatically from
-loan/installment SMS for a single auto-link bank debt). The Phase 4 verification list below remains the manual
+loan/installment SMS for a single auto-link bank debt); `v1.4.0` refreshes the visuals with
+original bank emblems for every supported bank, expanded category icons and updated light/dark
+themes (no schema change). The Phase 4 verification list below remains the manual
 acceptance checklist for a device pass. The remaining open item — linking savings-goal
 contributions to transactions — stays manual unless a human asks for it.
 

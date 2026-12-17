@@ -1,5 +1,8 @@
 package ir.hesabyar.app.presentation.budgets
 
+import ir.hesabyar.app.presentation.theme.AppAccents
+import ir.hesabyar.app.presentation.components.AppTopBar
+import androidx.compose.material.icons.outlined.DonutLarge
 import android.Manifest
 import android.content.Context
 import android.content.Intent
@@ -26,7 +29,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material.icons.outlined.NotificationsNone
 import androidx.compose.material.icons.outlined.Savings
@@ -44,7 +46,6 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -106,16 +107,11 @@ fun BudgetsScreen(
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            TopAppBar(
-                title = { Text("بودجه ماهانه", fontWeight = FontWeight.Bold) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
-                            contentDescription = "بازگشت",
-                        )
-                    }
-                },
+            AppTopBar(
+                title = "بودجه ماهانه",
+                icon = Icons.Outlined.DonutLarge,
+                iconAccent = AppAccents.Amber,
+                onBack = onBack,
             )
         },
         snackbarHost = { SnackbarHost(snackbarHostState) },

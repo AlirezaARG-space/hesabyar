@@ -6,21 +6,30 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AccountBalanceWallet
+import androidx.compose.material.icons.filled.CreditCard
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.ReceiptLong
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.outlined.AccountBalanceWallet
 import androidx.compose.material.icons.outlined.CreditCard
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.ReceiptLong
 import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -69,14 +78,20 @@ private data class BottomNavItem(
     val destination: AppDestination,
     val label: String,
     val icon: ImageVector,
+    val selectedIcon: ImageVector,
 )
 
 private val bottomNavItems = listOf(
-    BottomNavItem(AppDestination.Dashboard, "داشبورد", Icons.Outlined.Home),
-    BottomNavItem(AppDestination.Transactions, "تراکنش‌ها", Icons.Outlined.ReceiptLong),
-    BottomNavItem(AppDestination.Accounts, "حساب‌ها", Icons.Outlined.CreditCard),
-    BottomNavItem(AppDestination.Finance, "دارایی", Icons.Outlined.AccountBalanceWallet),
-    BottomNavItem(AppDestination.Settings, "تنظیمات", Icons.Outlined.Settings),
+    BottomNavItem(AppDestination.Dashboard, "داشبورد", Icons.Outlined.Home, Icons.Filled.Home),
+    BottomNavItem(AppDestination.Transactions, "تراکنش‌ها", Icons.Outlined.ReceiptLong, Icons.Filled.ReceiptLong),
+    BottomNavItem(AppDestination.Accounts, "حساب‌ها", Icons.Outlined.CreditCard, Icons.Filled.CreditCard),
+    BottomNavItem(
+        AppDestination.Finance,
+        "دارایی",
+        Icons.Outlined.AccountBalanceWallet,
+        Icons.Filled.AccountBalanceWallet,
+    ),
+    BottomNavItem(AppDestination.Settings, "تنظیمات", Icons.Outlined.Settings, Icons.Filled.Settings),
 )
 
 /**
@@ -124,14 +139,49 @@ fun AppNavHost() {
         ),
         bottomBar = {
             if (showBottomBar) {
-                NavigationBar {
-                    bottomNavItems.forEach { item ->
-                        NavigationBarItem(
-                            selected = currentRoute == item.destination.route,
-                            onClick = { navController.navigateToTab(item.destination.route) },
-                            icon = { Icon(item.icon, contentDescription = item.label) },
-                            label = { Text(item.label) },
+                Surface(
+                    color = MaterialTheme.colorScheme.surface,
+                    shadowElevation = 12.dp,
+                ) {
+                    androidx.compose.foundation.layout.Column {
+                        HorizontalDivider(
+                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f),
                         )
+                        NavigationBar(
+                            containerColor = MaterialTheme.colorScheme.surface,
+                            tonalElevation = 0.dp,
+                        ) {
+                            bottomNavItems.forEach { item ->
+                                val selected = currentRoute == item.destination.route
+                                NavigationBarItem(
+                                    selected = selected,
+                                    onClick = { navController.navigateToTab(item.destination.route) },
+                                    icon = {
+                                        Icon(
+                                            imageVector = if (selected) item.selectedIcon else item.icon,
+                                            contentDescription = item.label,
+                                        )
+                                    },
+                                    label = {
+                                        Text(
+                                            text = item.label,
+                                            fontWeight = if (selected) {
+                                                androidx.compose.ui.text.font.FontWeight.SemiBold
+                                            } else {
+                                                androidx.compose.ui.text.font.FontWeight.Normal
+                                            },
+                                        )
+                                    },
+                                    colors = NavigationBarItemDefaults.colors(
+                                        selectedIconColor = MaterialTheme.colorScheme.primary,
+                                        selectedTextColor = MaterialTheme.colorScheme.primary,
+                                        indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+                                        unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    ),
+                                )
+                            }
+                        }
                     }
                 }
             }

@@ -7,7 +7,11 @@ import android.net.Uri
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -18,6 +22,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Backup
@@ -30,6 +35,7 @@ import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.Payments
 import androidx.compose.material.icons.outlined.Restore
 import androidx.compose.material.icons.outlined.Security
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Sms
 import androidx.compose.material.icons.outlined.Sync
 import androidx.compose.material3.AlertDialog
@@ -53,7 +59,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -62,6 +67,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -71,8 +80,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ir.hesabyar.app.BuildConfig
 import ir.hesabyar.app.domain.model.Account
 import ir.hesabyar.app.domain.model.DetectedSender
+import ir.hesabyar.app.presentation.components.AppTopBar
+import ir.hesabyar.app.presentation.components.IconTile
 import ir.hesabyar.app.presentation.components.cardLabel
+import ir.hesabyar.app.presentation.components.icon
 import ir.hesabyar.app.presentation.components.toPersianSummary
+import ir.hesabyar.app.presentation.theme.AppAccents
 import ir.hesabyar.app.presentation.security.AppLockSetupDialog
 import ir.hesabyar.app.presentation.security.BiometricAuthenticator
 import ir.hesabyar.app.presentation.security.NewPasswordDialog
@@ -155,7 +168,11 @@ fun SettingsScreen(
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            TopAppBar(title = { Text("تنظیمات", fontWeight = FontWeight.Bold) })
+            AppTopBar(
+                title = "تنظیمات",
+                icon = Icons.Outlined.Settings,
+                iconAccent = AppAccents.Slate,
+            )
         },
         snackbarHost = { SnackbarHost(snackbarHostState) },
     ) { padding ->
@@ -167,9 +184,7 @@ fun SettingsScreen(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            SettingsCard(
-                icon = Icons.Outlined.Lock,
-                title = "حریم خصوصی",
+            PrivacyHeroCard(
                 subtitle = "همهٔ داده‌ها فقط روی همین دستگاه ذخیره می‌شوند. تنها اتصال شبکه، دریافت قیمت لحظه‌ای ارزهای دیجیتال از نوبیتکس است؛ هیچ حساب، تحلیل‌گر یا همگام‌سازی ابری وجود ندارد.",
             )
 
@@ -244,6 +259,7 @@ fun SettingsScreen(
                 icon = Icons.Outlined.Info,
                 title = "درباره حساب‌یار",
                 subtitle = "نسخه ${BuildConfig.VERSION_NAME} — ساخته‌شده با Kotlin، Jetpack Compose و Room. آفلاین به‌صورت پیش‌فرض؛ تنها اتصال، قیمت ارز از نوبیتکس است.",
+                accent = AppAccents.Slate,
             )
         }
     }
@@ -448,19 +464,11 @@ private fun DetectedSendersCard(
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Surface(
-                    shape = MaterialTheme.shapes.medium,
-                    color = MaterialTheme.colorScheme.secondaryContainer,
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.Sms,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                        modifier = Modifier
-                            .padding(8.dp)
-                            .size(20.dp),
-                    )
-                }
+                IconTile(
+                    icon = Icons.Outlined.Sms,
+                    accent = AppAccents.Cyan,
+                    size = 40.dp,
+                )
                 Spacer(Modifier.width(12.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
@@ -542,19 +550,11 @@ private fun SmsAutomationCard(
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Surface(
-                    shape = MaterialTheme.shapes.medium,
-                    color = MaterialTheme.colorScheme.primaryContainer,
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.Sms,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                        modifier = Modifier
-                            .padding(8.dp)
-                            .size(20.dp),
-                    )
-                }
+                IconTile(
+                    icon = Icons.Outlined.Sms,
+                    accent = AppAccents.Teal,
+                    size = 40.dp,
+                )
                 Spacer(Modifier.width(12.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
@@ -690,19 +690,11 @@ private fun UnitCard(
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Surface(
-                    shape = MaterialTheme.shapes.medium,
-                    color = MaterialTheme.colorScheme.primaryContainer,
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.Payments,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                        modifier = Modifier
-                            .padding(8.dp)
-                            .size(20.dp),
-                    )
-                }
+                IconTile(
+                    icon = Icons.Outlined.Payments,
+                    accent = AppAccents.Emerald,
+                    size = 40.dp,
+                )
                 Spacer(Modifier.width(12.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
@@ -763,19 +755,11 @@ private fun SecurityCard(
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Surface(
-                    shape = MaterialTheme.shapes.medium,
-                    color = MaterialTheme.colorScheme.primaryContainer,
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.Security,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                        modifier = Modifier
-                            .padding(8.dp)
-                            .size(20.dp),
-                    )
-                }
+                IconTile(
+                    icon = Icons.Outlined.Security,
+                    accent = AppAccents.Blue,
+                    size = 40.dp,
+                )
                 Spacer(Modifier.width(12.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
@@ -873,19 +857,11 @@ private fun ThemeCard(
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Surface(
-                    shape = MaterialTheme.shapes.medium,
-                    color = MaterialTheme.colorScheme.secondaryContainer,
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.Palette,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                        modifier = Modifier
-                            .padding(8.dp)
-                            .size(20.dp),
-                    )
-                }
+                IconTile(
+                    icon = Icons.Outlined.Palette,
+                    accent = AppAccents.Violet,
+                    size = 40.dp,
+                )
                 Spacer(Modifier.width(12.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
@@ -907,6 +883,13 @@ private fun ThemeCard(
                         selected = selected == mode,
                         onClick = { onSelect(mode) },
                         label = { Text(mode.labelFa) },
+                        leadingIcon = {
+                            Icon(
+                                imageVector = mode.icon(),
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp),
+                            )
+                        },
                     )
                 }
             }
@@ -1042,19 +1025,11 @@ private fun BackupCard(
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Surface(
-                    shape = MaterialTheme.shapes.medium,
-                    color = MaterialTheme.colorScheme.secondaryContainer,
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.Backup,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                        modifier = Modifier
-                            .padding(8.dp)
-                            .size(20.dp),
-                    )
-                }
+                IconTile(
+                    icon = Icons.Outlined.Backup,
+                    accent = AppAccents.Amber,
+                    size = 40.dp,
+                )
                 Spacer(Modifier.width(12.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
@@ -1122,31 +1097,69 @@ private fun BackupCard(
 }
 
 @Composable
+private fun PrivacyHeroCard(subtitle: String) {
+    val gradient = remember {
+        Brush.linearGradient(
+            colors = listOf(Color(0xFF00897B), Color(0xFF00695C), Color(0xFF003B35)),
+            start = Offset.Zero,
+            end = Offset(1000f, 700f),
+        )
+    }
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(26.dp))
+            .background(gradient),
+    ) {
+        Canvas(modifier = Modifier.matchParentSize()) {
+            drawCircle(
+                color = Color.White.copy(alpha = 0.07f),
+                radius = size.height * 1.2f,
+                center = Offset(size.width * 0.95f, size.height * 0.05f),
+            )
+        }
+        Row(modifier = Modifier.padding(16.dp)) {
+            IconTile(
+                icon = Icons.Outlined.Lock,
+                size = 42.dp,
+                containerColor = Color.White.copy(alpha = 0.18f),
+                contentColor = Color.White,
+            )
+            Spacer(Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "حریم خصوصی",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = Color.White,
+                )
+                Spacer(Modifier.height(3.dp))
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Color.White.copy(alpha = 0.86f),
+                )
+            }
+        }
+    }
+}
+
+@Composable
 private fun SettingsCard(
     icon: ImageVector,
     title: String,
     subtitle: String,
+    accent: Color = MaterialTheme.colorScheme.primary,
 ) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
         color = MaterialTheme.colorScheme.surface,
         tonalElevation = 1.dp,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.42f)),
     ) {
         Row(modifier = Modifier.padding(16.dp)) {
-            Surface(
-                shape = MaterialTheme.shapes.medium,
-                color = MaterialTheme.colorScheme.primaryContainer,
-            ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                    modifier = Modifier
-                        .padding(8.dp)
-                        .size(20.dp),
-                )
-            }
+            IconTile(icon = icon, accent = accent, size = 40.dp)
             Spacer(Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(

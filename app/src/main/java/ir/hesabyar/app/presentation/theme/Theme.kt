@@ -11,11 +11,11 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.dp
 
 val AppShapes = Shapes(
-    extraSmall = RoundedCornerShape(8.dp),
-    small = RoundedCornerShape(12.dp),
+    extraSmall = RoundedCornerShape(10.dp),
+    small = RoundedCornerShape(14.dp),
     medium = RoundedCornerShape(18.dp),
     large = RoundedCornerShape(24.dp),
-    extraLarge = RoundedCornerShape(32.dp),
+    extraLarge = RoundedCornerShape(30.dp),
 )
 
 /** Semantic money colours that stay legible in both themes. */
@@ -35,6 +35,26 @@ val expenseColor: Color
 
 val transferColor: Color
     @Composable get() = MaterialTheme.colorScheme.onSurfaceVariant
+
+/** True when the active theme is dark; used to tune soft accent containers. */
+@Composable
+fun isDarkAppTheme(): Boolean = MaterialTheme.colorScheme.background.luminance() < 0.5f
+
+/** A soft container + readable foreground pair derived from one brand accent. */
+data class AccentTone(val container: Color, val content: Color)
+
+/**
+ * Turns a saturated accent into a tinted tile background and a matching icon/text colour for the
+ * current theme, so the same accent list looks good in light and dark mode.
+ */
+@Composable
+fun accentTone(accent: Color): AccentTone {
+    val dark = isDarkAppTheme()
+    return AccentTone(
+        container = if (dark) accent.mix(Color.Black, 0.45f).copy(alpha = 0.85f) else accent.copy(alpha = 0.14f),
+        content = if (dark) accent.mix(Color.White, 0.35f) else accent.mix(Color.Black, 0.14f),
+    )
+}
 
 @Composable
 fun HesabYarTheme(

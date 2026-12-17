@@ -8,7 +8,7 @@ cloud sync. The UI is Persian and fully RTL, uses the **Vazirmatn** font and the
 network capability is the optional live crypto price feed from the public Nobitex API;
 everything else works without internet.
 
-> Status: **`v1.3.0` — Phases 1–4 shipped, plus debt tracking with reminders and SMS-linked repayments.**
+> Status: **`v1.4.0` — Phases 1–4 shipped, plus debt tracking with reminders, SMS-linked repayments and a visual refresh with original bank emblems and a richer icon set.**
 > The app covers manual accounts,
 > income/expense and transfers; on-device SMS parsing and import; live crypto prices (the only
 > network call); charts, privacy mode, app lock and JSON/CSV backup; per-account monthly budgets
@@ -50,7 +50,11 @@ everything else works without internet.
 > entered by hand) can be linked to a debt from the transaction detail screen; a bank debt linked
 > to an account and set to «ثبت خودکار پرداخت از پیامک» automatically links incoming SMS expenses
 > whose text mentions a loan/installment word (قسط، اقساط، وام، تسهیلات، قرض، بدهی) when it is
-> the only such debt on that account. The launcher label follows the device language
+> the only such debt on that account. `v1.4.0` is a visual refresh: every supported bank gets its
+> own original, licence-safe vector emblem; bank cards show a gold chip, contactless waves and an
+> embossed emblem; and the dashboard, transactions, accounts, settings, add-transaction sheet and
+> detail screen gain richer icon tiles, gradient hero cards, category badges and a modernized
+> light/dark palette. The launcher label follows the device language
 > (`HesabYar` / `حساب‌یار`).
 
 ## Phase 1 features
@@ -189,6 +193,36 @@ everything else works without internet.
   Debts only affect an account's balance through the ordinary expense transactions linked to
   them.
 
+## Look and feel (v1.4.0)
+
+- **An emblem for every bank.** All 13 banks in the catalogue (بانک ملی ایران، ملت، سامان، پاسارگاد،
+  کشاورزی، سپه، تجارت، صادرات، اقتصاد نوین، پارسیان، بلوبانک، شهر و آینده) have their own original
+  vector emblem drawn on-device: twin arches for Melli, a sun for Mellat, interlocking diamonds for
+  Saman, a Persepolis-style column for Pasargad, a sprout for Keshavarzi, a shielded chevron for
+  Sepah, a globe for Tejarat, ascending chevrons for Saderat, a hexagon spark for EN Bank, a crown
+  for Parsian, a wave-filled droplet for BluBank, a skyline for Shahr and a rising sun for Ayandeh.
+  Accounts with a custom or unknown bank name get a generic bank-building emblem. These are
+  original, licence-safe drawings — official trademarked bank logos are not bundled.
+- **Richer bank cards.** The account card now has a branded gradient, glass logo tile, gold
+  EMV-style chip, contactless waves, an embossed emblem watermark, the English bank name and an
+  account-number pill. The add-account tile, bank badge and account pickers show the same emblems.
+- **More icons everywhere.** Transaction rows and the add sheet use tinted rounded category badges
+  with per-category colours (plus mappings for 45+ icon names such as coffee, groceries, bus, taxi,
+  fuel, pharmacy, insurance, fitness, beauty, clothing, toys, pets, books, home utilities, internet,
+  mobile, subscriptions, music, cinema, charity and more). Custom bank emblem badges appear on every
+  transaction row. The bottom navigation uses filled icons for the active tab; the dashboard adds
+  an avatar, month pill, frosted income/expense figures, quick-action tiles, colour-coded feature
+  headers and animated progress bars. Accounts and transactions open with gradient summary cards
+  and icon chips; settings has a privacy hero card and colour-coded section tiles; transaction
+  detail shows an icon on every row; empty states use layered icon badges.
+- **Refreshed theme.** New light and dark colour schemes with explicit surface-container tones,
+  softer shapes and a subtle top gradient on the dashboard and transactions screens. Headers share
+  one transparent `AppTopBar` with a tinted icon tile. The launcher icon gained a monochrome layer
+  for themed icons.
+- **Private by construction.** Every emblem and icon is local vector/Canvas drawing: no images are
+  downloaded, no new permissions or dependencies are added, and privacy mode still masks every
+  amount shown in the new cards and dialogs.
+
 ## Privacy
 
 - `INTERNET` exists solely to fetch public coin prices from `apiv2.nobitex.ir`. No account,
@@ -220,13 +254,13 @@ Or open the project folder in Android Studio.
 
 ## Installing the APK and Play Protect
 
-The **latest release (v1.3.0) attaches two APKs**:
+The **latest release (v1.4.0) attaches two APKs**:
 
 - **`app-release.apk` (recommended)** — the minified release build, package `ir.hesabyar.app`,
-  versionName `1.3.0`, signed with the project's own RSA 4096 release key (APK Signature Scheme
+  versionName `1.4.0`, signed with the project's own RSA 4096 release key (APK Signature Scheme
   v2). This is the normal app build. Build it with `./gradlew assembleRelease`.
 - **`app-debug.apk`** — the debug-signed build, package `ir.hesabyar.app.debug`, versionName
-  `1.3.0-debug`. It stays available so a phone already running the debug package can update in
+  `1.4.0-debug`. It stays available so a phone already running the debug package can update in
   place. New installs should use `app-release.apk`.
 
 Android shows an "unknown app / may be harmful" warning for any APK installed from a browser
@@ -270,10 +304,10 @@ with `./gradlew assembleRelease`; CI builds the debug APK only.
 | 2.5 | Live crypto prices (Nobitex), Toman/USD switch, offline cache | ✅ |
 | 3 | Internal transfers, charts, biometric lock, privacy mode, JSON/CSV | ✅ |
 | 4 | Monthly budgets, savings goals, 50/30/20 insights | ✅ 1.0.1 |
-| 5 | Debt tracking (bank, personal, continuous), reminders, linked repayments | ✅ 1.3.0 |
+| 5 | Debt tracking (bank, personal, continuous), reminders, linked repayments, bank emblems & visual refresh | ✅ 1.4.0 |
 
 Full details: [`docs/PHASES.md`](docs/PHASES.md) — developer/agent guide:
-[`AGENT.md`](AGENT.md). Release notes: [`release-notes-1.3.0.md`](release-notes-1.3.0.md).
+[`AGENT.md`](AGENT.md). Release notes: [`release-notes-1.4.0.md`](release-notes-1.4.0.md).
 
 ## Project layout
 

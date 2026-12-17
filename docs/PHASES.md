@@ -606,6 +606,38 @@ repayments in an account and reminding them before due dates.
 
 ---
 
+## Visual refresh and icon set ✅ (v1.4.0)
+
+**Goal:** give every bank a recognisable original emblem and make the whole app feel more polished,
+using only local vector/Canvas drawings and no new permissions or dependencies.
+
+- [x] `BankSymbols` maps all 13 catalogue banks to distinct original emblems (Melli arches, Mellat
+      sun, Saman diamonds, Pasargad column, Keshavarzi sprout, Sepah shield, Tejarat globe, Saderat
+      chevrons, EN Bank hexagon spark, Parsian crown, BluBank droplet, Shahr skyline, Ayandeh
+      sunrise); unknown/custom bank names get a generic bank-building emblem.
+- [x] `BankLogo` draws the emblem on a brand gradient tile (light brands get a dark glyph);
+      `BankCard` gained a gold EMV-style chip, contactless waves, embossed watermark emblem,
+      English bank name and account pill; add-account tile and bank badges updated.
+- [x] `CategoryIcons` maps 45+ icon names to icons and per-category accent colours (the 16 default
+      categories plus coffee, groceries, transport, fuel, pharmacy, insurance, fitness, beauty,
+      clothing, toys, pets, books, home utilities, internet, mobile, subscriptions, music, cinema,
+      charity and more); `CategoryBadge` used in transaction rows, add sheet and detail screen;
+      transaction rows show a small bank emblem badge.
+- [x] Shared visual language: refreshed light/dark colour schemes with explicit surface-container
+      tones; `AppTopBar` with tinted icon tile on every screen; `IconTile`, restyled
+      `SectionHeader` and layered `EmptyState`; filled selected icons in the bottom navigation;
+      animated `BudgetProgressBar`.
+- [x] Screen polish: dashboard avatar/month pill/frosted income-expense figures/quick actions/
+      colour-coded feature cards; gradient summary cards on Accounts and Transactions; privacy hero
+      card and colour-coded tiles in Settings; segmented type selector and coloured category chips
+      in AddTransactionSheet; iconized detail rows in TransactionDetail; gradient wallet hero in
+      Finance; `<monochrome>` launcher icon layer.
+- [x] `BankSymbolsTest` verifies every catalogue bank has a distinct non-generic emblem and keyword
+      fallbacks work. No schema change (still v9), no new permissions/dependencies/network calls;
+      privacy mode masks every amount in the new cards and dialogs.
+
+---
+
 ## Cross-cutting gates (every phase)
 
 - [x] `./gradlew testDebugUnitTest` and `assembleDebug` green.

@@ -1,31 +1,42 @@
 package ir.hesabyar.app.presentation.transactions
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.AllInclusive
+import androidx.compose.material.icons.outlined.ArrowDownward
+import androidx.compose.material.icons.outlined.ArrowUpward
+import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.ChevronLeft
 import androidx.compose.material.icons.outlined.ChevronRight
+import androidx.compose.material.icons.outlined.CreditCard
+import androidx.compose.material.icons.outlined.DateRange
+import androidx.compose.material.icons.outlined.FilterList
 import androidx.compose.material.icons.outlined.ReceiptLong
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -33,15 +44,22 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import ir.hesabyar.app.presentation.components.AppTopBar
+import ir.hesabyar.app.presentation.components.BankLogo
 import ir.hesabyar.app.presentation.components.EmptyState
+import ir.hesabyar.app.presentation.components.IconTile
 import ir.hesabyar.app.presentation.components.TransactionDayHeader
 import ir.hesabyar.app.presentation.components.TransactionRow
 import ir.hesabyar.app.presentation.components.cardLabel
+import ir.hesabyar.app.presentation.theme.AppAccents
 import ir.hesabyar.app.presentation.theme.expenseColor
 import ir.hesabyar.app.presentation.theme.incomeColor
 import ir.hesabyar.app.presentation.theme.privateMoney
@@ -57,61 +75,91 @@ fun TransactionsScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     var showAddTransaction by rememberSaveable { mutableStateOf(false) }
+    val background = MaterialTheme.colorScheme.background
+    val primary = MaterialTheme.colorScheme.primary
 
     Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = background,
         topBar = {
-            TopAppBar(title = { Text("تراکنش‌ها", fontWeight = FontWeight.Bold) })
+            AppTopBar(
+                title = "تراکنش‌ها",
+                icon = Icons.Outlined.ReceiptLong,
+                iconAccent = AppAccents.Violet,
+            )
         },
         floatingActionButton = {
-            FloatingActionButton(onClick = { showAddTransaction = true }) {
-                Icon(Icons.Outlined.Add, contentDescription = "ثبت تراکنش")
-            }
+            ExtendedFloatingActionButton(
+                onClick = { showAddTransaction = true },
+                icon = { Icon(Icons.Outlined.Add, contentDescription = null) },
+                text = { Text("ثبت تراکنش", fontWeight = FontWeight.SemiBold) },
+            )
         },
     ) { padding ->
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(padding),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 96.dp),
+                .padding(padding)
+                .background(
+                    Brush.verticalGradient(
+                        colors = listOf(primary.copy(alpha = 0.07f), background),
+                    ),
+                ),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 100.dp),
         ) {
             item {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
+                Surface(
+                    shape = RoundedCornerShape(50),
+                    color = MaterialTheme.colorScheme.surface,
+                    tonalElevation = 1.dp,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
                 ) {
-                    IconButton(
-                        onClick = viewModel::previousPeriod,
-                        enabled = state.scope != TransactionScope.ALL,
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
+                        IconButton(
+                            onClick = viewModel::previousPeriod,
+                            enabled = state.scope != TransactionScope.ALL,
+                        ) {
+                            Icon(
+                                Icons.Outlined.ChevronRight,
+                                contentDescription = "دوره قبل",
+                                modifier = Modifier.size(20.dp),
+                            )
+                        }
                         Icon(
-                            Icons.Outlined.ChevronRight,
-                            contentDescription = "دوره قبل",
-                            modifier = Modifier.size(20.dp),
+                            imageVector = Icons.Outlined.CalendarMonth,
+                            contentDescription = null,
+                            tint = primary,
+                            modifier = Modifier.size(16.dp),
                         )
-                    }
-                    Text(
-                        text = state.periodLabel,
-                        style = MaterialTheme.typography.titleSmall,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.weight(1f),
-                    )
-                    IconButton(
-                        onClick = viewModel::nextPeriod,
-                        enabled = state.scope != TransactionScope.ALL && state.canGoNext,
-                    ) {
-                        Icon(
-                            Icons.Outlined.ChevronLeft,
-                            contentDescription = "دوره بعد",
-                            modifier = Modifier.size(20.dp),
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            text = state.periodLabel,
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.SemiBold,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.weight(1f),
                         )
+                        IconButton(
+                            onClick = viewModel::nextPeriod,
+                            enabled = state.scope != TransactionScope.ALL && state.canGoNext,
+                        ) {
+                            Icon(
+                                Icons.Outlined.ChevronLeft,
+                                contentDescription = "دوره بعد",
+                                modifier = Modifier.size(20.dp),
+                            )
+                        }
                     }
                 }
             }
 
             item {
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 10.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     TransactionScope.entries.forEach { scope ->
@@ -119,6 +167,13 @@ fun TransactionsScreen(
                             selected = state.scope == scope,
                             onClick = { viewModel.setScope(scope) },
                             label = { Text(scope.label) },
+                            leadingIcon = {
+                                Icon(
+                                    imageVector = scopeIcon(scope),
+                                    contentDescription = null,
+                                    modifier = Modifier.size(16.dp),
+                                )
+                            },
                         )
                     }
                 }
@@ -128,7 +183,7 @@ fun TransactionsScreen(
                 LazyRow(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(top = 10.dp),
+                        .padding(top = 8.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     contentPadding = PaddingValues(horizontal = 2.dp),
                 ) {
@@ -137,6 +192,13 @@ fun TransactionsScreen(
                             selected = state.selectedAccountId == null,
                             onClick = { viewModel.setAccount(null) },
                             label = { Text("همه کارت‌ها") },
+                            leadingIcon = {
+                                Icon(
+                                    imageVector = Icons.Outlined.CreditCard,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                            },
                         )
                     }
                     items(state.accounts, key = { it.id }) { account ->
@@ -144,6 +206,13 @@ fun TransactionsScreen(
                             selected = state.selectedAccountId == account.id,
                             onClick = { viewModel.setAccount(account.id) },
                             label = { Text(account.cardLabel()) },
+                            leadingIcon = {
+                                BankLogo(
+                                    bankName = account.bankName,
+                                    colorHex = account.colorHex,
+                                    size = 20.dp,
+                                )
+                            },
                         )
                     }
                 }
@@ -151,7 +220,9 @@ fun TransactionsScreen(
 
             item {
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 12.dp),
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     SummaryCard(
@@ -159,6 +230,7 @@ fun TransactionsScreen(
                         amountRials = state.incomeRials,
                         unit = state.amountUnit,
                         color = incomeColor,
+                        icon = Icons.Outlined.ArrowDownward,
                         modifier = Modifier.weight(1f),
                     )
                     SummaryCard(
@@ -166,6 +238,7 @@ fun TransactionsScreen(
                         amountRials = state.expenseRials,
                         unit = state.amountUnit,
                         color = expenseColor,
+                        icon = Icons.Outlined.ArrowUpward,
                         modifier = Modifier.weight(1f),
                     )
                 }
@@ -175,7 +248,7 @@ fun TransactionsScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(top = 12.dp, bottom = 4.dp),
+                        .padding(top = 12.dp, bottom = 2.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -184,13 +257,21 @@ fun TransactionsScreen(
                             selected = state.filter == filter,
                             onClick = { viewModel.setFilter(filter) },
                             label = { Text(filter.label) },
+                            leadingIcon = {
+                                Icon(
+                                    imageVector = filterIcon(filter),
+                                    contentDescription = null,
+                                    modifier = Modifier.size(16.dp),
+                                )
+                            },
                         )
                     }
+                    Spacer(Modifier.weight(1f))
                     Text(
                         text = "${PersianDigits.toPersian(state.totalCount)} تراکنش",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(start = 4.dp),
+                        maxLines = 1,
                     )
                 }
             }
@@ -232,32 +313,60 @@ fun TransactionsScreen(
     }
 }
 
+private fun scopeIcon(scope: TransactionScope): ImageVector = when (scope) {
+    TransactionScope.MONTH -> Icons.Outlined.CalendarMonth
+    TransactionScope.YEAR -> Icons.Outlined.DateRange
+    TransactionScope.ALL -> Icons.Outlined.AllInclusive
+}
+
+private fun filterIcon(filter: TransactionFilter): ImageVector = when (filter) {
+    TransactionFilter.ALL -> Icons.Outlined.FilterList
+    TransactionFilter.INCOME -> Icons.Outlined.ArrowDownward
+    TransactionFilter.EXPENSE -> Icons.Outlined.ArrowUpward
+}
+
 @Composable
 private fun SummaryCard(
     title: String,
     amountRials: Long,
     unit: AmountUnit,
-    color: androidx.compose.ui.graphics.Color,
+    color: Color,
+    icon: ImageVector,
     modifier: Modifier = Modifier,
 ) {
     Surface(
         modifier = modifier,
         shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.surface,
-        tonalElevation = 1.dp,
+        color = color.copy(alpha = 0.09f),
+        border = BorderStroke(1.dp, color.copy(alpha = 0.22f)),
     ) {
-        Column(modifier = Modifier.padding(14.dp)) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+        Row(
+            modifier = Modifier.padding(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            IconTile(
+                icon = icon,
+                size = 34.dp,
+                containerColor = color.copy(alpha = 0.18f),
+                contentColor = color,
             )
-            Text(
-                text = privateMoney(amountRials, unit),
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.SemiBold,
-                color = color,
-            )
+            Spacer(Modifier.width(8.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                )
+                Text(
+                    text = privateMoney(amountRials, unit),
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = color,
+                    maxLines = 1,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                )
+            }
         }
     }
 }

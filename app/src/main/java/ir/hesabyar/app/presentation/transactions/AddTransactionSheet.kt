@@ -1,8 +1,10 @@
 package ir.hesabyar.app.presentation.transactions
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -15,13 +17,16 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ArrowDownward
 import androidx.compose.material.icons.outlined.ArrowUpward
 import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.ReceiptLong
 import androidx.compose.material.icons.outlined.SwapHoriz
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -29,7 +34,6 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -37,6 +41,7 @@ import androidx.compose.material3.MenuAnchorType
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -48,16 +53,22 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import ir.hesabyar.app.domain.model.Category
 import ir.hesabyar.app.domain.model.TransactionType
 import ir.hesabyar.app.presentation.components.AmountWordsPreview
 import ir.hesabyar.app.presentation.components.BankLogoSmall
 import ir.hesabyar.app.presentation.components.CategoryIcons
+import ir.hesabyar.app.presentation.components.IconTile
 import ir.hesabyar.app.presentation.components.JalaliDatePickerDialog
+import ir.hesabyar.app.presentation.theme.AppAccents
+import ir.hesabyar.app.presentation.theme.accentTone
 import ir.hesabyar.app.util.BidiText
 import ir.hesabyar.app.util.CardFormatter
 import ir.hesabyar.app.util.JalaliDate
@@ -101,54 +112,53 @@ fun AddTransactionSheet(
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
             ) {
+                IconTile(
+                    icon = Icons.Outlined.ReceiptLong,
+                    accent = AppAccents.Teal,
+                    size = 40.dp,
+                )
+                Spacer(Modifier.width(10.dp))
                 Text(
                     text = "ثبت تراکنش جدید",
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
+                    modifier = Modifier.weight(1f),
                 )
                 IconButton(onClick = onDismiss) {
                     Icon(Icons.Outlined.Close, contentDescription = "بستن")
                 }
             }
 
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(4.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                TransactionTypeSegment(
+                    label = "هزینه",
+                    icon = Icons.Outlined.ArrowUpward,
                     selected = state.type == TransactionType.EXPENSE,
+                    accent = MaterialTheme.colorScheme.error,
                     onClick = { viewModel.onTypeChange(TransactionType.EXPENSE) },
-                    label = { Text("هزینه") },
-                    leadingIcon = {
-                        Icon(
-                            Icons.Outlined.ArrowUpward,
-                            contentDescription = null,
-                            modifier = Modifier.size(16.dp),
-                        )
-                    },
+                    modifier = Modifier.weight(1f),
                 )
-                FilterChip(
+                TransactionTypeSegment(
+                    label = "درآمد",
+                    icon = Icons.Outlined.ArrowDownward,
                     selected = state.type == TransactionType.INCOME,
+                    accent = AppAccents.Emerald,
                     onClick = { viewModel.onTypeChange(TransactionType.INCOME) },
-                    label = { Text("درآمد") },
-                    leadingIcon = {
-                        Icon(
-                            Icons.Outlined.ArrowDownward,
-                            contentDescription = null,
-                            modifier = Modifier.size(16.dp),
-                        )
-                    },
+                    modifier = Modifier.weight(1f),
                 )
-                FilterChip(
+                TransactionTypeSegment(
+                    label = "انتقال",
+                    icon = Icons.Outlined.SwapHoriz,
                     selected = state.isTransfer,
+                    accent = AppAccents.Blue,
                     onClick = { viewModel.onTypeChange(TransactionType.INTERNAL_TRANSFER) },
-                    label = { Text("انتقال") },
-                    leadingIcon = {
-                        Icon(
-                            Icons.Outlined.SwapHoriz,
-                            contentDescription = null,
-                            modifier = Modifier.size(16.dp),
-                        )
-                    },
+                    modifier = Modifier.weight(1f),
                 )
             }
 
@@ -225,19 +235,15 @@ fun AddTransactionSheet(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 } else {
-                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    LazyRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        contentPadding = PaddingValues(end = 4.dp),
+                    ) {
                         items(categories, key = { it.id }) { category ->
-                            FilterChip(
+                            CategoryChip(
+                                category = category,
                                 selected = state.selectedCategoryId == category.id,
                                 onClick = { viewModel.onCategorySelected(category.id) },
-                                label = { Text(category.name) },
-                                leadingIcon = {
-                                    Icon(
-                                        imageVector = CategoryIcons.iconFor(category.iconName),
-                                        contentDescription = null,
-                                        modifier = Modifier.size(16.dp),
-                                    )
-                                },
                             )
                         }
                     }
@@ -246,6 +252,7 @@ fun AddTransactionSheet(
 
             OutlinedButton(
                 onClick = { showDatePicker = true },
+                shape = MaterialTheme.shapes.medium,
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Icon(
@@ -262,6 +269,7 @@ fun AddTransactionSheet(
                 onValueChange = viewModel::onNoteChange,
                 label = { Text("توضیحات (اختیاری)") },
                 singleLine = true,
+                shape = MaterialTheme.shapes.medium,
                 modifier = Modifier.fillMaxWidth(),
             )
 
@@ -287,6 +295,12 @@ fun AddTransactionSheet(
                         color = MaterialTheme.colorScheme.onPrimary,
                     )
                 } else {
+                    Icon(
+                        imageVector = Icons.Outlined.Check,
+                        contentDescription = null,
+                        modifier = Modifier.size(20.dp),
+                    )
+                    Spacer(Modifier.width(8.dp))
                     Text(
                         text = if (state.isTransfer) "ثبت انتقال" else "ثبت تراکنش",
                         fontWeight = FontWeight.SemiBold,
@@ -307,6 +321,85 @@ fun AddTransactionSheet(
                 showDatePicker = false
             },
         )
+    }
+}
+
+@Composable
+private fun TransactionTypeSegment(
+    label: String,
+    icon: ImageVector,
+    selected: Boolean,
+    accent: Color,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        onClick = onClick,
+        modifier = modifier,
+        shape = RoundedCornerShape(16.dp),
+        color = if (selected) MaterialTheme.colorScheme.surface else Color.Transparent,
+        tonalElevation = if (selected) 2.dp else 0.dp,
+        border = if (selected) BorderStroke(1.dp, accent.copy(alpha = 0.40f)) else null,
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 11.dp),
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = if (selected) accent else MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(18.dp),
+            )
+            Spacer(Modifier.width(5.dp))
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                color = if (selected) accent else MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+            )
+        }
+    }
+}
+
+@Composable
+private fun CategoryChip(
+    category: Category,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    val accent = CategoryIcons.colorFor(category.iconName, category.type)
+    val tone = accentTone(accent)
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(16.dp),
+        color = if (selected) tone.container else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+        border = if (selected) {
+            BorderStroke(1.2.dp, tone.content.copy(alpha = 0.50f))
+        } else {
+            BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.40f))
+        },
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 11.dp, vertical = 9.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                imageVector = CategoryIcons.iconFor(category.iconName, category.type),
+                contentDescription = null,
+                tint = if (selected) tone.content else MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(18.dp),
+            )
+            Spacer(Modifier.width(6.dp))
+            Text(
+                text = category.name,
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                color = if (selected) tone.content else MaterialTheme.colorScheme.onSurface,
+            )
+        }
     }
 }
 
