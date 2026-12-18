@@ -9,7 +9,7 @@ network is used only for two public read-only requests — the optional live cry
 from the Nobitex API and the latest GitHub release for the update check; everything else works
 without internet.
 
-> Status: **`v1.7.0` — Phases 1–4 shipped, plus debt tracking with reminders, SMS-linked repayments, card-less bank accounts, a Poolaki-style SMS sender picker, a visual refresh with original bank emblems, account types (جاری / کوتاه‌مدت / قرض‌الحسنه), current-account overdraft with a simulator, an income profile and GitHub auto-update checks.**
+> Status: **`v1.8.0` — Phases 1–4 shipped, plus debt tracking with reminders, SMS-linked repayments, card-less bank accounts, a Poolaki-style SMS sender picker, a visual refresh with original bank emblems, account types (جاری / کوتاه‌مدت / قرض‌الحسنه), current-account overdraft with a simulator, an income profile, GitHub auto-update checks and 15 supported banks including بانک رفاه and بانک خاورمیانه.**
 > The app covers manual accounts,
 > income/expense and transfers; on-device SMS parsing and import; live crypto prices (the only
 > network call); charts, privacy mode, app lock and JSON/CSV backup; per-account monthly budgets
@@ -71,14 +71,17 @@ without internet.
 > time the app opens (and whenever you tap «بررسی بهروزرسانی» in Settings) it reads the latest
 > public GitHub release, compares it locally with the installed version, shows a Settings card
 > and — when a newer version exists — a «بهروزرسانی موجود است» dialog whose button opens the
-> GitHub release page. The launcher label follows the device language
+> GitHub release page. `v1.8.0` adds **بانک رفاه** (BIN `589463`) and **بانک خاورمیانه**
+> (BINs `585947`, `505809`) to the bank catalogue with original emblems and bank/text detection,
+> bringing the supported catalogue to 15 banks. The launcher label follows the device language
 > (`HesabYar` / `حساب‌یار`).
 
 ## Phase 1 features
 
-- Up to 6 bank accounts with automatic bank detection from the first 6 card digits (13 banks);
-  accounts without a card number are supported too (v1.5.0) — pick the bank from the emblem
-  picker and leave the card field empty
+- Up to 6 bank accounts with automatic bank detection from the first 6 card digits (15 banks,
+  including **بانک رفاه** and **بانک خاورمیانه** since v1.8.0); accounts without a card number
+  are supported too (v1.5.0) — pick the bank from the emblem picker and leave the card field
+  empty
 - Graphical card with bank color, masked card number (or «حساب بانکی بدون کارت» for card-less
   accounts), balance and account number
 - Account types since v1.6.0: **جاری** (cheque/current account; only this type can go negative,
@@ -234,14 +237,16 @@ without internet.
 
 ## Look and feel (v1.4.0)
 
-- **An emblem for every bank.** All 13 banks in the catalogue (بانک ملی ایران، ملت، سامان، پاسارگاد،
-  کشاورزی، سپه، تجارت، صادرات، اقتصاد نوین، پارسیان، بلوبانک، شهر و آینده) have their own original
-  vector emblem drawn on-device: twin arches for Melli, a sun for Mellat, interlocking diamonds for
-  Saman, a Persepolis-style column for Pasargad, a sprout for Keshavarzi, a shielded chevron for
-  Sepah, a globe for Tejarat, ascending chevrons for Saderat, a hexagon spark for EN Bank, a crown
-  for Parsian, a wave-filled droplet for BluBank, a skyline for Shahr and a rising sun for Ayandeh.
-  Accounts with a custom or unknown bank name get a generic bank-building emblem. These are
-  original, licence-safe drawings — official trademarked bank logos are not bundled.
+- **An emblem for every bank.** All 15 banks in the catalogue (بانک ملی ایران، ملت، سامان، پاسارگاد،
+  کشاورزی، سپه، تجارت، صادرات، اقتصاد نوین، پارسیان، بلوبانک، شهر، آینده، رفاه و خاورمیانه) have
+  their own original vector emblem drawn on-device: twin arches for Melli, a sun for Mellat,
+  interlocking diamonds for Saman, a Persepolis-style column for Pasargad, a sprout for Keshavarzi,
+  a shielded chevron for Sepah, a globe for Tejarat, ascending chevrons for Saderat, a hexagon
+  spark for EN Bank, a crown for Parsian, a wave-filled droplet for BluBank, a skyline for Shahr,
+  a rising sun for Ayandeh, a sheltering bowl with a seed for Refah (v1.8.0) and a compass star
+  for Middle East Bank (v1.8.0). Accounts with a custom or unknown bank name get a generic
+  bank-building emblem. These are original, licence-safe drawings — official trademarked bank
+  logos are not bundled.
 - **Richer bank cards.** The account card now has a branded gradient, glass logo tile, gold
   EMV-style chip, contactless waves, an embossed emblem watermark, the English bank name and an
   account-number pill. The add-account tile, bank badge and account pickers show the same emblems.
@@ -300,13 +305,13 @@ Or open the project folder in Android Studio.
 
 ## Installing the APK and Play Protect
 
-The **latest release (v1.7.0) attaches two APKs**:
+The **latest release (v1.8.0) attaches two APKs**:
 
 - **`app-release.apk` (recommended)** — the minified release build, package `ir.hesabyar.app`,
-  versionName `1.7.0`, signed with the project's own RSA 4096 release key (APK Signature Scheme
+  versionName `1.8.0`, signed with the project's own RSA 4096 release key (APK Signature Scheme
   v2). This is the normal app build. Build it with `./gradlew assembleRelease`.
 - **`app-debug.apk`** — the debug-signed build, package `ir.hesabyar.app.debug`, versionName
-  `1.7.0-debug`. It stays available so a phone already running the debug package can update in
+  `1.8.0-debug`. It stays available so a phone already running the debug package can update in
   place. New installs should use `app-release.apk`.
 
 Android shows an "unknown app / may be harmful" warning for any APK installed from a browser
@@ -353,9 +358,10 @@ with `./gradlew assembleRelease`; CI builds the debug APK only.
 | 5 | Debt tracking, reminders, linked repayments, bank emblems, card-less accounts & SMS sender picker | ✅ 1.5.0 |
 | 6 | Account types, current-account overdraft with simulator, income profile & ceiling suggestions | ✅ 1.6.1 (`v1.6.1` fixes the double-encoded Persian text of the onboarding screens shipped in 1.6.0) |
 | 7 | GitHub auto-update check on app open and from Settings | ✅ 1.7.0 |
+| 8 | بانک رفاه & بانک خاورمیانه: BIN detection, keywords, original emblems | ✅ 1.8.0 |
 
 Full details: [`docs/PHASES.md`](docs/PHASES.md) — developer/agent guide:
-[`AGENT.md`](AGENT.md). Release notes: [`release-notes-1.7.0.md`](release-notes-1.7.0.md).
+[`AGENT.md`](AGENT.md). Release notes: [`release-notes-1.8.0.md`](release-notes-1.8.0.md).
 
 ## Project layout
 

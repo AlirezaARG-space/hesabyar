@@ -275,6 +275,7 @@ Commit it. It is the migration safety net.
 | 5 | Debt tracking (bank, personal, continuous) | **DONE** (`v1.1.0`, refined in `v1.2.0`–`v1.5.0`; due-dated or continuous debts, optional account link for bank debts, manual repayments that only lower the debt, expense transactions linked/unlinked to debts from transaction detail, automatic linking of loan/installment SMS expenses to a bank debt's account, due-date reminders, dashboard card, Room v10, backup support; `v1.4.0` adds original bank emblems for all 13 banks, expanded category icons and a full visual refresh; `v1.5.0` adds card-less accounts, mandatory SMS sender IDs, the inbox sender picker and lighter placeholders) |
 | 6 | Account types, current-account overdraft, simulator, income profile | **DONE** (`v1.6.0`; جاری/کوتاه‌مدت/قرض‌الحسنه, optional ceiling and editable rate only on جاری, onboarding income step and Settings card, suggested ceiling 3× salary / 1× flexible income, read-only simulator, policy enforcement for manual add/edit/delete, Room v11, backup support; assumptions editable for review; `v1.6.1` hotfix restores the correct Persian onboarding text) |
 | 7 | GitHub auto-update check | **DONE** (`v1.7.0`; public repo release feed read on every app open and from Settings «بررسی به‌روزرسانی»; local version compare; update dialog + release page link; no new permissions/dependencies/schema) |
+| 8 | بانک رفاه & بانک خاورمیانه | **DONE** (`v1.8.0`; Refah BIN 589463 and Middle East Bank BINs 585947/505809 added to `IranianBanks`, original emblems `REFAH`/`MIDDLE_EAST`, keyword detection, no schema change) |
 
 Additional module delivered with Phase 2: **Finance → digital assets** (popular coins,
 manual holdings, optional manual Rial value, wallet-connection stub). 0.3.0 adds live
@@ -406,9 +407,10 @@ adds nullable `transactions.debtId`/`debtAppliedRials` and `debts.autoLinkSms` (
 debts with an account are set to 1); JSON backup round-trips the fields and validates links
 against existing debts and positive expense amounts.
 `v1.4.0` is a visual and iconography release with no schema or behaviour change. `BankSymbols` maps
-all 13 catalogue banks to distinct `BankSymbol` values (Melli arches, Mellat sun, Saman diamonds,
+the catalogue banks to distinct `BankSymbol` values (Melli arches, Mellat sun, Saman diamonds,
 Pasargad column, Keshavarzi sprout, Sepah shield, Tejarat globe, Saderat chevrons, EN Bank hexagon
-spark, Parsian crown, BluBank droplet, Shahr skyline, Ayandeh sunrise) and `BankLogo` draws them
+spark, Parsian crown, BluBank droplet, Shahr skyline, Ayandeh sunrise; `v1.8.0` adds Refah's
+sheltering bowl with a seed and Middle East Bank's compass star) and `BankLogo` draws them
 with Canvas inside a brand gradient tile; unknown bank names get a generic bank-building emblem
 and light brands automatically use a dark glyph. `BankCard` gained a gold chip, contactless waves,
 an embossed watermark and English bank name. `CategoryIcons` now maps 45+ icon names to icons and
@@ -422,7 +424,7 @@ with colour-coded tiles, and the launcher icon has a `<monochrome>` layer.
 (`MIGRATION_9_10`, `10.json`) rebuilds `accounts` so `cardNumber` is nullable (unique index allows
 many NULLs); `Account.cardNumber` is `""` in the domain and `CardFormatter`/`maskedCardOrAccount()`
 show the five-digit account suffix (`حساب ۵۴۳۲۱`) instead of an empty mask. `BankPickerField` +
-`BankPickerDialog` let the user choose any of the 13 banks from their emblems when there is no
+`BankPickerDialog` let the user choose any of the catalogue banks (15 since v1.8.0) from their emblems when there is no
 card BIN to detect the bank from; the account form and onboarding both accept a card-less account
 with a chosen bank and show «حساب بانکی بدون کارت» on the preview card. `SaveAccountUseCase`
 requires a catalogue bank for card-less rows and at least one SMS sender ID for every account.
@@ -465,6 +467,17 @@ No schema change (still v11), no new permissions or dependencies (`HttpURLConnec
 Gson), and no data is persisted or sent besides the plain public-release GET. Tests reached 455
 (`AppVersionTest`, `GitHubReleaseParserTest`, `AppUpdateCheckerTest`). Privacy copy in Settings
 and docs now names both public endpoints (Nobitex prices + GitHub release check).
+`v1.8.0` adds two more banks to `IranianBanks`: **بانک رفاه** (`nameFa="بانک رفاه"`,
+`shortNameFa="رفاه"`, `nameEn="Bank Refah"`, colour `#0D47A1`, BIN `589463`) and
+**بانک خاورمیانه** (`shortNameFa="خاورمیانه"`, `nameEn="Middle East Bank"`, colour `#006064`,
+BINs `585947` and `505809`). `BankSymbol` gained `REFAH` (sheltering bowl + seed) and
+`MIDDLE_EAST` (compass star), mapped by catalogue name and keyword fallbacks (`رفاه`/`refah`,
+`خاورمیانه`/`khavar`/`middle east`); monogram for خاورمیانه is `خاور`. `SmsParser.detectBank`
+matches both by text because `بانک رفاه` is a prefix of `بانک رفاه کارگران`; BIN detection
+handles card numbers first. No schema change (still v11), no new permissions/dependencies, no
+new sender-ID guesses. Tests reached 456 (new BIN and keyword cases + unique-emblem check
+covers all 15). Emulator verified both banks in the picker, card preview and BIN auto-detection
+(589463 → بانک رفاه, 585947 → بانک خاورمیانه).
 
 Detailed task lists and acceptance criteria: **`docs/PHASES.md`**.
 
@@ -472,7 +485,7 @@ Detailed task lists and acceptance criteria: **`docs/PHASES.md`**.
 
 - Gradle/version catalog, Hilt, Room v1 with all four entities, DAOs, converters, FKs and indices.
 - Repositories + mappers; atomic balance updates; 6-account limit.
-- BIN catalogue for 13 Iranian banks with longest-prefix matching.
+- BIN catalogue for 15 Iranian banks with longest-prefix matching.
 - Persian digits, card formatting/masking/IBAN, Rial↔Toman helpers, amount words preview.
 - Custom Jalali calendar: conversion, month lengths, leap years, formatting, month ranges,
   custom date picker, unit tests.
@@ -581,7 +594,8 @@ mandatory and replaces the free-text sender field with the inbox-backed sender p
 (plus lighter placeholder text); `v1.6.0` adds account kinds (schema v11), جاری-only overdraft
 with ceiling/rate, the onboarding/Settings income profile, ceiling suggestions and a read-only
 simulator; `v1.6.1` hotfixes the double-encoded Persian onboarding text of 1.6.0; `v1.7.0` adds
-the GitHub auto-update check on every app open and from Settings. The Phase 4
+the GitHub auto-update check on every app open and from Settings; `v1.8.0` adds بانک رفاه and
+بانک خاورمیانه (BIN detection + emblems). The Phase 4
 verification list below remains the manual
 acceptance checklist for a device pass. The remaining open item — linking savings-goal
 contributions to transactions — stays manual unless a human asks for it.

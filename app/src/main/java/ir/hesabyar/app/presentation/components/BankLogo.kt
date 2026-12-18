@@ -426,6 +426,32 @@ private fun drawBankSymbol(symbol: BankSymbol, p: EmblemPen) {
             p.line(8.8f, 20.4f, 15.2f, 20.4f, w = 1.8f)
         }
 
+        BankSymbol.REFAH -> {
+            // Sheltering bowl cradling a seed/sun, evoking welfare and care.
+            p.dot(12f, 8.2f, 2.4f)
+            p.path(w = 1.9f) {
+                move(4.6f, 12.4f)
+                cubic(5.4f, 17.2f, 8.2f, 19.6f, 12f, 19.6f)
+                cubic(15.8f, 19.6f, 18.6f, 17.2f, 19.4f, 12.4f)
+            }
+            p.path(w = 1.7f) {
+                move(8.4f, 14.6f)
+                cubic(9.4f, 16f, 10.6f, 16.8f, 12f, 16.8f)
+                cubic(13.4f, 16.8f, 14.6f, 16f, 15.6f, 14.6f)
+            }
+        }
+
+        BankSymbol.MIDDLE_EAST -> {
+            // Compass star with a solid centre diamond, evoking the region's crossroads.
+            p.path(w = 1.9f) {
+                move(12f, 3.2f); line(14.2f, 9.8f); line(20.8f, 12f); line(14.2f, 14.2f)
+                line(12f, 20.8f); line(9.8f, 14.2f); line(3.2f, 12f); line(9.8f, 9.8f); close()
+            }
+            p.path(filled = true) {
+                move(12f, 9.4f); line(14.6f, 12f); line(12f, 14.6f); line(9.4f, 12f); close()
+            }
+        }
+
         BankSymbol.GENERIC -> {
             // Generic bank building: pediment, three columns and a base.
             p.path(filled = true) {

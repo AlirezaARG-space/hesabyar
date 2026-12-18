@@ -30,5 +30,9 @@ class BankSymbolsTest {
         assertEquals(BankSymbol.BLUBANK, BankSymbols.symbolFor("بلو بانک"))
         assertEquals(BankSymbol.MELLAT, BankSymbols.symbolFor("Bank Mellat"))
         assertEquals(BankSymbol.PARSIAN, BankSymbols.symbolFor("پارسیان"))
+        assertEquals(BankSymbol.REFAH, BankSymbols.symbolFor("بانک رفاه کارگران"))
+        assertEquals(BankSymbol.REFAH, BankSymbols.symbolFor("Refah Bank"))
+        assertEquals(BankSymbol.MIDDLE_EAST, BankSymbols.symbolFor("بانک خاورمیانه"))
+        assertEquals(BankSymbol.MIDDLE_EAST, BankSymbols.symbolFor("Middle East Bank"))
     }
 }

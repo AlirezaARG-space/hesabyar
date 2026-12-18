@@ -18,6 +18,13 @@ class IranianBanksTest {
     }
 
     @Test
+    fun `detects Refah and Middle East Bank BINs`() {
+        assertEquals("بانک رفاه", IranianBanks.detect("5894631234567890")?.nameFa)
+        assertEquals("بانک خاورمیانه", IranianBanks.detect("5859471234567890")?.nameFa)
+        assertEquals("بانک خاورمیانه", IranianBanks.detect("5058091234567890")?.nameFa)
+    }
+
+    @Test
     fun `longest BIN wins for BluBank over Saman`() {
         assertEquals("بلوبانک", IranianBanks.detect("6219861912345678")?.nameFa)
         assertEquals("بلوبانک", IranianBanks.detect("6219861012345678")?.nameFa)
@@ -48,6 +55,8 @@ class IranianBanksTest {
         assertEquals("ملت", IranianBanks.monogram("بانک ملت"))
         assertEquals("سا", IranianBanks.monogram("بانک سامان"))
         assertEquals("نوین", IranianBanks.monogram("بانک اقتصاد نوین"))
+        assertEquals("رفاه", IranianBanks.monogram("بانک رفاه"))
+        assertEquals("خاور", IranianBanks.monogram("بانک خاورمیانه"))
         assertEquals("نا", IranianBanks.monogram("بانک ناشناخته"))
     }
 }

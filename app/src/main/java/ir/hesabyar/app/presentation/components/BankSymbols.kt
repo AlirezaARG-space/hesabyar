@@ -21,6 +21,8 @@ enum class BankSymbol {
     BLUBANK,
     SHAHR,
     AYANDEH,
+    REFAH,
+    MIDDLE_EAST,
     GENERIC,
 }
 
@@ -45,6 +47,8 @@ object BankSymbols {
                 "BluBank" -> BankSymbol.BLUBANK
                 "Bank Shahr" -> BankSymbol.SHAHR
                 "Bank Ayandeh" -> BankSymbol.AYANDEH
+                "Bank Refah" -> BankSymbol.REFAH
+                "Middle East Bank" -> BankSymbol.MIDDLE_EAST
                 else -> BankSymbol.GENERIC
             }
         }
@@ -63,6 +67,8 @@ object BankSymbols {
             "بلو" in name || "blu" in lower -> BankSymbol.BLUBANK
             "شهر" in name || "shahr" in lower -> BankSymbol.SHAHR
             "آینده" in name || "ayandeh" in lower -> BankSymbol.AYANDEH
+            "رفاه" in name || "refah" in lower -> BankSymbol.REFAH
+            "خاورمیانه" in name || "khavar" in lower || "middle east" in lower -> BankSymbol.MIDDLE_EAST
             else -> BankSymbol.GENERIC
         }
     }

@@ -23,6 +23,8 @@ object IranianBanks {
         BankInfo("بلوبانک", "بلوبانک", "BluBank", "#0277BD", listOf("62198619", "62198610")),
         BankInfo("بانک شهر", "شهر", "Bank Shahr", "#EF6C00", listOf("504706")),
         BankInfo("بانک آینده", "آینده", "Bank Ayandeh", "#4527A0", listOf("636214")),
+        BankInfo("بانک رفاه", "رفاه", "Bank Refah", "#0D47A1", listOf("589463")),
+        BankInfo("بانک خاورمیانه", "خاورمیانه", "Middle East Bank", "#006064", listOf("585947", "505809")),
     )
 
     /** Metadata for an already-stored account, matched by its Persian display name. */
@@ -39,6 +41,7 @@ object IranianBanks {
             "تجارت" -> "تج"
             "صادرات" -> "صد"
             "سامان" -> "سا"
+            "خاورمیانه" -> "خاور"
             else -> short
         }
     }

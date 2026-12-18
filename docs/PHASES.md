@@ -37,7 +37,7 @@ Jalali dates, Room schema ready for all later features.
 - [x] Persian/Arabic digit normalization + display conversion.
 - [x] Rial storage with user-selectable Toman/Rial display, grouping, parsing, overflow guard.
 - [x] Card grouping, masking, IBAN grouping, bidi-safe rendering.
-- [x] Iranian BIN catalogue (13 banks) + longest-prefix detection + emblem monograms.
+- [x] Iranian BIN catalogue (15 banks since v1.8.0) + longest-prefix detection + emblem monograms.
 - [x] Persian amount words for input previews («هزار تومان», «پانصد هزار ریال»).
 - [x] Custom Jalali converter: Gregorian↔Jalali, month lengths, leap years, formatting,
       weekday names, month timestamp range.
@@ -611,10 +611,11 @@ repayments in an account and reminding them before due dates.
 **Goal:** give every bank a recognisable original emblem and make the whole app feel more polished,
 using only local vector/Canvas drawings and no new permissions or dependencies.
 
-- [x] `BankSymbols` maps all 13 catalogue banks to distinct original emblems (Melli arches, Mellat
+- [x] `BankSymbols` maps all catalogue banks to distinct original emblems (Melli arches, Mellat
       sun, Saman diamonds, Pasargad column, Keshavarzi sprout, Sepah shield, Tejarat globe, Saderat
       chevrons, EN Bank hexagon spark, Parsian crown, BluBank droplet, Shahr skyline, Ayandeh
-      sunrise); unknown/custom bank names get a generic bank-building emblem.
+      sunrise; v1.8.0 adds Refah and Middle East Bank); unknown/custom bank names get a generic
+      bank-building emblem.
 - [x] `BankLogo` draws the emblem on a brand gradient tile (light brands get a dark glyph);
       `BankCard` gained a gold EMV-style chip, contactless waves, embossed watermark emblem,
       English bank name and account pill; add-account tile and bank badges updated.
@@ -648,8 +649,8 @@ manual sender typing with a Poolaki-style GUI picker backed by the device inbox.
       `Account.cardNumber` is `""`; `SaveAccountUseCase` accepts an empty card when a supported
       bank from `IranianBanks` is chosen, and still rejects partial cards, unknown BINs, missing
       suffixes and missing sender IDs.
-- [x] **Bank picker:** `BankPickerField` + `BankPickerDialog` list all 13 banks with their
-      emblems and scroll to all of them; locked with a check when a valid card BIN already
+- [x] **Bank picker:** `BankPickerField` + `BankPickerDialog` list all catalogue banks (15 since
+      v1.8.0) with their emblems and scroll to all of them; locked with a check when a valid card BIN already
       detected the bank. The preview card shows «حساب بانکی بدون کارت» and the add/edit form
       works end-to-end for a card-less account; Accounts screen shows «حساب ۵۴۳۲۱» in the number
       slot and transaction joins fall back to the account suffix; backup reads/writes nullable
@@ -759,6 +760,33 @@ manual «بررسی به‌روزرسانی» button in Settings.
 - [x] **Tests:** `AppVersionTest`, `GitHubReleaseParserTest`, `AppUpdateCheckerTest` — total 455
   tests. Emulator verified the real GitHub API check (UP_TO_DATE for the installed version),
   the Settings card and manual re-check, and that data/schema (v11) are untouched.
+
+---
+
+## بانک رفاه & بانک خاورمیانه ✅ (v1.8.0)
+
+**Goal:** add Refah Bank and Middle East Bank to the supported bank catalogue (card BIN
+detection, SMS/keyword recognition, bank picker, card preview and original emblems).
+
+- [x] **Catalogue:** `IranianBanks.all` gained **بانک رفاه** (`رفاه`, `Bank Refah`, `#0D47A1`,
+      BIN `589463`) and **بانک خاورمیانه** (`خاورمیانه`, `Middle East Bank`, `#006064`, BINs
+      `585947`, `505809`), from public Iranian card-BIN datasets. `detect()` matches the longest
+      BIN, so the new ranges work in card entry, SMS parsing and `SmsParser.detectBank` (the
+      Persian name `بانک رفاه` also matches text `بانک رفاه کارگران`). The picker now lists 15
+      banks.
+- [x] **Original emblems:** `BankSymbol` gained `REFAH` (sheltering bowl cradling a seed) and
+      `MIDDLE_EAST` (compass star with a solid centre diamond), drawn in `BankLogo`/`drawBankSymbol`
+      on the 24×24 grid; `BankSymbols.symbolFor` maps both catalogue names and keyword fallbacks
+      (`رفاه`/`refah`, `خاورمیانه`/`khavar`/`middle east`). Monogram for خاورمیانه is `خاور`.
+- [x] **Tests:** `IranianBanksTest` covers `589463`, `585947` and `505809` plus monograms;
+      `BankSymbolsTest` still asserts every catalogue bank has a distinct non-generic emblem (now
+      15) and covers keyword matching — 456 tests total.
+- [x] **Emulator verified:** `1.8.0-debug` over `1.7.0-debug`; bank picker scrolled to
+      «بانک رفاه» and «بانک خاورمیانه»; selecting خاورمیانه previewed «Middle East Bank» /
+      card-less card; entering `5894631234567890` auto-detected «بانک رفاه» and
+      `5859471234567890` auto-detected «بانک خاورمیانه» with the locked «بانک از روی شماره کارت
+      تشخیص داده شد.» hint. No schema/data changes.
+- [x] No new permissions, dependencies, network calls or schema change (still v11).
 
 ---
 
