@@ -14,11 +14,15 @@ Iranian bank SMS into transactions. The UI is Persian, fully RTL, uses **Vazirma
 
 **Non-negotiable privacy invariants**
 
-- Exactly one network capability: optional crypto prices from the public Nobitex API
-  (`https://apiv2.nobitex.ir`), added in 0.3.0 with explicit human approval. No other host,
-  SDK or endpoint may be added without asking again.
+- Exactly two public, read-only network capabilities, both added with explicit human approval:
+  optional crypto prices from the public Nobitex API (`https://apiv2.nobitex.ir`, 0.3.0) and the
+  update check against the public GitHub Releases API
+  (`https://api.github.com/repos/AlirezaARG-space/hesabyar/releases/latest`, 1.7.0, after the
+  repository was made public). No other host, SDK or endpoint may be added without asking again.
 - No accounts, analytics, crash reporting, ads, telemetry, cloud sync or remote config.
-- Network requests must contain **no personal data** — only public coin symbols.
+- Network requests must contain **no personal data** — only public coin symbols/quote currency
+  for prices, or a plain public-release GET with no account, device, financial or SMS data for
+  the update check (the installed version is compared locally).
 - All price logic has an offline path: cached last-known prices, and every non-crypto feature
   works with no connectivity.
 - `android:allowBackup="false"` — the user moves data only through explicit export (Phase 3).
@@ -127,8 +131,10 @@ concrete build-time reason; the package boundaries already enforce the layers.
 7. **Persian UI is forced RTL** in `MainActivity` via `LocalLayoutDirection`. Don't rely on
    device locale for layout. The launcher label is localized by resource qualifier:
    `values/strings.xml` = `HesabYar`, `values-fa/strings.xml` = `حساب‌یار`.
-8. **One network path only.** `INTERNET` exists solely for Nobitex public price reads in
-   `data/remote/`. No other dependency may perform network I/O; keep unit tests hermetic.
+8. **Only two public network paths, both in `data/remote/`.** `INTERNET` exists solely for
+   Nobitex public price reads (`NobitexPriceDataSource`) and the GitHub Releases update check
+   (`GitHubReleaseDataSource`). No other dependency may perform network I/O; keep unit tests
+   hermetic.
 9. **Deleting an account cascades its transactions** (`ON DELETE CASCADE`). The UI warns first.
 10. **Room migrations matter.** v1 is the original baseline; v2 adds SMS review,
     reconciliation and crypto tables via `MIGRATION_1_2`; v3 adds `balanceAfterRials` via
@@ -176,6 +182,16 @@ concrete build-time reason; the package boundaries already enforce the layers.
     Use the edit/write tools or Python with `encoding="utf-8"` for source edits. `v1.6.1` is a
     hotfix because `OnboardingScreen.kt` was accidentally rewritten that way in 1.6.0; grep the
     repo for `Ø`/`Ù` mojibake before every release (`scan` all `.kt`/`.md`/`.xml`/`.json` files).
+15. **Update check is foreground-only and local-compare.** `RootViewModel.checkForUpdates()` runs
+    from `MainActivity.onStart()` every time the app opens/foregrounds; Settings exposes the same
+    shared `AppUpdateChecker` state and a manual «بررسی بهروزرسانی» button. The single unauthenticated
+    GET to `api.github.com/repos/AlirezaARG-space/hesabyar/releases/latest` is reduced by
+    `GitHubReleaseParser` to tag/URL (https GitHub only); `AppVersion.isNewer` compares the tag
+    with `BuildConfig.VERSION_NAME` locally (handles `v` prefix and `-debug` suffix). Nothing is
+    persisted; failures keep the app usable. When a newer version exists, a dismissible dialog
+    (after unlock/onboarding) and the Settings card open the GitHub release page in the browser
+    — no APK download/install permission is requested. The repository is public; release assets
+    must keep the `app-release.apk` name.
 
 ### Money display decision
 
@@ -257,13 +273,14 @@ Commit it. It is the migration safety net.
 | 3 | Onboarding, transfers, charts, password-first app lock, privacy mode, JSON/CSV, theme, card and year filters | **DONE** (`v1.0.0`; implementation, unit tests and debug APK verified) |
 | 4 | Account budgets, savings goals, 50/30/20 insights | **DONE** (`v1.0.0`, refined in `v1.0.1`; per-month account budgets with end-of-month reminder and 80%/100% usage-threshold alerts, savings goals with quick top-ups, manual 50/30/20 insight and a tap-to-read dashboard donut; optional goal-to-transaction link not included by design) |
 | 5 | Debt tracking (bank, personal, continuous) | **DONE** (`v1.1.0`, refined in `v1.2.0`–`v1.5.0`; due-dated or continuous debts, optional account link for bank debts, manual repayments that only lower the debt, expense transactions linked/unlinked to debts from transaction detail, automatic linking of loan/installment SMS expenses to a bank debt's account, due-date reminders, dashboard card, Room v10, backup support; `v1.4.0` adds original bank emblems for all 13 banks, expanded category icons and a full visual refresh; `v1.5.0` adds card-less accounts, mandatory SMS sender IDs, the inbox sender picker and lighter placeholders) |
-| 6 | Account types, current-account overdraft, simulator, income profile | **DONE** (`v1.6.0`; جاری/کوتاه‌مدت/قرض‌الحسنه, optional ceiling and editable rate only on جاری, onboarding income step and Settings card, suggested ceiling 3× salary / 1× flexible income, read-only simulator, policy enforcement for manual add/edit/delete, Room v11, backup support; assumptions editable for review; `v1.6.1` hotfix restores the
-correct Persian onboarding text) |
+| 6 | Account types, current-account overdraft, simulator, income profile | **DONE** (`v1.6.0`; جاری/کوتاه‌مدت/قرض‌الحسنه, optional ceiling and editable rate only on جاری, onboarding income step and Settings card, suggested ceiling 3× salary / 1× flexible income, read-only simulator, policy enforcement for manual add/edit/delete, Room v11, backup support; assumptions editable for review; `v1.6.1` hotfix restores the correct Persian onboarding text) |
+| 7 | GitHub auto-update check | **DONE** (`v1.7.0`; public repo release feed read on every app open and from Settings «بررسی به‌روزرسانی»; local version compare; update dialog + release page link; no new permissions/dependencies/schema) |
 
 Additional module delivered with Phase 2: **Finance → digital assets** (popular coins,
 manual holdings, optional manual Rial value, wallet-connection stub). 0.3.0 adds live
 public prices from Nobitex with a Toman/USD switch and a `SharedPreferences` price cache;
-this is the app's only network call and sends no personal data.
+this was the app's only network call and sends no personal data (v1.7.0 adds the public GitHub
+release check for updates).
 
 Published GitHub Releases: `v0.1.0` (Phase 1), `v0.1.1` (unit switch, previews,
 bidi-safe cards, bank emblems, centered icon), `v0.2.0` (Phase 2 SMS engine), `v0.2.1`
@@ -438,6 +455,16 @@ round-trip/legacy). The 24% rate and multiplier heuristics are editable assumpti
 not a claim about any specific bank's contract. `v1.6.1` is a hotfix with no behaviour or schema
 change: the 1.6.0 build accidentally contained double-encoded (mojibake) Persian strings in
 `OnboardingScreen.kt` only; 1.6.1 restores the correct UTF-8 text and bumps versionCode to 43.
+`v1.7.0` adds the GitHub auto-update check. The repository became public at the user's request;
+`GitHubReleaseParser` + `AppVersion` + `AppUpdateChecker` (shared singleton state) power both
+`RootViewModel.checkForUpdates()` (called from `MainActivity.onStart()`, so every app open or
+foreground triggers one check) and Settings → `UpdateCard` → «بررسی به‌روزرسانی». A newer release
+shows a dismissible «به‌روزرسانی موجود است» dialog in `MainActivity` (only after onboarding and
+unlock) and a download button in Settings; both open the GitHub release page via `ACTION_VIEW`.
+No schema change (still v11), no new permissions or dependencies (`HttpURLConnection` + existing
+Gson), and no data is persisted or sent besides the plain public-release GET. Tests reached 455
+(`AppVersionTest`, `GitHubReleaseParserTest`, `AppUpdateCheckerTest`). Privacy copy in Settings
+and docs now names both public endpoints (Nobitex prices + GitHub release check).
 
 Detailed task lists and acceptance criteria: **`docs/PHASES.md`**.
 
@@ -533,6 +560,10 @@ Detailed task lists and acceptance criteria: **`docs/PHASES.md`**.
   application is auditable and can be turned off.
 - Crypto prices come only from the public Nobitex stats endpoint; holdings and wallet
   balances are manual. "Connect wallet" remains a UI stub until an API is approved.
+- The update check only compares the installed version with the latest public GitHub release
+  and opens the release page in the browser; it does not download or silently install APKs, and
+  it is subject to GitHub's unauthenticated API rate limit (a failure leaves the app usable and
+  shows a retry message in Settings).
 - Historical SMS import parses every message locally but ingests only messages whose sender
   ID is registered on an account; unrelated personal messages are ignored and never stored.
 
@@ -549,7 +580,8 @@ themes (no schema change); `v1.5.0` adds card-less accounts (schema v10), makes 
 mandatory and replaces the free-text sender field with the inbox-backed sender picker
 (plus lighter placeholder text); `v1.6.0` adds account kinds (schema v11), جاری-only overdraft
 with ceiling/rate, the onboarding/Settings income profile, ceiling suggestions and a read-only
-simulator; `v1.6.1` hotfixes the double-encoded Persian onboarding text of 1.6.0. The Phase 4
+simulator; `v1.6.1` hotfixes the double-encoded Persian onboarding text of 1.6.0; `v1.7.0` adds
+the GitHub auto-update check on every app open and from Settings. The Phase 4
 verification list below remains the manual
 acceptance checklist for a device pass. The remaining open item — linking savings-goal
 contributions to transactions — stays manual unless a human asks for it.

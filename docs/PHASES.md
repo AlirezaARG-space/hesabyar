@@ -728,6 +728,40 @@ an editable, clearly labelled rate/ceiling assumption.
 
 ---
 
+## GitHub auto-update check ✅ (v1.7.0)
+
+**Goal:** keep the app updated by checking the public GitHub release on every app open and from a
+manual «بررسی به‌روزرسانی» button in Settings.
+
+- [x] **Public repository:** `AlirezaARG-space/hesabyar` was made public at the user's request;
+  no secrets/keystore were present in the working tree or history.
+- [x] **Public release check:** `GitHubReleaseDataSource` performs one unauthenticated
+  `GET https://api.github.com/repos/AlirezaARG-space/hesabyar/releases/latest` over
+  `HttpURLConnection` (no new dependency/permission; `INTERNET` already existed).
+  `GitHubReleaseParser` reduces the response to tag, release page URL and the
+  `app-release.apk` asset URL, accepting only `https://github.com/...` pages and https assets.
+  `AppVersion.isNewer` compares the tag with `BuildConfig.VERSION_NAME` locally (handles `v`
+  prefix, `-debug` suffix, missing segments and rejects unparseable tags).
+  No account, device, financial or SMS data is sent; offline/rate-limit failures leave the app
+  usable with a Persian retry message.
+- [x] **Shared state:** `AppUpdateChecker` (singleton, one request at a time) exposes
+  `UpdateUiState` (`IDLE`, `CHECKING`, `UP_TO_DATE`, `AVAILABLE`, `FAILED`) to both
+  `RootViewModel` and `SettingsViewModel`; nothing is persisted.
+- [x] **On every app open:** `MainActivity.onStart()` calls `RootViewModel.checkForUpdates()`,
+  so each cold start or return to foreground runs the check. When a newer version is available
+  and the app is unlocked/onboarded, `MainActivity` shows a dismissible «به‌روزرسانی موجود است»
+  dialog (نسخهٔ جدید X) with «دریافت نسخهٔ جدید» (opens the GitHub release page) and «بعداً».
+  Dismissal lasts for the current session/version; the next fresh start can prompt again.
+- [x] **Settings card:** «به‌روزرسانی برنامه» shows the current version, state text, a
+  «دریافت نسخهٔ جدید» button when available, and an always-available «بررسی به‌روزرسانی» /
+  «بررسی دوباره» button (disabled while checking). Settings privacy/about copy and the manifest
+  comment now list both allowed public endpoints (Nobitex prices and the GitHub update check).
+- [x] **Tests:** `AppVersionTest`, `GitHubReleaseParserTest`, `AppUpdateCheckerTest` — total 455
+  tests. Emulator verified the real GitHub API check (UP_TO_DATE for the installed version),
+  the Settings card and manual re-check, and that data/schema (v11) are untouched.
+
+---
+
 ## Cross-cutting gates (every phase)
 
 - [x] `./gradlew testDebugUnitTest` and `assembleDebug` green.

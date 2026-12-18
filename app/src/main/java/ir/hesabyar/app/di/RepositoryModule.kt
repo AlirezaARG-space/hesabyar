@@ -20,6 +20,7 @@ import ir.hesabyar.app.data.repository.SmsInboxRepositoryImpl
 import ir.hesabyar.app.data.repository.TransactionRepositoryImpl
 import ir.hesabyar.app.data.sms.SmsInboxReader
 import ir.hesabyar.app.data.sms.SmsInboxSource
+import ir.hesabyar.app.data.remote.GitHubReleaseDataSource
 import ir.hesabyar.app.domain.repository.AccountBudgetRepository
 import ir.hesabyar.app.domain.repository.AccountRepository
 import ir.hesabyar.app.domain.repository.BackupRepository
@@ -34,6 +35,7 @@ import ir.hesabyar.app.domain.repository.ReconciliationRepository
 import ir.hesabyar.app.domain.repository.SavingsGoalRepository
 import ir.hesabyar.app.domain.repository.SmsInboxRepository
 import ir.hesabyar.app.domain.repository.TransactionRepository
+import ir.hesabyar.app.domain.update.LatestReleaseSource
 import javax.inject.Singleton
 
 @Module
@@ -107,4 +109,8 @@ abstract class RepositoryModule {
     abstract fun bindCryptoPriceRepository(
         impl: CryptoPriceRepositoryImpl,
     ): CryptoPriceRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindLatestReleaseSource(impl: GitHubReleaseDataSource): LatestReleaseSource
 }

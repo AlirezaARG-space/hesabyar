@@ -37,11 +37,13 @@ import androidx.compose.material.icons.outlined.Payments
 import androidx.compose.material.icons.outlined.Restore
 import androidx.compose.material.icons.outlined.Security
 import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.SystemUpdate
 import androidx.compose.material.icons.outlined.Work
 import androidx.compose.material.icons.outlined.Sms
 import androidx.compose.material.icons.outlined.Sync
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
@@ -87,6 +89,8 @@ import ir.hesabyar.app.domain.credit.OverdraftPolicy
 import ir.hesabyar.app.domain.model.Account
 import ir.hesabyar.app.domain.model.DetectedSender
 import ir.hesabyar.app.domain.model.IncomeType
+import ir.hesabyar.app.domain.update.UpdateStatus
+import ir.hesabyar.app.domain.update.UpdateUiState
 import ir.hesabyar.app.presentation.components.AppTopBar
 import ir.hesabyar.app.presentation.components.IconTile
 import ir.hesabyar.app.presentation.components.cardLabel
@@ -129,6 +133,7 @@ fun SettingsScreen(
     val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
     val incomeType by viewModel.incomeType.collectAsStateWithLifecycle()
     val monthlyIncomeRials by viewModel.monthlyIncomeRials.collectAsStateWithLifecycle()
+    val updateState by viewModel.updateState.collectAsStateWithLifecycle()
     val backupState by viewModel.backupState.collectAsStateWithLifecycle()
 
     val snackbarHostState = remember { SnackbarHostState() }
@@ -198,7 +203,7 @@ fun SettingsScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             PrivacyHeroCard(
-                subtitle = "همهٔ داده‌ها فقط روی همین دستگاه ذخیره می‌شوند. تنها اتصال شبکه، دریافت قیمت لحظه‌ای ارزهای دیجیتال از نوبیتکس است؛ هیچ حساب، تحلیل‌گر یا همگام‌سازی ابری وجود ندارد.",
+                subtitle = "همهٔ داده‌ها فقط روی همین دستگاه ذخیره می‌شوند. اتصال‌های شبکه فقط دریافت قیمت لحظه‌ای ارز از نوبیتکس و بررسی به‌روزرسانی از صفحهٔ انتشار عمومی GitHub است؛ هیچ حساب، تحلیل‌گر یا همگام‌سازی ابری وجود ندارد.",
             )
 
             SecurityCard(
@@ -224,6 +229,12 @@ fun SettingsScreen(
             ThemeCard(
                 selected = themeMode,
                 onSelect = viewModel::setThemeMode,
+            )
+
+            UpdateCard(
+                state = updateState,
+                onCheck = viewModel::checkForUpdates,
+                onOpenRelease = { url -> context.openReleasePage(url) },
             )
 
             BackupCard(
@@ -278,7 +289,7 @@ fun SettingsScreen(
             SettingsCard(
                 icon = Icons.Outlined.Info,
                 title = "درباره حساب‌یار",
-                subtitle = "نسخه ${BuildConfig.VERSION_NAME} — ساخته‌شده با Kotlin، Jetpack Compose و Room. آفلاین به‌صورت پیش‌فرض؛ تنها اتصال، قیمت ارز از نوبیتکس است.",
+                subtitle = "نسخه ${BuildConfig.VERSION_NAME} — ساخته‌شده با Kotlin، Jetpack Compose و Room. آفلاین به‌صورت پیش‌فرض؛ اتصال‌های شبکه فقط قیمت ارز از نوبیتکس و بررسی به‌روزرسانی از GitHub است.",
                 accent = AppAccents.Slate,
             )
         }
@@ -706,6 +717,136 @@ private fun SmsAutomationCard(
                     )
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun UpdateCard(
+    state: UpdateUiState,
+    onCheck: () -> Unit,
+    onOpenRelease: (String) -> Unit,
+) {
+    val currentVersion = state.currentVersionName.ifBlank { BuildConfig.VERSION_NAME }
+    val checking = state.status == UpdateStatus.CHECKING
+    val releaseUrl = state.releaseUrl?.takeIf { it.startsWith("https://") }
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.surface,
+        tonalElevation = 1.dp,
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                IconTile(
+                    icon = Icons.Outlined.SystemUpdate,
+                    accent = AppAccents.Blue,
+                    size = 40.dp,
+                )
+                Spacer(Modifier.width(12.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "به‌روزرسانی برنامه",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    Text(
+                        text = "نسخهٔ فعلی: $currentVersion",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+            Spacer(Modifier.height(12.dp))
+            when (state.status) {
+                UpdateStatus.IDLE -> Text(
+                    text = "هر بار که برنامه را باز کنید به‌طور خودکار بررسی می‌شود؛ می‌توانید همین حالا هم بررسی کنید.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+
+                UpdateStatus.CHECKING -> Row(verticalAlignment = Alignment.CenterVertically) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(16.dp),
+                        strokeWidth = 2.dp,
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        text = "در حال بررسی نسخهٔ جدید…",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+
+                UpdateStatus.UP_TO_DATE -> Text(
+                    text = state.latestVersionName?.let {
+                        "برنامه به‌روز است (آخرین نسخه: $it)."
+                    } ?: "برنامه به‌روز است.",
+                    style = MaterialTheme.typography.bodySmall,
+                    fontWeight = FontWeight.Medium,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+
+                UpdateStatus.AVAILABLE -> Column(
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Text(
+                        text = "نسخهٔ جدید ${state.latestVersionName.orEmpty()} موجود است.",
+                        style = MaterialTheme.typography.bodySmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                    Button(
+                        onClick = { releaseUrl?.let(onOpenRelease) },
+                        enabled = releaseUrl != null,
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(46.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.FileDownload,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Text("دریافت نسخهٔ جدید", fontWeight = FontWeight.SemiBold)
+                    }
+                }
+
+                UpdateStatus.FAILED -> Text(
+                    text = state.errorMessage ?: "بررسی به‌روزرسانی ناموفق بود.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
+                )
+            }
+            Spacer(Modifier.height(10.dp))
+            OutlinedButton(
+                onClick = onCheck,
+                enabled = !checking,
+                shape = RoundedCornerShape(14.dp),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.Sync,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp),
+                )
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    when {
+                        checking -> "در حال بررسی…"
+                        state.status == UpdateStatus.IDLE -> "بررسی به‌روزرسانی"
+                        else -> "بررسی دوباره"
+                    },
+                )
+            }
+            Spacer(Modifier.height(6.dp))
+            Text(
+                text = "این بررسی فقط آخرین نسخهٔ انتشار عمومی GitHub را می‌خواند؛ هیچ اطلاعات حساب یا گوشی فرستاده نمی‌شود.",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }
@@ -1378,6 +1519,16 @@ private fun SettingsCard(
                 )
             }
         }
+    }
+}
+
+private fun Context.openReleasePage(url: String) {
+    if (!url.startsWith("https://")) return
+    runCatching {
+        startActivity(
+            Intent(Intent.ACTION_VIEW, Uri.parse(url))
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+        )
     }
 }
 

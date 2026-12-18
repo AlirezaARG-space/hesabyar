@@ -9,8 +9,9 @@
     <uses-permission android:name="android.permission.READ_SMS" />
 
     <!--
-      Optional online price refresh for the Finance section (Nobitex public API only).
-      Everything else works offline; no account, analytics or cloud sync exists.
+      Optional online features only: live crypto prices (Nobitex public API) and the update
+      check (GitHub public Releases API). Everything else works offline; no account, analytics
+      or cloud sync exists.
     -->
     <uses-permission android:name="android.permission.INTERNET" />
 
