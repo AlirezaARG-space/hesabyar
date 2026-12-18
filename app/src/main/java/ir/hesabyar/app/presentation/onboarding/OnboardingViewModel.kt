@@ -4,8 +4,12 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import ir.hesabyar.app.domain.bank.IranianBanks
+import ir.hesabyar.app.domain.credit.OverdraftPolicy
 import ir.hesabyar.app.domain.model.Account
+import ir.hesabyar.app.domain.model.AccountType
 import ir.hesabyar.app.domain.model.BankInfo
+import ir.hesabyar.app.domain.model.DEFAULT_OVERDRAFT_RATE_BPS
+import ir.hesabyar.app.domain.model.IncomeType
 import ir.hesabyar.app.domain.model.SmsSenderCandidate
 import ir.hesabyar.app.domain.repository.AccountRepository
 import ir.hesabyar.app.domain.repository.PreferencesRepository
@@ -29,6 +33,7 @@ import javax.inject.Inject
 
 enum class OnboardingStep {
     NAME,
+    INCOME,
     SECURITY,
     ACCOUNT,
     READY,
@@ -38,10 +43,16 @@ data class OnboardingUiState(
     val step: OnboardingStep = OnboardingStep.NAME,
     val name: String = "",
     val lockEnabled: Boolean = false,
+    /** Employment/income style asked after the name; needed for the overdraft suggestion. */
+    val incomeType: IncomeType? = null,
+    val incomeInput: String = "",
     val cardNumber: String = "",
     /** Bank detected from the card BIN or chosen manually for card-less accounts. */
     val bankName: String? = null,
     val colorHex: String = "#00695C",
+    val accountType: AccountType = AccountType.CURRENT,
+    val overdraftLimitInput: String = "",
+    val overdraftRateInput: String = OverdraftPolicy.formatRatePercent(DEFAULT_OVERDRAFT_RATE_BPS),
     val accountSuffix: String = "",
     val balanceInput: String = "",
     val smsSenderIdsInput: String = "",
@@ -59,11 +70,36 @@ data class OnboardingUiState(
     val hasExistingAccounts: Boolean = false,
     val error: String? = null,
 ) {
+    /** Fixed salary or average flexible income as entered, in Rials. */
+    val monthlyIncomeRials: Long
+        get() = MoneyFormatter.parseToRials(incomeInput, amountUnit) ?: 0L
+
+    val suggestedOverdraftLimitRials: Long
+        get() = OverdraftPolicy.suggestedLimitRials(incomeType, monthlyIncomeRials)
+
+    val suggestionFactorFa: String
+        get() = OverdraftPolicy.suggestionFactorFa(incomeType)
+
+    val parsedOverdraftLimitRials: Long
+        get() = if (overdraftLimitInput.isBlank()) {
+            0L
+        } else {
+            MoneyFormatter.parseToRials(overdraftLimitInput, amountUnit) ?: 0L
+        }
+
+    val parsedOverdraftRateBps: Int
+        get() = if (overdraftRateInput.isBlank()) {
+            DEFAULT_OVERDRAFT_RATE_BPS
+        } else {
+            OverdraftPolicy.parseRateBps(overdraftRateInput) ?: DEFAULT_OVERDRAFT_RATE_BPS
+        }
+
     val progress: Float
         get() = when (step) {
-            OnboardingStep.NAME -> 0.12f
-            OnboardingStep.SECURITY -> 0.4f
-            OnboardingStep.ACCOUNT -> 0.68f
+            OnboardingStep.NAME -> 0.10f
+            OnboardingStep.INCOME -> 0.30f
+            OnboardingStep.SECURITY -> 0.54f
+            OnboardingStep.ACCOUNT -> 0.78f
             OnboardingStep.READY -> 1f
         }
 }
@@ -95,6 +131,7 @@ class OnboardingViewModel @Inject constructor(
     private var pendingPasswordSecret: LockSecret? = null
     private var pendingPatternSecret: LockSecret? = null
     private var pendingBiometric = false
+    private var overdraftLimitEdited = false
 
     init {
         viewModelScope.launch {
@@ -120,7 +157,44 @@ class OnboardingViewModel @Inject constructor(
         }
         // Persist the greeting early so a killed process does not lose it.
         preferencesRepository.setUserName(name)
-        _uiState.update { it.copy(step = OnboardingStep.SECURITY, error = null) }
+        _uiState.update { it.copy(step = OnboardingStep.INCOME, error = null) }
+    }
+
+    fun onIncomeTypeChange(type: IncomeType) {
+        _uiState.update { it.copy(incomeType = type, error = null) }
+    }
+
+    fun onIncomeInputChange(value: String) {
+        val digits = PersianDigits.normalize(value).filter { it.isDigit() }.take(15)
+        _uiState.update { it.copy(incomeInput = digits, error = null) }
+    }
+
+    /** Validates the income step and moves on to security; pre-fills the suggested credit limit. */
+    fun continueFromIncome() {
+        val state = _uiState.value
+        if (state.incomeType == null) {
+            _uiState.update { it.copy(error = "نوع درآمد را انتخاب کنید.") }
+            return
+        }
+        val incomeRials = MoneyFormatter.parseToRials(state.incomeInput, state.amountUnit)
+        if (incomeRials == null || incomeRials <= 0L) {
+            _uiState.update { it.copy(error = "مبلغ درآمد ماهانه را وارد کنید.") }
+            return
+        }
+        val suggestion = OverdraftPolicy.suggestedLimitRials(state.incomeType, incomeRials)
+        val limitInput = if (!overdraftLimitEdited && suggestion > 0L) {
+            MoneyFormatter.toUnitValue(suggestion, state.amountUnit)
+                .takeIf { it > 0L }?.toString().orEmpty()
+        } else {
+            state.overdraftLimitInput
+        }
+        _uiState.update {
+            it.copy(step = OnboardingStep.SECURITY, overdraftLimitInput = limitInput, error = null)
+        }
+    }
+
+    fun backToIncome() {
+        _uiState.update { it.copy(step = OnboardingStep.INCOME, error = null) }
     }
 
     /**
@@ -182,6 +256,9 @@ class OnboardingViewModel @Inject constructor(
     fun finishOnboarding() {
         val state = _uiState.value
         preferencesRepository.setUserName(state.name.trim())
+        if (state.incomeType != null) {
+            preferencesRepository.setIncomeProfile(state.incomeType, state.monthlyIncomeRials)
+        }
         if (state.lockEnabled) {
             val passwordSecret = pendingPasswordSecret
             if (passwordSecret != null) {
@@ -235,6 +312,34 @@ class OnboardingViewModel @Inject constructor(
                     isLoadingCandidates = false,
                 )
             }
+        }
+    }
+
+    fun onAccountTypeChange(type: AccountType) {
+        _uiState.update { it.copy(accountType = type, error = null) }
+    }
+
+    fun onOverdraftLimitChange(value: String) {
+        overdraftLimitEdited = true
+        val digits = PersianDigits.normalize(value).filter { it.isDigit() }.take(15)
+        _uiState.update { it.copy(overdraftLimitInput = digits, error = null) }
+    }
+
+    fun onOverdraftRateChange(value: String) {
+        _uiState.update {
+            it.copy(overdraftRateInput = OverdraftPolicy.filterRateInput(value), error = null)
+        }
+    }
+
+    fun applySuggestedOverdraftLimit() {
+        _uiState.update { state ->
+            val suggestion = state.suggestedOverdraftLimitRials
+            if (suggestion <= 0L) return@update state
+            state.copy(
+                overdraftLimitInput = MoneyFormatter.toUnitValue(suggestion, state.amountUnit)
+                    .takeIf { it > 0L }?.toString().orEmpty(),
+                error = null,
+            )
         }
     }
 
@@ -304,10 +409,25 @@ class OnboardingViewModel @Inject constructor(
             }
             return
         }
+        if (state.accountType == AccountType.CURRENT) {
+            if (state.overdraftLimitInput.isNotBlank() &&
+                MoneyFormatter.parseToRials(state.overdraftLimitInput, state.amountUnit) == null
+            ) {
+                _uiState.update { it.copy(error = "سقف اضافه برداشت معتبر نیست.") }
+                return
+            }
+            if (state.overdraftRateInput.isNotBlank() &&
+                OverdraftPolicy.parseRateBps(state.overdraftRateInput) == null
+            ) {
+                _uiState.update { it.copy(error = "نرخ سود اضافه برداشت باید بین ۰ تا ۱۰۰ درصد باشد.") }
+                return
+            }
+        }
 
         viewModelScope.launch {
             _uiState.update { it.copy(isSaving = true, error = null) }
             try {
+                val isCurrent = state.accountType == AccountType.CURRENT
                 saveAccount(
                     Account(
                         bankName = bank.nameFa,
@@ -319,6 +439,13 @@ class OnboardingViewModel @Inject constructor(
                         ) ?: 0L,
                         smsSenderIds = SmsSenderIds.parse(state.smsSenderIdsInput),
                         colorHex = bank.colorHex,
+                        accountType = state.accountType,
+                        overdraftLimitRials = if (isCurrent) state.parsedOverdraftLimitRials else 0L,
+                        overdraftRateBps = if (isCurrent) {
+                            state.parsedOverdraftRateBps
+                        } else {
+                            DEFAULT_OVERDRAFT_RATE_BPS
+                        },
                     ),
                 )
                 if (syncSms) {

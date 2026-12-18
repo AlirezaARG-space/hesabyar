@@ -9,6 +9,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import ir.hesabyar.app.data.backup.BackupJson
 import ir.hesabyar.app.domain.export.CsvExporter
 import ir.hesabyar.app.domain.model.Account
+import ir.hesabyar.app.domain.model.IncomeType
 import ir.hesabyar.app.domain.repository.AccountRepository
 import ir.hesabyar.app.domain.repository.BackupRepository
 import ir.hesabyar.app.domain.repository.PreferencesRepository
@@ -79,6 +80,15 @@ class SettingsViewModel @Inject constructor(
     val privacyMode: StateFlow<Boolean> = preferencesRepository.privacyMode
 
     val themeMode = preferencesRepository.themeMode
+
+    val incomeType: StateFlow<IncomeType?> = preferencesRepository.incomeType
+
+    val monthlyIncomeRials: StateFlow<Long> = preferencesRepository.monthlyIncomeRials
+
+    /** Saves the employment/income style used to suggest a جاری overdraft ceiling. */
+    fun setIncomeProfile(type: IncomeType?, monthlyIncomeRials: Long) {
+        preferencesRepository.setIncomeProfile(type, monthlyIncomeRials.coerceAtLeast(0L))
+    }
 
     /** Senders of bank-like messages that no account claims yet. */
     val detectedSenders = preferencesRepository.detectedSenders

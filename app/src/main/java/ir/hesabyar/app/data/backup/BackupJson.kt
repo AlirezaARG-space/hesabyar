@@ -1,6 +1,7 @@
 package ir.hesabyar.app.data.backup
 
 import com.google.gson.GsonBuilder
+import com.google.gson.JsonParser
 import com.google.gson.JsonSyntaxException
 import ir.hesabyar.app.domain.backup.BackupData
 import ir.hesabyar.app.domain.backup.BackupFormatException
@@ -51,7 +52,38 @@ object BackupJson {
         if (!parsed.checksum.equals(expected, ignoreCase = true)) {
             throw BackupFormatException("فایل پشتیبان ناقص یا دست‌کاری‌شده است.")
         }
-        return parsed.copy(checksum = expected)
+        return normalizeLegacyAccounts(json, parsed).copy(checksum = expected)
+    }
+
+    /**
+     * Gson fills missing primitives with 0/null instead of Kotlin default values, so a backup
+     * written before account kinds/overdraft existed would otherwise restore a current account
+     * with a 0% rate. Fill the documented defaults whenever the JSON object lacks the key.
+     */
+    private fun normalizeLegacyAccounts(json: String, parsed: BackupData): BackupData {
+        if (parsed.accounts.isEmpty()) return parsed
+        val rawAccounts = runCatching {
+            JsonParser.parseString(json).asJsonObject.getAsJsonArray("accounts")
+        }.getOrNull() ?: return parsed
+        var changed = false
+        val accounts = parsed.accounts.mapIndexed { index, account ->
+            val element = if (index < rawAccounts.size()) rawAccounts.get(index) else null
+            val raw = element?.takeIf { it.isJsonObject }?.asJsonObject
+            val missingType = raw == null || !raw.has("accountType") ||
+                raw.get("accountType").isJsonNull
+            val missingLimit = raw == null || !raw.has("overdraftLimitRials") ||
+                raw.get("overdraftLimitRials").isJsonNull
+            val missingRate = raw == null || !raw.has("overdraftRateBps") ||
+                raw.get("overdraftRateBps").isJsonNull
+            if (!missingType && !missingLimit && !missingRate) return@mapIndexed account
+            changed = true
+            account.copy(
+                accountType = if (missingType) "CURRENT" else account.accountType,
+                overdraftLimitRials = if (missingLimit) 0L else account.overdraftLimitRials,
+                overdraftRateBps = if (missingRate) 2400 else account.overdraftRateBps,
+            )
+        }
+        return if (changed) parsed.copy(accounts = accounts) else parsed
     }
 
     private fun checksumOfRaw(json: String): String? {

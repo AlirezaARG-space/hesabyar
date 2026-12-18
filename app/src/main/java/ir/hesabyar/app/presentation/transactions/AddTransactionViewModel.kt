@@ -3,6 +3,7 @@ package ir.hesabyar.app.presentation.transactions
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import ir.hesabyar.app.domain.credit.OverdraftPolicy
 import ir.hesabyar.app.domain.model.Account
 import ir.hesabyar.app.domain.model.Category
 import ir.hesabyar.app.domain.model.TransactionType
@@ -47,6 +48,11 @@ data class AddTransactionUiState(
 
     val sourceBalanceRials: Long
         get() = accounts.firstOrNull { it.id == selectedAccountId }?.balanceRials ?: 0L
+
+    /** Balance plus any remaining overdraft credit on a current account. */
+    val sourceAvailableRials: Long
+        get() = accounts.firstOrNull { it.id == selectedAccountId }
+            ?.let { OverdraftPolicy.availableSpendRials(it) } ?: 0L
 }
 
 sealed interface AddTransactionEvent {

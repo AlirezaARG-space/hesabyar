@@ -2,6 +2,8 @@ package ir.hesabyar.app.domain.usecase
 
 import ir.hesabyar.app.domain.error.AccountValidationException
 import ir.hesabyar.app.domain.model.Account
+import ir.hesabyar.app.domain.model.AccountType
+import ir.hesabyar.app.domain.model.DEFAULT_OVERDRAFT_RATE_BPS
 import ir.hesabyar.app.testutil.FakeAccountRepository
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -244,5 +246,160 @@ class SaveAccountUseCaseTest {
         val saved = repository.stored().single()
         assertEquals("بانک ملت", saved.bankName)
         assertEquals(1_000_000L, saved.balanceRials)
+    }
+
+    @Test
+    fun `rejects a new account with a negative starting balance`() = runTest {
+        val repository = FakeAccountRepository()
+        val useCase = SaveAccountUseCase(repository)
+
+        val error = runCatching {
+            useCase(
+                Account(
+                    bankName = "بانک ملت",
+                    cardNumber = "",
+                    accountNumber = "54321",
+                    balanceRials = -100_000L,
+                    colorHex = "#000000",
+                    smsSenderIds = sender,
+                    accountType = AccountType.CURRENT,
+                    overdraftLimitRials = 1_000_000L,
+                ),
+            )
+        }.exceptionOrNull()
+
+        assertTrue(error is AccountValidationException)
+        assertEquals(0, repository.addCalls)
+    }
+
+    @Test
+    fun `keeps a negative balance on a current account within its ceiling when editing`() = runTest {
+        val existing = Account(
+            id = 3L,
+            bankName = "بانک ملت",
+            cardNumber = "6037991234567890",
+            accountNumber = "54321",
+            balanceRials = -4_000_000L,
+            smsSenderIds = sender,
+            colorHex = "#000000",
+            accountType = AccountType.CURRENT,
+            overdraftLimitRials = 10_000_000L,
+            overdraftRateBps = 2400,
+        )
+        val repository = FakeAccountRepository(listOf(existing))
+        val useCase = SaveAccountUseCase(repository)
+
+        val id = useCase(
+            Account(
+                id = 3L,
+                bankName = "بانک ملت",
+                cardNumber = "6037991234567890",
+                accountNumber = "54321",
+                balanceRials = -4_000_000L,
+                colorHex = "#000000",
+                smsSenderIds = sender,
+                accountType = AccountType.CURRENT,
+                overdraftLimitRials = 10_000_000L,
+                overdraftRateBps = 2450,
+            ),
+        )
+
+        assertEquals(3L, id)
+        val saved = repository.stored().single()
+        assertEquals(-4_000_000L, saved.balanceRials)
+        assertEquals(10_000_000L, saved.overdraftLimitRials)
+        assertEquals(2450, saved.overdraftRateBps)
+    }
+
+    @Test
+    fun `rejects lowering the overdraft ceiling below the current debt`() = runTest {
+        val useCase = SaveAccountUseCase(FakeAccountRepository())
+
+        val error = runCatching {
+            useCase(
+                Account(
+                    id = 3L,
+                    bankName = "بانک ملت",
+                    cardNumber = "6037991234567890",
+                    accountNumber = "54321",
+                    balanceRials = -4_000_000L,
+                    colorHex = "#000000",
+                    smsSenderIds = sender,
+                    accountType = AccountType.CURRENT,
+                    overdraftLimitRials = 3_000_000L,
+                ),
+            )
+        }.exceptionOrNull()
+
+        assertTrue(error is AccountValidationException)
+    }
+
+    @Test
+    fun `rejects switching a negative account to a type without overdraft`() = runTest {
+        for (type in listOf(AccountType.SHORT_TERM, AccountType.QARZ_AL_HASANEH)) {
+            val useCase = SaveAccountUseCase(FakeAccountRepository())
+            val error = runCatching {
+                useCase(
+                    Account(
+                        id = 3L,
+                        bankName = "بانک ملت",
+                        cardNumber = "6037991234567890",
+                        accountNumber = "54321",
+                        balanceRials = -1_000L,
+                        colorHex = "#000000",
+                        smsSenderIds = sender,
+                        accountType = type,
+                    ),
+                )
+            }.exceptionOrNull()
+            assertTrue("expected rejection for $type", error is AccountValidationException)
+        }
+    }
+
+    @Test
+    fun `non-current accounts drop any overdraft ceiling and reset the rate`() = runTest {
+        val repository = FakeAccountRepository()
+        val useCase = SaveAccountUseCase(repository)
+
+        useCase(
+            Account(
+                bankName = "بانک ملت",
+                cardNumber = "6037991234567890",
+                accountNumber = "54321",
+                balanceRials = 1_000_000L,
+                colorHex = "#000000",
+                smsSenderIds = sender,
+                accountType = AccountType.SHORT_TERM,
+                overdraftLimitRials = 50_000_000L,
+                overdraftRateBps = 1234,
+            ),
+        )
+
+        val saved = repository.stored().single()
+        assertEquals(AccountType.SHORT_TERM, saved.accountType)
+        assertEquals(0L, saved.overdraftLimitRials)
+        assertEquals(DEFAULT_OVERDRAFT_RATE_BPS, saved.overdraftRateBps)
+    }
+
+    @Test
+    fun `rejects an overdraft rate above 100 percent`() = runTest {
+        val useCase = SaveAccountUseCase(FakeAccountRepository())
+
+        val error = runCatching {
+            useCase(
+                Account(
+                    bankName = "بانک ملت",
+                    cardNumber = "6037991234567890",
+                    accountNumber = "54321",
+                    balanceRials = 0L,
+                    colorHex = "#000000",
+                    smsSenderIds = sender,
+                    accountType = AccountType.CURRENT,
+                    overdraftRateBps = 10_001,
+                ),
+            )
+        }.exceptionOrNull()
+
+        assertTrue(error is AccountValidationException)
     }
 }

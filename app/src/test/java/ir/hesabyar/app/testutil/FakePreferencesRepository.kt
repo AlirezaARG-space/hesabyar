@@ -1,6 +1,7 @@
 package ir.hesabyar.app.testutil
 
 import ir.hesabyar.app.domain.model.DetectedSender
+import ir.hesabyar.app.domain.model.IncomeType
 import ir.hesabyar.app.domain.repository.PreferencesRepository
 import ir.hesabyar.app.domain.security.LockSecret
 import ir.hesabyar.app.domain.security.LockSecretHasher
@@ -21,6 +22,8 @@ class FakePreferencesRepository(
     initialInsightStartMonth: String? = null,
     initialBudgetThresholdKeys: Set<String> = emptySet(),
     initialDebtReminderKeys: Set<String> = emptySet(),
+    initialIncomeType: IncomeType? = null,
+    initialMonthlyIncomeRials: Long = 0L,
 ) : PreferencesRepository {
 
     private val _amountUnit = MutableStateFlow(initialUnit)
@@ -73,6 +76,17 @@ class FakePreferencesRepository(
 
     private val _insightStartMonth = MutableStateFlow(initialInsightStartMonth)
     override val insightStartMonth: StateFlow<String?> = _insightStartMonth.asStateFlow()
+
+    private val _incomeType = MutableStateFlow(initialIncomeType)
+    override val incomeType: StateFlow<IncomeType?> = _incomeType.asStateFlow()
+
+    private val _monthlyIncomeRials = MutableStateFlow(initialMonthlyIncomeRials)
+    override val monthlyIncomeRials: StateFlow<Long> = _monthlyIncomeRials.asStateFlow()
+
+    override fun setIncomeProfile(type: IncomeType?, monthlyIncomeRials: Long) {
+        _incomeType.value = type
+        _monthlyIncomeRials.value = monthlyIncomeRials.coerceAtLeast(0L)
+    }
 
     override fun setAmountUnit(unit: AmountUnit) {
         _amountUnit.value = unit

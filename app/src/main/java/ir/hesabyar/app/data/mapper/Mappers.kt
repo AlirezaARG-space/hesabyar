@@ -34,6 +34,9 @@ fun AccountEntity.toDomain(): Account = Account(
     colorHex = colorHex,
     isActive = isActive,
     budgetTag = budgetTag,
+    accountType = accountType,
+    overdraftLimitRials = overdraftLimitRials,
+    overdraftRateBps = overdraftRateBps,
 )
 
 fun Account.toEntity(): AccountEntity = AccountEntity(
@@ -47,6 +50,9 @@ fun Account.toEntity(): AccountEntity = AccountEntity(
     colorHex = colorHex,
     isActive = isActive,
     budgetTag = budgetTag,
+    accountType = accountType,
+    overdraftLimitRials = overdraftLimitRials,
+    overdraftRateBps = overdraftRateBps,
 )
 
 fun TransactionEntity.toDomain(): Transaction = Transaction(

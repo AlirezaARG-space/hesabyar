@@ -214,9 +214,9 @@ fun AddTransactionSheet(
                         state.amountInput,
                         state.amountUnit,
                     )
-                    if (amountRials != null && amountRials > state.sourceBalanceRials) {
+                    if (amountRials != null && amountRials > state.sourceAvailableRials) {
                         Text(
-                            text = "موجودی حساب مبدأ برای این انتقال کافی نیست؛ با این حال ثبت می‌شود.",
+                            text = "موجودی یا اعتبار حساب مبدأ برای این انتقال کافی نیست.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.error,
                         )

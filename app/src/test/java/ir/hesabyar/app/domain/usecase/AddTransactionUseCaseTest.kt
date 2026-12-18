@@ -2,6 +2,7 @@ package ir.hesabyar.app.domain.usecase
 
 import ir.hesabyar.app.domain.error.TransactionValidationException
 import ir.hesabyar.app.domain.model.Account
+import ir.hesabyar.app.domain.model.AccountType
 import ir.hesabyar.app.domain.model.Category
 import ir.hesabyar.app.domain.model.TransactionType
 import ir.hesabyar.app.testutil.FakeAccountRepository
@@ -21,6 +22,7 @@ class AddTransactionUseCaseTest {
         bankName = "بانک ملی ایران",
         cardNumber = "6037991234567890",
         colorHex = "#B71C1C",
+        balanceRials = 100_000_000L,
         isActive = true,
     )
 
@@ -192,6 +194,108 @@ class AddTransactionUseCaseTest {
         assertEquals(1L, todayId)
         assertEquals(2L, pastId)
         assertEquals(2, transactions.count())
+    }
+
+    @Test
+    fun `a current account without a ceiling cannot go negative`() = runTest {
+        val (addTransaction, _) = useCase(
+            accounts = FakeAccountRepository(listOf(activeAccount.copy(balanceRials = 5_000_000L))),
+        )
+
+        val error = runCatching {
+            addTransaction(
+                TransactionDraft(
+                    accountId = 1L,
+                    type = TransactionType.EXPENSE,
+                    amountRials = 5_000_001L,
+                    categoryId = null,
+                    timestamp = 1L,
+                ),
+            )
+        }.exceptionOrNull()
+
+        assertTrue(error is TransactionValidationException)
+    }
+
+    @Test
+    fun `a current account may use its agreed overdraft ceiling`() = runTest {
+        val account = activeAccount.copy(balanceRials = 5_000_000L, overdraftLimitRials = 10_000_000L)
+        val (addTransaction, transactions) = useCase(accounts = FakeAccountRepository(listOf(account)))
+
+        val id = addTransaction(
+            TransactionDraft(
+                accountId = 1L,
+                type = TransactionType.EXPENSE,
+                amountRials = 15_000_000L,
+                categoryId = null,
+                timestamp = 1L,
+            ),
+        )
+        assertEquals(1L, id)
+
+        // A separate attempt that would go 1 Rial beyond the ceiling is rejected.
+        val (overdraw, overdrawTransactions) = useCase(
+            accounts = FakeAccountRepository(listOf(account)),
+        )
+        val error = runCatching {
+            overdraw(
+                TransactionDraft(
+                    accountId = 1L,
+                    type = TransactionType.EXPENSE,
+                    amountRials = 15_000_001L,
+                    categoryId = null,
+                    timestamp = 1L,
+                ),
+            )
+        }.exceptionOrNull()
+        assertTrue(error is TransactionValidationException)
+        assertEquals(0, overdrawTransactions.count())
+        assertEquals(1, transactions.count())
+    }
+
+    @Test
+    fun `short-term and qarz accounts can never go negative`() = runTest {
+        for (type in listOf(AccountType.SHORT_TERM, AccountType.QARZ_AL_HASANEH)) {
+            val account = activeAccount.copy(
+                accountType = type,
+                balanceRials = 5_000_000L,
+                // A stale or imported ceiling must still not allow overdraft on these types.
+                overdraftLimitRials = 10_000_000L,
+            )
+            val (addTransaction, _) = useCase(accounts = FakeAccountRepository(listOf(account)))
+
+            val error = runCatching {
+                addTransaction(
+                    TransactionDraft(
+                        accountId = 1L,
+                        type = TransactionType.EXPENSE,
+                        amountRials = 5_000_001L,
+                        categoryId = null,
+                        timestamp = 1L,
+                    ),
+                )
+            }.exceptionOrNull()
+
+            assertTrue("expected rejection for $type", error is TransactionValidationException)
+        }
+    }
+
+    @Test
+    fun `income can bring a negative current account back up`() = runTest {
+        val account = activeAccount.copy(balanceRials = -5_000_000L, overdraftLimitRials = 10_000_000L)
+        val (addTransaction, _) = useCase(accounts = FakeAccountRepository(listOf(account)))
+
+        val id = addTransaction(
+            TransactionDraft(
+                accountId = 1L,
+                type = TransactionType.INCOME,
+                amountRials = 20_000_000L,
+                categoryId = incomeCategory.id,
+                timestamp = 1L,
+            ),
+        )
+
+        assertEquals(1L, id)
     }
 
     @Test

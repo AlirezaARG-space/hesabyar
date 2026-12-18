@@ -342,3 +342,19 @@ val MIGRATION_9_10 = object : Migration(9, 10) {
         )
     }
 }
+
+/**
+ * v10 -> v11: account kinds and overdraft settings for current accounts.
+ *
+ * Every existing account becomes a «جاری» (CURRENT) account with no agreed overdraft ceiling
+ * (0) and the editable default annual overdraft rate of 24.00% (2400 bps). Users can switch an
+ * account to کوتاه‌مدت or قرض‌الحسنه and set the ceiling/rate of current accounts in the edit
+ * form; existing balances and foreign keys are untouched.
+ */
+val MIGRATION_10_11 = object : Migration(10, 11) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE `accounts` ADD COLUMN `accountType` TEXT NOT NULL DEFAULT 'CURRENT'")
+        db.execSQL("ALTER TABLE `accounts` ADD COLUMN `overdraftLimitRials` INTEGER NOT NULL DEFAULT 0")
+        db.execSQL("ALTER TABLE `accounts` ADD COLUMN `overdraftRateBps` INTEGER NOT NULL DEFAULT 2400")
+    }
+}

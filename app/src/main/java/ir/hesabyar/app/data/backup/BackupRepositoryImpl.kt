@@ -26,6 +26,8 @@ import ir.hesabyar.app.domain.backup.BackupDebt
 import ir.hesabyar.app.domain.backup.BackupSavingsGoal
 import ir.hesabyar.app.domain.backup.BackupSummary
 import ir.hesabyar.app.domain.backup.BackupTransaction
+import ir.hesabyar.app.domain.model.AccountType
+import ir.hesabyar.app.domain.model.DEFAULT_OVERDRAFT_RATE_BPS
 import ir.hesabyar.app.domain.model.DebtKind
 import ir.hesabyar.app.domain.model.SpendingBucket
 import ir.hesabyar.app.domain.model.TransactionType
@@ -60,6 +62,9 @@ class BackupRepositoryImpl @Inject constructor(
                 colorHex = entity.colorHex,
                 isActive = entity.isActive,
                 budgetTag = entity.budgetTag,
+                accountType = entity.accountType.name,
+                overdraftLimitRials = entity.overdraftLimitRials,
+                overdraftRateBps = entity.overdraftRateBps,
             )
         }
         val budgets = accountBudgetDao.getAll().map { entity ->
@@ -228,6 +233,8 @@ class BackupRepositoryImpl @Inject constructor(
             )
             accountDao.insertAll(
                 data.accounts.map { account ->
+                    val normalizedType = runCatching { AccountType.valueOf(account.accountType) }
+                        .getOrDefault(AccountType.CURRENT)
                     AccountEntity(
                         id = account.id,
                         bankName = account.bankName,
@@ -239,6 +246,17 @@ class BackupRepositoryImpl @Inject constructor(
                         colorHex = account.colorHex,
                         isActive = account.isActive,
                         budgetTag = account.budgetTag,
+                        accountType = normalizedType,
+                        overdraftLimitRials = if (normalizedType == AccountType.CURRENT) {
+                            account.overdraftLimitRials.coerceAtLeast(0L)
+                        } else {
+                            0L
+                        },
+                        overdraftRateBps = if (normalizedType == AccountType.CURRENT) {
+                            account.overdraftRateBps.coerceIn(0, 10_000)
+                        } else {
+                            DEFAULT_OVERDRAFT_RATE_BPS
+                        },
                     )
                 },
             )
@@ -347,6 +365,19 @@ class BackupRepositoryImpl @Inject constructor(
         }
         if (data.accounts.map { it.id }.distinct().size != data.accounts.size) {
             throw ir.hesabyar.app.domain.backup.BackupFormatException("شناسهٔ حساب تکراری است.")
+        }
+        val badOverdraft = data.accounts.any { account ->
+            val type = runCatching { AccountType.valueOf(account.accountType) }
+                .getOrDefault(AccountType.CURRENT)
+            val limit = account.overdraftLimitRials.coerceAtLeast(0L)
+            account.overdraftLimitRials < 0L ||
+                account.overdraftRateBps !in 0..10_000 ||
+                (account.balanceRials < 0L && (type != AccountType.CURRENT || account.balanceRials < -limit))
+        }
+        if (badOverdraft) {
+            throw ir.hesabyar.app.domain.backup.BackupFormatException(
+                "اطلاعات اضافه برداشت حساب در فایل پشتیبان معتبر نیست.",
+            )
         }
     }
 

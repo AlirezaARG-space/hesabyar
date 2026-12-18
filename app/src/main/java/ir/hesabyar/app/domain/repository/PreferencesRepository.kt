@@ -1,6 +1,7 @@
 package ir.hesabyar.app.domain.repository
 
 import ir.hesabyar.app.domain.model.DetectedSender
+import ir.hesabyar.app.domain.model.IncomeType
 import ir.hesabyar.app.domain.security.LockSecret
 import ir.hesabyar.app.util.AmountUnit
 import ir.hesabyar.app.util.AppThemeMode
@@ -75,6 +76,14 @@ interface PreferencesRepository {
      * first launch. The insight can move forward from here but never before it.
      */
     val insightStartMonth: StateFlow<String?>
+
+    /** Employment/income style chosen at onboarding or in Settings; null until set. */
+    val incomeType: StateFlow<IncomeType?>
+
+    /** Fixed monthly salary (employee) or average monthly income (freelancer), in Rials. */
+    val monthlyIncomeRials: StateFlow<Long>
+
+    fun setIncomeProfile(type: IncomeType?, monthlyIncomeRials: Long)
 
     fun setAmountUnit(unit: AmountUnit)
 

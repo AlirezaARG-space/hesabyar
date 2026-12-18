@@ -2,6 +2,7 @@ package ir.hesabyar.app.data.repository
 
 import android.content.SharedPreferences
 import ir.hesabyar.app.domain.model.DetectedSender
+import ir.hesabyar.app.domain.model.IncomeType
 import ir.hesabyar.app.domain.repository.PreferencesRepository
 import ir.hesabyar.app.domain.security.LockSecret
 import ir.hesabyar.app.domain.security.LockSecretHasher
@@ -92,6 +93,28 @@ class PreferencesRepositoryImpl @Inject constructor(
         preferences.getString(KEY_INSIGHT_START_MONTH, null),
     )
     override val insightStartMonth: StateFlow<String?> = _insightStartMonth.asStateFlow()
+
+    private val _incomeType = MutableStateFlow(
+        preferences.getString(KEY_INCOME_TYPE, null)?.let { stored ->
+            runCatching { IncomeType.valueOf(stored) }.getOrNull()
+        },
+    )
+    override val incomeType: StateFlow<IncomeType?> = _incomeType.asStateFlow()
+
+    private val _monthlyIncomeRials = MutableStateFlow(
+        preferences.getLong(KEY_MONTHLY_INCOME_RIALS, 0L),
+    )
+    override val monthlyIncomeRials: StateFlow<Long> = _monthlyIncomeRials.asStateFlow()
+
+    override fun setIncomeProfile(type: IncomeType?, monthlyIncomeRials: Long) {
+        val safeIncome = monthlyIncomeRials.coerceAtLeast(0L)
+        preferences.edit().apply {
+            if (type == null) remove(KEY_INCOME_TYPE) else putString(KEY_INCOME_TYPE, type.name)
+            putLong(KEY_MONTHLY_INCOME_RIALS, safeIncome)
+        }.apply()
+        _incomeType.value = type
+        _monthlyIncomeRials.value = safeIncome
+    }
 
     override fun setAmountUnit(unit: AmountUnit) {
         preferences.edit().putString(KEY_AMOUNT_UNIT, unit.name).apply()
@@ -316,6 +339,8 @@ class PreferencesRepositoryImpl @Inject constructor(
         const val KEY_BUDGET_THRESHOLD_KEYS = "budget_threshold_notified_keys"
         const val KEY_DEBT_REMINDER_KEYS = "debt_reminder_notified_keys"
         const val KEY_INSIGHT_START_MONTH = "insight_start_month"
+        const val KEY_INCOME_TYPE = "income_type"
+        const val KEY_MONTHLY_INCOME_RIALS = "monthly_income_rials"
         const val MAX_DETECTED_SENDERS = 25
         const val MAX_NAME_LENGTH = 40
     }

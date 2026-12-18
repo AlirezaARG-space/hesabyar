@@ -3,6 +3,8 @@
 import ir.hesabyar.app.data.sms.InboxSms
 import ir.hesabyar.app.domain.bank.IranianBanks
 import ir.hesabyar.app.domain.model.Account
+import ir.hesabyar.app.domain.model.AccountType
+import ir.hesabyar.app.domain.model.IncomeType
 import ir.hesabyar.app.domain.sms.SmsSenderIds
 import ir.hesabyar.app.domain.usecase.LoadSmsSenderCandidatesUseCase
 import ir.hesabyar.app.domain.usecase.SaveAccountUseCase
@@ -59,6 +61,14 @@ class OnboardingViewModelTest {
         loadSmsSenderCandidates = LoadSmsSenderCandidatesUseCase(FakeSmsInboxSource(inboxMessages), UnconfinedTestDispatcher()),
     )
 
+    private fun enterIncome(viewModel: OnboardingViewModel, name: String) {
+        viewModel.onNameChange(name)
+        viewModel.continueFromName()
+        viewModel.onIncomeTypeChange(IncomeType.FIXED_SALARY)
+        viewModel.onIncomeInputChange("20000000")
+        viewModel.continueFromIncome()
+    }
+
     @Test
     fun `an empty name keeps the first step`() {
         val viewModel = viewModel()
@@ -70,22 +80,97 @@ class OnboardingViewModelTest {
     }
 
     @Test
-    fun `a name is persisted before the security step`() {
+    fun `a name is persisted before the income step`() {
         val viewModel = viewModel()
 
         viewModel.onNameChange("علی")
         viewModel.continueFromName()
 
-        assertEquals(OnboardingStep.SECURITY, viewModel.uiState.value.step)
+        assertEquals(OnboardingStep.INCOME, viewModel.uiState.value.step)
         assertEquals("علی", preferences.userName.value)
+    }
+
+    @Test
+    fun `the income step requires a type and a positive amount`() {
+        val viewModel = viewModel()
+
+        viewModel.onNameChange("علی")
+        viewModel.continueFromName()
+        viewModel.continueFromIncome()
+        assertEquals(OnboardingStep.INCOME, viewModel.uiState.value.step)
+        assertNotNull(viewModel.uiState.value.error)
+
+        viewModel.onIncomeTypeChange(IncomeType.FLEXIBLE)
+        viewModel.onIncomeInputChange("0")
+        viewModel.continueFromIncome()
+        assertEquals(OnboardingStep.INCOME, viewModel.uiState.value.step)
+
+        viewModel.onIncomeInputChange("15000000")
+        viewModel.continueFromIncome()
+        assertEquals(OnboardingStep.SECURITY, viewModel.uiState.value.step)
+        // 1× average monthly income for a freelancer, pre-filled as an editable suggestion.
+        assertEquals("15000000", viewModel.uiState.value.overdraftLimitInput)
+        assertEquals(150_000_000L, viewModel.uiState.value.parsedOverdraftLimitRials)
+    }
+
+    @Test
+    fun `a fixed salary suggests three months of overdraft credit in Rials`() {
+        val viewModel = viewModel()
+
+        viewModel.onNameChange("علی")
+        viewModel.continueFromName()
+        viewModel.onIncomeTypeChange(IncomeType.FIXED_SALARY)
+        viewModel.onIncomeInputChange("20000000") // 20,000,000 Toman
+        viewModel.continueFromIncome()
+
+        assertEquals(OnboardingStep.SECURITY, viewModel.uiState.value.step)
+        // 3 × 200,000,000 Rials = 600,000,000 Rials = 60,000,000 Toman shown in the form.
+        assertEquals("60000000", viewModel.uiState.value.overdraftLimitInput)
+        assertEquals(600_000_000L, viewModel.uiState.value.parsedOverdraftLimitRials)
+    }
+
+    @Test
+    fun `the income profile is saved when onboarding finishes`() = runTest {
+        val viewModel = viewModel()
+
+        enterIncome(viewModel, "نگار")
+        viewModel.finishSecurityStep(lockEnabled = false)
+        viewModel.onCardNumberChange("6037991234567890")
+        viewModel.onAccountSuffixChange("54321")
+        viewModel.onSmsSenderIdsChange("09830009417")
+        // The suggested ceiling can be replaced or cleared (0 = no overdraft).
+        viewModel.onOverdraftLimitChange("")
+        viewModel.saveFirstAccount()
+        viewModel.finishOnboarding()
+
+        assertEquals(IncomeType.FIXED_SALARY, preferences.incomeType.value)
+        assertEquals(200_000_000L, preferences.monthlyIncomeRials.value)
+        assertEquals(0L, accounts.stored().single().overdraftLimitRials)
+        assertEquals(AccountType.CURRENT, accounts.stored().single().accountType)
+    }
+
+    @Test
+    fun `a non-current first account stores its type without an overdraft limit`() = runTest {
+        val viewModel = viewModel()
+
+        enterIncome(viewModel, "سینا")
+        viewModel.onAccountTypeChange(AccountType.QARZ_AL_HASANEH)
+        viewModel.finishSecurityStep(lockEnabled = false)
+        viewModel.onCardNumberChange("6037991234567890")
+        viewModel.onAccountSuffixChange("54321")
+        viewModel.onSmsSenderIdsChange("09830009417")
+        viewModel.saveFirstAccount()
+
+        val stored = accounts.stored().single()
+        assertEquals(AccountType.QARZ_AL_HASANEH, stored.accountType)
+        assertEquals(0L, stored.overdraftLimitRials)
     }
 
     @Test
     fun `a fresh install continues to the first account step`() {
         val viewModel = viewModel()
 
-        viewModel.onNameChange("سارا")
-        viewModel.continueFromName()
+        enterIncome(viewModel, "سارا")
         viewModel.configureLock("secret6", biometric = false, pattern = null)
 
         assertEquals(OnboardingStep.ACCOUNT, viewModel.uiState.value.step)
@@ -128,6 +213,9 @@ class OnboardingViewModelTest {
 
         viewModel.onNameChange("سحر")
         viewModel.continueFromName()
+        viewModel.onIncomeTypeChange(IncomeType.FIXED_SALARY)
+        viewModel.onIncomeInputChange("20000000")
+        viewModel.continueFromIncome()
         assertFalse(
             viewModel.configureLock(
                 password = "123",
@@ -156,8 +244,7 @@ class OnboardingViewModelTest {
         )
         val viewModel = viewModel()
 
-        viewModel.onNameChange("رضا")
-        viewModel.continueFromName()
+        enterIncome(viewModel, "رضا")
         viewModel.finishSecurityStep(lockEnabled = false)
 
         assertEquals(OnboardingStep.READY, viewModel.uiState.value.step)
@@ -170,8 +257,7 @@ class OnboardingViewModelTest {
     fun `an invalid card is rejected without storing an account`() = runTest {
         val viewModel = viewModel()
 
-        viewModel.onNameChange("مینا")
-        viewModel.continueFromName()
+        enterIncome(viewModel, "مینا")
         viewModel.finishSecurityStep(lockEnabled = false)
         viewModel.onCardNumberChange("1234")
         viewModel.onAccountSuffixChange("54321")
@@ -186,8 +272,7 @@ class OnboardingViewModelTest {
     fun `the first account is stored and the flow reaches ready`() = runTest {
         val viewModel = viewModel()
 
-        viewModel.onNameChange("نگار")
-        viewModel.continueFromName()
+        enterIncome(viewModel, "نگار")
         viewModel.configureLock("secret6", biometric = false, pattern = null)
         viewModel.onCardNumberChange("6037991234567890")
         viewModel.onAccountSuffixChange("54321")
@@ -210,8 +295,7 @@ class OnboardingViewModelTest {
     fun `finishing marks onboarding complete and never touches the account list`() = runTest {
         val viewModel = viewModel()
 
-        viewModel.onNameChange("بهرام")
-        viewModel.continueFromName()
+        enterIncome(viewModel, "بهرام")
         viewModel.configureLock("secret6", biometric = false, pattern = null)
         viewModel.onCardNumberChange("6037991234567890")
         viewModel.onAccountSuffixChange("54321")
@@ -236,17 +320,23 @@ class OnboardingViewModelTest {
         assertEquals(OnboardingStep.NAME, viewModel.uiState.value.step)
 
         viewModel.continueFromName()
+        assertEquals(OnboardingStep.INCOME, viewModel.uiState.value.step)
+        viewModel.onIncomeTypeChange(IncomeType.FLEXIBLE)
+        viewModel.onIncomeInputChange("10000000")
+        viewModel.continueFromIncome()
         viewModel.finishSecurityStep(lockEnabled = false)
         viewModel.backToSecurity()
         assertEquals(OnboardingStep.SECURITY, viewModel.uiState.value.step)
+
+        viewModel.backToIncome()
+        assertEquals(OnboardingStep.INCOME, viewModel.uiState.value.step)
     }
 
     @Test
     fun `the first account stores sender ids and syncs before continuing`() = runTest {
         val viewModel = viewModel()
 
-        viewModel.onNameChange("لیلا")
-        viewModel.continueFromName()
+        enterIncome(viewModel, "لیلا")
         viewModel.finishSecurityStep(lockEnabled = false)
         viewModel.onCardNumberChange("6037991234567890")
         viewModel.onAccountSuffixChange("54321")
@@ -274,8 +364,7 @@ class OnboardingViewModelTest {
     fun `a denied permission saves the account without syncing`() = runTest {
         val viewModel = viewModel()
 
-        viewModel.onNameChange("حسین")
-        viewModel.continueFromName()
+        enterIncome(viewModel, "حسین")
         viewModel.finishSecurityStep(lockEnabled = false)
         viewModel.onCardNumberChange("6037991234567890")
         viewModel.onAccountSuffixChange("54321")
@@ -291,8 +380,7 @@ class OnboardingViewModelTest {
     fun `skipping the account step reaches ready without adding an account`() {
         val viewModel = viewModel()
 
-        viewModel.onNameChange("مریم")
-        viewModel.continueFromName()
+        enterIncome(viewModel, "مریم")
         viewModel.finishSecurityStep(lockEnabled = false)
         viewModel.skipAccount()
 
@@ -306,8 +394,7 @@ class OnboardingViewModelTest {
     fun `saving the first account without an SMS sender id is rejected`() = runTest {
         val viewModel = viewModel()
 
-        viewModel.onNameChange("علی")
-        viewModel.continueFromName()
+        enterIncome(viewModel, "علی")
         viewModel.finishSecurityStep(lockEnabled = false)
         viewModel.onCardNumberChange("6037991234567890")
         viewModel.onAccountSuffixChange("54321")
@@ -322,8 +409,7 @@ class OnboardingViewModelTest {
     fun `a card-less first account is saved after choosing a bank`() = runTest {
         val viewModel = viewModel()
 
-        viewModel.onNameChange("علی")
-        viewModel.continueFromName()
+        enterIncome(viewModel, "علی")
         viewModel.finishSecurityStep(lockEnabled = false)
         viewModel.onBankSelected(IranianBanks.byName("بانک ملت")!!)
         viewModel.onAccountSuffixChange("54321")
@@ -342,8 +428,7 @@ class OnboardingViewModelTest {
     fun `a card-less first account without a chosen bank is rejected`() = runTest {
         val viewModel = viewModel()
 
-        viewModel.onNameChange("علی")
-        viewModel.continueFromName()
+        enterIncome(viewModel, "علی")
         viewModel.finishSecurityStep(lockEnabled = false)
         viewModel.onAccountSuffixChange("54321")
         viewModel.onSmsSenderIdsChange("09830009417")

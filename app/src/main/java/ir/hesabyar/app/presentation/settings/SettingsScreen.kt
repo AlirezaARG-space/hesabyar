@@ -37,6 +37,7 @@ import androidx.compose.material.icons.outlined.Payments
 import androidx.compose.material.icons.outlined.Restore
 import androidx.compose.material.icons.outlined.Security
 import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.Work
 import androidx.compose.material.icons.outlined.Sms
 import androidx.compose.material.icons.outlined.Sync
 import androidx.compose.material3.AlertDialog
@@ -53,6 +54,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuAnchorType
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -75,18 +77,23 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ir.hesabyar.app.BuildConfig
+import ir.hesabyar.app.domain.credit.OverdraftPolicy
 import ir.hesabyar.app.domain.model.Account
 import ir.hesabyar.app.domain.model.DetectedSender
+import ir.hesabyar.app.domain.model.IncomeType
 import ir.hesabyar.app.presentation.components.AppTopBar
 import ir.hesabyar.app.presentation.components.IconTile
 import ir.hesabyar.app.presentation.components.cardLabel
 import ir.hesabyar.app.presentation.components.icon
 import ir.hesabyar.app.presentation.components.toPersianSummary
 import ir.hesabyar.app.presentation.theme.AppAccents
+import ir.hesabyar.app.presentation.theme.privateMoney
 import ir.hesabyar.app.presentation.security.AppLockSetupDialog
 import ir.hesabyar.app.presentation.security.BiometricAuthenticator
 import ir.hesabyar.app.presentation.security.NewPasswordDialog
@@ -96,7 +103,9 @@ import ir.hesabyar.app.presentation.security.findFragmentActivity
 import ir.hesabyar.app.util.AmountUnit
 import ir.hesabyar.app.util.AppThemeMode
 import ir.hesabyar.app.util.JalaliDate
+import ir.hesabyar.app.util.MoneyFormatter
 import ir.hesabyar.app.util.PersianDigits
+import ir.hesabyar.app.util.ThousandsSeparatorVisualTransformation
 import ir.hesabyar.app.util.UiMoney
 import ir.hesabyar.app.util.hasSmsPermissions
 
@@ -118,6 +127,8 @@ fun SettingsScreen(
     val patternUnlockEnabled by viewModel.patternUnlockEnabled.collectAsStateWithLifecycle()
     val privacyMode by viewModel.privacyMode.collectAsStateWithLifecycle()
     val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
+    val incomeType by viewModel.incomeType.collectAsStateWithLifecycle()
+    val monthlyIncomeRials by viewModel.monthlyIncomeRials.collectAsStateWithLifecycle()
     val backupState by viewModel.backupState.collectAsStateWithLifecycle()
 
     val snackbarHostState = remember { SnackbarHostState() }
@@ -129,6 +140,7 @@ fun SettingsScreen(
     var showNewPassword by remember { mutableStateOf(false) }
     var showPatternSetup by remember { mutableStateOf(false) }
     var showRecoveredPassword by remember { mutableStateOf(false) }
+    var showIncomeDialog by remember { mutableStateOf(false) }
 
     LaunchedEffect(viewModel) {
         viewModel.messages.collect { message -> snackbarHostState.showSnackbar(message) }
@@ -251,6 +263,13 @@ fun SettingsScreen(
                 onIgnore = viewModel::forgetSender,
             )
 
+            IncomeProfileCard(
+                type = incomeType,
+                monthlyIncomeRials = monthlyIncomeRials,
+                unit = amountUnit,
+                onEdit = { showIncomeDialog = true },
+            )
+
             UnitCard(
                 selected = amountUnit,
                 onSelect = viewModel::setAmountUnit,
@@ -263,6 +282,19 @@ fun SettingsScreen(
                 accent = AppAccents.Slate,
             )
         }
+    }
+
+    if (showIncomeDialog) {
+        IncomeProfileDialog(
+            initialType = incomeType,
+            initialIncomeRials = monthlyIncomeRials,
+            unit = amountUnit,
+            onDismiss = { showIncomeDialog = false },
+            onSave = { type, incomeRials ->
+                viewModel.setIncomeProfile(type, incomeRials)
+                showIncomeDialog = false
+            },
+        )
     }
 
     if (showLockSetup) {
@@ -676,6 +708,175 @@ private fun SmsAutomationCard(
             }
         }
     }
+}
+
+@Composable
+private fun IncomeProfileCard(
+    type: IncomeType?,
+    monthlyIncomeRials: Long,
+    unit: AmountUnit,
+    onEdit: () -> Unit,
+) {
+    val suggestion = OverdraftPolicy.suggestedLimitRials(type, monthlyIncomeRials)
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.surface,
+        tonalElevation = 1.dp,
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                IconTile(
+                    icon = Icons.Outlined.Work,
+                    accent = AppAccents.Emerald,
+                    size = 40.dp,
+                )
+                Spacer(Modifier.width(12.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "شغل و درآمد ماهانه",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    Text(
+                        text = when {
+                            type == null || monthlyIncomeRials <= 0L ->
+                                "هنوز ثبت نشده؛ برای پیشنهاد سقف اضافه برداشت حساب جاری آن را وارد کنید."
+                            else ->
+                                "${type.labelFa} • ${privateMoney(monthlyIncomeRials, unit)} در ماه"
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                TextButton(onClick = onEdit) {
+                    Text(if (type == null) "ثبت" else "ویرایش")
+                }
+            }
+            if (type != null && monthlyIncomeRials > 0L) {
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    text = "پیشنهاد سقف اضافه برداشت: ${privateMoney(suggestion, unit)} " +
+                        "(${OverdraftPolicy.suggestionFactorFa(type)}) — فقط یک پیشنهاد قابل ویرایش است.",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun IncomeProfileDialog(
+    initialType: IncomeType?,
+    initialIncomeRials: Long,
+    unit: AmountUnit,
+    onDismiss: () -> Unit,
+    onSave: (IncomeType, Long) -> Unit,
+) {
+    var type by remember { mutableStateOf(initialType) }
+    var incomeInput by remember {
+        mutableStateOf(
+            if (initialIncomeRials > 0L) {
+                MoneyFormatter.toUnitValue(initialIncomeRials, unit).takeIf { it > 0L }?.toString().orEmpty()
+            } else {
+                ""
+            },
+        )
+    }
+    val parsed = MoneyFormatter.parseToRials(incomeInput, unit)
+    val valid = type != null && parsed != null && parsed > 0L
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("شغل و درآمد ماهانه") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = "این اطلاعات فقط روی همین گوشی می‌ماند و برای پیشنهاد سقف اضافه برداشت حساب جاری استفاده می‌شود؛ سقف واقعی را بانک تعیین می‌کند.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                IncomeType.entries.forEach { option ->
+                    val selected = option == type
+                    Surface(
+                        onClick = { type = option },
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(14.dp),
+                        color = if (selected) {
+                            MaterialTheme.colorScheme.primaryContainer
+                        } else {
+                            MaterialTheme.colorScheme.surface
+                        },
+                        tonalElevation = if (selected) 0.dp else 1.dp,
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            RadioButton(selected = selected, onClick = null)
+                            Spacer(Modifier.width(8.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = option.labelFa,
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.SemiBold,
+                                )
+                                Text(
+                                    text = option.descriptionFa,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
+                    }
+                }
+                OutlinedTextField(
+                    value = incomeInput,
+                    onValueChange = { value ->
+                        incomeInput = PersianDigits.normalize(value).filter { it.isDigit() }.take(15)
+                    },
+                    label = {
+                        Text(
+                            when (type) {
+                                IncomeType.FIXED_SALARY -> "حقوق ثابت ماهانه (${unit.labelFa})"
+                                IncomeType.FLEXIBLE -> "میانگین درآمد ماهانه (${unit.labelFa})"
+                                null -> "درآمد ماهانه (${unit.labelFa})"
+                            },
+                        )
+                    },
+                    suffix = { Text(unit.labelFa) },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    visualTransformation = ThousandsSeparatorVisualTransformation(),
+                    colors = appTextFieldColors(),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                if (valid) {
+                    val suggestion = OverdraftPolicy.suggestedLimitRials(type, parsed ?: 0L)
+                    Text(
+                        text = "پیشنهاد سقف اضافه برداشت: ${privateMoney(suggestion, unit)} " +
+                            "(${OverdraftPolicy.suggestionFactorFa(type)})",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = { if (valid) onSave(type!!, parsed ?: 0L) },
+                enabled = valid,
+            ) {
+                Text("ذخیره")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("انصراف")
+            }
+        },
+    )
 }
 
 @Composable

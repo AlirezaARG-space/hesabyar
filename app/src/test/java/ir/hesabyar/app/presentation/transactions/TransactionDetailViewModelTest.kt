@@ -2,6 +2,7 @@ package ir.hesabyar.app.presentation.transactions
 
 import androidx.lifecycle.SavedStateHandle
 import ir.hesabyar.app.domain.model.Account
+import ir.hesabyar.app.domain.model.AccountType
 import ir.hesabyar.app.domain.model.Debt
 import ir.hesabyar.app.domain.model.DebtKind
 import ir.hesabyar.app.domain.model.Transaction
@@ -23,6 +24,8 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
@@ -69,20 +72,19 @@ class TransactionDetailViewModelTest {
             timestamp = 1_700_000_000_000L,
         ),
         debts: List<Debt> = listOf(debt(1L), debt(2L)),
+        accountList: List<Account> = listOf(
+            Account(
+                id = 1L,
+                bankName = "بانک ملی ایران",
+                cardNumber = "6037990000001234",
+                balanceRials = 5_000_000L,
+                colorHex = "#123456",
+            ),
+        ),
     ): Harness {
         val transactions = FakeTransactionRepository()
         transactions.add(transaction)
-        val accounts = FakeAccountRepository(
-            listOf(
-                Account(
-                    id = 1L,
-                    bankName = "بانک ملی ایران",
-                    cardNumber = "6037990000001234",
-                    balanceRials = 5_000_000L,
-                    colorHex = "#123456",
-                ),
-            ),
-        )
+        val accounts = FakeAccountRepository(accountList)
         val categories = FakeCategoryRepository()
         val links = FakeDebtLinkRepository()
         val viewModel = TransactionDetailViewModel(
@@ -241,5 +243,66 @@ class TransactionDetailViewModelTest {
         h.viewModel.unlinkDebt()
         state = h.viewModel.uiState.first { it.linkMessage != null }
         assertEquals("این تراکنش به بدهی‌ای وصل نیست.", state.linkMessage)
+    }
+
+    @Test
+    fun `deleting an income that would overdraw a non-current account is refused`() = runTest {
+        val h = build(
+            transaction = Transaction(
+                id = 20L,
+                accountId = 1L,
+                type = TransactionType.INCOME,
+                amountRials = 2_000_000L,
+                timestamp = 1_700_000_000_000L,
+            ),
+            accountList = listOf(
+                Account(
+                    id = 1L,
+                    bankName = "بانک ملی ایران",
+                    cardNumber = "6037990000001234",
+                    balanceRials = 1_000_000L,
+                    colorHex = "#123456",
+                    accountType = AccountType.SHORT_TERM,
+                ),
+            ),
+        )
+        h.viewModel.uiState.first { it.transaction != null }
+
+        h.viewModel.delete()
+
+        val state = h.viewModel.uiState.first { it.error != null }
+        assertTrue(state.error!!.contains("حذف این تراکنش ممکن نیست"))
+        assertFalse(state.deleted)
+    }
+
+    @Test
+    fun `deleting an income within the overdraft ceiling is allowed`() = runTest {
+        val h = build(
+            transaction = Transaction(
+                id = 20L,
+                accountId = 1L,
+                type = TransactionType.INCOME,
+                amountRials = 2_000_000L,
+                timestamp = 1_700_000_000_000L,
+            ),
+            accountList = listOf(
+                Account(
+                    id = 1L,
+                    bankName = "بانک ملی ایران",
+                    cardNumber = "6037990000001234",
+                    balanceRials = 1_000_000L,
+                    colorHex = "#123456",
+                    accountType = AccountType.CURRENT,
+                    overdraftLimitRials = 2_000_000L,
+                ),
+            ),
+        )
+        h.viewModel.uiState.first { it.transaction != null }
+
+        h.viewModel.delete()
+
+        val state = h.viewModel.uiState.first { it.deleted }
+        assertTrue(state.deleted)
+        assertNull(state.error)
     }
 }

@@ -213,6 +213,41 @@ class BackupJsonTest {
         assertEquals(1, decodedLegacy.accounts.size)
     }
 
+    @Test
+    fun `account types and overdraft settings round trip and legacy backups use defaults`() {
+        val typed = snapshot.copy(
+            accounts = listOf(
+                snapshot.accounts.single().copy(
+                    accountType = "CURRENT",
+                    overdraftLimitRials = 600_000_000L,
+                    overdraftRateBps = 2450,
+                ),
+            ),
+        )
+        val decodedTyped = BackupJson.decode(BackupJson.encode(typed))
+        val typedAccount = decodedTyped.accounts.single()
+        assertEquals("CURRENT", typedAccount.accountType)
+        assertEquals(600_000_000L, typedAccount.overdraftLimitRials)
+        assertEquals(2450, typedAccount.overdraftRateBps)
+
+        val withOverdraft = BackupJson.encode(snapshot)
+        val withoutOverdraft = withOverdraft
+            .replace(Regex(",\\s*\"accountType\":\\s*\"[^\"]*\""), "")
+            .replace(Regex(",\\s*\"overdraftLimitRials\":\\s*-?\\d+"), "")
+            .replace(Regex(",\\s*\"overdraftRateBps\":\\s*\\d+"), "")
+            .replace(Regex("\"checksum\": \"[0-9a-f]+\""), "\"checksum\": \"\"")
+        val legacy = withoutOverdraft.replace(
+            "\"checksum\": \"\"",
+            "\"checksum\": \"${sha256(withoutOverdraft)}\"",
+        )
+
+        val decodedLegacy = BackupJson.decode(legacy)
+        val legacyAccount = decodedLegacy.accounts.single()
+        assertEquals("CURRENT", legacyAccount.accountType)
+        assertEquals(0L, legacyAccount.overdraftLimitRials)
+        assertEquals(2400, legacyAccount.overdraftRateBps)
+    }
+
     private fun sha256(text: String) = MessageDigest.getInstance("SHA-256")
         .digest(text.toByteArray())
         .joinToString("") { "%02x".format(it) }

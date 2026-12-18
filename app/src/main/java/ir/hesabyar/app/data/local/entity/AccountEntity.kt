@@ -4,6 +4,8 @@ import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
+import ir.hesabyar.app.domain.model.AccountType
+import ir.hesabyar.app.domain.model.DEFAULT_OVERDRAFT_RATE_BPS
 
 @Entity(
     tableName = "accounts",
@@ -33,4 +35,13 @@ data class AccountEntity(
     val monthlyBudgetRials: Long? = null,
     /** Free-form badge such as «حساب پس‌انداز» shown on the budget page. */
     val budgetTag: String? = null,
+    /** جاری / کوتاه‌مدت / قرض‌الحسنه (v11). Existing rows default to جاری. */
+    @ColumnInfo(defaultValue = "CURRENT")
+    val accountType: AccountType = AccountType.CURRENT,
+    /** Agreed overdraft ceiling in Rials for current accounts (v11). */
+    @ColumnInfo(defaultValue = "0")
+    val overdraftLimitRials: Long = 0L,
+    /** Annual overdraft profit rate in basis points: 2400 = 24.00% (v11). */
+    @ColumnInfo(defaultValue = "2400")
+    val overdraftRateBps: Int = DEFAULT_OVERDRAFT_RATE_BPS,
 )

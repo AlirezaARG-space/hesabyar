@@ -2,6 +2,7 @@ package ir.hesabyar.app.domain.usecase
 
 import ir.hesabyar.app.domain.error.TransactionValidationException
 import ir.hesabyar.app.domain.model.Account
+import ir.hesabyar.app.domain.model.AccountType
 import ir.hesabyar.app.domain.model.Transaction
 import ir.hesabyar.app.domain.model.TransactionType
 import ir.hesabyar.app.testutil.FakeAccountRepository
@@ -151,5 +152,92 @@ class TransferAndEditTransactionTest {
         assertEquals(700_000L, stored.amountRials)
         assertEquals("ویرایش شد", stored.description)
         assertEquals("abc123", stored.rawSmsHash)
+    }
+
+    @Test
+    fun `editing an expense respects the current account overdraft ceiling`() = runTest {
+        val current = source.copy(
+            balanceRials = 5_000_000L,
+            accountType = AccountType.CURRENT,
+            overdraftLimitRials = 3_000_000L,
+        )
+        val original = Transaction(
+            id = 9L,
+            accountId = current.id,
+            type = TransactionType.EXPENSE,
+            amountRials = 1_000_000L,
+            timestamp = 1_700_000_000_000L,
+        )
+        val (_, updateTransaction, repository) = fixture(
+            accounts = listOf(current, target),
+            transactions = listOf(original),
+        )
+        val draftAtCeiling = TransactionDraft(
+            accountId = current.id,
+            type = TransactionType.EXPENSE,
+            amountRials = 9_000_000L,
+            categoryId = null,
+            timestamp = original.timestamp,
+        )
+
+        // 5M current balance includes the old 1M expense: 5M + 1M - 9M = -3M, exactly the ceiling.
+        updateTransaction(original.id, draftAtCeiling)
+        assertEquals(9_000_000L, repository.getById(original.id)!!.amountRials)
+
+        // One Rial beyond the ceiling is rejected; the stored row keeps its previous amount.
+        val usedUp = source.copy(
+            balanceRials = -3_000_000L,
+            accountType = AccountType.CURRENT,
+            overdraftLimitRials = 3_000_000L,
+        )
+        val existing = original.copy(amountRials = 9_000_000L)
+        val (_, updateBlocked, blockedRepository) = fixture(
+            accounts = listOf(usedUp, target),
+            transactions = listOf(existing),
+        )
+        val error = runCatching {
+            updateBlocked(
+                existing.id,
+                draftAtCeiling.copy(amountRials = 9_000_001L),
+            )
+        }.exceptionOrNull()
+        assertTrue(error is TransactionValidationException)
+        assertEquals(9_000_000L, blockedRepository.getById(existing.id)!!.amountRials)
+    }
+
+    @Test
+    fun `editing an expense cannot overdraw a non-current account`() = runTest {
+        val savings = source.copy(
+            balanceRials = 5_000_000L,
+            accountType = AccountType.SHORT_TERM,
+            overdraftLimitRials = 50_000_000L,
+        )
+        val original = Transaction(
+            id = 9L,
+            accountId = savings.id,
+            type = TransactionType.EXPENSE,
+            amountRials = 1_000_000L,
+            timestamp = 1_700_000_000_000L,
+        )
+        val (_, updateTransaction, repository) = fixture(
+            accounts = listOf(savings, target),
+            transactions = listOf(original),
+        )
+
+        // 5M + 1M - 6,000,001 = -1 Rial -> rejected even though a stale ceiling is set.
+        val error = runCatching {
+            updateTransaction(
+                original.id,
+                TransactionDraft(
+                    accountId = savings.id,
+                    type = TransactionType.EXPENSE,
+                    amountRials = 6_000_001L,
+                    categoryId = null,
+                    timestamp = original.timestamp,
+                ),
+            )
+        }.exceptionOrNull()
+        assertTrue(error is TransactionValidationException)
+        assertEquals(1_000_000L, repository.getById(original.id)!!.amountRials)
     }
 }

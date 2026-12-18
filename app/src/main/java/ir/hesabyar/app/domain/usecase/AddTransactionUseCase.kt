@@ -1,5 +1,7 @@
 package ir.hesabyar.app.domain.usecase
 
+import ir.hesabyar.app.domain.credit.OverdraftPolicy
+import ir.hesabyar.app.domain.error.TransactionValidationException
 import ir.hesabyar.app.domain.model.Transaction
 import ir.hesabyar.app.domain.model.TransactionType
 import ir.hesabyar.app.domain.repository.AccountRepository
@@ -27,6 +29,15 @@ class AddTransactionUseCase @Inject constructor(
 ) {
     suspend operator fun invoke(draft: TransactionDraft): Long {
         val resolved = resolveDraft(draft, accountRepository, categoryRepository)
+        val source = accountRepository.getAccount(resolved.accountId)
+            ?: throw TransactionValidationException("حساب انتخاب‌شده پیدا نشد.")
+        // Only a جاری account may go negative (within its agreed ceiling); کوتاه‌مدت and
+        // قرض‌الحسنه accounts must keep a non-negative balance.
+        if (draft.type != TransactionType.INCOME) {
+            OverdraftPolicy.violationMessage(source, source.balanceRials - draft.amountRials)?.let { message ->
+                throw TransactionValidationException(message)
+            }
+        }
         return transactionRepository.add(
             Transaction(
                 accountId = resolved.accountId,

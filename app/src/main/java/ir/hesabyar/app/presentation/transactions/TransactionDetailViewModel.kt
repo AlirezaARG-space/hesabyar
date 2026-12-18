@@ -4,6 +4,8 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import ir.hesabyar.app.domain.credit.OverdraftPolicy
+import ir.hesabyar.app.domain.ledger.BalanceDeltas
 import ir.hesabyar.app.domain.model.Account
 import ir.hesabyar.app.domain.model.Category
 import ir.hesabyar.app.domain.model.Debt
@@ -60,13 +62,18 @@ data class TransactionDetailUiState(
         get() = accounts.filter { it.isActive && it.id != selectedAccountId }
     val sourceBalanceRials: Long
         get() = accounts.firstOrNull { it.id == selectedAccountId }?.balanceRials ?: 0L
+
+    /** Balance plus any remaining overdraft credit on a current account. */
+    val sourceAvailableRials: Long
+        get() = accounts.firstOrNull { it.id == selectedAccountId }
+            ?.let { OverdraftPolicy.availableSpendRials(it) } ?: 0L
 }
 
 @HiltViewModel
 class TransactionDetailViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     private val transactionRepository: TransactionRepository,
-    accountRepository: AccountRepository,
+    private val accountRepository: AccountRepository,
     categoryRepository: CategoryRepository,
     preferencesRepository: PreferencesRepository,
     private val updateTransaction: UpdateTransactionUseCase,
@@ -288,6 +295,25 @@ class TransactionDetailViewModel @Inject constructor(
         val transaction = _uiState.value.transaction ?: return
         viewModelScope.launch {
             try {
+                // Deleting an income/transfer-in lowers a balance; refuse if that would break
+                // the account's overdraft rules.
+                val accountsById = _uiState.value.accounts.associateBy { it.id }
+                val deltasByAccount = BalanceDeltas.forTransaction(transaction)
+                    .groupBy { it.accountId }
+                    .mapValues { (_, deltas) -> deltas.sumOf { it.deltaRials } }
+                for ((accountId, delta) in deltasByAccount) {
+                    if (delta < 0L) continue
+                    val account = accountsById[accountId]
+                        ?: accountRepository.getAccount(accountId)
+                        ?: continue
+                    val projected = account.balanceRials - delta
+                    OverdraftPolicy.violationMessage(account, projected)?.let { message ->
+                        _uiState.update {
+                            it.copy(error = "حذف این تراکنش ممکن نیست: $message")
+                        }
+                        return@launch
+                    }
+                }
                 transactionRepository.delete(transaction)
                 _uiState.update { it.copy(deleted = true) }
             } catch (cancelled: CancellationException) {

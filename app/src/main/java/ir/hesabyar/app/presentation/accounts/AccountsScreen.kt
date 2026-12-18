@@ -49,6 +49,8 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ir.hesabyar.app.domain.model.Account
+import ir.hesabyar.app.domain.model.AccountType
+import ir.hesabyar.app.presentation.components.accent
 import ir.hesabyar.app.presentation.components.AppTopBar
 import ir.hesabyar.app.presentation.components.BankLogo
 import ir.hesabyar.app.presentation.components.EmptyState
@@ -330,6 +332,45 @@ private fun AccountListRow(
                         )
                     }
                 }
+                Spacer(Modifier.height(4.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Surface(
+                        shape = RoundedCornerShape(50),
+                        color = account.accountType.accent().copy(alpha = 0.14f),
+                    ) {
+                        Text(
+                            text = account.accountType.labelFa,
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = account.accountType.accent(),
+                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 1.dp),
+                        )
+                    }
+                    if (account.accountType == AccountType.CURRENT &&
+                        account.overdraftLimitRials > 0L
+                    ) {
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            text = if (account.balanceRials < 0L) {
+                                "بدهی اضافه برداشت: ${privateDigits(-account.balanceRials, amountUnit)} ${
+                                    amountUnit.labelFa
+                                } از سقف ${privateDigits(account.overdraftLimitRials, amountUnit)}"
+                            } else {
+                                "سقف اضافه برداشت: ${privateDigits(account.overdraftLimitRials, amountUnit)} ${
+                                    amountUnit.labelFa
+                                }"
+                            },
+                            style = MaterialTheme.typography.labelSmall,
+                            color = if (account.balanceRials < 0L) {
+                                MaterialTheme.colorScheme.error
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            },
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
             }
             Spacer(Modifier.width(8.dp))
             Column(horizontalAlignment = Alignment.End) {
@@ -337,12 +378,20 @@ private fun AccountListRow(
                     text = privateDigits(account.balanceRials, amountUnit),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface,
+                    color = if (account.balanceRials < 0L) {
+                        MaterialTheme.colorScheme.error
+                    } else {
+                        MaterialTheme.colorScheme.onSurface
+                    },
                 )
                 Text(
-                    text = amountUnit.labelFa,
+                    text = if (account.balanceRials < 0L) "بدهی (${amountUnit.labelFa})" else amountUnit.labelFa,
                     style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = if (account.balanceRials < 0L) {
+                        MaterialTheme.colorScheme.error
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
                 )
             }
             Spacer(Modifier.width(6.dp))

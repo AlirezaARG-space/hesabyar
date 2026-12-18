@@ -5,8 +5,12 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import ir.hesabyar.app.domain.bank.IranianBanks
+import ir.hesabyar.app.domain.credit.OverdraftPolicy
 import ir.hesabyar.app.domain.model.Account
+import ir.hesabyar.app.domain.model.AccountType
 import ir.hesabyar.app.domain.model.BankInfo
+import ir.hesabyar.app.domain.model.DEFAULT_OVERDRAFT_RATE_BPS
+import ir.hesabyar.app.domain.model.IncomeType
 import ir.hesabyar.app.domain.model.SmsSenderCandidate
 import ir.hesabyar.app.domain.repository.AccountRepository
 import ir.hesabyar.app.domain.repository.PreferencesRepository
@@ -39,13 +43,42 @@ data class AccountFormUiState(
     val senderCandidates: List<SmsSenderCandidate> = emptyList(),
     val candidatesLoaded: Boolean = false,
     val isLoadingCandidates: Boolean = false,
+    val accountType: AccountType = AccountType.CURRENT,
+    val overdraftLimitInput: String = "",
+    val overdraftRateInput: String = OverdraftPolicy.formatRatePercent(DEFAULT_OVERDRAFT_RATE_BPS),
+    /** Income profile used only to suggest an overdraft ceiling; editable per account. */
+    val incomeType: IncomeType? = null,
+    val profileMonthlyIncomeRials: Long = 0L,
     val isActive: Boolean = true,
     val isSaving: Boolean = false,
     val error: String? = null,
     val saved: Boolean = false,
     val deleted: Boolean = false,
     val amountUnit: AmountUnit = AmountUnit.TOMAN,
-)
+) {
+    /** Suggested overdraft ceiling from the saved income profile (0 when unknown). */
+    val suggestedOverdraftLimitRials: Long
+        get() = OverdraftPolicy.suggestedLimitRials(incomeType, profileMonthlyIncomeRials)
+
+    val suggestionFactorFa: String
+        get() = OverdraftPolicy.suggestionFactorFa(incomeType)
+
+    /** Limit entered in the form converted to Rials (blank = no overdraft). */
+    val parsedOverdraftLimitRials: Long
+        get() = if (overdraftLimitInput.isBlank()) {
+            0L
+        } else {
+            MoneyFormatter.parseToRials(overdraftLimitInput, amountUnit) ?: 0L
+        }
+
+    /** Rate entered in the form in basis points, falling back to the default when blank. */
+    val parsedOverdraftRateBps: Int
+        get() = if (overdraftRateInput.isBlank()) {
+            DEFAULT_OVERDRAFT_RATE_BPS
+        } else {
+            OverdraftPolicy.parseRateBps(overdraftRateInput) ?: DEFAULT_OVERDRAFT_RATE_BPS
+        }
+}
 
 @HiltViewModel
 class AccountFormViewModel @Inject constructor(
@@ -65,6 +98,8 @@ class AccountFormViewModel @Inject constructor(
             isEditing = accountId > 0L,
             isLoading = accountId > 0L,
             amountUnit = preferencesRepository.amountUnit.value,
+            incomeType = preferencesRepository.incomeType.value,
+            profileMonthlyIncomeRials = preferencesRepository.monthlyIncomeRials.value,
         ),
     )
     val uiState = _uiState.asStateFlow()
@@ -85,6 +120,16 @@ class AccountFormViewModel @Inject constructor(
                 }
             }
         }
+        viewModelScope.launch {
+            preferencesRepository.incomeType.collect { type ->
+                _uiState.update { it.copy(incomeType = type) }
+            }
+        }
+        viewModelScope.launch {
+            preferencesRepository.monthlyIncomeRials.collect { income ->
+                _uiState.update { it.copy(profileMonthlyIncomeRials = income) }
+            }
+        }
         if (accountId > 0L) {
             loadAccount()
         }
@@ -100,6 +145,7 @@ class AccountFormViewModel @Inject constructor(
                 return@launch
             }
             loadedAccount = account
+            val previous = _uiState.value
             _uiState.value = AccountFormUiState(
                 isLoading = false,
                 isEditing = true,
@@ -108,10 +154,15 @@ class AccountFormViewModel @Inject constructor(
                 colorHex = account.colorHex,
                 iban = account.iban.orEmpty(),
                 accountNumber = account.accountNumber.orEmpty().takeLast(ACCOUNT_SUFFIX_DIGITS),
-                balanceInput = UiMoney.inputValue(account.balanceRials, _uiState.value.amountUnit),
+                balanceInput = UiMoney.inputValue(account.balanceRials, previous.amountUnit),
                 smsSenderIdsInput = account.smsSenderIds.joinToString(", "),
+                accountType = account.accountType,
+                overdraftLimitInput = UiMoney.inputValue(account.overdraftLimitRials, previous.amountUnit),
+                overdraftRateInput = OverdraftPolicy.formatRatePercent(account.overdraftRateBps),
+                incomeType = previous.incomeType,
+                profileMonthlyIncomeRials = previous.profileMonthlyIncomeRials,
                 isActive = account.isActive,
-                amountUnit = _uiState.value.amountUnit,
+                amountUnit = previous.amountUnit,
             )
         }
     }
@@ -133,6 +184,33 @@ class AccountFormViewModel @Inject constructor(
     fun onBankSelected(bank: BankInfo) {
         _uiState.update {
             it.copy(bankName = bank.nameFa, colorHex = bank.colorHex, error = null)
+        }
+    }
+
+    fun onAccountTypeChange(type: AccountType) {
+        _uiState.update { it.copy(accountType = type, error = null) }
+    }
+
+    fun onOverdraftLimitChange(value: String) {
+        val digits = PersianDigits.normalize(value).filter { it.isDigit() }.take(15)
+        _uiState.update { it.copy(overdraftLimitInput = digits, error = null) }
+    }
+
+    fun onOverdraftRateChange(value: String) {
+        _uiState.update {
+            it.copy(overdraftRateInput = OverdraftPolicy.filterRateInput(value), error = null)
+        }
+    }
+
+    fun applySuggestedOverdraftLimit() {
+        _uiState.update { state ->
+            val suggestion = state.suggestedOverdraftLimitRials
+            if (suggestion <= 0L) return@update state
+            state.copy(
+                overdraftLimitInput = MoneyFormatter.toUnitValue(suggestion, state.amountUnit)
+                    .takeIf { it > 0L }?.toString().orEmpty(),
+                error = null,
+            )
         }
     }
 
@@ -232,6 +310,20 @@ class AccountFormViewModel @Inject constructor(
             }
             return
         }
+        if (state.accountType == AccountType.CURRENT) {
+            if (state.overdraftLimitInput.isNotBlank() &&
+                MoneyFormatter.parseToRials(state.overdraftLimitInput, state.amountUnit) == null
+            ) {
+                _uiState.update { it.copy(error = "سقف اضافه برداشت معتبر نیست.") }
+                return
+            }
+            if (state.overdraftRateInput.isNotBlank() &&
+                OverdraftPolicy.parseRateBps(state.overdraftRateInput) == null
+            ) {
+                _uiState.update { it.copy(error = "نرخ سود اضافه برداشت باید بین ۰ تا ۱۰۰ درصد باشد.") }
+                return
+            }
+        }
 
         viewModelScope.launch {
             _uiState.update { it.copy(isSaving = true, error = null) }
@@ -244,6 +336,7 @@ class AccountFormViewModel @Inject constructor(
                 } else {
                     editedBalanceRials
                 }
+                val isCurrent = state.accountType == AccountType.CURRENT
                 saveAccount(
                     Account(
                         id = if (state.isEditing) accountId else 0L,
@@ -255,6 +348,13 @@ class AccountFormViewModel @Inject constructor(
                         smsSenderIds = SmsSenderIds.parse(state.smsSenderIdsInput),
                         colorHex = state.colorHex,
                         isActive = state.isActive,
+                        accountType = state.accountType,
+                        overdraftLimitRials = if (isCurrent) state.parsedOverdraftLimitRials else 0L,
+                        overdraftRateBps = if (isCurrent) {
+                            state.parsedOverdraftRateBps
+                        } else {
+                            DEFAULT_OVERDRAFT_RATE_BPS
+                        },
                     ),
                 )
                 _uiState.update { it.copy(isSaving = false, saved = true) }

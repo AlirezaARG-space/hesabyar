@@ -673,6 +673,56 @@ manual sender typing with a Poolaki-style GUI picker backed by the device inbox.
 
 ---
 
+## Account types, current-account overdraft & income profile ✅ (v1.6.0)
+
+**Goal:** model Iranian account kinds, allow an agreed overdraft only on «جاری» accounts, ask
+about income style at onboarding, and let the user simulate spending until the next income with
+an editable, clearly labelled rate/ceiling assumption.
+
+- [x] **Account kinds:** `AccountType` — `CURRENT` («جاری»), `SHORT_TERM` («کوتاه‌مدت»),
+      `QARZ_AL_HASANEH` («قرض‌الحسنه»). Schema **v11** (`MIGRATION_10_11`, `11.json`) adds
+      `accounts.accountType` (default `CURRENT`), `overdraftLimitRials` (default `0`) and
+      `overdraftRateBps` (default `2400` = 24.00%). Existing accounts migrate as جاری without
+      an overdraft ceiling, so they cannot go negative until the user sets one.
+- [x] **Income profile:** onboarding now asks after the name whether the user is a fixed-salary
+      employee (`FIXED_SALARY`) or a flexible freelancer (`FLEXIBLE`), plus a required monthly
+      amount in the selected display unit; the profile is stored only in local preferences.
+      Existing installs can edit it from Settings → «شغل و درآمد ماهانه».
+- [x] **Suggested ceiling & rate:** `OverdraftPolicy` suggests 3× fixed monthly salary for an
+      employee or 1× average monthly income for a freelancer; the suggestion is always editable
+      and can be cleared to 0 (no overdraft). Annual rate defaults to an editable 24% assumption
+      (no single universal Iranian bank overdraft rate was found; banks set ceilings/rates per
+      contract). Both fields appear only for جاری accounts on the account form and first-account
+      onboarding step; the preview card and accounts list show the type and ceiling.
+- [x] **Enforcement:** only `CURRENT` accounts may go negative, and only down to
+      `-overdraftLimitRials`; `SHORT_TERM`, `QARZ_AL_HASANEH` and جاری with limit 0 must stay
+      non-negative. Manual expenses, transfers, edits and deletion of income check
+      `OverdraftPolicy.violationMessage`; income is never blocked and SMS ingest
+      (`isManual = false`) keeps its existing bypass. `SaveAccountUseCase` rejects negative new
+      balances, ceilings below existing debt, negative balances on non-current types and rates
+      outside 0..10000 bps; non-current accounts store limit 0/default rate. Editing an untouched
+      negative balance preserves its exact stored value.
+- [x] **Simulator:** «شبیه‌ساز اضافه برداشت و سود» (`OverdraftSimulator`, pure + read-only)
+      spreads spending until the next income over 1–90 days, accrues daily interest with
+      BigDecimal/integer math and reports lowest balance, maximum overdraft, approximate interest,
+      days in overdraft, final balance after income, ceiling-exceeded flag and whether income
+      clears the debt. Inputs are never persisted and no ledger row is written.
+- [x] **Backup:** JSON export/restore includes `accountType`, `overdraftLimitRials` and
+      `overdraftRateBps`; legacy backups missing them restore `CURRENT`/0/2400 (missing JSON keys
+      are filled explicitly because Gson does not apply Kotlin defaults) and invalid overdraft
+      data is rejected before replacing local data.
+- [x] **Privacy:** every new amount (suggestions, ceiling, debt, simulator results, Settings
+      income card) goes through the privacy-mode masking helpers.
+- [x] Tests: `OverdraftPolicyTest`, `OverdraftSimulatorTest`, additions to
+      `SaveAccountUseCaseTest`, `AddTransactionUseCaseTest`, `TransferAndEditTransactionTest`,
+      `TransactionDetailViewModelTest`, `AccountFormViewModelTest`, `OnboardingViewModelTest`
+      and `BackupJsonTest` — 440 tests total. Emulator verified migration 10→11, Settings
+      income dialog + suggestion, applying/saving the ceiling, the simulator result, a negative
+      جاری expense within the ceiling, rejection beyond the ceiling, rejection on a کوتاه‌مدت
+      account, privacy masking, and cleanup back to the baseline data.
+
+---
+
 ## Cross-cutting gates (every phase)
 
 - [x] `./gradlew testDebugUnitTest` and `assembleDebug` green.

@@ -42,6 +42,12 @@ data class BackupAccount(
      */
     val monthlyBudgetRials: Long? = null,
     val budgetTag: String? = null,
+    /** «CURRENT» (جاری), «SHORT_TERM» (کوتاه‌مدت) or «QARZ_AL_HASANEH» (قرض‌الحسنه). */
+    val accountType: String = "CURRENT",
+    /** Overdraft ceiling in Rials for current accounts. */
+    val overdraftLimitRials: Long = 0L,
+    /** Annual overdraft rate in basis points (2400 = 24.00%). */
+    val overdraftRateBps: Int = 2400,
 )
 
 /** One account's budget for one Jalali month. */

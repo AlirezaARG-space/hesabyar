@@ -3,6 +3,9 @@ package ir.hesabyar.app.presentation.accounts
 import androidx.lifecycle.SavedStateHandle
 import ir.hesabyar.app.data.sms.InboxSms
 import ir.hesabyar.app.domain.bank.IranianBanks
+import ir.hesabyar.app.domain.model.Account
+import ir.hesabyar.app.domain.model.AccountType
+import ir.hesabyar.app.domain.model.IncomeType
 import ir.hesabyar.app.domain.usecase.LoadSmsSenderCandidatesUseCase
 import ir.hesabyar.app.domain.usecase.SaveAccountUseCase
 import ir.hesabyar.app.testutil.FakeAccountRepository
@@ -170,5 +173,154 @@ class AccountFormViewModelTest {
                 viewModel.uiState.value.smsSenderIdsInput,
             ),
         )
+    }
+
+    private fun freshViewModel(
+        prefs: FakePreferencesRepository = FakePreferencesRepository(),
+        repo: FakeAccountRepository = FakeAccountRepository(),
+        accountId: Long? = null,
+    ) = AccountFormViewModel(
+        savedStateHandle = if (accountId == null) {
+            SavedStateHandle()
+        } else {
+            SavedStateHandle(mapOf("accountId" to accountId))
+        },
+        accountRepository = repo,
+        preferencesRepository = prefs,
+        saveAccount = SaveAccountUseCase(repo),
+        loadSmsSenderCandidates = LoadSmsSenderCandidatesUseCase(inbox, UnconfinedTestDispatcher()),
+    )
+
+    @Test
+    fun `a current account stores its overdraft ceiling and annual rate`() = runTest {
+        viewModel.onAccountNumberChange("54321")
+        viewModel.onOverdraftLimitChange("50,000,000")
+        viewModel.onOverdraftRateChange("۲۴٫۵")
+
+        viewModel.save()
+
+        val saved = repository.stored().single()
+        assertEquals(AccountType.CURRENT, saved.accountType)
+        assertEquals(500_000_000L, saved.overdraftLimitRials)
+        assertEquals(2450, saved.overdraftRateBps)
+        assertTrue(viewModel.uiState.value.saved)
+    }
+
+    @Test
+    fun `a non-current account ignores entered overdraft fields and stores no ceiling`() = runTest {
+        viewModel.onAccountNumberChange("54321")
+        viewModel.onOverdraftLimitChange("50000000")
+        viewModel.onAccountTypeChange(AccountType.SHORT_TERM)
+
+        viewModel.save()
+
+        val saved = repository.stored().single()
+        assertEquals(AccountType.SHORT_TERM, saved.accountType)
+        assertEquals(0L, saved.overdraftLimitRials)
+        assertEquals(2400, saved.overdraftRateBps)
+    }
+
+    @Test
+    fun `an out-of-range overdraft rate is rejected`() {
+        viewModel.onAccountNumberChange("54321")
+        viewModel.onOverdraftRateChange("100.01")
+
+        viewModel.save()
+
+        assertEquals(0, repository.addCalls)
+        assertNotNull(viewModel.uiState.value.error)
+    }
+
+    @Test
+    fun `the income profile suggests an editable overdraft ceiling`() = runTest {
+        val prefs = FakePreferencesRepository(
+            initialIncomeType = IncomeType.FIXED_SALARY,
+            initialMonthlyIncomeRials = 200_000_000L,
+        )
+        val repo = FakeAccountRepository()
+        val vm = freshViewModel(prefs = prefs, repo = repo)
+        vm.onCardNumberChange("6037991234567890")
+        vm.onSmsSenderIdsChange("09830009417")
+        vm.onAccountNumberChange("54321")
+
+        // 3 × 200,000,000 Rials = 600,000,000 Rials = 60,000,000 Toman.
+        assertEquals(600_000_000L, vm.uiState.value.suggestedOverdraftLimitRials)
+        assertEquals("", vm.uiState.value.overdraftLimitInput)
+
+        vm.applySuggestedOverdraftLimit()
+        assertEquals("60000000", vm.uiState.value.overdraftLimitInput)
+
+        vm.save()
+
+        assertEquals(600_000_000L, repo.stored().single().overdraftLimitRials)
+    }
+
+    @Test
+    fun `a freelancer profile suggests one month of income`() {
+        val prefs = FakePreferencesRepository(
+            initialIncomeType = IncomeType.FLEXIBLE,
+            initialMonthlyIncomeRials = 150_000_000L,
+        )
+        val vm = freshViewModel(prefs = prefs)
+
+        vm.applySuggestedOverdraftLimit()
+
+        // 150,000,000 Rials = 15,000,000 Toman.
+        assertEquals("15000000", vm.uiState.value.overdraftLimitInput)
+        assertEquals(150_000_000L, vm.uiState.value.parsedOverdraftLimitRials)
+    }
+
+    @Test
+    fun `editing a current account keeps its negative balance and overdraft settings`() = runTest {
+        val debt = Account(
+            id = 7L,
+            bankName = "بانک ملی ایران",
+            cardNumber = "6037991234567890",
+            accountNumber = "54321",
+            balanceRials = -4_000_000L,
+            smsSenderIds = listOf("09830009417"),
+            colorHex = "#B71C1C",
+            accountType = AccountType.CURRENT,
+            overdraftLimitRials = 100_000_000L,
+            overdraftRateBps = 2400,
+        )
+        val repo = FakeAccountRepository(listOf(debt))
+        val vm = freshViewModel(repo = repo, accountId = 7L)
+
+        assertEquals(AccountType.CURRENT, vm.uiState.value.accountType)
+        assertEquals("10000000", vm.uiState.value.overdraftLimitInput)
+        assertEquals("24", vm.uiState.value.overdraftRateInput)
+
+        // Only the credit ceiling changes; the untouched negative balance stays exact.
+        vm.onOverdraftLimitChange("12000000")
+        vm.save()
+
+        assertEquals(0, vm.uiState.value.error?.let { 1 } ?: 0)
+        val updated = repo.stored().single()
+        assertEquals(-4_000_000L, updated.balanceRials)
+        assertEquals(120_000_000L, updated.overdraftLimitRials)
+    }
+
+    @Test
+    fun `switching a negative account to qarz is rejected with a clear error`() = runTest {
+        val debt = Account(
+            id = 7L,
+            bankName = "بانک ملی ایران",
+            cardNumber = "6037991234567890",
+            accountNumber = "54321",
+            balanceRials = -4_000_000L,
+            smsSenderIds = listOf("09830009417"),
+            colorHex = "#B71C1C",
+            accountType = AccountType.CURRENT,
+            overdraftLimitRials = 10_000_000L,
+        )
+        val repo = FakeAccountRepository(listOf(debt))
+        val vm = freshViewModel(repo = repo, accountId = 7L)
+
+        vm.onAccountTypeChange(AccountType.QARZ_AL_HASANEH)
+        vm.save()
+
+        assertEquals(0, repo.updateCalls)
+        assertNotNull(vm.uiState.value.error)
     }
 }

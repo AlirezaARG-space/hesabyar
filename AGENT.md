@@ -137,7 +137,9 @@ concrete build-time reason; the package boundaries already enforce the layers.
     via `MIGRATION_5_6`; v7 adds `bucket_entries` via `MIGRATION_6_7`; v8 adds `debts` via
     `MIGRATION_7_8`; v9 adds `transactions.debtId`/`debtAppliedRials` and `debts.autoLinkSms`
     via `MIGRATION_8_9`; v10 rebuilds `accounts` with nullable `cardNumber` (card-less accounts)
-    via `MIGRATION_9_10`. For every schema change:
+    via `MIGRATION_9_10`; v11 adds `accounts.accountType` (`CURRENT` default),
+    `overdraftLimitRials` (0 default) and `overdraftRateBps` (2400 default) via
+    `MIGRATION_10_11`. For every schema change:
     bump version, write a `Migration`, add/execute a migration check, commit the exported
     schema JSON (`1.json`, `2.json`, …). Never add `fallbackToDestructiveMigration()`.
 11. **Bank emblems are original, licence-safe drawings.** `BankSymbols` + `BankLogo` draw every
@@ -152,6 +154,22 @@ concrete build-time reason; the package boundaries already enforce the layers.
     only bank-like senders for ticking; manual entry remains in the sheet. Raw message bodies are
     never logged, persisted or sent to the UI. Placeholder colours come from `appTextFieldColors()`
     (lighter grey) and every `OutlinedTextField` should pass it.
+13. **Only جاری accounts may go negative, and only within their ceiling.** `AccountType` is
+    `CURRENT` («جاری»), `SHORT_TERM` («کوتاه‌مدت») or `QARZ_AL_HASANEH` («قرض‌الحسنه»).
+    `Account.overdraftLimitRials` is the agreed ceiling and `Account.overdraftRateBps` the annual
+    rate in basis points (default `DEFAULT_OVERDRAFT_RATE_BPS = 2400` = 24%, an editable
+    assumption, not a bank-quoted rate). `OverdraftPolicy.violationMessage` is the single rule
+    used by `AddTransactionUseCase`, `UpdateTransactionUseCase` and transaction deletion: an
+    expense/transfer may take a `CURRENT` account to `balance >= -overdraftLimitRials`; a
+    `CURRENT` account with limit 0 and every non-current account must stay >= 0. Income is never
+    blocked, and SMS-ingested rows (`isManual = false`) bypass manual-entry policy as before.
+    `SaveAccountUseCase` rejects negative new-account balances, rejects a ceiling below an
+    existing debt, rejects negative balances on non-current types, rejects rates outside
+    0..10000 bps and zeroes non-current limits. `OverdraftSimulator` is pure (no persistence)
+    and uses integer/BigDecimal math only. The income profile (fixed salary / flexible monthly
+    income in Rials) lives only in local preferences (`incomeType`, `monthlyIncomeRials`);
+    suggestions are 3× salary or 1× monthly income and are always editable. Privacy mode masks
+    every amount shown in the new cards, fields and simulator.
 
 ### Money display decision
 
@@ -233,6 +251,7 @@ Commit it. It is the migration safety net.
 | 3 | Onboarding, transfers, charts, password-first app lock, privacy mode, JSON/CSV, theme, card and year filters | **DONE** (`v1.0.0`; implementation, unit tests and debug APK verified) |
 | 4 | Account budgets, savings goals, 50/30/20 insights | **DONE** (`v1.0.0`, refined in `v1.0.1`; per-month account budgets with end-of-month reminder and 80%/100% usage-threshold alerts, savings goals with quick top-ups, manual 50/30/20 insight and a tap-to-read dashboard donut; optional goal-to-transaction link not included by design) |
 | 5 | Debt tracking (bank, personal, continuous) | **DONE** (`v1.1.0`, refined in `v1.2.0`–`v1.5.0`; due-dated or continuous debts, optional account link for bank debts, manual repayments that only lower the debt, expense transactions linked/unlinked to debts from transaction detail, automatic linking of loan/installment SMS expenses to a bank debt's account, due-date reminders, dashboard card, Room v10, backup support; `v1.4.0` adds original bank emblems for all 13 banks, expanded category icons and a full visual refresh; `v1.5.0` adds card-less accounts, mandatory SMS sender IDs, the inbox sender picker and lighter placeholders) |
+| 6 | Account types, current-account overdraft, simulator, income profile | **DONE** (`v1.6.0`; جاری/کوتاه‌مدت/قرض‌الحسنه, optional ceiling and editable rate only on جاری, onboarding income step and Settings card, suggested ceiling 3× salary / 1× flexible income, read-only simulator, policy enforcement for manual add/edit/delete, Room v11, backup support; assumptions editable for review) |
 
 Additional module delivered with Phase 2: **Finance → digital assets** (popular coins,
 manual holdings, optional manual Rial value, wallet-connection stub). 0.3.0 adds live
@@ -392,6 +411,24 @@ account suffix for card-less rows, JSON backup reads/writes nullable `cardNumber
 = card-less, old files still load), and `appTextFieldColors()` gives every `OutlinedTextField`
 a lighter grey placeholder. Tests grew to 395 (sender-candidate loader, card-less accounts,
 mandatory sender, `SmsSenderIds` identity, backup legacy/cardless coverage).
+`v1.6.0` introduces account kinds, overdraft and income-aware suggestions. Schema v11
+(`MIGRATION_10_11`, `11.json`) adds `accounts.accountType` (`CURRENT` by default so existing
+accounts stay current accounts without overdraft), `overdraftLimitRials` (0) and
+`overdraftRateBps` (2400 = 24%). Onboarding gained an **INCOME** step between name and security
+(fixed-salary employee or flexible freelancer + required monthly amount; persisted to preferences
+only) and Settings has an editable «شغل و درآمد ماهانه» card/dialog for existing installs. The
+account form and first-account onboarding step show `AccountTypeSelector` (جاری / کوتاه‌مدت /
+قرض‌الحسنه) and, for جاری only, `OverdraftFields` with a suggested ceiling (3× fixed salary, 1×
+flexible monthly income), editable annual rate (default 24%) and «شبیه‌ساز اضافه برداشت و سود»
+sheet (`OverdraftSimulator`: daily spread of spending until the next income, lowest balance,
+maximum overdraft, approximate interest, days in overdraft, whether income clears the debt, and
+whether the ceiling is exceeded; nothing is persisted or applied). Accounts list/card rows show
+the type badge, ceiling and negative «بدهی اضافه برداشت» state. JSON backup carries the new
+fields with documented defaults; legacy backups missing them restore `CURRENT`/0/2400 (Gson does
+not apply Kotlin defaults, so `BackupJson` fills missing keys). Tests reached 440 (policy,
+simulator, add/edit/delete enforcement, mandatory fields, suggestions, preferences, backup
+round-trip/legacy). The 24% rate and multiplier heuristics are editable assumptions for review,
+not a claim about any specific bank's contract.
 
 Detailed task lists and acceptance criteria: **`docs/PHASES.md`**.
 
@@ -501,7 +538,9 @@ loan/installment SMS for a single auto-link bank debt); `v1.4.0` refreshes the v
 original bank emblems for every supported bank, expanded category icons and updated light/dark
 themes (no schema change); `v1.5.0` adds card-less accounts (schema v10), makes SMS sender IDs
 mandatory and replaces the free-text sender field with the inbox-backed sender picker
-(plus lighter placeholder text). The Phase 4 verification list below remains the manual
+(plus lighter placeholder text); `v1.6.0` adds account kinds (schema v11), جاری-only overdraft
+with ceiling/rate, the onboarding/Settings income profile, ceiling suggestions and a read-only
+simulator. The Phase 4 verification list below remains the manual
 acceptance checklist for a device pass. The remaining open item — linking savings-goal
 contributions to transactions — stays manual unless a human asks for it.
 

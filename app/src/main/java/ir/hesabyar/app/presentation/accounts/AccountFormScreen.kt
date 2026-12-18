@@ -53,13 +53,19 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ir.hesabyar.app.domain.bank.IranianBanks
+import ir.hesabyar.app.domain.credit.OverdraftPolicy
 import ir.hesabyar.app.domain.model.Account
+import ir.hesabyar.app.domain.model.AccountType
+import ir.hesabyar.app.domain.model.DEFAULT_OVERDRAFT_RATE_BPS
+import ir.hesabyar.app.presentation.components.AccountTypeSelector
 import ir.hesabyar.app.presentation.components.AmountWordsPreview
 import ir.hesabyar.app.presentation.components.BankBadge
 import ir.hesabyar.app.presentation.components.BankCard
 import ir.hesabyar.app.presentation.components.BankLogo
 import ir.hesabyar.app.presentation.components.BankPickerDialog
 import ir.hesabyar.app.presentation.components.BankPickerField
+import ir.hesabyar.app.presentation.components.OverdraftFields
+import ir.hesabyar.app.presentation.components.OverdraftSimulatorSheet
 import ir.hesabyar.app.presentation.components.SmsSenderSelector
 import ir.hesabyar.app.util.CardNumberVisualTransformation
 import ir.hesabyar.app.util.MoneyFormatter
@@ -77,6 +83,7 @@ fun AccountFormScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     var showDeleteConfirmation by rememberSaveable { mutableStateOf(false) }
     var showBankPicker by rememberSaveable { mutableStateOf(false) }
+    var showSimulator by rememberSaveable { mutableStateOf(false) }
     val detectedFromCard = remember(state.cardNumber) { IranianBanks.detect(state.cardNumber) }
     val selectedBankName = state.bankName
     val hasValidCard = state.cardNumber.length == 16 && detectedFromCard != null
@@ -129,6 +136,13 @@ fun AccountFormScreen(
                                 balanceRials = MoneyFormatter.parseToRials(state.balanceInput, state.amountUnit) ?: 0L,
                                 colorHex = state.colorHex,
                                 isActive = state.isActive,
+                                accountType = state.accountType,
+                                overdraftLimitRials = if (state.accountType == AccountType.CURRENT) {
+                                    state.parsedOverdraftLimitRials
+                                } else {
+                                    0L
+                                },
+                                overdraftRateBps = state.parsedOverdraftRateBps,
                             ),
                             onClick = {},
                         )
@@ -213,6 +227,25 @@ fun AccountFormScreen(
                     },
                     onClick = { showBankPicker = true },
                 )
+
+                AccountTypeSelector(
+                    selected = state.accountType,
+                    onSelect = viewModel::onAccountTypeChange,
+                )
+
+                if (state.accountType == AccountType.CURRENT) {
+                    OverdraftFields(
+                        limitInput = state.overdraftLimitInput,
+                        onLimitChange = viewModel::onOverdraftLimitChange,
+                        rateInput = state.overdraftRateInput,
+                        onRateChange = viewModel::onOverdraftRateChange,
+                        suggestionRials = state.suggestedOverdraftLimitRials,
+                        suggestionFactorFa = state.suggestionFactorFa,
+                        onApplySuggestion = viewModel::applySuggestedOverdraftLimit,
+                        onOpenSimulator = { showSimulator = true },
+                        unit = state.amountUnit,
+                    )
+                }
 
                 OutlinedTextField(
                     colors = appTextFieldColors(),
@@ -360,6 +393,22 @@ fun AccountFormScreen(
                 viewModel.onBankSelected(bank)
                 showBankPicker = false
             },
+        )
+    }
+
+    if (showSimulator) {
+        val startingBalance = if (state.balanceInput.isBlank()) {
+            0L
+        } else {
+            MoneyFormatter.parseToRials(state.balanceInput, state.amountUnit) ?: 0L
+        }
+        OverdraftSimulatorSheet(
+            startingBalanceRials = startingBalance,
+            overdraftLimitRials = state.parsedOverdraftLimitRials,
+            annualRateBps = state.parsedOverdraftRateBps,
+            defaultIncomeRials = state.profileMonthlyIncomeRials,
+            unit = state.amountUnit,
+            onDismiss = { showSimulator = false },
         )
     }
 

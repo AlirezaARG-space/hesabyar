@@ -1,8 +1,11 @@
 package ir.hesabyar.app.domain.usecase
 
 import ir.hesabyar.app.domain.bank.IranianBanks
+import ir.hesabyar.app.domain.credit.OverdraftPolicy
 import ir.hesabyar.app.domain.error.AccountValidationException
 import ir.hesabyar.app.domain.model.Account
+import ir.hesabyar.app.domain.model.AccountType
+import ir.hesabyar.app.domain.model.DEFAULT_OVERDRAFT_RATE_BPS
 import ir.hesabyar.app.domain.repository.AccountRepository
 import ir.hesabyar.app.domain.sms.SmsSenderIds
 import ir.hesabyar.app.util.PersianDigits
@@ -60,6 +63,35 @@ class SaveAccountUseCase @Inject constructor(
             throw AccountValidationException("حداقل یک شناسهٔ فرستندهٔ پیامک انتخاب کنید.")
         }
 
+        val accountType = account.accountType
+        val rateBps = if (accountType == AccountType.CURRENT) {
+            if (account.overdraftRateBps !in 0..OverdraftPolicy.MAX_RATE_BPS) {
+                throw AccountValidationException("نرخ سود اضافه برداشت معتبر نیست.")
+            }
+            account.overdraftRateBps
+        } else {
+            DEFAULT_OVERDRAFT_RATE_BPS
+        }
+        val overdraftLimit = if (accountType == AccountType.CURRENT) {
+            account.overdraftLimitRials.coerceAtLeast(0L)
+        } else {
+            0L
+        }
+        val balance = account.balanceRials
+        if (balance < 0L) {
+            if (account.id == 0L) {
+                throw AccountValidationException("موجودی اولیهٔ حساب نمی‌تواند منفی باشد.")
+            }
+            if (accountType != AccountType.CURRENT) {
+                throw AccountValidationException(
+                    "حساب‌های کوتاه‌مدت و قرض‌الحسنه امکان اضافه برداشت ندارند؛ موجودی نمی‌تواند منفی باشد.",
+                )
+            }
+            if (balance < -overdraftLimit) {
+                throw AccountValidationException("سقف اضافه برداشت نمی‌تواند از بدهی فعلی حساب کمتر باشد.")
+            }
+        }
+
         val normalized = account.copy(
             cardNumber = digits,
             bankName = bank.nameFa,
@@ -67,7 +99,10 @@ class SaveAccountUseCase @Inject constructor(
             iban = iban,
             accountNumber = accountSuffix?.takeLast(ACCOUNT_SUFFIX_DIGITS),
             smsSenderIds = senderIds,
-            balanceRials = account.balanceRials.coerceAtLeast(0L),
+            balanceRials = balance,
+            accountType = accountType,
+            overdraftLimitRials = overdraftLimit,
+            overdraftRateBps = rateBps,
         )
 
         return if (normalized.id == 0L) {

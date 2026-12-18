@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ir.hesabyar.app.domain.bank.IranianBanks
 import ir.hesabyar.app.domain.model.Account
+import ir.hesabyar.app.domain.model.AccountType
 import ir.hesabyar.app.presentation.theme.LocalAmountUnit
 import ir.hesabyar.app.presentation.theme.accentTone
 import ir.hesabyar.app.presentation.theme.mix
@@ -141,6 +142,16 @@ fun BankCard(
                                 maxLines = 1,
                             )
                         }
+                        Text(
+                            text = if (account.accountType == AccountType.CURRENT) {
+                                "حساب ${account.accountType.labelFa} — اعتبار تا ${privateMoney(account.overdraftLimitRials, amountUnit)}"
+                            } else {
+                                "حساب ${account.accountType.labelFa}"
+                            },
+                            style = MaterialTheme.typography.labelSmall,
+                            color = onCard.copy(alpha = 0.82f),
+                            maxLines = 1,
+                        )
                     }
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -207,7 +218,7 @@ fun BankCard(
             ) {
                 Column {
                     Text(
-                        text = "موجودی",
+                        text = if (account.balanceRials < 0L) "بدهی اضافه برداشت" else "موجودی",
                         style = MaterialTheme.typography.labelSmall,
                         color = onCard.copy(alpha = 0.72f),
                     )
