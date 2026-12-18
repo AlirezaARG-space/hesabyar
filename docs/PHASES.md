@@ -720,6 +720,11 @@ an editable, clearly labelled rate/ceiling assumption.
       income dialog + suggestion, applying/saving the ceiling, the simulator result, a negative
       جاری expense within the ceiling, rejection beyond the ceiling, rejection on a کوتاه‌مدت
       account, privacy masking, and cleanup back to the baseline data.
+- [x] **1.6.1 hotfix:** 1.6.0 shipped `OnboardingScreen.kt` with all Persian strings
+      double-encoded (the file was rewritten once with Windows PowerShell ANSI read/write during
+      a compile fix); onboarding text displayed as mojibake while the rest of the app was
+      unaffected. 1.6.1 reverses the double encoding, adds a repo-wide mojibake scan before
+      release, and leaves behaviour/schema/data untouched.
 
 ---
 

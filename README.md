@@ -8,7 +8,7 @@ cloud sync. The UI is Persian and fully RTL, uses the **Vazirmatn** font and the
 network capability is the optional live crypto price feed from the public Nobitex API;
 everything else works without internet.
 
-> Status: **`v1.6.0` — Phases 1–4 shipped, plus debt tracking with reminders, SMS-linked repayments, card-less bank accounts, a Poolaki-style SMS sender picker, a visual refresh with original bank emblems, account types (جاری / کوتاه‌مدت / قرض‌الحسنه), current-account overdraft with a simulator and an income profile.**
+> Status: **`v1.6.1` — Phases 1–4 shipped, plus debt tracking with reminders, SMS-linked repayments, card-less bank accounts, a Poolaki-style SMS sender picker, a visual refresh with original bank emblems, account types (جاری / کوتاه‌مدت / قرض‌الحسنه), current-account overdraft with a simulator and an income profile.**
 > The app covers manual accounts,
 > income/expense and transfers; on-device SMS parsing and import; live crypto prices (the only
 > network call); charts, privacy mode, app lock and JSON/CSV backup; per-account monthly budgets
@@ -64,7 +64,9 @@ everything else works without internet.
 > «جاری» accounts with an editable annual profit rate (default 24%, an assumption for
 > simulation), an onboarding **income step** (fixed-salary employee vs flexible freelancer plus a
 > monthly amount) whose 3× salary / 1× income heuristics suggest a ceiling, and an in-app
-> **overdraft simulator**. The launcher label follows the device language
+> **overdraft simulator**. `v1.6.1` is a hotfix for the v1.6.0 onboarding screens: their Persian
+> text was accidentally saved double-encoded in the source, and is now restored to correct
+> UTF-8 (no behaviour, schema or data change). The launcher label follows the device language
 > (`HesabYar` / `حساب‌یار`).
 
 ## Phase 1 features
@@ -285,13 +287,13 @@ Or open the project folder in Android Studio.
 
 ## Installing the APK and Play Protect
 
-The **latest release (v1.6.0) attaches two APKs**:
+The **latest release (v1.6.1) attaches two APKs**:
 
 - **`app-release.apk` (recommended)** — the minified release build, package `ir.hesabyar.app`,
-  versionName `1.6.0`, signed with the project's own RSA 4096 release key (APK Signature Scheme
+  versionName `1.6.1`, signed with the project's own RSA 4096 release key (APK Signature Scheme
   v2). This is the normal app build. Build it with `./gradlew assembleRelease`.
 - **`app-debug.apk`** — the debug-signed build, package `ir.hesabyar.app.debug`, versionName
-  `1.6.0-debug`. It stays available so a phone already running the debug package can update in
+  `1.6.1-debug`. It stays available so a phone already running the debug package can update in
   place. New installs should use `app-release.apk`.
 
 Android shows an "unknown app / may be harmful" warning for any APK installed from a browser
@@ -336,10 +338,10 @@ with `./gradlew assembleRelease`; CI builds the debug APK only.
 | 3 | Internal transfers, charts, biometric lock, privacy mode, JSON/CSV | ✅ |
 | 4 | Monthly budgets, savings goals, 50/30/20 insights | ✅ 1.0.1 |
 | 5 | Debt tracking, reminders, linked repayments, bank emblems, card-less accounts & SMS sender picker | ✅ 1.5.0 |
-| 6 | Account types, current-account overdraft with simulator, income profile & ceiling suggestions | ✅ 1.6.0 |
+| 6 | Account types, current-account overdraft with simulator, income profile & ceiling suggestions | ✅ 1.6.1 (`v1.6.1` fixes the double-encoded Persian text of the onboarding screens shipped in 1.6.0) |
 
 Full details: [`docs/PHASES.md`](docs/PHASES.md) — developer/agent guide:
-[`AGENT.md`](AGENT.md). Release notes: [`release-notes-1.6.0.md`](release-notes-1.6.0.md).
+[`AGENT.md`](AGENT.md). Release notes: [`release-notes-1.6.1.md`](release-notes-1.6.1.md).
 
 ## Project layout
 

@@ -170,6 +170,12 @@ concrete build-time reason; the package boundaries already enforce the layers.
     income in Rials) lives only in local preferences (`incomeType`, `monthlyIncomeRials`);
     suggestions are 3× salary or 1× monthly income and are always editable. Privacy mode masks
     every amount shown in the new cards, fields and simulator.
+14. **Keep source files UTF-8 (no BOM) and never let Windows PowerShell re-encode them.**
+    Windows PowerShell 5.1 `Get-Content` defaults to the ANSI code page, so reading a UTF-8 Kotlin
+    file without `-Encoding UTF8` (or writing it back) double-encodes every Persian string.
+    Use the edit/write tools or Python with `encoding="utf-8"` for source edits. `v1.6.1` is a
+    hotfix because `OnboardingScreen.kt` was accidentally rewritten that way in 1.6.0; grep the
+    repo for `Ø`/`Ù` mojibake before every release (`scan` all `.kt`/`.md`/`.xml`/`.json` files).
 
 ### Money display decision
 
@@ -251,7 +257,8 @@ Commit it. It is the migration safety net.
 | 3 | Onboarding, transfers, charts, password-first app lock, privacy mode, JSON/CSV, theme, card and year filters | **DONE** (`v1.0.0`; implementation, unit tests and debug APK verified) |
 | 4 | Account budgets, savings goals, 50/30/20 insights | **DONE** (`v1.0.0`, refined in `v1.0.1`; per-month account budgets with end-of-month reminder and 80%/100% usage-threshold alerts, savings goals with quick top-ups, manual 50/30/20 insight and a tap-to-read dashboard donut; optional goal-to-transaction link not included by design) |
 | 5 | Debt tracking (bank, personal, continuous) | **DONE** (`v1.1.0`, refined in `v1.2.0`–`v1.5.0`; due-dated or continuous debts, optional account link for bank debts, manual repayments that only lower the debt, expense transactions linked/unlinked to debts from transaction detail, automatic linking of loan/installment SMS expenses to a bank debt's account, due-date reminders, dashboard card, Room v10, backup support; `v1.4.0` adds original bank emblems for all 13 banks, expanded category icons and a full visual refresh; `v1.5.0` adds card-less accounts, mandatory SMS sender IDs, the inbox sender picker and lighter placeholders) |
-| 6 | Account types, current-account overdraft, simulator, income profile | **DONE** (`v1.6.0`; جاری/کوتاه‌مدت/قرض‌الحسنه, optional ceiling and editable rate only on جاری, onboarding income step and Settings card, suggested ceiling 3× salary / 1× flexible income, read-only simulator, policy enforcement for manual add/edit/delete, Room v11, backup support; assumptions editable for review) |
+| 6 | Account types, current-account overdraft, simulator, income profile | **DONE** (`v1.6.0`; جاری/کوتاه‌مدت/قرض‌الحسنه, optional ceiling and editable rate only on جاری, onboarding income step and Settings card, suggested ceiling 3× salary / 1× flexible income, read-only simulator, policy enforcement for manual add/edit/delete, Room v11, backup support; assumptions editable for review; `v1.6.1` hotfix restores the
+correct Persian onboarding text) |
 
 Additional module delivered with Phase 2: **Finance → digital assets** (popular coins,
 manual holdings, optional manual Rial value, wallet-connection stub). 0.3.0 adds live
@@ -428,7 +435,9 @@ fields with documented defaults; legacy backups missing them restore `CURRENT`/0
 not apply Kotlin defaults, so `BackupJson` fills missing keys). Tests reached 440 (policy,
 simulator, add/edit/delete enforcement, mandatory fields, suggestions, preferences, backup
 round-trip/legacy). The 24% rate and multiplier heuristics are editable assumptions for review,
-not a claim about any specific bank's contract.
+not a claim about any specific bank's contract. `v1.6.1` is a hotfix with no behaviour or schema
+change: the 1.6.0 build accidentally contained double-encoded (mojibake) Persian strings in
+`OnboardingScreen.kt` only; 1.6.1 restores the correct UTF-8 text and bumps versionCode to 43.
 
 Detailed task lists and acceptance criteria: **`docs/PHASES.md`**.
 
@@ -540,7 +549,8 @@ themes (no schema change); `v1.5.0` adds card-less accounts (schema v10), makes 
 mandatory and replaces the free-text sender field with the inbox-backed sender picker
 (plus lighter placeholder text); `v1.6.0` adds account kinds (schema v11), جاری-only overdraft
 with ceiling/rate, the onboarding/Settings income profile, ceiling suggestions and a read-only
-simulator. The Phase 4 verification list below remains the manual
+simulator; `v1.6.1` hotfixes the double-encoded Persian onboarding text of 1.6.0. The Phase 4
+verification list below remains the manual
 acceptance checklist for a device pass. The remaining open item — linking savings-goal
 contributions to transactions — stays manual unless a human asks for it.
 

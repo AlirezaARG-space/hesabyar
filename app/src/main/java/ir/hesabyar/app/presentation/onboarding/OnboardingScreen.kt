@@ -223,10 +223,10 @@ fun OnboardingScreen(
 
     if (showLockSetup) {
         AppLockSetupDialog(
-            title = "Ù‚ÙÙ„ Ø­Ø³Ø§Ø¨â€ŒÛŒØ§Ø±",
-            description = "Ø¨Ø±Ø§ÛŒ Ù‚ÙÙ„ Ø¨Ø±Ù†Ø§Ù…Ù‡ ÛŒÚ© Ø±Ù…Ø² ØªØ¹ÛŒÛŒÙ† Ú©Ù†ÛŒØ¯. Ø±Ù…Ø² Ø§Ø¬Ø¨Ø§Ø±ÛŒ Ø§Ø³Øª Ùˆ ÙÙ‚Ø· Ø¨Ù‡â€ŒØµÙˆØ±Øª Ù‡Ø´ " +
-                "Ø°Ø®ÛŒØ±Ù‡ Ù…ÛŒâ€ŒØ´ÙˆØ¯Ø› Ø§Ø«Ø± Ø§Ù†Ú¯Ø´Øª Ùˆ Ø§Ù„Ú¯Ùˆ Ù…ÛŒØ§Ù†Ø¨Ø±Ù‡Ø§ÛŒ Ø§Ø®ØªÛŒØ§Ø±ÛŒâ€ŒØ§Ù†Ø¯.",
-            submitLabel = "ÙØ¹Ø§Ù„â€ŒØ³Ø§Ø²ÛŒ Ù‚ÙÙ„",
+            title = "قفل حساب‌یار",
+            description = "برای قفل برنامه یک رمز تعیین کنید. رمز اجباری است و فقط به‌صورت هش " +
+                "ذخیره می‌شود؛ اثر انگشت و الگو میانبرهای اختیاری‌اند.",
+            submitLabel = "فعال‌سازی قفل",
             biometricAvailable = biometricsAvailable,
             onDismiss = { showLockSetup = false },
             onSubmit = { password, biometric, pattern ->
@@ -289,7 +289,7 @@ private fun NameStep(
         }
         Spacer(Modifier.height(22.dp))
         Text(
-            text = "Ø¨Ù‡ Ø­Ø³Ø§Ø¨â€ŒÛŒØ§Ø± Ø®ÙˆØ´ Ø¢Ù…Ø¯ÛŒØ¯",
+            text = "به حساب‌یار خوش آمدید",
             style = MaterialTheme.typography.headlineLarge,
             fontWeight = FontWeight.Black,
             textAlign = TextAlign.Center,
@@ -297,18 +297,18 @@ private fun NameStep(
         )
         Spacer(Modifier.height(10.dp))
         Text(
-            text = "Ø¯ÙØªØ± Ù…Ø§Ù„ÛŒ Ø´Ø®ØµÛŒ Ø´Ù…Ø§Ø› Ø³Ø§Ø¯Ù‡ØŒ Ø¢ÙÙ„Ø§ÛŒÙ† Ùˆ Ú©Ø§Ù…Ù„Ø§Ù‹ Ø±ÙˆÛŒ Ù‡Ù…ÛŒÙ† Ú¯ÙˆØ´ÛŒ.",
+            text = "دفتر مالی شخصی شما؛ ساده، آفلاین و کاملاً روی همین گوشی.",
             style = MaterialTheme.typography.titleMedium,
             textAlign = TextAlign.Center,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Spacer(Modifier.height(24.dp))
-        WelcomeBullet("Ù¾ÛŒØ§Ù…Ú©â€ŒÙ‡Ø§ÛŒ Ø¨Ø§Ù†Ú©ÛŒ Ø®ÙˆØ¯Ú©Ø§Ø± Ø¨Ù‡ ØªØ±Ø§Ú©Ù†Ø´ ØªØ¨Ø¯ÛŒÙ„ Ù…ÛŒâ€ŒØ´ÙˆÙ†Ø¯")
-        WelcomeBullet("Ø¯Ø±Ø¢Ù…Ø¯ØŒ Ù‡Ø²ÛŒÙ†Ù‡ Ùˆ Ù…Ø§Ù†Ø¯Ù‡Ù” Ù‡Ø± Ú©Ø§Ø±Øª Ø¬Ø¯Ø§ Ù…Ø­Ø§Ø³Ø¨Ù‡ Ù…ÛŒâ€ŒØ´ÙˆØ¯")
-        WelcomeBullet("Ù‡ÛŒÚ† Ø¯Ø§Ø¯Ù‡â€ŒØ§ÛŒ Ø§Ø² Ú¯ÙˆØ´ÛŒ Ø´Ù…Ø§ Ø®Ø§Ø±Ø¬ Ù†Ù…ÛŒâ€ŒØ´ÙˆØ¯")
+        WelcomeBullet("پیامک‌های بانکی خودکار به تراکنش تبدیل می‌شوند")
+        WelcomeBullet("درآمد، هزینه و ماندهٔ هر کارت جدا محاسبه می‌شود")
+        WelcomeBullet("هیچ داده‌ای از گوشی شما خارج نمی‌شود")
         Spacer(Modifier.height(28.dp))
         Text(
-            text = "Ø¨Ø±Ø§ÛŒ Ø´Ø±ÙˆØ¹ØŒ Ø§Ø³Ù…ÛŒ Ú©Ù‡ Ø¯ÙˆØ³Øª Ø¯Ø§Ø±ÛŒØ¯ Ø¯Ø± Ø¨Ø±Ù†Ø§Ù…Ù‡ Ø¨Ø¨ÛŒÙ†ÛŒØ¯ Ø±Ø§ Ø¨Ù†ÙˆÛŒØ³ÛŒØ¯.",
+            text = "برای شروع، اسمی که دوست دارید در برنامه ببینید را بنویسید.",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.fillMaxWidth(),
@@ -319,8 +319,8 @@ private fun NameStep(
             colors = appTextFieldColors(),
             value = name,
             onValueChange = onNameChange,
-            label = { Text("Ù†Ø§Ù… Ø´Ù…Ø§") },
-            placeholder = { Text("Ù…Ø«Ù„Ø§Ù‹ Ø¹Ù„ÛŒ") },
+            label = { Text("نام شما") },
+            placeholder = { Text("مثلاً علی") },
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
         )
@@ -341,7 +341,7 @@ private fun NameStep(
                 .fillMaxWidth()
                 .height(52.dp),
         ) {
-            Text("Ø´Ø±ÙˆØ¹ Ú©Ù†ÛŒÙ…", fontWeight = FontWeight.Bold)
+            Text("شروع کنیم", fontWeight = FontWeight.Bold)
         }
     }
 }
@@ -379,13 +379,13 @@ private fun IncomeStep(
 ) {
     StepHeader(
         icon = Icons.Outlined.Payments,
-        title = "Ø¯Ø±Ø¢Ù…Ø¯ Ø´Ù…Ø§",
-        body = "Ú©Ø§Ø±Ù…Ù†Ø¯ Ø¨Ø§ Ø­Ù‚ÙˆÙ‚ Ø«Ø§Ø¨Øª Ù‡Ø³ØªÛŒØ¯ ÛŒØ§ Ø¢Ø²Ø§Ø¯Ú©Ø§Ø± Ø¨Ø§ Ø¯Ø±Ø¢Ù…Ø¯ Ù…ØªØºÛŒØ±ØŸ Ø§ÛŒÙ† Ù¾Ø§Ø³Ø® ÙÙ‚Ø· Ø¨Ø±Ø§ÛŒ Ù¾ÛŒØ´Ù†Ù‡Ø§Ø¯ " +
-            "Ø³Ù‚Ù Ø§Ø¶Ø§ÙÙ‡ Ø¨Ø±Ø¯Ø§Ø´Øª Ø­Ø³Ø§Ø¨ Ø¬Ø§Ø±ÛŒ Ø±ÙˆÛŒ Ù‡Ù…ÛŒÙ† Ú¯ÙˆØ´ÛŒ Ø°Ø®ÛŒØ±Ù‡ Ù…ÛŒâ€ŒØ´ÙˆØ¯ Ùˆ Ù‡Ø± ÙˆÙ‚Øª Ø®ÙˆØ§Ø³ØªÛŒØ¯ Ø§Ø² " +
-            "Â«ØªÙ†Ø¸ÛŒÙ…Ø§ØªÂ» ØªØºÛŒÛŒØ±Ø´ Ù…ÛŒâ€ŒØ¯Ù‡ÛŒØ¯.",
+        title = "درآمد شما",
+        body = "کارمند با حقوق ثابت هستید یا آزادکار با درآمد متغیر؟ این پاسخ فقط برای پیشنهاد " +
+            "سقف اضافه برداشت حساب جاری روی همین گوشی ذخیره می‌شود و هر وقت خواستید از " +
+            "«تنظیمات» تغییرش می‌دهید.",
     )
     Text(
-        text = "Ù†ÙˆØ¹ Ø¯Ø±Ø¢Ù…Ø¯",
+        text = "نوع درآمد",
         style = MaterialTheme.typography.titleSmall,
         fontWeight = FontWeight.SemiBold,
     )
@@ -451,9 +451,9 @@ private fun IncomeStep(
         label = {
             Text(
                 when (state.incomeType) {
-                    IncomeType.FIXED_SALARY -> "Ø­Ù‚ÙˆÙ‚ Ø«Ø§Ø¨Øª Ù…Ø§Ù‡Ø§Ù†Ù‡ (${state.amountUnit.labelFa})"
-                    IncomeType.FLEXIBLE -> "Ù…ÛŒØ§Ù†Ú¯ÛŒÙ† Ø¯Ø±Ø¢Ù…Ø¯ Ù…Ø§Ù‡Ø§Ù†Ù‡ (${state.amountUnit.labelFa})"
-                    null -> "Ø¯Ø±Ø¢Ù…Ø¯ Ù…Ø§Ù‡Ø§Ù†Ù‡ (${state.amountUnit.labelFa})"
+                    IncomeType.FIXED_SALARY -> "حقوق ثابت ماهانه (${state.amountUnit.labelFa})"
+                    IncomeType.FLEXIBLE -> "میانگین درآمد ماهانه (${state.amountUnit.labelFa})"
+                    null -> "درآمد ماهانه (${state.amountUnit.labelFa})"
                 },
             )
         },
@@ -467,15 +467,15 @@ private fun IncomeStep(
                     val suggestion = OverdraftPolicy.suggestedLimitRials(state.incomeType, incomeRials)
                     Text(
                         if (suggestion > 0L) {
-                            "Ù¾ÛŒØ´Ù†Ù‡Ø§Ø¯ Ø³Ù‚Ù Ø§Ø¶Ø§ÙÙ‡ Ø¨Ø±Ø¯Ø§Ø´Øª: ${privateMoney(suggestion, state.amountUnit)} " +
-                                "(${OverdraftPolicy.suggestionFactorFa(state.incomeType)}) â€” Ù‚Ø§Ø¨Ù„ ÙˆÛŒØ±Ø§ÛŒØ´ Ø¯Ø± Ù…Ø±Ø­Ù„Ù‡Ù” Ø¨Ø¹Ø¯"
+                            "پیشنهاد سقف اضافه برداشت: ${privateMoney(suggestion, state.amountUnit)} " +
+                                "(${OverdraftPolicy.suggestionFactorFa(state.incomeType)}) — قابل ویرایش در مرحلهٔ بعد"
                         } else {
-                            "Ù…Ø¨Ù„Øº Ø¯Ø±Ø¢Ù…Ø¯ ÙÙ‚Ø· Ø¨Ø±Ø§ÛŒ Ù¾ÛŒØ´Ù†Ù‡Ø§Ø¯ Ø³Ù‚Ù Ø§Ø¶Ø§ÙÙ‡ Ø¨Ø±Ø¯Ø§Ø´Øª Ø§Ø³ØªÙØ§Ø¯Ù‡ Ù…ÛŒâ€ŒØ´ÙˆØ¯."
+                            "مبلغ درآمد فقط برای پیشنهاد سقف اضافه برداشت استفاده می‌شود."
                         },
                     )
                 }
 
-                else -> Text("Ø§ÛŒÙ† Ù…Ø¨Ù„Øº ÙÙ‚Ø· Ø¨Ø±Ø§ÛŒ Ù¾ÛŒØ´Ù†Ù‡Ø§Ø¯ Ø³Ù‚Ù Ø§Ø¶Ø§ÙÙ‡ Ø¨Ø±Ø¯Ø§Ø´Øª Ø§Ø³Øª Ùˆ Ø¯Ø± Ú¯Ø²Ø§Ø±Ø´â€ŒÙ‡Ø§ Ù†Ù…Ø§ÛŒØ´ Ø¯Ø§Ø¯Ù‡ Ù†Ù…ÛŒâ€ŒØ´ÙˆØ¯.")
+                else -> Text("این مبلغ فقط برای پیشنهاد سقف اضافه برداشت است و در گزارش‌ها نمایش داده نمی‌شود.")
             }
         },
         modifier = Modifier.fillMaxWidth(),
@@ -497,10 +497,10 @@ private fun IncomeStep(
             .fillMaxWidth()
             .height(52.dp),
     ) {
-        Text("Ø§Ø¯Ø§Ù…Ù‡", fontWeight = FontWeight.SemiBold)
+        Text("ادامه", fontWeight = FontWeight.SemiBold)
     }
     Spacer(Modifier.height(4.dp))
-    TextButton(onClick = onBack) { Text("Ø¨Ø§Ø²Ú¯Ø´Øª") }
+    TextButton(onClick = onBack) { Text("بازگشت") }
 }
 
 @Composable
@@ -513,9 +513,9 @@ private fun SecurityStep(
 ) {
     StepHeader(
         icon = Icons.Outlined.Shield,
-        title = "Ù…Ø­Ø§ÙØ¸Øª Ø§Ø² Ø§Ø·Ù„Ø§Ø¹Ø§Øª",
-        body = "Ø­Ø³Ø§Ø¨â€ŒÛŒØ§Ø± Ø¨Ø§ ÛŒÚ© Ø±Ù…Ø² Ù…Ø®ØµÙˆØµ Ø¨Ø±Ù†Ø§Ù…Ù‡ Ù‚ÙÙ„ Ù…ÛŒâ€ŒØ´ÙˆØ¯. Ø±Ù…Ø² Ø§Ø¬Ø¨Ø§Ø±ÛŒ Ø§Ø³Øª Ùˆ ÙÙ‚Ø· Ø¨Ù‡â€ŒØµÙˆØ±Øª Ù‡Ø´ " +
-            "Ø°Ø®ÛŒØ±Ù‡ Ù…ÛŒâ€ŒØ´ÙˆØ¯. Ø§Ø«Ø± Ø§Ù†Ú¯Ø´Øª/Ú†Ù‡Ø±Ù‡ Ùˆ Ø§Ù„Ú¯Ùˆ Ù…ÛŒØ§Ù†Ø¨Ø±Ù‡Ø§ÛŒ Ø§Ø®ØªÛŒØ§Ø±ÛŒ Ø¨Ø±Ø§ÛŒ ÙˆØ±ÙˆØ¯ Ø³Ø±ÛŒØ¹â€ŒØªØ±Ù†Ø¯.",
+        title = "محافظت از اطلاعات",
+        body = "حساب‌یار با یک رمز مخصوص برنامه قفل می‌شود. رمز اجباری است و فقط به‌صورت هش " +
+            "ذخیره می‌شود. اثر انگشت/چهره و الگو میانبرهای اختیاری برای ورود سریع‌ترند.",
     )
 
     Surface(
@@ -532,7 +532,7 @@ private fun SecurityStep(
                 )
                 Spacer(Modifier.width(10.dp))
                 Text(
-                    text = if (lockAlreadyEnabled) "Ù‚ÙÙ„ Ø§Ø² Ù‚Ø¨Ù„ ÙØ¹Ø§Ù„ Ø§Ø³Øª" else "Ù‚ÙÙ„ Ø¨Ø±Ù†Ø§Ù…Ù‡",
+                    text = if (lockAlreadyEnabled) "قفل از قبل فعال است" else "قفل برنامه",
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold,
                 )
@@ -540,10 +540,10 @@ private fun SecurityStep(
             Spacer(Modifier.height(8.dp))
             Text(
                 text = if (biometricsAvailable) {
-                    "Ø±Ù…Ø² Ø¨Ø±Ù†Ø§Ù…Ù‡ Ø±ÙˆØ´ Ø§ØµÙ„ÛŒ Ø§Ø³ØªØ› Ø§Ø«Ø± Ø§Ù†Ú¯Ø´Øª/Ú†Ù‡Ø±Ù‡ ÛŒØ§ Ø§Ù„Ú¯Ùˆ Ø±Ø§ Ù…ÛŒâ€ŒØªÙˆØ§Ù†ÛŒØ¯ Ù‡Ù… ÙØ¹Ø§Ù„ Ú©Ù†ÛŒØ¯."
+                    "رمز برنامه روش اصلی است؛ اثر انگشت/چهره یا الگو را می‌توانید هم فعال کنید."
                 } else {
-                    "Ø±Ù…Ø² Ø¨Ø±Ù†Ø§Ù…Ù‡ Ù‡Ù…ÛŒØ´Ù‡ Ú©Ø§Ø± Ù…ÛŒâ€ŒÚ©Ù†Ø¯. Ø§ÛŒÙ† Ø¯Ø³ØªÚ¯Ø§Ù‡ Ø­Ø³Ú¯Ø± Ø§Ø«Ø± Ø§Ù†Ú¯Ø´Øª ÛŒØ§ Ú†Ù‡Ø±Ù‡ Ù†Ø¯Ø§Ø±Ø¯Ø› " +
-                        "Ø§Ù„Ú¯Ùˆ Ø§Ø®ØªÛŒØ§Ø±ÛŒ Ø§Ø³Øª."
+                    "رمز برنامه همیشه کار می‌کند. این دستگاه حسگر اثر انگشت یا چهره ندارد؛ " +
+                        "الگو اختیاری است."
                 },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -561,7 +561,7 @@ private fun SecurityStep(
         Icon(Icons.Outlined.Lock, contentDescription = null, modifier = Modifier.size(18.dp))
         Spacer(Modifier.width(8.dp))
         Text(
-            text = if (lockAlreadyEnabled) "Ø§Ø¯Ø§Ù…Ù‡ Ø¨Ø§ Ù‚ÙÙ„ ÙØ¹Ø§Ù„" else "ÙØ¹Ø§Ù„â€ŒØ³Ø§Ø²ÛŒ Ù‚ÙÙ„",
+            text = if (lockAlreadyEnabled) "ادامه با قفل فعال" else "فعال‌سازی قفل",
             fontWeight = FontWeight.SemiBold,
         )
     }
@@ -572,10 +572,10 @@ private fun SecurityStep(
             .fillMaxWidth()
             .height(52.dp),
     ) {
-        Text("Ø§Ø¯Ø§Ù…Ù‡ Ø¨Ø¯ÙˆÙ† Ù‚ÙÙ„")
+        Text("ادامه بدون قفل")
     }
     Spacer(Modifier.height(4.dp))
-    TextButton(onClick = onBack) { Text("Ø¨Ø§Ø²Ú¯Ø´Øª") }
+    TextButton(onClick = onBack) { Text("بازگشت") }
 }
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -612,10 +612,10 @@ private fun FirstAccountStep(
 
     StepHeader(
         icon = Icons.Outlined.CreditCard,
-        title = "Ø§ÙˆÙ„ÛŒÙ† Ø­Ø³Ø§Ø¨",
-        body = "Ø­Ø³Ø§Ø¨ Ø¨Ø§Ù†Ú©ÛŒ Ø§ØµÙ„ÛŒâ€ŒØªØ§Ù† Ø±Ø§ Ø§Ø¶Ø§ÙÙ‡ Ú©Ù†ÛŒØ¯. Ø¨Ø§ ÙˆØ§Ø±Ø¯ Ú©Ø±Ø¯Ù† Û¶ Ø±Ù‚Ù… Ø§ÙˆÙ„ Ú©Ø§Ø±ØªØŒ Ø¨Ø§Ù†Ú© Ø®ÙˆØ¯Ú©Ø§Ø± ØªØ´Ø®ÛŒØµ Ø¯Ø§Ø¯Ù‡ " +
-            "Ù…ÛŒâ€ŒØ´ÙˆØ¯Ø› Ø§Ú¯Ø± Ø­Ø³Ø§Ø¨ Ú©Ø§Ø±Øª Ø¨Ø§Ù†Ú©ÛŒ Ù†Ø¯Ø§Ø±Ø¯ØŒ Ø¨Ø§Ù†Ú© Ø±Ø§ Ø§Ø² ÙÙ‡Ø±Ø³Øª Ø§Ù†ØªØ®Ø§Ø¨ Ú©Ù†ÛŒØ¯. Ø«Ø¨Øª Ø´Ù†Ø§Ø³Ù‡Ù” ÙØ±Ø³ØªÙ†Ø¯Ù‡Ù” " +
-            "Ù¾ÛŒØ§Ù…Ú© Ø¨Ø±Ø§ÛŒ Ø«Ø¨Øª Ø®ÙˆØ¯Ú©Ø§Ø± ØªØ±Ø§Ú©Ù†Ø´â€ŒÙ‡Ø§ Ø§Ù„Ø²Ø§Ù…ÛŒ Ø§Ø³Øª.",
+        title = "اولین حساب",
+        body = "حساب بانکی اصلی‌تان را اضافه کنید. با وارد کردن ۶ رقم اول کارت، بانک خودکار تشخیص داده " +
+            "می‌شود؛ اگر حساب کارت بانکی ندارد، بانک را از فهرست انتخاب کنید. ثبت شناسهٔ فرستندهٔ " +
+            "پیامک برای ثبت خودکار تراکنش‌ها الزامی است.",
     )
 
     if (selectedBankName != null) {
@@ -656,7 +656,7 @@ private fun FirstAccountStep(
                 )
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    text = "Ù¾ÛŒØ´â€ŒÙ†Ù…Ø§ÛŒØ´ Ú©Ø§Ø±Øª",
+                    text = "پیش‌نمایش کارت",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -673,7 +673,7 @@ private fun FirstAccountStep(
         colors = appTextFieldColors(),
         value = state.cardNumber,
         onValueChange = onCardNumberChange,
-        label = { Text("Ø´Ù…Ø§Ø±Ù‡ Ú©Ø§Ø±Øª") },
+        label = { Text("شماره کارت") },
         placeholder = { Text("XXXX - XXXX - XXXX - XXXX") },
         leadingIcon = {
             if (selectedBankName != null) {
@@ -694,11 +694,11 @@ private fun FirstAccountStep(
             Text(
                 when {
                     state.cardNumber.isEmpty() ->
-                        "Ø§Ú¯Ø± Ø­Ø³Ø§Ø¨ Ú©Ø§Ø±Øª Ø¨Ø§Ù†Ú©ÛŒ Ù†Ø¯Ø§Ø±Ø¯ØŒ Ø®Ø§Ù„ÛŒ Ø¨Ú¯Ø°Ø§Ø±ÛŒØ¯ Ùˆ Ø¨Ø§Ù†Ú© Ø±Ø§ Ø§Ù†ØªØ®Ø§Ø¨ Ú©Ù†ÛŒØ¯."
+                        "اگر حساب کارت بانکی ندارد، خالی بگذارید و بانک را انتخاب کنید."
                     detectedFromCard != null -> detectedFromCard.nameFa
                     state.cardNumber.length == 16 ->
-                        "Ø´Ù…Ø§Ø±Ù‡ Ú©Ø§Ø±Øª Û±Û¶ Ø±Ù‚Ù…ÛŒ ÛŒÚ©ÛŒ Ø§Ø² Ø¨Ø§Ù†Ú©â€ŒÙ‡Ø§ÛŒ Ù¾Ø´ØªÛŒØ¨Ø§Ù†ÛŒâ€ŒØ´Ø¯Ù‡ Ø±Ø§ ÙˆØ§Ø±Ø¯ Ú©Ù†ÛŒØ¯."
-                    else -> "Ø¨Ø§ ÙˆØ§Ø±Ø¯ Ú©Ø±Ø¯Ù† Û¶ Ø±Ù‚Ù… Ø§ÙˆÙ„ØŒ Ø¨Ø§Ù†Ú© Ø®ÙˆØ¯Ú©Ø§Ø± ØªØ´Ø®ÛŒØµ Ø¯Ø§Ø¯Ù‡ Ù…ÛŒâ€ŒØ´ÙˆØ¯."
+                        "شماره کارت ۱۶ رقمی یکی از بانک‌های پشتیبانی‌شده را وارد کنید."
+                    else -> "با وارد کردن ۶ رقم اول، بانک خودکار تشخیص داده می‌شود."
                 },
             )
         },
@@ -710,9 +710,9 @@ private fun FirstAccountStep(
         colorHex = state.colorHex,
         enabled = !hasValidCard,
         supportingText = if (hasValidCard) {
-            "Ø¨Ø§Ù†Ú© Ø§Ø² Ø±ÙˆÛŒ Ø´Ù…Ø§Ø±Ù‡ Ú©Ø§Ø±Øª ØªØ´Ø®ÛŒØµ Ø¯Ø§Ø¯Ù‡ Ø´Ø¯."
+            "بانک از روی شماره کارت تشخیص داده شد."
         } else {
-            "Ø¨Ø±Ø§ÛŒ Ø­Ø³Ø§Ø¨â€ŒÙ‡Ø§ÛŒÛŒ Ú©Ù‡ Ú©Ø§Ø±Øª Ø¨Ø§Ù†Ú©ÛŒ Ù†Ø¯Ø§Ø±Ù†Ø¯ØŒ Ø¨Ø§Ù†Ú© Ø±Ø§ Ø§Ø² Ø§ÛŒÙ† ÙÙ‡Ø±Ø³Øª Ø§Ù†ØªØ®Ø§Ø¨ Ú©Ù†ÛŒØ¯."
+            "برای حساب‌هایی که کارت بانکی ندارند، بانک را از این فهرست انتخاب کنید."
         },
         onClick = { showBankPicker = true },
         modifier = Modifier.padding(top = 10.dp),
@@ -744,16 +744,16 @@ private fun FirstAccountStep(
         colors = appTextFieldColors(),
         value = state.accountSuffix,
         onValueChange = onSuffixChange,
-        label = { Text("Ûµ Ø±Ù‚Ù… Ø¢Ø®Ø± Ø´Ù…Ø§Ø±Ù‡ Ø­Ø³Ø§Ø¨") },
+        label = { Text("۵ رقم آخر شماره حساب") },
         singleLine = true,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
         isError = state.accountSuffix.isNotEmpty() && state.accountSuffix.length != 5,
         supportingText = {
             Text(
                 if (state.accountSuffix.isNotEmpty() && state.accountSuffix.length != 5) {
-                    "Ø´Ù…Ø§Ø±Ù‡ Ø­Ø³Ø§Ø¨ Ø¨Ø§ÛŒØ¯ Ûµ Ø±Ù‚Ù… Ø¨Ø§Ø´Ø¯."
+                    "شماره حساب باید ۵ رقم باشد."
                 } else {
-                    "Ù‡Ù…Ø§Ù† Ûµ Ø±Ù‚Ù…ÛŒ Ú©Ù‡ Ø¯Ø± Ù¾ÛŒØ§Ù…Ú© Ø¨Ø§Ù†Ú© Ø¨Ø¹Ø¯ Ø§Ø² Â«Ø´Ù…Ø§Ø±Ù‡ Ø­Ø³Ø§Ø¨Â» Ù…ÛŒâ€ŒØ¢ÛŒØ¯."
+                    "همان ۵ رقمی که در پیامک بانک بعد از «شماره حساب» می‌آید."
                 },
             )
         },
@@ -765,7 +765,7 @@ private fun FirstAccountStep(
         colors = appTextFieldColors(),
         value = state.balanceInput,
         onValueChange = onBalanceChange,
-        label = { Text("Ù…ÙˆØ¬ÙˆØ¯ÛŒ ÙØ¹Ù„ÛŒ (${state.amountUnit.labelFa}) â€” Ø§Ø®ØªÛŒØ§Ø±ÛŒ") },
+        label = { Text("موجودی فعلی (${state.amountUnit.labelFa}) — اختیاری") },
         suffix = { Text(state.amountUnit.labelFa) },
         singleLine = true,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
@@ -775,7 +775,7 @@ private fun FirstAccountStep(
             if (rials != null && rials > 0L) {
                 AmountWordsPreview(amountRials = rials, unit = state.amountUnit)
             } else {
-                Text("Ù…ÛŒâ€ŒØªÙˆØ§Ù†ÛŒØ¯ Ø®Ø§Ù„ÛŒ Ø¨Ú¯Ø°Ø§Ø±ÛŒØ¯ Ùˆ Ø¨Ø¹Ø¯Ø§Ù‹ Ø§Ø² ØªØ±Ø§Ú©Ù†Ø´â€ŒÙ‡Ø§ ØªÙ†Ø¸ÛŒÙ… Ú©Ù†ÛŒØ¯.")
+                Text("می‌توانید خالی بگذارید و بعداً از تراکنش‌ها تنظیم کنید.")
             }
         },
         modifier = Modifier.fillMaxWidth(),
@@ -799,14 +799,14 @@ private fun FirstAccountStep(
     ) {
         Column(modifier = Modifier.weight(1f)) {
             Text(
-                text = "Ù‡Ù…Ú¯Ø§Ù…â€ŒØ³Ø§Ø²ÛŒ Ù¾ÛŒØ§Ù…Ú©â€ŒÙ‡Ø§ÛŒ Ù‚Ø¨Ù„ÛŒ",
+                text = "همگام‌سازی پیامک‌های قبلی",
                 style = MaterialTheme.typography.titleSmall,
             )
             Text(
                 text = if (hasSmsPermission) {
-                    "Ù¾ÛŒØ§Ù…Ú©â€ŒÙ‡Ø§ÛŒ Ø¨Ø§Ù†Ú©ÛŒ Ù…ÙˆØ¬ÙˆØ¯ Ø¯Ø± Ú¯ÙˆØ´ÛŒ ÛŒÚ©â€ŒØ¨Ø§Ø± Ø¨Ø±Ø±Ø³ÛŒ Ùˆ Ø«Ø¨Øª Ù…ÛŒâ€ŒØ´ÙˆÙ†Ø¯."
+                    "پیامک‌های بانکی موجود در گوشی یک‌بار بررسی و ثبت می‌شوند."
                 } else {
-                    "Ø¨Ø±Ø§ÛŒ Ø§ÛŒÙ† Ú©Ø§Ø± ÛŒÚ©â€ŒØ¨Ø§Ø± Ø§Ø¬Ø§Ø²Ù‡Ù” Ø®ÙˆØ§Ù†Ø¯Ù† Ù¾ÛŒØ§Ù…Ú© Ù„Ø§Ø²Ù… Ø§Ø³Øª. Ø±Ø¯ Ú©Ø±Ø¯Ù† Ø¢Ù† Ø«Ø¨Øª Ø¯Ø³ØªÛŒ Ø±Ø§ Ù…Ø­Ø¯ÙˆØ¯ Ù†Ù…ÛŒâ€ŒÚ©Ù†Ø¯."
+                    "برای این کار یک‌بار اجازهٔ خواندن پیامک لازم است. رد کردن آن ثبت دستی را محدود نمی‌کند."
                 },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -843,7 +843,7 @@ private fun FirstAccountStep(
             )
         } else {
             Text(
-                text = if (state.syncSms) "Ø«Ø¨Øª Ø­Ø³Ø§Ø¨ Ùˆ Ù‡Ù…Ú¯Ø§Ù…â€ŒØ³Ø§Ø²ÛŒ" else "Ø«Ø¨Øª Ø­Ø³Ø§Ø¨ Ùˆ Ø§Ø¯Ø§Ù…Ù‡",
+                text = if (state.syncSms) "ثبت حساب و همگام‌سازی" else "ثبت حساب و ادامه",
                 fontWeight = FontWeight.SemiBold,
             )
         }
@@ -855,10 +855,10 @@ private fun FirstAccountStep(
             .fillMaxWidth()
             .height(52.dp),
     ) {
-        Text("ÙØ¹Ù„Ø§Ù‹ Ø±Ø¯ Ú©Ù†")
+        Text("فعلاً رد کن")
     }
     Spacer(Modifier.height(4.dp))
-    TextButton(onClick = onBack) { Text("Ø¨Ø§Ø²Ú¯Ø´Øª") }
+    TextButton(onClick = onBack) { Text("بازگشت") }
 
     if (showBankPicker) {
         BankPickerDialog(
@@ -880,8 +880,8 @@ private fun AccountSavedStep(
 ) {
     StepHeader(
         icon = Icons.Outlined.CheckCircle,
-        title = "Ø­Ø³Ø§Ø¨ Ø«Ø¨Øª Ø´Ø¯",
-        body = "Ø­Ø³Ø§Ø¨ Ø§ÙˆÙ„ Ø¨Ø§ Ù…ÙˆÙÙ‚ÛŒØª Ø§Ø¶Ø§ÙÙ‡ Ø´Ø¯.",
+        title = "حساب ثبت شد",
+        body = "حساب اول با موفقیت اضافه شد.",
     )
     Spacer(Modifier.height(4.dp))
 
@@ -891,13 +891,13 @@ private fun AccountSavedStep(
                 CircularProgressIndicator(modifier = Modifier.size(22.dp), strokeWidth = 2.dp)
                 Spacer(Modifier.width(12.dp))
                 Text(
-                    text = "Ø¯Ø± Ø­Ø§Ù„ Ø¨Ø±Ø±Ø³ÛŒ Ù¾ÛŒØ§Ù…Ú©â€ŒÙ‡Ø§ÛŒ Ø¨Ø§Ù†Ú©ÛŒâ€¦",
+                    text = "در حال بررسی پیامک‌های بانکی…",
                     style = MaterialTheme.typography.bodyMedium,
                 )
             }
             Spacer(Modifier.height(8.dp))
             Text(
-                text = "Ø¨Ø³ØªÙ‡ Ø¨Ù‡ ØªØ¹Ø¯Ø§Ø¯ Ù¾ÛŒØ§Ù…Ú©â€ŒÙ‡Ø§ÛŒ Ú¯ÙˆØ´ÛŒ Ù…Ù…Ú©Ù† Ø§Ø³Øª Ú†Ù†Ø¯ Ù„Ø­Ø¸Ù‡ Ø·ÙˆÙ„ Ø¨Ú©Ø´Ø¯.",
+                text = "بسته به تعداد پیامک‌های گوشی ممکن است چند لحظه طول بکشد.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -916,7 +916,7 @@ private fun AccountSavedStep(
             ) {
                 Icon(Icons.Outlined.Sync, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
-                Text("ØªÙ„Ø§Ø´ Ø¯ÙˆØ¨Ø§Ø±Ù‡")
+                Text("تلاش دوباره")
             }
         }
 
@@ -927,7 +927,7 @@ private fun AccountSavedStep(
             )
             Spacer(Modifier.height(8.dp))
             Text(
-                text = "Ø¨Ø¹Ø¯Ø§Ù‹ Ù‡Ù… Ù…ÛŒâ€ŒØªÙˆØ§Ù†ÛŒØ¯ Ø§Ø² Â«ØªÙ†Ø¸ÛŒÙ…Ø§ØªÂ» Ù‡Ù…Ú¯Ø§Ù…â€ŒØ³Ø§Ø²ÛŒ Ú©Ù†ÛŒØ¯.",
+                text = "بعداً هم می‌توانید از «تنظیمات» همگام‌سازی کنید.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -942,7 +942,7 @@ private fun AccountSavedStep(
             .fillMaxWidth()
             .height(52.dp),
     ) {
-        Text("Ø§Ø¯Ø§Ù…Ù‡", fontWeight = FontWeight.SemiBold)
+        Text("ادامه", fontWeight = FontWeight.SemiBold)
     }
 }
 
@@ -967,16 +967,16 @@ private fun ReadyStep(
         )
         Spacer(Modifier.height(18.dp))
         Text(
-            text = "Ù‡Ù…Ù‡ Ú†ÛŒØ² Ø¢Ù…Ø§Ø¯Ù‡ Ø§Ø³Øª",
+            text = "همه چیز آماده است",
             style = MaterialTheme.typography.headlineMedium,
             fontWeight = FontWeight.Bold,
         )
         Spacer(Modifier.height(10.dp))
         Text(
             text = if (name.isBlank()) {
-                "Ø­Ø³Ø§Ø¨â€ŒÛŒØ§Ø± Ø¢Ù…Ø§Ø¯Ù‡ Ø§Ø³ØªÙØ§Ø¯Ù‡ Ø§Ø³Øª."
+                "حساب‌یار آماده استفاده است."
             } else {
-                "Â«${name.trim()}Â» Ø¹Ø²ÛŒØ²ØŒ Ø­Ø³Ø§Ø¨â€ŒÛŒØ§Ø± Ø¢Ù…Ø§Ø¯Ù‡ Ø§Ø³Øª."
+                "«${name.trim()}» عزیز، حساب‌یار آماده است."
             },
             style = MaterialTheme.typography.bodyLarge,
             textAlign = TextAlign.Center,
@@ -985,13 +985,13 @@ private fun ReadyStep(
         Text(
             text = when {
                 hadExistingAccounts ->
-                    "Ø­Ø³Ø§Ø¨â€ŒÙ‡Ø§ÛŒ Ù‚Ø¨Ù„ÛŒ Ø´Ù…Ø§ Ø­ÙØ¸ Ø´Ø¯Ù‡â€ŒØ§Ù†Ø¯. Ø§Ø² Ø¯Ø§Ø´Ø¨ÙˆØ±Ø¯ Ù…ÛŒâ€ŒØªÙˆØ§Ù†ÛŒØ¯ ØªØ±Ø§Ú©Ù†Ø´â€ŒÙ‡Ø§ Ø±Ø§ Ø¨Ø¨ÛŒÙ†ÛŒØ¯."
+                    "حساب‌های قبلی شما حفظ شده‌اند. از داشبورد می‌توانید تراکنش‌ها را ببینید."
 
                 skippedAccount ->
-                    "Ø¨Ø¹Ø¯Ø§Ù‹ Ù…ÛŒâ€ŒØªÙˆØ§Ù†ÛŒØ¯ Ø§Ø² Ø¨Ø®Ø´ Â«Ø­Ø³Ø§Ø¨â€ŒÙ‡Ø§Â» Ø§ÙˆÙ„ÛŒÙ† Ú©Ø§Ø±Øª Ø¨Ø§Ù†Ú©ÛŒâ€ŒØªØ§Ù† Ø±Ø§ Ø§Ø¶Ø§ÙÙ‡ Ú©Ù†ÛŒØ¯."
+                    "بعداً می‌توانید از بخش «حساب‌ها» اولین کارت بانکی‌تان را اضافه کنید."
 
                 else ->
-                    "Ø­Ø³Ø§Ø¨ Ø§ÙˆÙ„ Ø«Ø¨Øª Ø´Ø¯. Ø§Ø² Ø§ÛŒÙ† Ø¨Ù‡ Ø¨Ø¹Ø¯ Ù…ÛŒâ€ŒØªÙˆØ§Ù†ÛŒØ¯ ØªØ±Ø§Ú©Ù†Ø´ØŒ Ø§Ù†ØªÙ‚Ø§Ù„ Ùˆ ØªØ­Ù„ÛŒÙ„â€ŒÙ‡Ø§ Ø±Ø§ Ø¨Ø¨ÛŒÙ†ÛŒØ¯."
+                    "حساب اول ثبت شد. از این به بعد می‌توانید تراکنش، انتقال و تحلیل‌ها را ببینید."
             },
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -1004,7 +1004,7 @@ private fun ReadyStep(
                 .fillMaxWidth()
                 .height(52.dp),
         ) {
-            Text("ÙˆØ±ÙˆØ¯ Ø¨Ù‡ Ø­Ø³Ø§Ø¨â€ŒÛŒØ§Ø±", fontWeight = FontWeight.SemiBold)
+            Text("ورود به حساب‌یار", fontWeight = FontWeight.SemiBold)
         }
     }
 }
