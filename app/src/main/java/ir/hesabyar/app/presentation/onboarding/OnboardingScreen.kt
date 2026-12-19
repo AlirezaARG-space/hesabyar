@@ -181,7 +181,6 @@ fun OnboardingScreen(
                     onBankSelected = viewModel::onBankSelected,
                     onAccountTypeChange = viewModel::onAccountTypeChange,
                     onOverdraftLimitChange = viewModel::onOverdraftLimitChange,
-                    onOverdraftRateChange = viewModel::onOverdraftRateChange,
                     onApplySuggestion = viewModel::applySuggestedOverdraftLimit,
                     onSuffixChange = viewModel::onAccountSuffixChange,
                     onBalanceChange = viewModel::onBalanceChange,
@@ -587,7 +586,6 @@ private fun FirstAccountStep(
     onBankSelected: (BankInfo) -> Unit,
     onAccountTypeChange: (AccountType) -> Unit,
     onOverdraftLimitChange: (String) -> Unit,
-    onOverdraftRateChange: (String) -> Unit,
     onApplySuggestion: () -> Unit,
     onSuffixChange: (String) -> Unit,
     onBalanceChange: (String) -> Unit,
@@ -632,7 +630,6 @@ private fun FirstAccountStep(
                 } else {
                     0L
                 },
-                overdraftRateBps = state.parsedOverdraftRateBps,
             ),
             onClick = {},
         )
@@ -729,12 +726,11 @@ private fun FirstAccountStep(
         OverdraftFields(
             limitInput = state.overdraftLimitInput,
             onLimitChange = onOverdraftLimitChange,
-            rateInput = state.overdraftRateInput,
-            onRateChange = onOverdraftRateChange,
             suggestionRials = state.suggestedOverdraftLimitRials,
             suggestionFactorFa = state.suggestionFactorFa,
             onApplySuggestion = onApplySuggestion,
             onOpenSimulator = null,
+            currentBalanceRials = MoneyFormatter.parseToRials(state.balanceInput, state.amountUnit) ?: 0L,
             unit = state.amountUnit,
         )
     }

@@ -1,6 +1,7 @@
 package ir.hesabyar.app.presentation.accounts
 
 import ir.hesabyar.app.presentation.components.maskedCardOrAccount
+import ir.hesabyar.app.domain.credit.OverdraftPolicy
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -346,28 +347,36 @@ private fun AccountListRow(
                             modifier = Modifier.padding(horizontal = 7.dp, vertical = 1.dp),
                         )
                     }
-                    if (account.accountType == AccountType.CURRENT &&
-                        account.overdraftLimitRials > 0L
-                    ) {
-                        Spacer(Modifier.width(6.dp))
+                }
+                if (account.accountType == AccountType.CURRENT &&
+                    account.overdraftLimitRials > 0L
+                ) {
+                    if (account.balanceRials < 0L) {
                         Text(
-                            text = if (account.balanceRials < 0L) {
-                                "بدهی اضافه برداشت: ${privateDigits(-account.balanceRials, amountUnit)} ${
-                                    amountUnit.labelFa
-                                } از سقف ${privateDigits(account.overdraftLimitRials, amountUnit)}"
-                            } else {
-                                "سقف اضافه برداشت: ${privateDigits(account.overdraftLimitRials, amountUnit)} ${
-                                    amountUnit.labelFa
-                                }"
-                            },
+                            text = "بدهی اضافه برداشت: ${privateDigits(-account.balanceRials, amountUnit)} ${
+                                amountUnit.labelFa
+                            } از سقف ${privateDigits(account.overdraftLimitRials, amountUnit)}",
                             style = MaterialTheme.typography.labelSmall,
-                            color = if (account.balanceRials < 0L) {
-                                MaterialTheme.colorScheme.error
-                            } else {
-                                MaterialTheme.colorScheme.onSurfaceVariant
-                            },
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                        Text(
+                            text = "قابل استفاده: ${
+                                privateDigits(
+                                    OverdraftPolicy.availableCreditRials(account),
+                                    amountUnit,
+                                )
+                            } ${amountUnit.labelFa}",
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                    } else {
+                        Text(
+                            text = "سقف اضافه برداشت: ${privateDigits(account.overdraftLimitRials, amountUnit)} ${
+                                amountUnit.labelFa
+                            }",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                 }

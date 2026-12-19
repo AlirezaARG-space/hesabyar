@@ -231,13 +231,17 @@ class IngestParsedSmsUseCaseTest {
     }
 
     @Test
-    fun `reported balance mismatch creates a reconciliation`() = runTest {
+    fun `reported balance mismatch is always applied with a resolved audit`() = runTest {
         val fixture = fixture()
         val result = fixture.useCase(parsed(balance = 99_000_000L))
 
         assertTrue(result is SmsIngestResult.Inserted)
-        assertTrue((result as SmsIngestResult.Inserted).reconciliationQueued)
-        assertEquals(1, fixture.reconciliations.stored().size)
+        assertFalse((result as SmsIngestResult.Inserted).reconciliationQueued)
+        assertEquals(99_000_000L, fixture.accounts.stored().single().balanceRials)
+        // An audit row exists but is already resolved, so it is not pending review.
+        val audit = fixture.reconciliations.stored().single()
+        assertEquals("AUTO_APPLIED", audit.resolution)
+        assertFalse(audit.isPending)
     }
 
     @Test
@@ -253,27 +257,27 @@ class IngestParsedSmsUseCaseTest {
     }
 
     @Test
-    fun `auto apply sets the account balance from the reported value and records audit`() = runTest {
+    fun `negative reported balance is applied to the account`() = runTest {
         val fixture = fixture()
-        val result = fixture.useCase(parsed(balance = 99_000_000L), autoApplyBalance = true)
+        val result = fixture.useCase(parsed(amount = 12_000_000L, balance = -7_000_000L))
 
         assertTrue(result is SmsIngestResult.Inserted)
-        assertFalse((result as SmsIngestResult.Inserted).reconciliationQueued)
-        assertEquals(99_000_000L, fixture.accounts.stored().single().balanceRials)
-        // An audit row exists but is already resolved, so it is not pending review.
+        assertEquals(-7_000_000L, fixture.transactions.lastAdded!!.balanceAfterRials)
+        assertEquals(-7_000_000L, fixture.accounts.stored().single().balanceRials)
         val audit = fixture.reconciliations.stored().single()
+        assertEquals(-7_000_000L, audit.parsedBalanceRials)
         assertEquals("AUTO_APPLIED", audit.resolution)
-        assertFalse(audit.isPending)
     }
 
     @Test
     fun `duplicate SMS still applies the latest reported balance`() = runTest {
         val fixture = fixture()
-        // First import happened on 0.5.0: transaction stored, balance never applied.
-        fixture.useCase(parsed(balance = 55_000_000L), autoApplyBalance = false)
+        // First import applied 55M.
+        fixture.useCase(parsed(balance = 55_000_000L))
+        assertEquals(55_000_000L, fixture.accounts.stored().single().balanceRials)
 
-        // Re-sync on the fixed build recognises the duplicate but still trusts `مانده`.
-        val result = fixture.useCase(parsed(balance = 77_000_000L), autoApplyBalance = true)
+        // Re-sync recognises the duplicate but still trusts the newest `مانده`.
+        val result = fixture.useCase(parsed(balance = 77_000_000L))
 
         assertTrue(result is SmsIngestResult.Duplicate)
         assertEquals(1, fixture.transactions.count())
@@ -281,21 +285,12 @@ class IngestParsedSmsUseCaseTest {
     }
 
     @Test
-    fun `duplicate SMS does not change balance when auto apply is off`() = runTest {
+    fun `duplicate SMS can move the balance back to a negative reported value`() = runTest {
         val fixture = fixture()
-        fixture.useCase(parsed(balance = 55_000_000L), autoApplyBalance = false)
-        fixture.useCase(parsed(balance = 77_000_000L), autoApplyBalance = false)
+        fixture.useCase(parsed(balance = 5_000_000L))
+        fixture.useCase(parsed(balance = -7_000_000L))
 
-        assertEquals(10_000_000L, fixture.accounts.stored().single().balanceRials)
-    }
-
-    @Test
-    fun `auto apply off still queues a pending reconciliation`() = runTest {
-        val fixture = fixture()
-        fixture.useCase(parsed(balance = 99_000_000L), autoApplyBalance = false)
-
-        assertEquals(10_000_000L, fixture.accounts.stored().single().balanceRials)
-        assertTrue(fixture.reconciliations.stored().single().isPending)
+        assertEquals(-7_000_000L, fixture.accounts.stored().single().balanceRials)
     }
 
     @Test

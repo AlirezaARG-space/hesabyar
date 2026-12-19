@@ -62,6 +62,8 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import ir.hesabyar.app.domain.credit.OverdraftPolicy
+import ir.hesabyar.app.domain.model.AccountType
 import ir.hesabyar.app.domain.model.Category
 import ir.hesabyar.app.domain.model.TransactionType
 import ir.hesabyar.app.presentation.components.AmountWordsPreview
@@ -71,6 +73,7 @@ import ir.hesabyar.app.presentation.components.IconTile
 import ir.hesabyar.app.presentation.components.JalaliDatePickerDialog
 import ir.hesabyar.app.presentation.theme.AppAccents
 import ir.hesabyar.app.presentation.theme.accentTone
+import ir.hesabyar.app.presentation.theme.privateMoney
 import ir.hesabyar.app.util.BidiText
 import ir.hesabyar.app.util.CardFormatter
 import ir.hesabyar.app.util.JalaliDate
@@ -202,6 +205,24 @@ fun AddTransactionSheet(
                     excludeAccountId = null,
                     onAccountSelected = viewModel::onAccountSelected,
                 )
+                val sourceAccount = state.accounts.firstOrNull { it.id == state.selectedAccountId }
+                if (sourceAccount != null &&
+                    sourceAccount.accountType == AccountType.CURRENT &&
+                    sourceAccount.balanceRials < 0L &&
+                    sourceAccount.overdraftLimitRials > 0L
+                ) {
+                    Text(
+                        text = "قابل استفاده از سقف اضافه برداشت: ${
+                            privateMoney(
+                                OverdraftPolicy.availableCreditRials(sourceAccount),
+                                state.amountUnit,
+                            )
+                        }",
+                        style = MaterialTheme.typography.bodySmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                }
                 if (state.isTransfer) {
                     AccountSelector(
                         state = state,

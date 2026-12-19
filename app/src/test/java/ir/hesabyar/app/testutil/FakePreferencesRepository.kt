@@ -13,7 +13,6 @@ import kotlinx.coroutines.flow.asStateFlow
 
 class FakePreferencesRepository(
     initialUnit: AmountUnit = AmountUnit.TOMAN,
-    autoApply: Boolean = true,
     initialName: String = "",
     onboardingDone: Boolean = false,
     lockEnabled: Boolean = false,
@@ -28,9 +27,6 @@ class FakePreferencesRepository(
 
     private val _amountUnit = MutableStateFlow(initialUnit)
     override val amountUnit: StateFlow<AmountUnit> = _amountUnit.asStateFlow()
-
-    private val _autoApplySmsBalance = MutableStateFlow(autoApply)
-    override val autoApplySmsBalance: StateFlow<Boolean> = _autoApplySmsBalance.asStateFlow()
 
     private val _detectedSenders = MutableStateFlow<List<DetectedSender>>(emptyList())
     override val detectedSenders: StateFlow<List<DetectedSender>> = _detectedSenders.asStateFlow()
@@ -90,10 +86,6 @@ class FakePreferencesRepository(
 
     override fun setAmountUnit(unit: AmountUnit) {
         _amountUnit.value = unit
-    }
-
-    override fun setAutoApplySmsBalance(enabled: Boolean) {
-        _autoApplySmsBalance.value = enabled
     }
 
     override fun setAppLockEnabled(enabled: Boolean) {

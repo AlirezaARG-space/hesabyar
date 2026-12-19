@@ -93,6 +93,58 @@ class SmsParserTest {
         assertNull(parsed.bankName)
     }
 
+    // ------------------------------------------------ negative (overdraft) balance
+
+    @Test
+    fun `negative balance with a leading minus is parsed without touching the amount`() {
+        val body = """
+            بانک ملی ایران
+            برداشت: 12,000,000 ریال
+            مانده: -7,000,000 ریال
+        """.trimIndent()
+
+        val parsed = SmsParser.parse("9830009417", body, receivedAt)!!
+
+        assertEquals(12_000_000L, parsed.amountRials)
+        assertEquals(TransactionType.EXPENSE, parsed.type)
+        assertEquals(-7_000_000L, parsed.balanceRials)
+    }
+
+    @Test
+    fun `negative balance with a trailing minus is parsed`() {
+        val body = "خرید 350,000 تومان\nمانده: 70,000,000- ریال"
+        val parsed = SmsParser.parse("9830003333", body, receivedAt)!!
+
+        assertEquals(3_500_000L, parsed.amountRials)
+        assertEquals(-70_000_000L, parsed.balanceRials)
+    }
+
+    @Test
+    fun `negative Toman balance with Persian digits and unicode minus is parsed`() {
+        val body = "برداشت: ۲,۰۰۰,۰۰۰ ریال\nموجودی: −۷,۰۰۰,۰۰۰ ریال"
+        val parsed = SmsParser.parse("1000", body, receivedAt)!!
+
+        assertEquals(2_000_000L, parsed.amountRials)
+        assertEquals(-7_000_000L, parsed.balanceRials)
+    }
+
+    @Test
+    fun `negative bare Rial balance is parsed`() {
+        val body = "بانک ملی ایران\nبرداشت: 1,500,000 ریال\nمانده: -7,000,000"
+        val parsed = SmsParser.parse("9830009417", body, receivedAt)!!
+
+        assertEquals(1_500_000L, parsed.amountRials)
+        assertEquals(-7_000_000L, parsed.balanceRials)
+    }
+
+    @Test
+    fun `zero reported balance is parsed`() {
+        val body = "برداشت: 1,500,000 ریال\nمانده: 0 ریال"
+        val parsed = SmsParser.parse("1000", body, receivedAt)!!
+
+        assertEquals(0L, parsed.balanceRials)
+    }
+
     // ------------------------------------------------------- amount handling
 
     @Test

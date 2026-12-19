@@ -1,6 +1,9 @@
 package ir.hesabyar.app.domain.model
 
-/** Default annual overdraft rate assumption (24.00%) used until the user edits it. */
+/**
+ * Kept for database/backup backward compatibility; profit/interest on overdraft is not modelled
+ * in the app for now and the rate is no longer shown or used in calculations.
+ */
 const val DEFAULT_OVERDRAFT_RATE_BPS = 2400
 
 /**
@@ -8,7 +11,7 @@ const val DEFAULT_OVERDRAFT_RATE_BPS = 2400
  *
  * - [CURRENT] («جاری»): cheque/current account with no profit on the balance; the bank may
  *   grant an agreed overdraft ceiling ([Account.overdraftLimitRials]) so the balance can go
- *   negative up to that limit, with profit/interest charged on the used part.
+ *   negative up to that limit (profit/interest on the debt is not modelled for now).
  * - [SHORT_TERM] («کوتاه‌مدت»): short-term deposit account; earns profit and cannot go negative.
  * - [QARZ_AL_HASANEH] («قرض‌الحسنه»): interest-free account; cannot go negative.
  */
@@ -18,7 +21,7 @@ enum class AccountType(
 ) {
     CURRENT(
         labelFa = "جاری",
-        descriptionFa = "چک و کارهای روزمره؛ با سقف اضافه برداشت (اعتبار) و سود روی بدهی",
+        descriptionFa = "چک و کارهای روزمره؛ با سقف اضافه برداشت (اعتبار)",
     ),
     SHORT_TERM(
         labelFa = "کوتاه‌مدت",

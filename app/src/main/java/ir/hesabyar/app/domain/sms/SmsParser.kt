@@ -100,10 +100,12 @@ object SmsParser {
 
     private fun findBalance(text: String): Pair<Long, IntRange>? {
         val match = BALANCE.findAll(text).firstOrNull { isRealBalance(text, it) } ?: return null
-        val raw = match.groupValues[1].filter { it.isDigit() }.toLongOrNull() ?: return null
-        val rials = toRials(raw, match.groupValues[2]) ?: return null
-        if (rials <= 0L) return null
-        return rials to match.range
+        val raw = match.groupValues[2].filter { it.isDigit() }.toLongOrNull() ?: return null
+        val rials = toRials(raw, match.groupValues[4]) ?: return null
+        val negative = match.groupValues[1].isNotEmpty() ||
+            match.groupValues[3].isNotEmpty() ||
+            match.groupValues[5].isNotEmpty()
+        return (if (negative) -rials else rials) to match.range
     }
 
     /**
@@ -112,9 +114,9 @@ object SmsParser {
      */
     private fun findBareBalance(text: String): Pair<Long, IntRange>? {
         val match = BARE_BALANCE.findAll(text).firstOrNull { isRealBalance(text, it) } ?: return null
-        val raw = match.groupValues[1].filter { it.isDigit() }.toLongOrNull() ?: return null
-        if (raw <= 0L) return null
-        return raw to match.range
+        val raw = match.groupValues[2].filter { it.isDigit() }.toLongOrNull() ?: return null
+        val negative = match.groupValues[1].isNotEmpty() || match.groupValues[3].isNotEmpty()
+        return (if (negative) -raw else raw) to match.range
     }
 
     private fun isRealBalance(text: String, match: MatchResult): Boolean {
@@ -424,19 +426,24 @@ object SmsParser {
     private const val LABEL_WINDOW = 48
     private const val HEX = "0123456789abcdef"
 
+    private const val MINUS_SIGN = """[-−–—]"""
+
     // Dots are also accepted as thousands separators: "1.234.567 ریال" is common.
     private val CURRENCY_AMOUNT = Regex("""(\d(?:[\d,.\s]*\d)?)\s*(ریال|تومان|تومن)""")
 
+    // A reported balance may be negative (overdraft): "-7,000,000 ریال", "7,000,000- ریال",
+    // "۷,۰۰۰,۰۰۰- ریال" or "7,000,000 ریال-". The sign can be on either side of the number.
     private val BALANCE = Regex(
         """(?:مانده|موجودی|باقیمانده)(?:\s*(?:حساب|کارت))?(?:\s*شما)?""" +
             """(?:\s*(?:قابل\s*برداشت|قابل\s*استفاده|در\s*دسترس))?""" +
-            """\s*[:=]?\s*(\d(?:[\d,.\s]*\d)?)\s*(ریال|تومان|تومن)""",
+            """\s*[:=]?\s*($MINUS_SIGN)?\s*(\d(?:[\d,.\s]*\d)?)\s*($MINUS_SIGN)?\s*""" +
+            """(ریال|تومان|تومن)(?:\s*($MINUS_SIGN))?""",
     )
 
     private val BARE_BALANCE = Regex(
         """(?:مانده|موجودی|باقیمانده)(?:\s*(?:حساب|کارت))?(?:\s*شما)?""" +
             """(?:\s*(?:قابل\s*برداشت|قابل\s*استفاده|در\s*دسترس))?""" +
-            """\s*[:=]?\s*(\d[\d,.]*)""",
+            """\s*[:=]?\s*($MINUS_SIGN)?\s*(\d[\d,.]*)(?:\s*($MINUS_SIGN))?""",
     )
 
     private val JALALI_DATE = Regex(

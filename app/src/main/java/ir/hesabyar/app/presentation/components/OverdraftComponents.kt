@@ -147,20 +147,19 @@ fun AccountTypeSelector(
 }
 
 /**
- * Overdraft ceiling + annual profit rate fields for a جاری account, with the income-based
- * suggestion and a shortcut to the built-in simulator.
+ * Overdraft ceiling field for a جاری account, with the income-based suggestion, the remaining
+ * usable credit when the balance is negative, and a shortcut to the built-in simulator.
  */
 @Composable
 fun OverdraftFields(
     limitInput: String,
     onLimitChange: (String) -> Unit,
-    rateInput: String,
-    onRateChange: (String) -> Unit,
     suggestionRials: Long,
     suggestionFactorFa: String,
     onApplySuggestion: (() -> Unit)?,
     onOpenSimulator: (() -> Unit)?,
     modifier: Modifier = Modifier,
+    currentBalanceRials: Long = 0L,
     unit: AmountUnit = LocalAmountUnit.current,
 ) {
     Surface(
@@ -190,7 +189,7 @@ fun OverdraftFields(
                         fontWeight = FontWeight.SemiBold,
                     )
                     Text(
-                        text = "سقف و نرخ سود سالانه‌ای که بانک برای این حساب تعیین کرده را وارد کنید؛ " +
+                        text = "سقفی که بانک برای این حساب تعیین کرده را وارد کنید؛ " +
                             "پیشنهاد برنامه قابل ویرایش است.",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -233,23 +232,42 @@ fun OverdraftFields(
                 }
             }
 
-            OutlinedTextField(
-                value = rateInput,
-                onValueChange = onRateChange,
-                label = { Text("نرخ سود سالانه اضافه برداشت (٪)") },
-                placeholder = { Text("مثلاً 24") },
-                suffix = { Text("٪") },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                colors = appTextFieldColors(),
-                supportingText = {
-                    Text(
-                        "نرخ پیش‌فرض ${PersianDigits.toPersian(OverdraftPolicy.formatRatePercent(ir.hesabyar.app.domain.model.DEFAULT_OVERDRAFT_RATE_BPS))}٪ " +
-                            "سالانه است؛ نرخ واقعی را از قرارداد بانک وارد کنید. سود فقط در شبیه‌ساز محاسبه می‌شود.",
-                    )
-                },
-                modifier = Modifier.fillMaxWidth(),
-            )
+            val limitRials = if (limitInput.isBlank()) {
+                0L
+            } else {
+                MoneyFormatter.parseToRials(limitInput, unit) ?: 0L
+            }
+            if (currentBalanceRials < 0L) {
+                val available = OverdraftPolicy.availableCreditRials(
+                    balanceRials = currentBalanceRials,
+                    overdraftLimitRials = limitRials,
+                )
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(12.dp),
+                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = "قابل استفاده از سقف اضافه برداشت",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        )
+                        Text(
+                            text = privateMoney(available, unit),
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        )
+                    }
+                }
+            }
 
             if (onOpenSimulator != null) {
                 OutlinedButton(
@@ -263,7 +281,7 @@ fun OverdraftFields(
                         modifier = Modifier.size(18.dp),
                     )
                     Spacer(Modifier.width(8.dp))
-                    Text("شبیه‌ساز اضافه برداشت و سود")
+                    Text("شبیه‌ساز اضافه برداشت")
                 }
             }
         }
@@ -279,7 +297,6 @@ fun OverdraftFields(
 fun OverdraftSimulatorSheet(
     startingBalanceRials: Long,
     overdraftLimitRials: Long,
-    annualRateBps: Int,
     defaultIncomeRials: Long,
     unit: AmountUnit,
     onDismiss: () -> Unit,
@@ -301,7 +318,6 @@ fun OverdraftSimulatorSheet(
             OverdraftSimulationInput(
                 startingBalanceRials = startingBalanceRials,
                 overdraftLimitRials = overdraftLimitRials,
-                annualRateBps = annualRateBps,
                 incomeRials = parsedIncome,
                 spendingBeforeIncomeRials = parsedSpending,
                 daysUntilIncome = days,
@@ -354,8 +370,7 @@ fun OverdraftSimulatorSheet(
 
             Text(
                 text = "موجودی فعلی: ${privateMoney(startingBalanceRials, unit)} • " +
-                    "سقف اضافه برداشت: ${privateMoney(overdraftLimitRials, unit)} • " +
-                    "نرخ سود: ${PersianDigits.toPersian(OverdraftPolicy.formatRatePercent(annualRateBps))}٪ سالانه",
+                    "سقف اضافه برداشت: ${privateMoney(overdraftLimitRials, unit)}",
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -452,10 +467,6 @@ fun OverdraftSimulatorSheet(
                             } else {
                                 MaterialTheme.colorScheme.onSurface
                             },
-                        )
-                        SimulatorRow(
-                            label = "سود تقریبی اضافه برداشت",
-                            value = privateMoney(result.overdraftInterestRials, unit),
                         )
                         SimulatorRow(
                             label = "مدت در اضافه برداشت",

@@ -106,51 +106,13 @@ class OverdraftPolicyTest {
     }
 
     @Test
-    fun `daily overdraft profit uses basis points rounded half up`() {
-        // 1,000,000 * 2400 / (10000 * 365) = 657.53... -> 658 Rials per day
-        assertEquals(658L, OverdraftPolicy.dailyInterestRials(1_000_000L, 2400))
-        assertEquals(0L, OverdraftPolicy.dailyInterestRials(0L, 2400))
-        assertEquals(0L, OverdraftPolicy.dailyInterestRials(1_000_000L, 0))
-        assertEquals(0L, OverdraftPolicy.dailyInterestRials(-1_000_000L, 2400))
-        assertEquals(27_397L, OverdraftPolicy.dailyInterestRials(1_000_000_000L, 100))
-    }
+    fun `remaining usable credit is the ceiling plus a negative balance`() {
+        assertEquals(7_000_000L, OverdraftPolicy.availableCreditRials(-7_000_000L, 14_000_000L))
+        assertEquals(14_000_000L, OverdraftPolicy.availableCreditRials(0L, 14_000_000L))
+        assertEquals(0L, OverdraftPolicy.availableCreditRials(-20_000_000L, 14_000_000L))
 
-    @Test
-    fun `parses Persian and Latin percentage input`() {
-        assertEquals(2400, OverdraftPolicy.parseRateBps("24"))
-        assertEquals(2400, OverdraftPolicy.parseRateBps("24."))
-        assertEquals(2450, OverdraftPolicy.parseRateBps("24.5"))
-        assertEquals(2450, OverdraftPolicy.parseRateBps("24.50"))
-        assertEquals(2400, OverdraftPolicy.parseRateBps(" ۲۴ "))
-        assertEquals(2475, OverdraftPolicy.parseRateBps("۲۴٫۷۵"))
-        assertEquals(0, OverdraftPolicy.parseRateBps("0"))
-        assertEquals(10_000, OverdraftPolicy.parseRateBps("100"))
-        assertNull(OverdraftPolicy.parseRateBps("100.01"))
-        assertNull(OverdraftPolicy.parseRateBps("101"))
-        assertNull(OverdraftPolicy.parseRateBps("24.999"))
-        assertNull(OverdraftPolicy.parseRateBps("12.3.4"))
-        assertNull(OverdraftPolicy.parseRateBps("abc"))
-        assertNull(OverdraftPolicy.parseRateBps(""))
-        assertNull(OverdraftPolicy.parseRateBps("-5"))
-    }
-
-    @Test
-    fun `formats basis points back to an editable percentage`() {
-        assertEquals("24", OverdraftPolicy.formatRatePercent(2400))
-        assertEquals("24.5", OverdraftPolicy.formatRatePercent(2450))
-        assertEquals("24.25", OverdraftPolicy.formatRatePercent(2425))
-        assertEquals("0", OverdraftPolicy.formatRatePercent(0))
-        assertEquals("100", OverdraftPolicy.formatRatePercent(10_000))
-        assertEquals("0", OverdraftPolicy.formatRatePercent(-10))
-    }
-
-    @Test
-    fun `rate filter keeps digits and a single decimal point`() {
-        assertEquals("24.5", OverdraftPolicy.filterRateInput("24.5abc"))
-        assertEquals("24.5", OverdraftPolicy.filterRateInput("24..5"))
-        assertEquals("24.5", OverdraftPolicy.filterRateInput(".24.5"))
-        assertEquals("24.51", OverdraftPolicy.filterRateInput("24.5.1"))
-        assertEquals("24", OverdraftPolicy.filterRateInput("۲۴"))
-        assertEquals("", OverdraftPolicy.filterRateInput(""))
+        val debt = account(balance = -7_000_000L, limit = 14_000_000L)
+        assertEquals(7_000_000L, OverdraftPolicy.availableCreditRials(debt))
+        assertEquals(7_000_000L, OverdraftPolicy.availableSpendRials(debt))
     }
 }

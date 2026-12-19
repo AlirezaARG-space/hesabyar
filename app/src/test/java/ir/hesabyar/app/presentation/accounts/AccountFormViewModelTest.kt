@@ -198,17 +198,16 @@ class AccountFormViewModelTest {
     )
 
     @Test
-    fun `a current account stores its overdraft ceiling and annual rate`() = runTest {
+    fun `a current account stores its overdraft ceiling`() = runTest {
         viewModel.onAccountNumberChange("54321")
         viewModel.onOverdraftLimitChange("50,000,000")
-        viewModel.onOverdraftRateChange("۲۴٫۵")
 
         viewModel.save()
 
         val saved = repository.stored().single()
         assertEquals(AccountType.CURRENT, saved.accountType)
         assertEquals(500_000_000L, saved.overdraftLimitRials)
-        assertEquals(2450, saved.overdraftRateBps)
+        assertEquals(2400, saved.overdraftRateBps)
         assertTrue(viewModel.uiState.value.saved)
     }
 
@@ -227,14 +226,10 @@ class AccountFormViewModelTest {
     }
 
     @Test
-    fun `an out-of-range overdraft rate is rejected`() {
-        viewModel.onAccountNumberChange("54321")
-        viewModel.onOverdraftRateChange("100.01")
+    fun `the balance preview in rials follows the entered amount`() {
+        viewModel.onBalanceChange("200000")
 
-        viewModel.save()
-
-        assertEquals(0, repository.addCalls)
-        assertNotNull(viewModel.uiState.value.error)
+        assertEquals(2_000_000L, viewModel.uiState.value.currentBalanceRials)
     }
 
     @Test
@@ -295,7 +290,7 @@ class AccountFormViewModelTest {
 
         assertEquals(AccountType.CURRENT, vm.uiState.value.accountType)
         assertEquals("10000000", vm.uiState.value.overdraftLimitInput)
-        assertEquals("24", vm.uiState.value.overdraftRateInput)
+        assertEquals(-4_000_000L, vm.uiState.value.currentBalanceRials)
 
         // Only the credit ceiling changes; the untouched negative balance stays exact.
         vm.onOverdraftLimitChange("12000000")

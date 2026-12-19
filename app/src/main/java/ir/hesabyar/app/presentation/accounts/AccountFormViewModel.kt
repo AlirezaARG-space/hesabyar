@@ -39,13 +39,14 @@ data class AccountFormUiState(
     val iban: String = "",
     val accountNumber: String = "",
     val balanceInput: String = "",
+    /** Actual stored balance in Rials for previews; untouched negative balances stay negative. */
+    val currentBalanceRials: Long = 0L,
     val smsSenderIdsInput: String = "",
     val senderCandidates: List<SmsSenderCandidate> = emptyList(),
     val candidatesLoaded: Boolean = false,
     val isLoadingCandidates: Boolean = false,
     val accountType: AccountType = AccountType.CURRENT,
     val overdraftLimitInput: String = "",
-    val overdraftRateInput: String = OverdraftPolicy.formatRatePercent(DEFAULT_OVERDRAFT_RATE_BPS),
     /** Income profile used only to suggest an overdraft ceiling; editable per account. */
     val incomeType: IncomeType? = null,
     val profileMonthlyIncomeRials: Long = 0L,
@@ -69,14 +70,6 @@ data class AccountFormUiState(
             0L
         } else {
             MoneyFormatter.parseToRials(overdraftLimitInput, amountUnit) ?: 0L
-        }
-
-    /** Rate entered in the form in basis points, falling back to the default when blank. */
-    val parsedOverdraftRateBps: Int
-        get() = if (overdraftRateInput.isBlank()) {
-            DEFAULT_OVERDRAFT_RATE_BPS
-        } else {
-            OverdraftPolicy.parseRateBps(overdraftRateInput) ?: DEFAULT_OVERDRAFT_RATE_BPS
         }
 }
 
@@ -155,10 +148,10 @@ class AccountFormViewModel @Inject constructor(
                 iban = account.iban.orEmpty(),
                 accountNumber = account.accountNumber.orEmpty().takeLast(ACCOUNT_SUFFIX_DIGITS),
                 balanceInput = UiMoney.inputValue(account.balanceRials, previous.amountUnit),
+                currentBalanceRials = account.balanceRials,
                 smsSenderIdsInput = account.smsSenderIds.joinToString(", "),
                 accountType = account.accountType,
                 overdraftLimitInput = UiMoney.inputValue(account.overdraftLimitRials, previous.amountUnit),
-                overdraftRateInput = OverdraftPolicy.formatRatePercent(account.overdraftRateBps),
                 incomeType = previous.incomeType,
                 profileMonthlyIncomeRials = previous.profileMonthlyIncomeRials,
                 isActive = account.isActive,
@@ -196,12 +189,6 @@ class AccountFormViewModel @Inject constructor(
         _uiState.update { it.copy(overdraftLimitInput = digits, error = null) }
     }
 
-    fun onOverdraftRateChange(value: String) {
-        _uiState.update {
-            it.copy(overdraftRateInput = OverdraftPolicy.filterRateInput(value), error = null)
-        }
-    }
-
     fun applySuggestedOverdraftLimit() {
         _uiState.update { state ->
             val suggestion = state.suggestedOverdraftLimitRials
@@ -230,7 +217,11 @@ class AccountFormViewModel @Inject constructor(
     fun onBalanceChange(value: String) {
         val digits = PersianDigits.normalize(value).filter { it.isDigit() }.take(15)
         balanceEdited = true
-        _uiState.update { it.copy(balanceInput = digits, error = null) }
+        val unit = _uiState.value.amountUnit
+        val rials = if (digits.isBlank()) 0L else MoneyFormatter.parseToRials(digits, unit) ?: 0L
+        _uiState.update {
+            it.copy(balanceInput = digits, currentBalanceRials = rials, error = null)
+        }
     }
 
     fun onSmsSenderIdsChange(value: String) {
@@ -317,12 +308,6 @@ class AccountFormViewModel @Inject constructor(
                 _uiState.update { it.copy(error = "سقف اضافه برداشت معتبر نیست.") }
                 return
             }
-            if (state.overdraftRateInput.isNotBlank() &&
-                OverdraftPolicy.parseRateBps(state.overdraftRateInput) == null
-            ) {
-                _uiState.update { it.copy(error = "نرخ سود اضافه برداشت باید بین ۰ تا ۱۰۰ درصد باشد.") }
-                return
-            }
         }
 
         viewModelScope.launch {
@@ -350,11 +335,7 @@ class AccountFormViewModel @Inject constructor(
                         isActive = state.isActive,
                         accountType = state.accountType,
                         overdraftLimitRials = if (isCurrent) state.parsedOverdraftLimitRials else 0L,
-                        overdraftRateBps = if (isCurrent) {
-                            state.parsedOverdraftRateBps
-                        } else {
-                            DEFAULT_OVERDRAFT_RATE_BPS
-                        },
+                        overdraftRateBps = DEFAULT_OVERDRAFT_RATE_BPS,
                     ),
                 )
                 _uiState.update { it.copy(isSaving = false, saved = true) }

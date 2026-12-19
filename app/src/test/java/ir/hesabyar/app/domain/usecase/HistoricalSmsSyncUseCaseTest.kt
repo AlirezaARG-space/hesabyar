@@ -60,7 +60,6 @@ class HistoricalSmsSyncUseCaseTest {
                 reconciliationRepository = FakeReconciliationRepository(),
                 preferencesRepository = preferences,
             ),
-            preferencesRepository = preferences,
         )
         return Fixture(useCase, source, transactions, accounts)
     }
@@ -145,5 +144,28 @@ class HistoricalSmsSyncUseCaseTest {
         fixture.useCase(nowMillis = 2_000_000_000_000L)
 
         assertEquals(4_500_000L, fixture.accounts.getAccount(1L)?.balanceRials)
+    }
+
+    @Test
+    fun `a negative reported balance from the newest SMS becomes the account balance`() = runTest {
+        val fixture = fixture(
+            listOf(
+                InboxSms(
+                    "9830009417",
+                    "برداشت: 2,000,000 ریال\nمانده: 5,000,000 ریال",
+                    1_500_000_000_000L,
+                ),
+                InboxSms(
+                    "9830009417",
+                    "برداشت: 12,000,000 ریال\nمانده: -7,000,000 ریال",
+                    1_600_000_000_000L,
+                ),
+            ),
+        )
+
+        fixture.useCase(nowMillis = 2_000_000_000_000L)
+
+        assertEquals(-7_000_000L, fixture.accounts.getAccount(1L)?.balanceRials)
+        assertEquals(2, fixture.transactions.count())
     }
 }

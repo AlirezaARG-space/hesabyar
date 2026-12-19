@@ -40,6 +40,7 @@ class AssignInboxSmsUseCase @Inject constructor(
                 description = queued.bankName?.let { "تراکنش پیامکی — $it" } ?: "تراکنش پیامکی",
                 rawSmsHash = queued.hash,
                 isManual = false,
+                balanceAfterRials = queued.balanceRials,
             ),
         )
 
@@ -49,11 +50,13 @@ class AssignInboxSmsUseCase @Inject constructor(
             return AssignInboxResult.Duplicate
         }
 
+        // Always trust the reported `مانده` (including negative balances) with a resolved audit.
         var reconciliationQueued = false
         val reportedBalance = queued.balanceRials
         if (reportedBalance != null) {
             val updated = accountRepository.getAccount(account.id)
             if (updated != null && updated.balanceRials != reportedBalance) {
+                accountRepository.setBalance(account.id, reportedBalance)
                 reconciliationRepository.add(
                     Reconciliation(
                         accountId = account.id,
@@ -61,9 +64,10 @@ class AssignInboxSmsUseCase @Inject constructor(
                         parsedBalanceRials = reportedBalance,
                         currentBalanceRials = updated.balanceRials,
                         observedAt = System.currentTimeMillis(),
+                        resolvedAt = System.currentTimeMillis(),
+                        resolution = "AUTO_APPLIED",
                     ),
                 )
-                reconciliationQueued = true
             }
         }
 

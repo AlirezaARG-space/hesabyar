@@ -80,8 +80,6 @@ class SettingsViewModel @Inject constructor(
 
     val amountUnit: StateFlow<AmountUnit> = preferencesRepository.amountUnit
 
-    val autoApplySmsBalance: StateFlow<Boolean> = preferencesRepository.autoApplySmsBalance
-
     val appLockEnabled: StateFlow<Boolean> = preferencesRepository.appLockEnabled
 
     val appPasswordConfigured: StateFlow<Boolean> = preferencesRepository.appPasswordConfigured
@@ -257,10 +255,6 @@ class SettingsViewModel @Inject constructor(
 
     fun setAmountUnit(unit: AmountUnit) {
         preferencesRepository.setAmountUnit(unit)
-    }
-
-    fun setAutoApplySmsBalance(enabled: Boolean) {
-        preferencesRepository.setAutoApplySmsBalance(enabled)
     }
 
     /** Adds a detected sender ID to an account and removes it from the suggestion list. */

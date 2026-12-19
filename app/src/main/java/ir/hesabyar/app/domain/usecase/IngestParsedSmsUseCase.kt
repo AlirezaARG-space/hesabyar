@@ -39,8 +39,10 @@ sealed interface SmsIngestResult {
 /**
  * Routes a parsed SMS to an account and persists it atomically through the repository.
  *
- * Unassigned messages are queued for manual review; a bank balance that differs from the
- * computed balance creates a pending reconciliation instead of silently overwriting it.
+ * Unassigned messages are queued for manual review. Whenever a matched SMS reports a balance
+ * (`مانده`), that reported value — including a negative overdraft balance — always becomes the
+ * account balance, with a resolved audit record when it differs from the computed balance.
+ * Balance-only messages without a transaction amount are ignored by the parser.
  */
 @Singleton
 class IngestParsedSmsUseCase @Inject constructor(
@@ -55,7 +57,6 @@ class IngestParsedSmsUseCase @Inject constructor(
     suspend operator fun invoke(
         parsed: ParsedTransaction,
         receivedAt: Long = System.currentTimeMillis(),
-        autoApplyBalance: Boolean = false,
     ): SmsIngestResult {
         if (parsed.amountRials <= 0L) {
             return SmsIngestResult.Rejected("مبلغ پیامک معتبر نیست.")
@@ -64,7 +65,7 @@ class IngestParsedSmsUseCase @Inject constructor(
         val accounts = accountRepository.getAccounts()
         return when (val routing = SmsAccountRouter.route(parsed, accounts)) {
             is SmsAccountRouter.Result.Matched ->
-                insertTransaction(parsed, routing.account.id, autoApplyBalance)
+                insertTransaction(parsed, routing.account.id)
             SmsAccountRouter.Result.UnknownSender -> {
                 if (BankMessageHeuristics.isLikelyBankMessage(parsed)) {
                     preferencesRepository.rememberDetectedSender(parsed.sender, parsed.bankName)
@@ -88,7 +89,6 @@ class IngestParsedSmsUseCase @Inject constructor(
     private suspend fun insertTransaction(
         parsed: ParsedTransaction,
         accountId: Long,
-        autoApplyBalance: Boolean,
     ): SmsIngestResult {
         val type = resolveType(parsed, accountId)
         val transactionId = transactionRepository.add(
@@ -109,7 +109,7 @@ class IngestParsedSmsUseCase @Inject constructor(
             // from 0.5.0 have all their messages stored already, so this is the only way
             // `مانده` can reach the balance without deleting the history.
             backfillReportedBalance(parsed)
-            applyBalanceOnly(parsed, accountId, autoApplyBalance)
+            applyBalanceOnly(parsed, accountId)
             return SmsIngestResult.Duplicate(parsed.hash)
         }
 
@@ -126,44 +126,31 @@ class IngestParsedSmsUseCase @Inject constructor(
             }
         }
 
-        var reconciliationQueued = false
+        // Always trust the bank's reported `مانده` (including negative balances) and keep a
+        // resolved audit record when it differs from the computed balance.
         val reportedBalance = parsed.balanceRials
         if (reportedBalance != null) {
             val updated = accountRepository.getAccount(accountId)
             if (updated != null && updated.balanceRials != reportedBalance) {
-                if (autoApplyBalance) {
-                    // Opt-in: trust the bank's reported balance, but keep an audit record.
-                    accountRepository.setBalance(accountId, reportedBalance)
-                    reconciliationRepository.add(
-                        Reconciliation(
-                            accountId = accountId,
-                            transactionId = transactionId,
-                            parsedBalanceRials = reportedBalance,
-                            currentBalanceRials = updated.balanceRials,
-                            observedAt = System.currentTimeMillis(),
-                            resolvedAt = System.currentTimeMillis(),
-                            resolution = RESOLUTION_AUTO_APPLIED,
-                        ),
-                    )
-                } else {
-                    reconciliationRepository.add(
-                        Reconciliation(
-                            accountId = accountId,
-                            transactionId = transactionId,
-                            parsedBalanceRials = reportedBalance,
-                            currentBalanceRials = updated.balanceRials,
-                            observedAt = System.currentTimeMillis(),
-                        ),
-                    )
-                    reconciliationQueued = true
-                }
+                accountRepository.setBalance(accountId, reportedBalance)
+                reconciliationRepository.add(
+                    Reconciliation(
+                        accountId = accountId,
+                        transactionId = transactionId,
+                        parsedBalanceRials = reportedBalance,
+                        currentBalanceRials = updated.balanceRials,
+                        observedAt = System.currentTimeMillis(),
+                        resolvedAt = System.currentTimeMillis(),
+                        resolution = RESOLUTION_AUTO_APPLIED,
+                    ),
+                )
             }
         }
 
         return SmsIngestResult.Inserted(
             transactionId = transactionId,
             accountId = accountId,
-            reconciliationQueued = reconciliationQueued,
+            reconciliationQueued = false,
         )
     }
 
@@ -194,15 +181,13 @@ class IngestParsedSmsUseCase @Inject constructor(
     }
 
     /**
-     * Applies only the reported balance for an SMS whose transaction already exists.
-     * Historical sync walks messages oldest-first, so the newest `مانده` always wins.
+     * Applies only the reported balance for an SMS whose transaction already exists. Historical
+     * sync walks messages newest-last, so the newest `مانده` of an account always wins.
      */
     private suspend fun applyBalanceOnly(
         parsed: ParsedTransaction,
         accountId: Long,
-        autoApplyBalance: Boolean,
     ) {
-        if (!autoApplyBalance) return
         val reported = parsed.balanceRials ?: return
         val current = accountRepository.getAccount(accountId) ?: return
         if (current.balanceRials != reported) {

@@ -164,20 +164,25 @@ concrete build-time reason; the package boundaries already enforce the layers.
     (lighter grey) and every `OutlinedTextField` should pass it.
 13. **Only جاری accounts may go negative, and only within their ceiling.** `AccountType` is
     `CURRENT` («جاری»), `SHORT_TERM` («کوتاه‌مدت») or `QARZ_AL_HASANEH` («قرض‌الحسنه»).
-    `Account.overdraftLimitRials` is the agreed ceiling and `Account.overdraftRateBps` the annual
-    rate in basis points (default `DEFAULT_OVERDRAFT_RATE_BPS = 2400` = 24%, an editable
-    assumption, not a bank-quoted rate). `OverdraftPolicy.violationMessage` is the single rule
+    `Account.overdraftLimitRials` is the agreed ceiling. **Profit/interest on overdraft is removed
+    from the UI and calculations for now** (`v1.10.0`): `Account.overdraftRateBps` /
+    `DEFAULT_OVERDRAFT_RATE_BPS = 2400` remain only as a hidden legacy column for DB/backup
+    compatibility (schema stays v11) and are not shown, edited or compounded; the simulator is
+    simple balance arithmetic. `OverdraftPolicy.violationMessage` is the single rule
     used by `AddTransactionUseCase`, `UpdateTransactionUseCase` and transaction deletion: an
     expense/transfer may take a `CURRENT` account to `balance >= -overdraftLimitRials`; a
     `CURRENT` account with limit 0 and every non-current account must stay >= 0. Income is never
-    blocked, and SMS-ingested rows (`isManual = false`) bypass manual-entry policy as before.
+    blocked and always adds to the current balance (negative −7M + 27M salary = 20M, never reset
+    to 27M); SMS-ingested rows (`isManual = false`) bypass manual-entry policy as before.
     `SaveAccountUseCase` rejects negative new-account balances, rejects a ceiling below an
-    existing debt, rejects negative balances on non-current types, rejects rates outside
-    0..10000 bps and zeroes non-current limits. `OverdraftSimulator` is pure (no persistence)
-    and uses integer/BigDecimal math only. The income profile (fixed salary / flexible monthly
-    income in Rials) lives only in local preferences (`incomeType`, `monthlyIncomeRials`);
-    suggestions are 3× salary or 1× monthly income and are always editable. Privacy mode masks
-    every amount shown in the new cards, fields and simulator.
+    existing debt, rejects negative balances on non-current types and zeroes non-current limits.
+    `OverdraftSimulator` is pure (no persistence). The income profile (fixed salary / flexible
+    monthly income in Rials) lives only in local preferences (`incomeType`,
+    `monthlyIncomeRials`); suggestions are 3× salary or 1× monthly income and are always
+    editable. Available credit is `OverdraftPolicy.availableCreditRials(balance, limit)` =
+    `(balance + limit).coerceAtLeast(0)` — ceiling 14M with balance −7M leaves 7M «قابل استفاده» on
+    the account row, bank card, account edit form and add-transaction sheet. Privacy mode masks
+    every amount shown in these cards, fields and the simulator.
 14. **Keep source files UTF-8 (no BOM) and never let Windows PowerShell re-encode them.**
     Windows PowerShell 5.1 `Get-Content` defaults to the ANSI code page, so reading a UTF-8 Kotlin
     file without `-Encoding UTF8` (or writing it back) double-encodes every Persian string.
@@ -201,6 +206,18 @@ concrete build-time reason; the package boundaries already enforce the layers.
     `MainActivity` is `android:screenOrientation="portrait"` in the manifest so a phone with
     auto-rotate on never rotates the UI, recreates the activity or re-triggers the app lock; do not
     switch to sensor orientation without adding a config-change-safe lock flow.
+17. **Account balance always comes from the latest SMS `مانده` of that account.** Since v1.10.0
+    the «ثبت خودکار ماندهٔ بانک» toggle/preference is gone: `IngestParsedSmsUseCase` (and
+    `AssignInboxSmsUseCase`) always set the account balance to the reported `balanceRials`
+    (including negative balances and zero) and write a resolved `AUTO_APPLIED` reconciliation
+    audit row when it differs; duplicates/re-syncs also apply their reported balance.
+    `HistoricalSmsSyncUseCase` sorts inbox messages oldest-first so the newest message of each
+    account is applied last; live receives arrive in time order. `SmsParser` accepts negative SMS
+    balances with a leading or trailing minus (`-7,000,000 ریال`, `70,000,000- ریال`,
+    `−۷,۰۰۰,۰۰۰ ریال`) and bare Rial balances; transaction amounts stay positive and are never
+    confused with the balance. Manual/ledger transactions remain additive until the next SMS
+    balance arrives. Do not reintroduce a pending-balance reconciliation path or auto-apply opt-out
+    without asking the user.
 
 ### Money display decision
 
@@ -286,6 +303,7 @@ Commit it. It is the migration safety net.
 | 7 | GitHub auto-update check | **DONE** (`v1.7.0`; public repo release feed read on every app open and from Settings «بررسی به‌روزرسانی»; local version compare; update dialog + release page link; no new permissions/dependencies/schema) |
 | 8 | بانک رفاه & بانک خاورمیانه | **DONE** (`v1.8.0`; Refah BIN 589463 and Middle East Bank BINs 585947/505809 added to `IranianBanks`, original emblems `REFAH`/`MIDDLE_EAST`, keyword detection, no schema change) |
 | 9 | Settings grouping, SMS noise filter, portrait lock | **DONE** (`v1.9.0`; section titles reorder security/SMS/backup to top, update check to bottom; senders with 1–2 messages hidden from picker + detected senders card via `MIN_BANK_SENDER_MESSAGES = 3`; `MainActivity` locked to portrait; no schema change) |
+| 10 | جاری overdraft without interest, negative SMS balance, latest-SMS balance, «قابل استفاده» | **DONE** (`v1.10.0`; rate field/simulator interest removed, ceiling kept; SMS parser reads negative `مانده`; balance always applied from newest SMS per account (toggle removed); available credit shown when negative; no schema change) |
 
 Additional module delivered with Phase 2: **Finance → digital assets** (popular coins,
 manual holdings, optional manual Rial value, wallet-connection stub). 0.3.0 adds live
@@ -500,6 +518,21 @@ so auto-rotate never rotates/recreates the screen and never re-locks the app. No
 (still v11), no new permissions/dependencies/network. Tests updated for 3-message fixtures plus a
 new 1–2-message exclusion case (`LoadSmsSenderCandidatesUseCaseTest`), total 457. Emulator verified
 the new Settings order, hidden 1–2 message senders and portrait-only activity.
+`v1.10.0` reworks جاری overdraft and SMS-derived balances. Profit/interest is removed from the
+account form, onboarding, simulator and `OverdraftPolicy` for now: `OverdraftFields` has only the
+ceiling (+ suggestion + negative-balance «قابل استفاده» preview), `OverdraftSimulator` is pure
+balance arithmetic, and the hidden `overdraftRateBps` column/backup field stays at default 2400
+for compatibility (no schema change). `SmsParser` parses negative `مانده` (leading `-`/`−`/`–`/`—`,
+trailing minus, Persian digits, Toman/Rial, bare Rial) and zero balances. `IngestParsedSmsUseCase`
+and `AssignInboxSmsUseCase` always apply the reported `مانده` (even negative) with a resolved
+`AUTO_APPLIED` audit row; `HistoricalSmsSyncUseCase` sorts messages oldest-first so the last SMS of
+each account wins; the auto-apply preference and Settings switch are removed. Available credit
+`OverdraftPolicy.availableCreditRials(balance, limit)` is displayed as «قابل استفاده» on negative
+جاری rows, bank cards, the edit form's overdraft panel, and the add-transaction sheet (ceiling 14M,
+balance −7M → قابل استفاده 7M; −7M + 27M salary = 20M). Tests reached 458 (negative-balance parser
+cases, always-applied/negative balance ingest/historical sync, simulator balance cases, available
+credit). Emulator verified the negative account UI, edit form, simulator without سود, Settings
+copy, and restored baseline data.
 
 Detailed task lists and acceptance criteria: **`docs/PHASES.md`**.
 
@@ -591,8 +624,9 @@ Detailed task lists and acceptance criteria: **`docs/PHASES.md`**.
 
 - Bank **official logos** are not bundled (trademarked). Cards use original brand-colour
   monogram emblems; swap them for official assets only if the human supplies licensed files.
-- Balance stays editable in the account form for initial/reconciliation use; SMS balance
-  application is auditable and can be turned off.
+- Balance stays editable in the account form for initial/reconciliation use; every SMS-applied
+  balance is auditable as a resolved `AUTO_APPLIED` reconciliation row. Since v1.10.0 applying the
+  latest SMS `مانده` is mandatory (no toggle) and profit/interest on overdraft is not modelled.
 - Crypto prices come only from the public Nobitex stats endpoint; holdings and wallet
   balances are manual. "Connect wallet" remains a UI stub until an API is approved.
 - The update check only compares the installed version with the latest public GitHub release
@@ -618,7 +652,9 @@ with ceiling/rate, the onboarding/Settings income profile, ceiling suggestions a
 simulator; `v1.6.1` hotfixes the double-encoded Persian onboarding text of 1.6.0; `v1.7.0` adds
 the GitHub auto-update check on every app open and from Settings; `v1.8.0` adds بانک رفاه and
 بانک خاورمیانه (BIN detection + emblems); `v1.9.0` groups Settings, hides 1–2 message SMS senders
-and locks the app to portrait. The Phase 4
+and locks the app to portrait; `v1.10.0` removes overdraft profit/interest for now, accepts
+negative SMS `مانده` values, always syncs each account balance from its latest SMS balance, and
+shows «قابل استفاده» remaining credit on negative جاری accounts. The Phase 4
 verification list below remains the manual
 acceptance checklist for a device pass. The remaining open item — linking savings-goal
 contributions to transactions — stays manual unless a human asks for it.
@@ -657,8 +693,9 @@ in `v0.8.0`. Verify on a device/emulator:
 
 The 50/30/20 insight (4.3) is shipped with manual per-month amounts, per-entry deletion, navigation
 bounded by the stored install month and a tap-to-read dashboard donut. Keep the privacy invariants
-on every future change: no raw SMS logging, every balance change is auditable (auto-apply is
-opt-out, not silent), and parser tests must stay green. Tag a release only after human review.
+on every future change: no raw SMS logging, every balance change is auditable (resolved
+`AUTO_APPLIED` audit rows, not silent), and parser tests must stay green. Tag a release only
+after human review.
 
 ---
 

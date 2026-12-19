@@ -25,11 +25,6 @@ class PreferencesRepositoryImpl @Inject constructor(
     private val _amountUnit = MutableStateFlow(readAmountUnit())
     override val amountUnit: StateFlow<AmountUnit> = _amountUnit.asStateFlow()
 
-    private val _autoApplySmsBalance = MutableStateFlow(
-        preferences.getBoolean(KEY_AUTO_APPLY_SMS_BALANCE, true),
-    )
-    override val autoApplySmsBalance: StateFlow<Boolean> = _autoApplySmsBalance.asStateFlow()
-
     private val sendersMutex = Mutex()
     private val _detectedSenders = MutableStateFlow(readDetectedSenders())
     override val detectedSenders: StateFlow<List<DetectedSender>> = _detectedSenders.asStateFlow()
@@ -119,11 +114,6 @@ class PreferencesRepositoryImpl @Inject constructor(
     override fun setAmountUnit(unit: AmountUnit) {
         preferences.edit().putString(KEY_AMOUNT_UNIT, unit.name).apply()
         _amountUnit.value = unit
-    }
-
-    override fun setAutoApplySmsBalance(enabled: Boolean) {
-        preferences.edit().putBoolean(KEY_AUTO_APPLY_SMS_BALANCE, enabled).apply()
-        _autoApplySmsBalance.value = enabled
     }
 
     override fun setAppLockEnabled(enabled: Boolean) {
@@ -325,7 +315,6 @@ class PreferencesRepositoryImpl @Inject constructor(
 
     private companion object {
         const val KEY_AMOUNT_UNIT = "amount_unit"
-        const val KEY_AUTO_APPLY_SMS_BALANCE = "auto_apply_sms_balance"
         const val KEY_DETECTED_SENDERS = "detected_sms_senders"
         const val KEY_APP_LOCK_ENABLED = "app_lock_enabled"
         const val KEY_PASSWORD_PREFIX = "app_lock_password"

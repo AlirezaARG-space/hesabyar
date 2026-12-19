@@ -819,6 +819,48 @@ auto-rotate from recreating the screen and re-triggering the lock.
 
 ---
 
+## جاری overdraft without interest, negative SMS balance & «قابل استفاده» ✅ (v1.10.0)
+
+**Goal:** simplify the current account to a pure ceiling-based overdraft (no profit for now),
+make SMS-reported balances including negative ones authoritative, and show how much credit is
+still usable when the balance is negative.
+
+- [x] **Profit/interest removed for now:** removed the annual rate field from
+      `OverdraftFields`/account form/onboarding and the interest rows/parameter from
+      `OverdraftSimulator`/`OverdraftSimulatorSheet`; `OverdraftPolicy` only keeps the ceiling,
+      limits, suggestions, available credit and violation messages. The hidden
+      `accounts.overdraftRateBps` column/backup field stays at default 2400 for compatibility
+      (Room schema still **v11**, no migration). CURRENT type description no longer mentions
+      «سود».
+- [x] **Negative SMS `مانده` support:** `SmsParser` accepts leading/trailing minus
+      (`-7,000,000 ریال`, `70,000,000- ریال`, `−۷,۰۰۰,۰۰۰ ریال`), Persian digits, Toman/Rial and
+      bare Rial balances, plus zero balances; transaction amounts remain positive and separate.
+- [x] **Balance always from the latest SMS of each account:** removed the «ثبت خودکار ماندهٔ
+      بانک» preference/Settings switch; `IngestParsedSmsUseCase` and `AssignInboxSmsUseCase`
+      always set the account balance to the reported `مانده` (negative allowed) and record a
+      resolved `AUTO_APPLIED` audit row when it differs; duplicate/re-sync messages update too.
+      `HistoricalSmsSyncUseCase` sorts messages oldest-first so the newest SMS for each account
+      is applied last. Manual/ledger incomes stay additive: −7M balance + 27M salary → 20M, not
+      27M.
+- [x] **«قابل استفاده» math & display:** `OverdraftPolicy.availableCreditRials(balance, limit)` =
+      `(balance + limit).coerceAtLeast(0)`; with ceiling 14M and balance −7M it shows
+      «قابل استفاده: ۷,۰۰۰,۰۰۰ تومان». Displayed on negative جاری account rows, bank cards, the
+      account edit form's overdraft panel and the add-transaction sheet, all privacy-masked.
+- [x] **Manual entry enforcement unchanged:** only CURRENT accounts may go negative, within the
+      ceiling; income is never blocked; non-current types stay non-negative.
+- [x] **Tests:** negative balance parser cases (`SmsParserTest`), always-applied/negative balance
+      ingest & sync tests (`IngestParsedSmsUseCaseTest`, `HistoricalSmsSyncUseCaseTest`), balance-only
+      simulator cases (`OverdraftSimulatorTest`), available-credit math (`OverdraftPolicyTest`),
+      updated form tests — **458 tests total**.
+- [x] **Emulator verified:** `1.10.0-debug` over `1.9.0-debug`; temporary DB state
+      (limit 140,000,000 Rials, balance −70,000,000 Rials) showed «بدهی اضافه برداشت: ۷,۰۰۰,۰۰۰
+      تومان از سقف ۱۴,۰۰۰,۰۰۰» + «قابل استفاده: ۷,۰۰۰,۰۰۰ تومان» on the account row, the edit form
+      showed the same «قابل استفاده از سقف اضافه برداشت» with no rate/سود field, the simulator
+      had no سود row, and Settings showed the always-from-latest-SMS copy without a toggle. Data
+      restored to baseline (schema v11, 3 accounts, 6105 transactions, `integrity_check = ok`).
+
+---
+
 ## Cross-cutting gates (every phase)
 
 - [x] `./gradlew testDebugUnitTest` and `assembleDebug` green.

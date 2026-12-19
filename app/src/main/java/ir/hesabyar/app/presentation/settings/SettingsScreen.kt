@@ -121,7 +121,6 @@ fun SettingsScreen(
     viewModel: SettingsViewModel = hiltViewModel(),
 ) {
     val amountUnit by viewModel.amountUnit.collectAsStateWithLifecycle()
-    val autoApplySmsBalance by viewModel.autoApplySmsBalance.collectAsStateWithLifecycle()
     val pendingReviewCount by viewModel.pendingReviewCount.collectAsStateWithLifecycle()
     val syncState by viewModel.syncState.collectAsStateWithLifecycle()
     val detectedSenders by viewModel.detectedSenders.collectAsStateWithLifecycle()
@@ -233,8 +232,6 @@ fun SettingsScreen(
                 hasPermission = hasSmsPermission,
                 pendingReviewCount = pendingReviewCount,
                 syncState = syncState,
-                autoApplySmsBalance = autoApplySmsBalance,
-                onAutoApplySmsBalanceChange = viewModel::setAutoApplySmsBalance,
                 onRequestPermission = {
                     permissionLauncher.launch(
                         arrayOf(
@@ -589,8 +586,6 @@ private fun SmsAutomationCard(
     hasPermission: Boolean,
     pendingReviewCount: Int,
     syncState: SmsSyncUiState,
-    autoApplySmsBalance: Boolean,
-    onAutoApplySmsBalanceChange: (Boolean) -> Unit,
     onRequestPermission: () -> Unit,
     onOpenSettings: () -> Unit,
     onSync: () -> Unit,
@@ -640,28 +635,12 @@ private fun SmsAutomationCard(
             )
 
             Spacer(Modifier.height(12.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "ثبت خودکار ماندهٔ بانک",
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                    Text(
-                        text = if (autoApplySmsBalance) {
-                            "پیامکِ دارای مانده، موجودی حساب را مستقیماً تنظیم می‌کند (با ثبت سابقه)."
-                        } else {
-                            "غیرفعال است؛ مغایرت موجودی برای تأیید شما در صندوق بررسی می‌ماند."
-                        },
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                Switch(
-                    checked = autoApplySmsBalance,
-                    onCheckedChange = onAutoApplySmsBalanceChange,
-                )
-            }
+            Text(
+                text = "موجودی هر حساب همیشه از آخرین «ماندهٔ» گزارش‌شده در پیامک همان حساب تنظیم " +
+                    "می‌شود؛ حتی اگر منفی باشد (با ثبت سابقه).",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
 
             Spacer(Modifier.height(12.dp))
             if (!hasPermission) {

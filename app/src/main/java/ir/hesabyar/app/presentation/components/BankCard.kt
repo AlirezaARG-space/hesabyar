@@ -41,6 +41,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ir.hesabyar.app.domain.bank.IranianBanks
+import ir.hesabyar.app.domain.credit.OverdraftPolicy
 import ir.hesabyar.app.domain.model.Account
 import ir.hesabyar.app.domain.model.AccountType
 import ir.hesabyar.app.presentation.theme.LocalAmountUnit
@@ -143,10 +144,18 @@ fun BankCard(
                             )
                         }
                         Text(
-                            text = if (account.accountType == AccountType.CURRENT) {
-                                "حساب ${account.accountType.labelFa} — اعتبار تا ${privateMoney(account.overdraftLimitRials, amountUnit)}"
-                            } else {
-                                "حساب ${account.accountType.labelFa}"
+                            text = when {
+                                account.accountType != AccountType.CURRENT ->
+                                    "حساب ${account.accountType.labelFa}"
+                                account.balanceRials < 0L ->
+                                    "حساب جاری — قابل استفاده: ${
+                                        privateMoney(
+                                            OverdraftPolicy.availableCreditRials(account),
+                                            amountUnit,
+                                        )
+                                    }"
+                                else ->
+                                    "حساب جاری — اعتبار تا ${privateMoney(account.overdraftLimitRials, amountUnit)}"
                             },
                             style = MaterialTheme.typography.labelSmall,
                             color = onCard.copy(alpha = 0.82f),

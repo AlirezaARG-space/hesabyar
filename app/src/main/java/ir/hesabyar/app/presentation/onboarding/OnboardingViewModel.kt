@@ -52,7 +52,6 @@ data class OnboardingUiState(
     val colorHex: String = "#00695C",
     val accountType: AccountType = AccountType.CURRENT,
     val overdraftLimitInput: String = "",
-    val overdraftRateInput: String = OverdraftPolicy.formatRatePercent(DEFAULT_OVERDRAFT_RATE_BPS),
     val accountSuffix: String = "",
     val balanceInput: String = "",
     val smsSenderIdsInput: String = "",
@@ -85,13 +84,6 @@ data class OnboardingUiState(
             0L
         } else {
             MoneyFormatter.parseToRials(overdraftLimitInput, amountUnit) ?: 0L
-        }
-
-    val parsedOverdraftRateBps: Int
-        get() = if (overdraftRateInput.isBlank()) {
-            DEFAULT_OVERDRAFT_RATE_BPS
-        } else {
-            OverdraftPolicy.parseRateBps(overdraftRateInput) ?: DEFAULT_OVERDRAFT_RATE_BPS
         }
 
     val progress: Float
@@ -325,12 +317,6 @@ class OnboardingViewModel @Inject constructor(
         _uiState.update { it.copy(overdraftLimitInput = digits, error = null) }
     }
 
-    fun onOverdraftRateChange(value: String) {
-        _uiState.update {
-            it.copy(overdraftRateInput = OverdraftPolicy.filterRateInput(value), error = null)
-        }
-    }
-
     fun applySuggestedOverdraftLimit() {
         _uiState.update { state ->
             val suggestion = state.suggestedOverdraftLimitRials
@@ -416,12 +402,6 @@ class OnboardingViewModel @Inject constructor(
                 _uiState.update { it.copy(error = "سقف اضافه برداشت معتبر نیست.") }
                 return
             }
-            if (state.overdraftRateInput.isNotBlank() &&
-                OverdraftPolicy.parseRateBps(state.overdraftRateInput) == null
-            ) {
-                _uiState.update { it.copy(error = "نرخ سود اضافه برداشت باید بین ۰ تا ۱۰۰ درصد باشد.") }
-                return
-            }
         }
 
         viewModelScope.launch {
@@ -441,11 +421,7 @@ class OnboardingViewModel @Inject constructor(
                         colorHex = bank.colorHex,
                         accountType = state.accountType,
                         overdraftLimitRials = if (isCurrent) state.parsedOverdraftLimitRials else 0L,
-                        overdraftRateBps = if (isCurrent) {
-                            state.parsedOverdraftRateBps
-                        } else {
-                            DEFAULT_OVERDRAFT_RATE_BPS
-                        },
+                        overdraftRateBps = DEFAULT_OVERDRAFT_RATE_BPS,
                     ),
                 )
                 if (syncSms) {

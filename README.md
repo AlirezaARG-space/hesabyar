@@ -9,7 +9,7 @@ network is used only for two public read-only requests — the optional live cry
 from the Nobitex API and the latest GitHub release for the update check; everything else works
 without internet.
 
-> Status: **`v1.9.0` — Phases 1–4 shipped, plus debt tracking with reminders, SMS-linked repayments, card-less bank accounts, a Poolaki-style SMS sender picker, a visual refresh with original bank emblems, account types (جاری / کوتاه‌مدت / قرض‌الحسنه), current-account overdraft with a simulator, an income profile, GitHub auto-update checks, 15 supported banks including بانک رفاه and بانک خاورمیانه, a grouped Settings layout and portrait-locked screen orientation.**
+> Status: **`v1.10.0` — Phases 1–4 shipped, plus debt tracking with reminders, SMS-linked repayments, card-less bank accounts, a Poolaki-style SMS sender picker, a visual refresh with original bank emblems, account types (جاری / کوتاه‌مدت / قرض‌الحسنه), current-account overdraft without interest for now, an income profile, GitHub auto-update checks, 15 supported banks including بانک رفاه and بانک خاورمیانه, a grouped Settings layout and portrait-locked screen orientation.**
 > The app covers manual accounts,
 > income/expense and transfers; on-device SMS parsing and import; live crypto prices (the only
 > network call); charts, privacy mode, app lock and JSON/CSV backup; per-account monthly budgets
@@ -77,8 +77,14 @@ without internet.
 > labelled sections (security/SMS/backup first, personalization next, About and «بررسی بهروزرسانی»
 > at the bottom), hides SMS senders with only 1–2 messages from the sender picker and detected
 > senders card (real bank senders send many messages; manual entry stays available), and locks
-> the app to **portrait** so auto-rotate never recreates the screen or re-triggers the lock. The
-> launcher label follows the device language
+> the app to **portrait** so auto-rotate never recreates the screen or re-triggers the lock.
+> `v1.10.0` removes the overdraft **profit/interest** field and calculation for now (only «سقف
+> اضافه برداشت» remains), parses **negative SMS `مانده`** values (leading or trailing minus,
+> Persian digits and Toman/Rial), and always sets each account's balance from the **latest
+> reported `مانده` of that account's own SMS** (including negative balances; the «ثبت خودکار
+> ماندهٔ بانک» toggle is gone). For a negative جاری account the UI shows **«قابل استفاده»** =
+> ceiling + balance (ceiling 14M, balance −7M → قابل استفاده 7M), and the next income adds to
+> the negative balance (−7 + 27 = 20, not 27). The launcher label follows the device language
 > (`HesabYar` / `حساب‌یار`).
 
 ## Phase 1 features
@@ -90,12 +96,16 @@ without internet.
 - Graphical card with bank color, masked card number (or «حساب بانکی بدون کارت» for card-less
   accounts), balance and account number
 - Account types since v1.6.0: **جاری** (cheque/current account; only this type can go negative,
-  down to an agreed **overdraft ceiling / سقف اضافه برداشت**, with an editable annual rate used
-  for simulation), **کوتاه‌مدت** and **قرض‌الحسنه** (both must stay non-negative). An income
+  down to an agreed **overdraft ceiling / سقف اضافه برداشت**; profit/interest is intentionally not
+  modelled for now), **کوتاه‌مدت** and **قرض‌الحسنه** (both must stay non-negative). An income
   profile (fixed salary or flexible income) suggests a ceiling — 3× salary / 1× monthly income —
-  and an in-app simulator projects spending before the next income, the lowest balance, accrued
-  interest and whether the ceiling/income covers the debt. Manual expenses, edits, deletes and
-  transfers respect these rules; an untouched negative balance is preserved when editing.
+  and an in-app simulator projects spending before the next income, the lowest balance, the
+  remaining credit and whether the ceiling/income covers the debt. When a جاری account is
+  negative the UI shows **«قابل استفاده»** (remaining credit = ceiling + balance, e.g. ceiling 14M
+  and balance −7M → قابل استفاده 7M) on the account row, bank card, edit form and add-transaction
+  sheet. Income always adds to the current balance (−7M + 27M salary = 20M, never reset to 27M);
+  manual expenses, edits, deletes and transfers respect the ceiling; an untouched negative
+  balance is preserved when editing.
 - Manual income/expense entry: account, category, amount, Jalali date (today or earlier), note
 - Transaction list grouped by day with income/expense filters and totals
 - Dashboard: total balance, current-month income/expense, cards, recent transactions
@@ -130,8 +140,12 @@ without internet.
   manual entry
 - Historical SMS import (entire inbox from the first message, processed locally) with a
   result summary
-- Automatic account balance from the "balance" reported in SMS (can be turned off; every
-  change is recorded for audit)
+- Automatic account balance from the last **«مانده»** reported in SMS for each account —
+  including **negative balances** (overdraft). Since v1.10.0 the reported balance is always
+  applied (with a resolved audit record when it differs from the computed balance), historical
+  sync processes messages oldest-first so the newest message of each account always wins, and
+  negative `مانده` formats such as `-7,000,000 ریال`, `70,000,000- ریال` or Persian digits with
+  `−` are parsed.
 - Review queue for SMS without a matching account and for balance mismatches; an ambiguous
   SMS is never silently assigned to an account
 - **Digital assets**: Bitcoin, Tether and other popular coins; manual amount and Rial value,
@@ -314,13 +328,13 @@ Or open the project folder in Android Studio.
 
 ## Installing the APK and Play Protect
 
-The **latest release (v1.9.0) attaches two APKs**:
+The **latest release (v1.10.0) attaches two APKs**:
 
 - **`app-release.apk` (recommended)** — the minified release build, package `ir.hesabyar.app`,
-  versionName `1.9.0`, signed with the project's own RSA 4096 release key (APK Signature Scheme
+  versionName `1.10.0`, signed with the project's own RSA 4096 release key (APK Signature Scheme
   v2). This is the normal app build. Build it with `./gradlew assembleRelease`.
 - **`app-debug.apk`** — the debug-signed build, package `ir.hesabyar.app.debug`, versionName
-  `1.9.0-debug`. It stays available so a phone already running the debug package can update in
+  `1.10.0-debug`. It stays available so a phone already running the debug package can update in
   place. New installs should use `app-release.apk`.
 
 Android shows an "unknown app / may be harmful" warning for any APK installed from a browser
@@ -369,9 +383,10 @@ with `./gradlew assembleRelease`; CI builds the debug APK only.
 | 7 | GitHub auto-update check on app open and from Settings | ✅ 1.7.0 |
 | 8 | بانک رفاه & بانک خاورمیانه: BIN detection, keywords, original emblems | ✅ 1.8.0 |
 | 9 | Grouped Settings layout, ≥3-message SMS sender filter, portrait-only orientation | ✅ 1.9.0 |
+| 10 | جاری overdraft without interest, negative SMS balance parsing, latest-SMS balance authority, «قابل استفاده» display | ✅ 1.10.0 |
 
 Full details: [`docs/PHASES.md`](docs/PHASES.md) — developer/agent guide:
-[`AGENT.md`](AGENT.md). Release notes: [`release-notes-1.9.0.md`](release-notes-1.9.0.md).
+[`AGENT.md`](AGENT.md). Release notes: [`release-notes-1.10.0.md`](release-notes-1.10.0.md).
 
 ## Project layout
 

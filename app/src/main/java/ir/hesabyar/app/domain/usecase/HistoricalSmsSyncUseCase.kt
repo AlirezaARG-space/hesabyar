@@ -1,7 +1,6 @@
 package ir.hesabyar.app.domain.usecase
 
 import ir.hesabyar.app.data.sms.SmsInboxSource
-import ir.hesabyar.app.domain.repository.PreferencesRepository
 import ir.hesabyar.app.domain.sms.SmsParser
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -37,14 +36,14 @@ data class SmsSyncSummary(
 class HistoricalSmsSyncUseCase @Inject constructor(
     private val reader: SmsInboxSource,
     private val ingest: IngestParsedSmsUseCase,
-    private val preferencesRepository: PreferencesRepository,
 ) {
 
     suspend operator fun invoke(nowMillis: Long = System.currentTimeMillis()): SmsSyncSummary {
         // Epoch 0 is before any real SMS timestamp, so nothing in the inbox is skipped.
         // The small grace window keeps network-stamped SMS that are ahead of the clock.
-        val messages = reader.read(0L, nowMillis + SYNC_GRACE_MS)
-        val autoApplyBalance = preferencesRepository.autoApplySmsBalance.value
+        // Sort oldest-first so the latest message of each account is applied last and its
+        // `مانده` (including a negative overdraft balance) always wins.
+        val messages = reader.read(0L, nowMillis + SYNC_GRACE_MS).sortedBy { it.date }
         var summary = SmsSyncSummary(
             scanned = messages.size,
             oldestScannedAt = messages.minOfOrNull { it.date },
@@ -60,7 +59,7 @@ class HistoricalSmsSyncUseCase @Inject constructor(
                 summary = summary.copy(unparsed = summary.unparsed + 1)
                 continue
             }
-            summary = when (val result = ingest(parsed, message.date, autoApplyBalance)) {
+            summary = when (val result = ingest(parsed, message.date)) {
                 is SmsIngestResult.Inserted -> {
                     val oldest = summary.oldestInsertedAt
                     summary.copy(
