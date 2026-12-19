@@ -9,7 +9,7 @@ network is used only for two public read-only requests — the optional live cry
 from the Nobitex API and the latest GitHub release for the update check; everything else works
 without internet.
 
-> Status: **`v1.10.0` — Phases 1–4 shipped, plus debt tracking with reminders, SMS-linked repayments, card-less bank accounts, a Poolaki-style SMS sender picker, a visual refresh with original bank emblems, account types (جاری / کوتاه‌مدت / قرض‌الحسنه), current-account overdraft without interest for now, an income profile, GitHub auto-update checks, 15 supported banks including بانک رفاه and بانک خاورمیانه, a grouped Settings layout and portrait-locked screen orientation.**
+> Status: **`v1.11.0` — Phases 1–4 shipped, plus debt tracking with reminders, SMS-linked repayments, card-less bank accounts, a Poolaki-style SMS sender picker, a visual refresh with original bank emblems, account types (جاری / کوتاه‌مدت / قرض‌الحسنه), current-account overdraft without interest for now, an income profile, GitHub auto-update checks, 15 supported banks including بانک رفاه and بانک خاورمیانه, an expandable accordion Settings menu and portrait-locked screen orientation.**
 > The app covers manual accounts,
 > income/expense and transfers; on-device SMS parsing and import; live crypto prices (the only
 > network call); charts, privacy mode, app lock and JSON/CSV backup; per-account monthly budgets
@@ -84,7 +84,12 @@ without internet.
 > reported `مانده` of that account's own SMS** (including negative balances; the «ثبت خودکار
 > ماندهٔ بانک» toggle is gone). For a negative جاری account the UI shows **«قابل استفاده»** =
 > ceiling + balance (ceiling 14M, balance −7M → قابل استفاده 7M), and the next income adds to
-> the negative balance (−7 + 27 = 20, not 27). The launcher label follows the device language
+> the negative balance (−7 + 27 = 20, not 27). `v1.11.0` turns **Settings** into a sectionized
+> accordion menu: one rounded list with rows showing an icon, title, short end-aligned summary
+> and chevron, collapsed by default; tapping a row expands it (and collapses the others) to show
+> its controls. Sections in order: امنیت، پیامک‌های بانکی، پشتیبان‌گیری و خروجی، شغل و درآمد،
+> ظاهر و نمایش، درباره و به‌روزرسانی (update check inside the last section at the bottom). The
+> launcher label follows the device language
 > (`HesabYar` / `حساب‌یار`).
 
 ## Phase 1 features
@@ -328,13 +333,13 @@ Or open the project folder in Android Studio.
 
 ## Installing the APK and Play Protect
 
-The **latest release (v1.10.0) attaches two APKs**:
+The **latest release (v1.11.0) attaches two APKs**:
 
 - **`app-release.apk` (recommended)** — the minified release build, package `ir.hesabyar.app`,
-  versionName `1.10.0`, signed with the project's own RSA 4096 release key (APK Signature Scheme
+  versionName `1.11.0`, signed with the project's own RSA 4096 release key (APK Signature Scheme
   v2). This is the normal app build. Build it with `./gradlew assembleRelease`.
 - **`app-debug.apk`** — the debug-signed build, package `ir.hesabyar.app.debug`, versionName
-  `1.10.0-debug`. It stays available so a phone already running the debug package can update in
+  `1.11.0-debug`. It stays available so a phone already running the debug package can update in
   place. New installs should use `app-release.apk`.
 
 Android shows an "unknown app / may be harmful" warning for any APK installed from a browser
@@ -384,9 +389,10 @@ with `./gradlew assembleRelease`; CI builds the debug APK only.
 | 8 | بانک رفاه & بانک خاورمیانه: BIN detection, keywords, original emblems | ✅ 1.8.0 |
 | 9 | Grouped Settings layout, ≥3-message SMS sender filter, portrait-only orientation | ✅ 1.9.0 |
 | 10 | جاری overdraft without interest, negative SMS balance parsing, latest-SMS balance authority, «قابل استفاده» display | ✅ 1.10.0 |
+| 11 | Sectionized accordion Settings menu (expandable rows like the attached reference) | ✅ 1.11.0 |
 
 Full details: [`docs/PHASES.md`](docs/PHASES.md) — developer/agent guide:
-[`AGENT.md`](AGENT.md). Release notes: [`release-notes-1.10.0.md`](release-notes-1.10.0.md).
+[`AGENT.md`](AGENT.md). Release notes: [`release-notes-1.11.0.md`](release-notes-1.11.0.md).
 
 ## Project layout
 

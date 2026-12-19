@@ -199,13 +199,18 @@ concrete build-time reason; the package boundaries already enforce the layers.
     (after unlock/onboarding) and the Settings card open the GitHub release page in the browser
     — no APK download/install permission is requested. The repository is public; release assets
     must keep the `app-release.apk` name.
-16. **Settings hierarchy and portrait-only shell.** Settings is grouped with
-    `SettingsSectionTitle`: security/SMS/detected senders/backup at the top
-    («امنیت و داده‌های مهم»), personalization next («شخصی‌سازی و نمایش»: income, theme, unit), and
-    About + the update check last («درباره و به‌روزرسانی») — keep less important items at the bottom.
-    `MainActivity` is `android:screenOrientation="portrait"` in the manifest so a phone with
-    auto-rotate on never rotates the UI, recreates the activity or re-triggers the app lock; do not
-    switch to sensor orientation without adding a config-change-safe lock flow.
+16. **Settings is a sectionized expandable accordion, and the shell is portrait-only.**
+    `SettingsScreen` renders one rounded `Surface` list of `SettingsExpandableRow` items (icon,
+    title, short end-aligned summary, chevron) that are **collapsed by default**; tapping a row
+    expands it and collapses the previous one (`expandedSection` in `rememberSaveable`). Sections
+    in order: امنیت، پیامک‌های بانکی (SMS automation + detected senders)، پشتیبان‌گیری و خروجی،
+    شغل و درآمد، ظاهر و نمایش (theme + unit)، درباره و به‌روزرسانی (About + update check at the
+    bottom). Inner cards accept `embedded = true` and use `SettingsBlock` to drop their outer
+    card/header so expanded content has no duplicated title; keep this menu-style hierarchy and
+    do not go back to stacked cards. `MainActivity` is `android:screenOrientation="portrait"` in
+    the manifest so a phone with auto-rotate on never rotates the UI, recreates the activity or
+    re-triggers the app lock; do not switch to sensor orientation without adding a
+    config-change-safe lock flow.
 17. **Account balance always comes from the latest SMS `مانده` of that account.** Since v1.10.0
     the «ثبت خودکار ماندهٔ بانک» toggle/preference is gone: `IngestParsedSmsUseCase` (and
     `AssignInboxSmsUseCase`) always set the account balance to the reported `balanceRials`
@@ -304,6 +309,8 @@ Commit it. It is the migration safety net.
 | 8 | بانک رفاه & بانک خاورمیانه | **DONE** (`v1.8.0`; Refah BIN 589463 and Middle East Bank BINs 585947/505809 added to `IranianBanks`, original emblems `REFAH`/`MIDDLE_EAST`, keyword detection, no schema change) |
 | 9 | Settings grouping, SMS noise filter, portrait lock | **DONE** (`v1.9.0`; section titles reorder security/SMS/backup to top, update check to bottom; senders with 1–2 messages hidden from picker + detected senders card via `MIN_BANK_SENDER_MESSAGES = 3`; `MainActivity` locked to portrait; no schema change) |
 | 10 | جاری overdraft without interest, negative SMS balance, latest-SMS balance, «قابل استفاده» | **DONE** (`v1.10.0`; rate field/simulator interest removed, ceiling kept; SMS parser reads negative `مانده`; balance always applied from newest SMS per account (toggle removed); available credit shown when negative; no schema change) |
+
+| 11 | Sectionized accordion Settings menu | **DONE** (`v1.11.0`; one rounded list of collapsed `SettingsExpandableRow`s — icon/title/summary/chevron — expanding one section at a time to embedded content; About + update check at bottom; no schema/data change) |
 
 Additional module delivered with Phase 2: **Finance → digital assets** (popular coins,
 manual holdings, optional manual Rial value, wallet-connection stub). 0.3.0 adds live
@@ -533,6 +540,17 @@ balance −7M → قابل استفاده 7M; −7M + 27M salary = 20M). Tests r
 cases, always-applied/negative balance ingest/historical sync, simulator balance cases, available
 credit). Emulator verified the negative account UI, edit form, simulator without سود, Settings
 copy, and restored baseline data.
+`v1.11.0` redesigns Settings as a sectionized accordion matching the user's reference image:
+one rounded bordered list whose `SettingsExpandableRow`s show an icon, bold title, short
+end-aligned summary and chevron (down/left) while collapsed; tapping expands that section and
+collapses the others. Sections: امنیت (security+privacy), پیامک‌های بانکی (SMS automation +
+detected senders), پشتیبان‌گیری و خروجی, شغل و درآمد, ظاهر و نمایش (theme + unit), درباره و
+به‌روزرسانی (About + update check at the bottom). Existing cards gained `embedded = true` and
+render through `SettingsBlock` without their outer Surface/header to avoid duplicate titles;
+`SettingsSectionTitle` and the stacked-card layout were removed. No schema, data, permission or
+network change. Tests unchanged at 458. Emulator verified collapsed accordion, expanding امنیت,
+ظاهر و نمایش, درباره و به‌روزرسانی and پیامک‌های بانکی, single-section behavior, and the update
+check inside the last section.
 
 Detailed task lists and acceptance criteria: **`docs/PHASES.md`**.
 
@@ -654,7 +672,8 @@ the GitHub auto-update check on every app open and from Settings; `v1.8.0` adds 
 بانک خاورمیانه (BIN detection + emblems); `v1.9.0` groups Settings, hides 1–2 message SMS senders
 and locks the app to portrait; `v1.10.0` removes overdraft profit/interest for now, accepts
 negative SMS `مانده` values, always syncs each account balance from its latest SMS balance, and
-shows «قابل استفاده» remaining credit on negative جاری accounts. The Phase 4
+shows «قابل استفاده» remaining credit on negative جاری accounts; `v1.11.0` turns Settings into an
+expandable accordion menu. The Phase 4
 verification list below remains the manual
 acceptance checklist for a device pass. The remaining open item — linking savings-goal
 contributions to transactions — stays manual unless a human asks for it.

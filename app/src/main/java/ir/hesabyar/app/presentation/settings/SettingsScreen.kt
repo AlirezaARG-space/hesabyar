@@ -11,9 +11,11 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -28,7 +30,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Backup
 import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.outlined.ChevronLeft
 import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.FileDownload
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Lock
@@ -49,6 +53,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -69,6 +74,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -79,6 +85,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -146,6 +154,8 @@ fun SettingsScreen(
     var showPatternSetup by remember { mutableStateOf(false) }
     var showRecoveredPassword by remember { mutableStateOf(false) }
     var showIncomeDialog by remember { mutableStateOf(false) }
+    // Which accordion section is open; null means all sections are collapsed.
+    var expandedSection by rememberSaveable { mutableStateOf<String?>(null) }
 
     LaunchedEffect(viewModel) {
         viewModel.messages.collect { message -> snackbarHostState.showSnackbar(message) }
@@ -206,96 +216,272 @@ fun SettingsScreen(
                 subtitle = "همهٔ داده‌ها فقط روی همین دستگاه ذخیره می‌شوند. اتصال‌های شبکه فقط دریافت قیمت لحظه‌ای ارز از نوبیتکس و بررسی به‌روزرسانی از صفحهٔ انتشار عمومی GitHub است؛ هیچ حساب، تحلیل‌گر یا همگام‌سازی ابری وجود ندارد.",
             )
 
-            SettingsSectionTitle("امنیت و داده‌های مهم")
-
-            SecurityCard(
-                appLockEnabled = appLockEnabled,
-                appPasswordConfigured = appPasswordConfigured,
-                biometricUnlockEnabled = biometricUnlockEnabled,
-                patternUnlockEnabled = patternUnlockEnabled,
-                biometricAvailable = biometricAvailable,
-                privacyMode = privacyMode,
-                onLockChange = { enabled ->
-                    if (enabled) showLockSetup = true else showDisableLock = true
-                },
-                onBiometricChange = viewModel::setBiometricUnlockEnabled,
-                onPatternChange = { enabled ->
-                    if (enabled) showPatternSetup = true else {
-                        viewModel.setPatternUnlockEnabled(false)
-                    }
-                },
-                onChangePassword = { showChangePassword = true },
-                onPrivacyChange = viewModel::setPrivacyMode,
-            )
-
-            SmsAutomationCard(
-                hasPermission = hasSmsPermission,
-                pendingReviewCount = pendingReviewCount,
-                syncState = syncState,
-                onRequestPermission = {
-                    permissionLauncher.launch(
-                        arrayOf(
-                            Manifest.permission.RECEIVE_SMS,
-                            Manifest.permission.READ_SMS,
-                        ),
+            val dividerColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = MaterialTheme.shapes.large,
+                color = MaterialTheme.colorScheme.surface,
+                tonalElevation = 1.dp,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.42f)),
+            ) {
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    // 1. Security: lock, password, biometrics, privacy mode.
+                    SettingsExpandableRow(
+                        icon = Icons.Outlined.Security,
+                        accent = AppAccents.Blue,
+                        title = "امنیت",
+                        subtitle = "قفل برنامه، رمز و حریم خصوصی",
+                        expanded = expandedSection == "security",
+                        onClick = {
+                            expandedSection = if (expandedSection == "security") null else "security"
+                        },
                     )
-                },
-                onOpenSettings = context::openAppSettings,
-                onSync = viewModel::syncHistoricalSms,
-                onReview = onNavigateToSmsReview,
-            )
+                    if (expandedSection == "security") {
+                        HorizontalDivider(color = dividerColor)
+                        Column(
+                            modifier = Modifier.padding(
+                                start = 12.dp,
+                                end = 12.dp,
+                                bottom = 12.dp,
+                            ),
+                        ) {
+                            SecurityCard(
+                                appLockEnabled = appLockEnabled,
+                                appPasswordConfigured = appPasswordConfigured,
+                                biometricUnlockEnabled = biometricUnlockEnabled,
+                                patternUnlockEnabled = patternUnlockEnabled,
+                                biometricAvailable = biometricAvailable,
+                                privacyMode = privacyMode,
+                                onLockChange = { enabled ->
+                                    if (enabled) showLockSetup = true else showDisableLock = true
+                                },
+                                onBiometricChange = viewModel::setBiometricUnlockEnabled,
+                                onPatternChange = { enabled ->
+                                    if (enabled) showPatternSetup = true else {
+                                        viewModel.setPatternUnlockEnabled(false)
+                                    }
+                                },
+                                onChangePassword = { showChangePassword = true },
+                                onPrivacyChange = viewModel::setPrivacyMode,
+                                embedded = true,
+                            )
+                        }
+                    }
 
-            DetectedSendersCard(
-                senders = detectedSenders,
-                hasAccounts = accounts.isNotEmpty(),
-                onAdd = { senderToAttach = it },
-                onIgnore = viewModel::forgetSender,
-            )
+                    HorizontalDivider(color = dividerColor)
 
-            BackupCard(
-                isWorking = backupState.isWorking,
-                onCreateBackup = {
-                    createBackupLauncher.launch("hesabyar-backup-$todayStamp.json")
-                },
-                onRestore = { confirmRestore = true },
-                onExportCsv = {
-                    createCsvLauncher.launch("hesabyar-transactions-$todayStamp.csv")
-                },
-            )
+                    // 2. Bank SMS automation + detected senders.
+                    SettingsExpandableRow(
+                        icon = Icons.Outlined.Sms,
+                        accent = AppAccents.Teal,
+                        title = "پیامک‌های بانکی",
+                        subtitle = if (hasSmsPermission) {
+                            "فعال • همگام‌سازی و فرستنده‌ها"
+                        } else {
+                            "نیاز به اجازه • همگام‌سازی"
+                        },
+                        expanded = expandedSection == "sms",
+                        onClick = {
+                            expandedSection = if (expandedSection == "sms") null else "sms"
+                        },
+                    )
+                    if (expandedSection == "sms") {
+                        HorizontalDivider(color = dividerColor)
+                        Column(
+                            modifier = Modifier.padding(
+                                start = 12.dp,
+                                end = 12.dp,
+                                bottom = 12.dp,
+                            ),
+                        ) {
+                            SmsAutomationCard(
+                                hasPermission = hasSmsPermission,
+                                pendingReviewCount = pendingReviewCount,
+                                syncState = syncState,
+                                onRequestPermission = {
+                                    permissionLauncher.launch(
+                                        arrayOf(
+                                            Manifest.permission.RECEIVE_SMS,
+                                            Manifest.permission.READ_SMS,
+                                        ),
+                                    )
+                                },
+                                onOpenSettings = context::openAppSettings,
+                                onSync = viewModel::syncHistoricalSms,
+                                onReview = onNavigateToSmsReview,
+                                embedded = true,
+                            )
+                            Spacer(Modifier.height(12.dp))
+                            HorizontalDivider(color = dividerColor)
+                            Spacer(Modifier.height(12.dp))
+                            Text(
+                                text = "شناسه‌های فرستندهٔ شناسایی‌شده",
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                            Spacer(Modifier.height(4.dp))
+                            DetectedSendersCard(
+                                senders = detectedSenders,
+                                hasAccounts = accounts.isNotEmpty(),
+                                onAdd = { senderToAttach = it },
+                                onIgnore = viewModel::forgetSender,
+                                embedded = true,
+                            )
+                        }
+                    }
 
-            SettingsSectionTitle("شخصی‌سازی و نمایش")
+                    HorizontalDivider(color = dividerColor)
 
-            IncomeProfileCard(
-                type = incomeType,
-                monthlyIncomeRials = monthlyIncomeRials,
-                unit = amountUnit,
-                onEdit = { showIncomeDialog = true },
-            )
+                    // 3. Backup and exports.
+                    SettingsExpandableRow(
+                        icon = Icons.Outlined.Backup,
+                        accent = AppAccents.Amber,
+                        title = "پشتیبان‌گیری و خروجی",
+                        subtitle = "پشتیبان JSON و خروجی CSV",
+                        expanded = expandedSection == "backup",
+                        onClick = {
+                            expandedSection = if (expandedSection == "backup") null else "backup"
+                        },
+                    )
+                    if (expandedSection == "backup") {
+                        HorizontalDivider(color = dividerColor)
+                        Column(
+                            modifier = Modifier.padding(
+                                start = 12.dp,
+                                end = 12.dp,
+                                bottom = 12.dp,
+                            ),
+                        ) {
+                            BackupCard(
+                                isWorking = backupState.isWorking,
+                                onCreateBackup = {
+                                    createBackupLauncher.launch("hesabyar-backup-$todayStamp.json")
+                                },
+                                onRestore = { confirmRestore = true },
+                                onExportCsv = {
+                                    createCsvLauncher.launch("hesabyar-transactions-$todayStamp.csv")
+                                },
+                                embedded = true,
+                            )
+                        }
+                    }
 
-            ThemeCard(
-                selected = themeMode,
-                onSelect = viewModel::setThemeMode,
-            )
+                    HorizontalDivider(color = dividerColor)
 
-            UnitCard(
-                selected = amountUnit,
-                onSelect = viewModel::setAmountUnit,
-            )
+                    // 4. Income profile (overdraft ceiling suggestion).
+                    SettingsExpandableRow(
+                        icon = Icons.Outlined.Work,
+                        accent = AppAccents.Emerald,
+                        title = "شغل و درآمد",
+                        subtitle = if (incomeType == null || monthlyIncomeRials <= 0L) {
+                            "پیشنهاد سقف اضافه برداشت"
+                        } else {
+                            "ثبت‌شده • پیشنهاد سقف"
+                        },
+                        expanded = expandedSection == "income",
+                        onClick = {
+                            expandedSection = if (expandedSection == "income") null else "income"
+                        },
+                    )
+                    if (expandedSection == "income") {
+                        HorizontalDivider(color = dividerColor)
+                        Column(
+                            modifier = Modifier.padding(
+                                start = 12.dp,
+                                end = 12.dp,
+                                bottom = 12.dp,
+                            ),
+                        ) {
+                            IncomeProfileCard(
+                                type = incomeType,
+                                monthlyIncomeRials = monthlyIncomeRials,
+                                unit = amountUnit,
+                                onEdit = { showIncomeDialog = true },
+                                embedded = true,
+                            )
+                        }
+                    }
 
-            SettingsSectionTitle("درباره و به‌روزرسانی")
+                    HorizontalDivider(color = dividerColor)
 
-            SettingsCard(
-                icon = Icons.Outlined.Info,
-                title = "درباره حساب‌یار",
-                subtitle = "نسخه ${BuildConfig.VERSION_NAME} — ساخته‌شده با Kotlin، Jetpack Compose و Room. آفلاین به‌صورت پیش‌فرض؛ اتصال‌های شبکه فقط قیمت ارز از نوبیتکس و بررسی به‌روزرسانی از GitHub است.",
-                accent = AppAccents.Slate,
-            )
+                    // 5. Appearance and display unit.
+                    SettingsExpandableRow(
+                        icon = Icons.Outlined.Palette,
+                        accent = AppAccents.Violet,
+                        title = "ظاهر و نمایش",
+                        subtitle = "ظاهر برنامه و واحد مبالغ",
+                        expanded = expandedSection == "appearance",
+                        onClick = {
+                            expandedSection = if (expandedSection == "appearance") null else "appearance"
+                        },
+                    )
+                    if (expandedSection == "appearance") {
+                        HorizontalDivider(color = dividerColor)
+                        Column(
+                            modifier = Modifier.padding(
+                                start = 12.dp,
+                                end = 12.dp,
+                                bottom = 12.dp,
+                            ),
+                        ) {
+                            ThemeCard(
+                                selected = themeMode,
+                                onSelect = viewModel::setThemeMode,
+                                embedded = true,
+                            )
+                            Spacer(Modifier.height(12.dp))
+                            HorizontalDivider(color = dividerColor)
+                            Spacer(Modifier.height(8.dp))
+                            UnitCard(
+                                selected = amountUnit,
+                                onSelect = viewModel::setAmountUnit,
+                                embedded = true,
+                            )
+                        }
+                    }
 
-            UpdateCard(
-                state = updateState,
-                onCheck = viewModel::checkForUpdates,
-                onOpenRelease = { url -> context.openReleasePage(url) },
-            )
+                    HorizontalDivider(color = dividerColor)
+
+                    // 6. About and update check (kept at the bottom).
+                    SettingsExpandableRow(
+                        icon = Icons.Outlined.Info,
+                        accent = AppAccents.Slate,
+                        title = "درباره و به‌روزرسانی",
+                        subtitle = "نسخه ${BuildConfig.VERSION_NAME} • بررسی به‌روزرسانی",
+                        expanded = expandedSection == "about",
+                        onClick = {
+                            expandedSection = if (expandedSection == "about") null else "about"
+                        },
+                    )
+                    if (expandedSection == "about") {
+                        HorizontalDivider(color = dividerColor)
+                        Column(
+                            modifier = Modifier.padding(
+                                start = 12.dp,
+                                end = 12.dp,
+                                bottom = 12.dp,
+                            ),
+                        ) {
+                            SettingsCard(
+                                icon = Icons.Outlined.Info,
+                                title = "درباره حساب‌یار",
+                                subtitle = "نسخه ${BuildConfig.VERSION_NAME} — ساخته‌شده با Kotlin، Jetpack Compose و Room. آفلاین به‌صورت پیش‌فرض؛ اتصال‌های شبکه فقط قیمت ارز از نوبیتکس و بررسی به‌روزرسانی از GitHub است.",
+                                accent = AppAccents.Slate,
+                                embedded = true,
+                            )
+                            Spacer(Modifier.height(10.dp))
+                            HorizontalDivider(color = dividerColor)
+                            Spacer(Modifier.height(8.dp))
+                            UpdateCard(
+                                state = updateState,
+                                onCheck = viewModel::checkForUpdates,
+                                onOpenRelease = { url -> context.openReleasePage(url) },
+                                embedded = true,
+                            )
+                        }
+                    }
+                }
+            }
         }
     }
 
@@ -503,17 +689,13 @@ private fun DetectedSendersCard(
     hasAccounts: Boolean,
     onAdd: (String) -> Unit,
     onIgnore: (String) -> Unit,
+    embedded: Boolean = false,
 ) {
     val visibleSenders = senders.filter { sender ->
         BankSmsSenders.hasEnoughBankMessages(sender.messageCount)
     }
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.surface,
-        tonalElevation = 1.dp,
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
+    SettingsBlock(embedded = embedded) {
+        if (!embedded) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IconTile(
                     icon = Icons.Outlined.Sms,
@@ -536,7 +718,16 @@ private fun DetectedSendersCard(
             }
 
             Spacer(Modifier.height(10.dp))
-            if (visibleSenders.isEmpty()) {
+        }
+        if (embedded) {
+            Text(
+                text = "پیامک‌های بانکی از این شماره‌ها آمده اما به هیچ حسابی وصل نیستند؛ فقط فرستنده‌های با دست‌کم ۳ پیامک نمایش داده می‌شوند.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Spacer(Modifier.height(8.dp))
+        }
+        if (visibleSenders.isEmpty()) {
                 Text(
                     text = "فعلاً فرستندهٔ جدیدی با دست‌کم ۳ پیامک بانکی پیدا نشده است. اگر پیامک بانکی " +
                         "ثبت نشد، شناسهٔ فرستنده را در فرم همان حساب وارد کنید.",
@@ -576,7 +767,6 @@ private fun DetectedSendersCard(
                         }
                     }
                 }
-            }
         }
     }
 }
@@ -590,14 +780,10 @@ private fun SmsAutomationCard(
     onOpenSettings: () -> Unit,
     onSync: () -> Unit,
     onReview: () -> Unit,
+    embedded: Boolean = false,
 ) {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.surface,
-        tonalElevation = 1.dp,
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
+    SettingsBlock(embedded = embedded) {
+        if (!embedded) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IconTile(
                     icon = Icons.Outlined.Sms,
@@ -624,8 +810,26 @@ private fun SmsAutomationCard(
             }
 
             Spacer(Modifier.height(12.dp))
+        }
+        if (embedded) {
             Text(
                 text = if (hasPermission) {
+                    "پیامک‌های بانکی فعال است؛ تراکنش‌های بانکی خودکار ثبت می‌شوند."
+                } else {
+                    "برای ثبت خودکار، اجازه پیامک لازم است."
+                },
+                style = MaterialTheme.typography.bodySmall,
+                fontWeight = FontWeight.SemiBold,
+                color = if (hasPermission) {
+                    MaterialTheme.colorScheme.primary
+                } else {
+                    MaterialTheme.colorScheme.error
+                },
+            )
+            Spacer(Modifier.height(8.dp))
+        }
+        Text(
+            text = if (hasPermission) {
                     "فقط پیامک‌هایی ثبت می‌شوند که شناسهٔ فرستنده‌شان روی یک حساب ثبت شده باشد؛ در نتیجه پیامک اپراتور یا رسیدهای شخصی وارد نمی‌شوند."
                 } else {
                     "برای ثبت خودکار، شناسهٔ فرستندهٔ بانک را در فرم حساب وارد کنید. رد کردن اجازه، ثبت دستی را محدود نمی‌کند."
@@ -706,7 +910,6 @@ private fun SmsAutomationCard(
                     )
                 }
             }
-        }
     }
 }
 
@@ -715,17 +918,13 @@ private fun UpdateCard(
     state: UpdateUiState,
     onCheck: () -> Unit,
     onOpenRelease: (String) -> Unit,
+    embedded: Boolean = false,
 ) {
     val currentVersion = state.currentVersionName.ifBlank { BuildConfig.VERSION_NAME }
     val checking = state.status == UpdateStatus.CHECKING
     val releaseUrl = state.releaseUrl?.takeIf { it.startsWith("https://") }
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.surface,
-        tonalElevation = 1.dp,
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
+    SettingsBlock(embedded = embedded) {
+        if (!embedded) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IconTile(
                     icon = Icons.Outlined.SystemUpdate,
@@ -747,7 +946,15 @@ private fun UpdateCard(
                 }
             }
             Spacer(Modifier.height(12.dp))
-            when (state.status) {
+        } else {
+            Text(
+                text = "نسخهٔ فعلی: $currentVersion",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Spacer(Modifier.height(8.dp))
+        }
+        when (state.status) {
                 UpdateStatus.IDLE -> Text(
                     text = "هر بار که برنامه را باز کنید به‌طور خودکار بررسی می‌شود؛ می‌توانید همین حالا هم بررسی کنید.",
                     style = MaterialTheme.typography.bodySmall,
@@ -836,7 +1043,6 @@ private fun UpdateCard(
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-        }
     }
 }
 
@@ -846,15 +1052,30 @@ private fun IncomeProfileCard(
     monthlyIncomeRials: Long,
     unit: AmountUnit,
     onEdit: () -> Unit,
+    embedded: Boolean = false,
 ) {
     val suggestion = OverdraftPolicy.suggestedLimitRials(type, monthlyIncomeRials)
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.surface,
-        tonalElevation = 1.dp,
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
+    val statusText = when {
+        type == null || monthlyIncomeRials <= 0L ->
+            "هنوز ثبت نشده؛ برای پیشنهاد سقف اضافه برداشت حساب جاری آن را وارد کنید."
+        else ->
+            "${type.labelFa} • ${privateMoney(monthlyIncomeRials, unit)} در ماه"
+    }
+    val actionLabel = if (type == null) "ثبت" else "ویرایش"
+    SettingsBlock(embedded = embedded) {
+        if (embedded) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = statusText,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.weight(1f),
+                )
+                TextButton(onClick = onEdit) {
+                    Text(actionLabel)
+                }
+            }
+        } else {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IconTile(
                     icon = Icons.Outlined.Work,
@@ -869,29 +1090,24 @@ private fun IncomeProfileCard(
                         fontWeight = FontWeight.SemiBold,
                     )
                     Text(
-                        text = when {
-                            type == null || monthlyIncomeRials <= 0L ->
-                                "هنوز ثبت نشده؛ برای پیشنهاد سقف اضافه برداشت حساب جاری آن را وارد کنید."
-                            else ->
-                                "${type.labelFa} • ${privateMoney(monthlyIncomeRials, unit)} در ماه"
-                        },
+                        text = statusText,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
                 TextButton(onClick = onEdit) {
-                    Text(if (type == null) "ثبت" else "ویرایش")
+                    Text(actionLabel)
                 }
             }
-            if (type != null && monthlyIncomeRials > 0L) {
-                Spacer(Modifier.height(8.dp))
-                Text(
-                    text = "پیشنهاد سقف اضافه برداشت: ${privateMoney(suggestion, unit)} " +
-                        "(${OverdraftPolicy.suggestionFactorFa(type)}) — فقط یک پیشنهاد قابل ویرایش است.",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
+        }
+        if (type != null && monthlyIncomeRials > 0L) {
+            Spacer(Modifier.height(8.dp))
+            Text(
+                text = "پیشنهاد سقف اضافه برداشت: ${privateMoney(suggestion, unit)} " +
+                    "(${OverdraftPolicy.suggestionFactorFa(type)}) — فقط یک پیشنهاد قابل ویرایش است.",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }
@@ -1013,14 +1229,21 @@ private fun IncomeProfileDialog(
 private fun UnitCard(
     selected: AmountUnit,
     onSelect: (AmountUnit) -> Unit,
+    embedded: Boolean = false,
 ) {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.surface,
-        tonalElevation = 1.dp,
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
+    SettingsBlock(embedded = embedded) {
+        if (embedded) {
+            Text(
+                text = "واحد نمایش مبالغ",
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold,
+            )
+            Text(
+                text = "مبالغ همیشه به ریال ذخیره می‌شوند؛ این تنظیم فقط نمایش و ورود را تغییر می‌دهد.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        } else {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IconTile(
                     icon = Icons.Outlined.Payments,
@@ -1041,27 +1264,27 @@ private fun UnitCard(
                     )
                 }
             }
-            Spacer(Modifier.height(12.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(
-                    selected = selected == AmountUnit.TOMAN,
-                    onClick = { onSelect(AmountUnit.TOMAN) },
-                    label = { Text("تومان") },
-                )
-                FilterChip(
-                    selected = selected == AmountUnit.RIAL,
-                    onClick = { onSelect(AmountUnit.RIAL) },
-                    label = { Text("ریال") },
-                )
-            }
-            Spacer(Modifier.height(8.dp))
-            Text(
-                text = "نمونه: ${UiMoney.display(1_500_000, AmountUnit.RIAL)} = " +
-                    UiMoney.display(1_500_000, AmountUnit.TOMAN),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+        }
+        Spacer(Modifier.height(10.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FilterChip(
+                selected = selected == AmountUnit.TOMAN,
+                onClick = { onSelect(AmountUnit.TOMAN) },
+                label = { Text("تومان") },
+            )
+            FilterChip(
+                selected = selected == AmountUnit.RIAL,
+                onClick = { onSelect(AmountUnit.RIAL) },
+                label = { Text("ریال") },
             )
         }
+        Spacer(Modifier.height(8.dp))
+        Text(
+            text = "نمونه: ${UiMoney.display(1_500_000, AmountUnit.RIAL)} = " +
+                UiMoney.display(1_500_000, AmountUnit.TOMAN),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 
@@ -1078,14 +1301,10 @@ private fun SecurityCard(
     onPatternChange: (Boolean) -> Unit,
     onChangePassword: () -> Unit,
     onPrivacyChange: (Boolean) -> Unit,
+    embedded: Boolean = false,
 ) {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.surface,
-        tonalElevation = 1.dp,
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
+    SettingsBlock(embedded = embedded) {
+        if (!embedded) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IconTile(
                     icon = Icons.Outlined.Security,
@@ -1108,70 +1327,70 @@ private fun SecurityCard(
             }
 
             Spacer(Modifier.height(12.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "قفل برنامه",
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                    Text(
-                        text = when {
-                            appLockEnabled ->
-                                "فعال است؛ با رمز برنامه باز می‌شود و پس از ۳۰ ثانیه پس‌زمینه دوباره قفل می‌شود."
-                            appPasswordConfigured ->
-                                "قفل خاموش است؛ رمز ذخیره‌شده با روشن‌کردن دوباره فعال می‌شود."
-                            else ->
-                                "با یک رمز مخصوص حساب‌یار از اطلاعات محافظت می‌کند."
-                        },
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                Switch(checked = appLockEnabled, onCheckedChange = onLockChange)
-            }
-
-            if (appLockEnabled) {
-                Spacer(Modifier.height(12.dp))
-                UnlockMethodPicker(
-                    biometricUnlockEnabled = biometricUnlockEnabled && biometricAvailable,
-                    patternUnlockEnabled = patternUnlockEnabled,
-                    biometricAvailable = biometricAvailable,
-                    onSelect = { method ->
-                        onBiometricChange(method.biometric)
-                        onPatternChange(method.pattern)
-                    },
-                )
-
-                TextButton(
-                    onClick = onChangePassword,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Text("تغییر رمز برنامه")
-                }
+        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "اگر رمز را فراموش کنید، با قفل صفحهٔ دستگاه می‌توانید رمز تازه تعیین کنید.",
+                    text = "قفل برنامه",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                )
+                Text(
+                    text = when {
+                        appLockEnabled ->
+                            "فعال است؛ با رمز برنامه باز می‌شود و پس از ۳۰ ثانیه پس‌زمینه دوباره قفل می‌شود."
+                        appPasswordConfigured ->
+                            "قفل خاموش است؛ رمز ذخیره‌شده با روشن‌کردن دوباره فعال می‌شود."
+                        else ->
+                            "با یک رمز مخصوص حساب‌یار از اطلاعات محافظت می‌کند."
+                    },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
+            Switch(checked = appLockEnabled, onCheckedChange = onLockChange)
+        }
 
-            Spacer(Modifier.height(8.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "حالت حریم خصوصی",
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                    Text(
-                        text = "همهٔ مانده‌ها و مبالغ با «••••••» نمایش داده می‌شوند؛ فرم‌ها همچنان قابل ویرایش‌اند.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                Switch(checked = privacyMode, onCheckedChange = onPrivacyChange)
+        if (appLockEnabled) {
+            Spacer(Modifier.height(12.dp))
+            UnlockMethodPicker(
+                biometricUnlockEnabled = biometricUnlockEnabled && biometricAvailable,
+                patternUnlockEnabled = patternUnlockEnabled,
+                biometricAvailable = biometricAvailable,
+                onSelect = { method ->
+                    onBiometricChange(method.biometric)
+                    onPatternChange(method.pattern)
+                },
+            )
+
+            TextButton(
+                onClick = onChangePassword,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text("تغییر رمز برنامه")
             }
+            Text(
+                text = "اگر رمز را فراموش کنید، با قفل صفحهٔ دستگاه می‌توانید رمز تازه تعیین کنید.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+
+        Spacer(Modifier.height(8.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "حالت حریم خصوصی",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                )
+                Text(
+                    text = "همهٔ مانده‌ها و مبالغ با «••••••» نمایش داده می‌شوند؛ فرم‌ها همچنان قابل ویرایش‌اند.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Switch(checked = privacyMode, onCheckedChange = onPrivacyChange)
         }
     }
 }
@@ -1180,14 +1399,16 @@ private fun SecurityCard(
 private fun ThemeCard(
     selected: AppThemeMode,
     onSelect: (AppThemeMode) -> Unit,
+    embedded: Boolean = false,
 ) {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.surface,
-        tonalElevation = 1.dp,
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
+    SettingsBlock(embedded = embedded) {
+        if (embedded) {
+            Text(
+                text = "ظاهر برنامه",
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold,
+            )
+        } else {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IconTile(
                     icon = Icons.Outlined.Palette,
@@ -1208,22 +1429,22 @@ private fun ThemeCard(
                     )
                 }
             }
-            Spacer(Modifier.height(12.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                AppThemeMode.entries.forEach { mode ->
-                    FilterChip(
-                        selected = selected == mode,
-                        onClick = { onSelect(mode) },
-                        label = { Text(mode.labelFa) },
-                        leadingIcon = {
-                            Icon(
-                                imageVector = mode.icon(),
-                                contentDescription = null,
-                                modifier = Modifier.size(16.dp),
-                            )
-                        },
-                    )
-                }
+        }
+        Spacer(Modifier.height(10.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            AppThemeMode.entries.forEach { mode ->
+                FilterChip(
+                    selected = selected == mode,
+                    onClick = { onSelect(mode) },
+                    label = { Text(mode.labelFa) },
+                    leadingIcon = {
+                        Icon(
+                            imageVector = mode.icon(),
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp),
+                        )
+                    },
+                )
             }
         }
     }
@@ -1349,14 +1570,10 @@ private fun BackupCard(
     onCreateBackup: () -> Unit,
     onRestore: () -> Unit,
     onExportCsv: () -> Unit,
+    embedded: Boolean = false,
 ) {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.surface,
-        tonalElevation = 1.dp,
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
+    SettingsBlock(embedded = embedded) {
+        if (!embedded) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IconTile(
                     icon = Icons.Outlined.Backup,
@@ -1377,55 +1594,63 @@ private fun BackupCard(
                     )
                 }
             }
-
-            if (isWorking) {
-                Spacer(Modifier.height(12.dp))
-                LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-            }
-
             Spacer(Modifier.height(12.dp))
-            Button(
-                onClick = onCreateBackup,
-                enabled = !isWorking,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Icon(Icons.Outlined.Backup, contentDescription = null, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(8.dp))
-                Text("ساخت فایل پشتیبان JSON")
-            }
-            Spacer(Modifier.height(8.dp))
-            OutlinedButton(
-                onClick = onRestore,
-                enabled = !isWorking,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Icon(Icons.Outlined.Restore, contentDescription = null, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(8.dp))
-                Text("بازیابی از فایل پشتیبان")
-            }
-            Spacer(Modifier.height(8.dp))
-            OutlinedButton(
-                onClick = onExportCsv,
-                enabled = !isWorking,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Icon(
-                    Icons.Outlined.FileDownload,
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp),
-                )
-                Spacer(Modifier.width(8.dp))
-                Text("خروجی CSV تراکنش‌ها (Excel)")
-            }
-            Spacer(Modifier.height(8.dp))
+        }
+
+        if (isWorking) {
+            LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+            Spacer(Modifier.height(12.dp))
+        }
+
+        if (embedded) {
             Text(
-                text = "پشتیبان شامل حساب‌ها، تراکنش‌ها، دسته‌بندی‌ها، قلک‌ها، بودجه‌ها، بدهی‌ها و " +
-                    "مبالغ تحلیل ۵۰/۳۰/۲۰ است. فایل CSV با UTF-8 و BOM ساخته می‌شود تا فارسی در " +
-                    "Excel درست نمایش داده شود.",
+                text = "فایل‌ها را خودتان انتخاب می‌کنید؛ برنامه به حافظهٔ مشترک دسترسی ندارد.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            Spacer(Modifier.height(10.dp))
         }
+        Button(
+            onClick = onCreateBackup,
+            enabled = !isWorking,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Icon(Icons.Outlined.Backup, contentDescription = null, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(8.dp))
+            Text("ساخت فایل پشتیبان JSON")
+        }
+        Spacer(Modifier.height(8.dp))
+        OutlinedButton(
+            onClick = onRestore,
+            enabled = !isWorking,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Icon(Icons.Outlined.Restore, contentDescription = null, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(8.dp))
+            Text("بازیابی از فایل پشتیبان")
+        }
+        Spacer(Modifier.height(8.dp))
+        OutlinedButton(
+            onClick = onExportCsv,
+            enabled = !isWorking,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Icon(
+                Icons.Outlined.FileDownload,
+                contentDescription = null,
+                modifier = Modifier.size(18.dp),
+            )
+            Spacer(Modifier.width(8.dp))
+            Text("خروجی CSV تراکنش‌ها (Excel)")
+        }
+        Spacer(Modifier.height(8.dp))
+        Text(
+            text = "پشتیبان شامل حساب‌ها، تراکنش‌ها، دسته‌بندی‌ها، قلک‌ها، بودجه‌ها، بدهی‌ها و " +
+                "مبالغ تحلیل ۵۰/۳۰/۲۰ است. فایل CSV با UTF-8 و BOM ساخته می‌شود تا فارسی در " +
+                "Excel درست نمایش داده شود.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 
@@ -1478,16 +1703,88 @@ private fun PrivacyHeroCard(subtitle: String) {
 }
 
 @Composable
-private fun SettingsSectionTitle(text: String) {
-    Text(
-        text = text,
-        style = MaterialTheme.typography.labelLarge,
-        fontWeight = FontWeight.SemiBold,
-        color = MaterialTheme.colorScheme.primary,
+private fun SettingsBlock(
+    embedded: Boolean,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    if (embedded) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 4.dp, vertical = 4.dp),
+            content = content,
+        )
+    } else {
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = MaterialTheme.shapes.large,
+            color = MaterialTheme.colorScheme.surface,
+            tonalElevation = 1.dp,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.42f)),
+        ) {
+            Column(modifier = Modifier.padding(16.dp), content = content)
+        }
+    }
+}
+
+/**
+ * One collapsed row in the Settings accordion, styled like a list item with an icon, a title,
+ * a short end-aligned summary and a chevron that flips when the section is expanded.
+ */
+@Composable
+private fun SettingsExpandableRow(
+    icon: ImageVector,
+    accent: Color,
+    title: String,
+    subtitle: String,
+    expanded: Boolean,
+    onClick: () -> Unit,
+) {
+    Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = 6.dp, end = 6.dp, top = 10.dp),
-    )
+            .background(
+                if (expanded) {
+                    MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f)
+                } else {
+                    Color.Transparent
+                },
+            )
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 15.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = accent,
+            modifier = Modifier.size(22.dp),
+        )
+        Spacer(Modifier.width(12.dp))
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1,
+        )
+        Spacer(Modifier.width(10.dp))
+        Text(
+            text = subtitle,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.End,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+        Spacer(Modifier.width(6.dp))
+        Icon(
+            imageVector = if (expanded) Icons.Outlined.ExpandMore else Icons.Outlined.ChevronLeft,
+            contentDescription = if (expanded) "بستن بخش" else "باز کردن بخش",
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(20.dp),
+        )
+    }
 }
 
 @Composable
@@ -1496,15 +1793,10 @@ private fun SettingsCard(
     title: String,
     subtitle: String,
     accent: Color = MaterialTheme.colorScheme.primary,
+    embedded: Boolean = false,
 ) {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.surface,
-        tonalElevation = 1.dp,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.42f)),
-    ) {
-        Row(modifier = Modifier.padding(16.dp)) {
+    SettingsBlock(embedded = embedded) {
+        Row {
             IconTile(icon = icon, accent = accent, size = 40.dp)
             Spacer(Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {

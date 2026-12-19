@@ -861,6 +861,37 @@ still usable when the balance is negative.
 
 ---
 
+## Sectionized accordion Settings menu ✅ (v1.11.0)
+
+**Goal:** replace the stacked Settings cards with a menu-style, sectionized list where clicking a
+row expands its section, matching the attached reference image.
+
+- [x] **Accordion layout:** one rounded bordered `Surface` list containing `SettingsExpandableRow`
+      items — icon at the leading edge, bold title, short end-aligned summary and a chevron
+      (`ChevronLeft` collapsed / `ExpandMore` expanded). All sections are **collapsed by default**;
+      tapping a row expands it and collapses the previously open section (`expandedSection` saved
+      with `rememberSaveable`).
+- [x] **Sections in order:** امنیت (lock/password/methods/privacy) → پیامک‌های بانکی (SMS
+      permission/sync/review + «شناسه‌های فرستندهٔ شناسایی‌شده») → پشتیبان‌گیری و خروجی (JSON
+      backup/restore + CSV) → شغل و درآمد (income profile) → ظاهر و نمایش (theme + display unit)
+      → درباره و به‌روزرسانی (About + update check at the bottom). Collapsed summaries show live
+      state (e.g. lock/privacy, SMS active/needs permission, income registered, app version).
+- [x] **Embedded content without duplicate headers:** existing cards (`SecurityCard`,
+      `SmsAutomationCard`, `DetectedSendersCard`, `BackupCard`, `IncomeProfileCard`, `ThemeCard`,
+      `UnitCard`, `UpdateCard`, `SettingsCard`) gained `embedded = true` and render through the new
+      `SettingsBlock` (no outer Surface/header when expanded; standalone styling preserved).
+      `SettingsSectionTitle` and the stacked-card layout were removed.
+- [x] **No schema/data/permission/network change.** Privacy hero card kept at the top.
+- [x] **Emulator verified:** `1.11.0-debug` over `1.10.0-debug`; initially all six rows collapsed
+      (امنیت، پیامک‌های بانکی، پشتیبان‌گیری و خروجی، شغل و درآمد، ظاهر و نمایش، درباره و به‌روزرسانی).
+      Tapping امنیت showed lock/privacy switches without a duplicate header; tapping ظاهر و نمایش
+      collapsed امنیت and showed theme chips + unit chips; tapping درباره و به‌روزرسانی showed
+      About + current version + «برنامه به‌روز است» + «بررسی دوباره»; tapping پیامک‌های بانکی
+      showed SMS sync/review plus the detected-senders block. Data untouched (schema v11,
+      3 accounts, 6105 transactions). Tests unchanged at 458.
+
+---
+
 ## Cross-cutting gates (every phase)
 
 - [x] `./gradlew testDebugUnitTest` and `assembleDebug` green.
