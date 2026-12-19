@@ -9,7 +9,7 @@ network is used only for two public read-only requests — the optional live cry
 from the Nobitex API and the latest GitHub release for the update check; everything else works
 without internet.
 
-> Status: **`v1.8.0` — Phases 1–4 shipped, plus debt tracking with reminders, SMS-linked repayments, card-less bank accounts, a Poolaki-style SMS sender picker, a visual refresh with original bank emblems, account types (جاری / کوتاه‌مدت / قرض‌الحسنه), current-account overdraft with a simulator, an income profile, GitHub auto-update checks and 15 supported banks including بانک رفاه and بانک خاورمیانه.**
+> Status: **`v1.9.0` — Phases 1–4 shipped, plus debt tracking with reminders, SMS-linked repayments, card-less bank accounts, a Poolaki-style SMS sender picker, a visual refresh with original bank emblems, account types (جاری / کوتاه‌مدت / قرض‌الحسنه), current-account overdraft with a simulator, an income profile, GitHub auto-update checks, 15 supported banks including بانک رفاه and بانک خاورمیانه, a grouped Settings layout and portrait-locked screen orientation.**
 > The app covers manual accounts,
 > income/expense and transfers; on-device SMS parsing and import; live crypto prices (the only
 > network call); charts, privacy mode, app lock and JSON/CSV backup; per-account monthly budgets
@@ -73,7 +73,12 @@ without internet.
 > and — when a newer version exists — a «بهروزرسانی موجود است» dialog whose button opens the
 > GitHub release page. `v1.8.0` adds **بانک رفاه** (BIN `589463`) and **بانک خاورمیانه**
 > (BINs `585947`, `505809`) to the bank catalogue with original emblems and bank/text detection,
-> bringing the supported catalogue to 15 banks. The launcher label follows the device language
+> bringing the supported catalogue to 15 banks. `v1.9.0` regroups **Settings** into clearly
+> labelled sections (security/SMS/backup first, personalization next, About and «بررسی بهروزرسانی»
+> at the bottom), hides SMS senders with only 1–2 messages from the sender picker and detected
+> senders card (real bank senders send many messages; manual entry stays available), and locks
+> the app to **portrait** so auto-rotate never recreates the screen or re-triggers the lock. The
+> launcher label follows the device language
 > (`HesabYar` / `حساب‌یار`).
 
 ## Phase 1 features
@@ -110,8 +115,11 @@ without internet.
   v1.5.0 at least one sender ID is **required** for every account; «انتخاب شناسه از پیامک‌های
   گوشی» opens a Poolaki-style picker that scans the inbox on-device for bank senders (with the
   read-SMS permission), shows each sender with its bank emblem and message count, and lets you
-  tick the ones that belong to the account. A manual entry row covers senders the scan cannot
-  see yet. Raw message text is never stored, logged or sent to the UI
+  tick the ones that belong to the account. Since v1.9.0 only senders with **at least 3 bank
+  messages** are offered; senders seen once or twice are treated as noise and hidden from the
+  picker and the Settings «شناسه‌های فرستندهٔ شناسایی‌شده» card. A manual entry row covers
+  legitimate senders the scan cannot see yet. Raw message text is never stored, logged or sent
+  to the UI
 - **Account-number fallback:** if a bank rotates its short code, a bank-like message whose
   last five `شماره حساب` digits match exactly one account is still accepted; the same suffix
   breaks ties between accounts that share a sender
@@ -150,7 +158,8 @@ without internet.
   of that month.
 - **App lock:** optional biometric/device-credential prompt on launch and after 30 seconds in
   the background; turning it off requires re-authentication. Screenshots/recents thumbnails
-  are blocked while the lock is enabled.
+  are blocked while the lock is enabled. Since v1.9.0 the activity is portrait-only, so a phone
+  with auto-rotate on never rotates the UI or recreates the screen/lock.
 - **Privacy mode:** masks every balance on screen with `••••••` and stays on after relaunch;
   amount fields remain editable.
 - **JSON backup/restore:** checksummed file with accounts, categories, transactions, savings
@@ -305,13 +314,13 @@ Or open the project folder in Android Studio.
 
 ## Installing the APK and Play Protect
 
-The **latest release (v1.8.0) attaches two APKs**:
+The **latest release (v1.9.0) attaches two APKs**:
 
 - **`app-release.apk` (recommended)** — the minified release build, package `ir.hesabyar.app`,
-  versionName `1.8.0`, signed with the project's own RSA 4096 release key (APK Signature Scheme
+  versionName `1.9.0`, signed with the project's own RSA 4096 release key (APK Signature Scheme
   v2). This is the normal app build. Build it with `./gradlew assembleRelease`.
 - **`app-debug.apk`** — the debug-signed build, package `ir.hesabyar.app.debug`, versionName
-  `1.8.0-debug`. It stays available so a phone already running the debug package can update in
+  `1.9.0-debug`. It stays available so a phone already running the debug package can update in
   place. New installs should use `app-release.apk`.
 
 Android shows an "unknown app / may be harmful" warning for any APK installed from a browser
@@ -359,9 +368,10 @@ with `./gradlew assembleRelease`; CI builds the debug APK only.
 | 6 | Account types, current-account overdraft with simulator, income profile & ceiling suggestions | ✅ 1.6.1 (`v1.6.1` fixes the double-encoded Persian text of the onboarding screens shipped in 1.6.0) |
 | 7 | GitHub auto-update check on app open and from Settings | ✅ 1.7.0 |
 | 8 | بانک رفاه & بانک خاورمیانه: BIN detection, keywords, original emblems | ✅ 1.8.0 |
+| 9 | Grouped Settings layout, ≥3-message SMS sender filter, portrait-only orientation | ✅ 1.9.0 |
 
 Full details: [`docs/PHASES.md`](docs/PHASES.md) — developer/agent guide:
-[`AGENT.md`](AGENT.md). Release notes: [`release-notes-1.8.0.md`](release-notes-1.8.0.md).
+[`AGENT.md`](AGENT.md). Release notes: [`release-notes-1.9.0.md`](release-notes-1.9.0.md).
 
 ## Project layout
 

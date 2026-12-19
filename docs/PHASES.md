@@ -790,6 +790,35 @@ detection, SMS/keyword recognition, bank picker, card preview and original emble
 
 ---
 
+## Settings hierarchy, SMS noise filter & portrait lock ✅ (v1.9.0)
+
+**Goal:** make Settings easier to scan with important things first and less important things at
+the bottom, stop offering one-off/personal SMS senders in sender-selection UI, and prevent
+auto-rotate from recreating the screen and re-triggering the lock.
+
+- [x] **Grouped Settings layout:** `SettingsScreen` now shows three labelled sections via
+      `SettingsSectionTitle`:
+      - «امنیت و داده‌های مهم» — SecurityCard, SmsAutomationCard, DetectedSendersCard, BackupCard;
+      - «شخصی‌سازی و نمایش» — IncomeProfileCard, ThemeCard, UnitCard;
+      - «درباره و به‌روزرسانی» — About card, then **UpdateCard at the very bottom** with
+        «بررسی به‌روزرسانی»/«بررسی دوباره».
+- [x] **SMS noise filter:** `BankSmsSenders.MIN_BANK_SENDER_MESSAGES = 3` and
+      `hasEnoughBankMessages()`; `LoadSmsSenderCandidatesUseCase` drops senders with fewer than 3
+      bank-like messages from the picker, and `DetectedSendersCard` hides the same 1–2 message
+      senders from Settings. Picker/detected copy states the ≥3-message rule; manual sender entry
+      stays available for rare legitimate senders. Raw SMS bodies still never leave the inbox
+      scan (only sender/count/bank name).
+- [x] **Portrait-only shell:** `MainActivity` has `android:screenOrientation="portrait"` in the
+      manifest, so a phone with auto-rotate enabled never rotates the app, recreates the activity
+      or asks for the app-lock password again after rotation.
+- [x] **Tests:** updated picker fixtures to 3 messages and added a 1–2-message exclusion test in
+      `LoadSmsSenderCandidatesUseCaseTest`; `AccountFormViewModelTest` / `OnboardingViewModelTest`
+      fixtures updated. Total 457 tests. Emulator verified the new Settings order, the sender
+      picker/card hiding low-count senders, and the portrait-locked activity under auto-rotate.
+- [x] No schema change (v11), no new permissions, dependencies or network calls.
+
+---
+
 ## Cross-cutting gates (every phase)
 
 - [x] `./gradlew testDebugUnitTest` and `assembleDebug` green.

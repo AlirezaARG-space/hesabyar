@@ -12,6 +12,15 @@ import ir.hesabyar.app.domain.bank.IranianBanks
  */
 object BankSmsSenders {
 
+    /**
+     * Real bank senders send many messages; senders seen only once or twice are almost always
+     * personal numbers or one-off services and are excluded from sender-selection interfaces.
+     */
+    const val MIN_BANK_SENDER_MESSAGES = 3
+
+    fun hasEnoughBankMessages(messageCount: Int): Boolean =
+        messageCount >= MIN_BANK_SENDER_MESSAGES
+
     private val bySender: Map<String, String> = mapOf(
         "09830009417" to "بانک ملی ایران",
         "9830009417" to "بانک ملی ایران",

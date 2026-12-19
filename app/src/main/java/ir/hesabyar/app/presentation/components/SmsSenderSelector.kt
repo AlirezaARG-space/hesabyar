@@ -296,7 +296,8 @@ fun SmsSenderSelector(
                             fontWeight = FontWeight.Bold,
                         )
                         Text(
-                            text = "شناسه‌هایی را که مربوط به این حساب‌اند تیک بزنید.",
+                            text = "شناسه‌هایی را که مربوط به این حساب‌اند تیک بزنید؛ فقط فرستنده‌های " +
+                                "بانکی با دست‌کم ۳ پیامک نمایش داده می‌شوند.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -353,7 +354,7 @@ fun SmsSenderSelector(
                         horizontalArrangement = Arrangement.SpaceBetween,
                     ) {
                         Text(
-                            text = "شناسه‌های پیدا شده در پیامک‌ها",
+                            text = "شناسه‌های بانکی با دست‌کم ۳ پیامک",
                             style = MaterialTheme.typography.labelLarge,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -391,7 +392,7 @@ fun SmsSenderSelector(
 
                         candidatesLoaded && candidates.isEmpty() -> {
                             Text(
-                                text = "پیامک بانکی‌ای از فرستندهٔ قابل‌تشخیص پیدا نشد. " +
+                                text = "پیامک بانکی‌ای از فرستندهٔ قابل‌تشخیص با دست‌کم ۳ پیامک پیدا نشد. " +
                                     "می‌توانید شناسه را پایین دستی وارد کنید.",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,

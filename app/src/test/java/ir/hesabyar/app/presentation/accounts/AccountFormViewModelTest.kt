@@ -43,7 +43,13 @@ class AccountFormViewModelTest {
     fun setUp() {
         Dispatchers.setMain(UnconfinedTestDispatcher())
         repository = FakeAccountRepository()
-        inbox = FakeSmsInboxSource(listOf(melliSms))
+        inbox = FakeSmsInboxSource(
+            listOf(
+                melliSms,
+                melliSms.copy(date = 1_731_000_100_000L),
+                melliSms.copy(date = 1_731_000_200_000L),
+            ),
+        )
         viewModel = AccountFormViewModel(
             savedStateHandle = SavedStateHandle(),
             accountRepository = repository,

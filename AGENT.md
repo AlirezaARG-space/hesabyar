@@ -157,7 +157,9 @@ concrete build-time reason; the package boundaries already enforce the layers.
     sender IDs as removable chips and opens a Poolaki-style sheet backed by
     `LoadSmsSenderCandidatesUseCase`: with READ_SMS it scans the inbox on a background dispatcher
     (`@CpuDispatcher`), reduces each message in memory to sender ID + bank name + count, and lists
-    only bank-like senders for ticking; manual entry remains in the sheet. Raw message bodies are
+    only bank-like senders with **at least 3 messages** (`BankSmsSenders.MIN_BANK_SENDER_MESSAGES`)
+    for ticking — senders seen once or twice are treated as noise and hidden from both this sheet
+    and Settings' `DetectedSendersCard`; manual entry remains in the sheet. Raw message bodies are
     never logged, persisted or sent to the UI. Placeholder colours come from `appTextFieldColors()`
     (lighter grey) and every `OutlinedTextField` should pass it.
 13. **Only جاری accounts may go negative, and only within their ceiling.** `AccountType` is
@@ -192,6 +194,13 @@ concrete build-time reason; the package boundaries already enforce the layers.
     (after unlock/onboarding) and the Settings card open the GitHub release page in the browser
     — no APK download/install permission is requested. The repository is public; release assets
     must keep the `app-release.apk` name.
+16. **Settings hierarchy and portrait-only shell.** Settings is grouped with
+    `SettingsSectionTitle`: security/SMS/detected senders/backup at the top
+    («امنیت و داده‌های مهم»), personalization next («شخصی‌سازی و نمایش»: income, theme, unit), and
+    About + the update check last («درباره و به‌روزرسانی») — keep less important items at the bottom.
+    `MainActivity` is `android:screenOrientation="portrait"` in the manifest so a phone with
+    auto-rotate on never rotates the UI, recreates the activity or re-triggers the app lock; do not
+    switch to sensor orientation without adding a config-change-safe lock flow.
 
 ### Money display decision
 
@@ -276,6 +285,7 @@ Commit it. It is the migration safety net.
 | 6 | Account types, current-account overdraft, simulator, income profile | **DONE** (`v1.6.0`; جاری/کوتاه‌مدت/قرض‌الحسنه, optional ceiling and editable rate only on جاری, onboarding income step and Settings card, suggested ceiling 3× salary / 1× flexible income, read-only simulator, policy enforcement for manual add/edit/delete, Room v11, backup support; assumptions editable for review; `v1.6.1` hotfix restores the correct Persian onboarding text) |
 | 7 | GitHub auto-update check | **DONE** (`v1.7.0`; public repo release feed read on every app open and from Settings «بررسی به‌روزرسانی»; local version compare; update dialog + release page link; no new permissions/dependencies/schema) |
 | 8 | بانک رفاه & بانک خاورمیانه | **DONE** (`v1.8.0`; Refah BIN 589463 and Middle East Bank BINs 585947/505809 added to `IranianBanks`, original emblems `REFAH`/`MIDDLE_EAST`, keyword detection, no schema change) |
+| 9 | Settings grouping, SMS noise filter, portrait lock | **DONE** (`v1.9.0`; section titles reorder security/SMS/backup to top, update check to bottom; senders with 1–2 messages hidden from picker + detected senders card via `MIN_BANK_SENDER_MESSAGES = 3`; `MainActivity` locked to portrait; no schema change) |
 
 Additional module delivered with Phase 2: **Finance → digital assets** (popular coins,
 manual holdings, optional manual Rial value, wallet-connection stub). 0.3.0 adds live
@@ -478,6 +488,18 @@ handles card numbers first. No schema change (still v11), no new permissions/dep
 new sender-ID guesses. Tests reached 456 (new BIN and keyword cases + unique-emblem check
 covers all 15). Emulator verified both banks in the picker, card preview and BIN auto-detection
 (589463 → بانک رفاه, 585947 → بانک خاورمیانه).
+`v1.9.0` reorganises Settings into three labelled groups — «امنیت و داده‌های مهم» (security, SMS
+automation, detected senders, backup), «شخصی‌سازی و نمایش» (income profile, theme, unit) and
+«درباره و به‌روزرسانی» (About then the update check at the very bottom) — via
+`SettingsSectionTitle`. SMS noise filtering: `BankSmsSenders.MIN_BANK_SENDER_MESSAGES = 3` /
+`hasEnoughBankMessages()` is used by `LoadSmsSenderCandidatesUseCase` (picker sheet) and by
+`DetectedSendersCard` in Settings, so senders seen only once or twice never appear in any
+sender-selection UI; manual entry still covers them, and picker copy states the 3-message rule.
+`MainActivity` is portrait-locked in `AndroidManifest.xml` (`android:screenOrientation="portrait"`)
+so auto-rotate never rotates/recreates the screen and never re-locks the app. No schema change
+(still v11), no new permissions/dependencies/network. Tests updated for 3-message fixtures plus a
+new 1–2-message exclusion case (`LoadSmsSenderCandidatesUseCaseTest`), total 457. Emulator verified
+the new Settings order, hidden 1–2 message senders and portrait-only activity.
 
 Detailed task lists and acceptance criteria: **`docs/PHASES.md`**.
 
@@ -595,7 +617,8 @@ mandatory and replaces the free-text sender field with the inbox-backed sender p
 with ceiling/rate, the onboarding/Settings income profile, ceiling suggestions and a read-only
 simulator; `v1.6.1` hotfixes the double-encoded Persian onboarding text of 1.6.0; `v1.7.0` adds
 the GitHub auto-update check on every app open and from Settings; `v1.8.0` adds بانک رفاه and
-بانک خاورمیانه (BIN detection + emblems). The Phase 4
+بانک خاورمیانه (BIN detection + emblems); `v1.9.0` groups Settings, hides 1–2 message SMS senders
+and locks the app to portrait. The Phase 4
 verification list below remains the manual
 acceptance checklist for a device pass. The remaining open item — linking savings-goal
 contributions to transactions — stays manual unless a human asks for it.

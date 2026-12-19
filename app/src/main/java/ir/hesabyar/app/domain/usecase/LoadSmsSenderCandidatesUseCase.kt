@@ -22,7 +22,9 @@ import javax.inject.Singleton
  * name in the body, or a parsed bank message) are returned. Raw bodies are reduced in memory to
  * a sender ID, a bank name guess and a message count — nothing from the body is persisted,
  * logged or handed to the UI. Messages from unknown/personal senders are ignored, so a friend's
- * receipt is never offered as a bank sender.
+ * receipt is never offered as a bank sender. Senders with fewer than
+ * [BankSmsSenders.MIN_BANK_SENDER_MESSAGES] (1 or 2) messages are excluded as noise; the manual
+ * entry row still covers legitimate senders the scan cannot see yet.
  */
 @Singleton
 class LoadSmsSenderCandidatesUseCase @Inject constructor(
@@ -72,6 +74,7 @@ class LoadSmsSenderCandidatesUseCase @Inject constructor(
             }
 
             groups.values
+                .filter { group -> BankSmsSenders.hasEnoughBankMessages(group.count) }
                 .map { group ->
                     SmsSenderCandidate(
                         sender = group.sender,

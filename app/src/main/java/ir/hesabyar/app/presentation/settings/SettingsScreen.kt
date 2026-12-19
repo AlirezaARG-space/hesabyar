@@ -89,6 +89,7 @@ import ir.hesabyar.app.domain.credit.OverdraftPolicy
 import ir.hesabyar.app.domain.model.Account
 import ir.hesabyar.app.domain.model.DetectedSender
 import ir.hesabyar.app.domain.model.IncomeType
+import ir.hesabyar.app.domain.sms.BankSmsSenders
 import ir.hesabyar.app.domain.update.UpdateStatus
 import ir.hesabyar.app.domain.update.UpdateUiState
 import ir.hesabyar.app.presentation.components.AppTopBar
@@ -206,6 +207,8 @@ fun SettingsScreen(
                 subtitle = "همهٔ داده‌ها فقط روی همین دستگاه ذخیره می‌شوند. اتصال‌های شبکه فقط دریافت قیمت لحظه‌ای ارز از نوبیتکس و بررسی به‌روزرسانی از صفحهٔ انتشار عمومی GitHub است؛ هیچ حساب، تحلیل‌گر یا همگام‌سازی ابری وجود ندارد.",
             )
 
+            SettingsSectionTitle("امنیت و داده‌های مهم")
+
             SecurityCard(
                 appLockEnabled = appLockEnabled,
                 appPasswordConfigured = appPasswordConfigured,
@@ -224,28 +227,6 @@ fun SettingsScreen(
                 },
                 onChangePassword = { showChangePassword = true },
                 onPrivacyChange = viewModel::setPrivacyMode,
-            )
-
-            ThemeCard(
-                selected = themeMode,
-                onSelect = viewModel::setThemeMode,
-            )
-
-            UpdateCard(
-                state = updateState,
-                onCheck = viewModel::checkForUpdates,
-                onOpenRelease = { url -> context.openReleasePage(url) },
-            )
-
-            BackupCard(
-                isWorking = backupState.isWorking,
-                onCreateBackup = {
-                    createBackupLauncher.launch("hesabyar-backup-$todayStamp.json")
-                },
-                onRestore = { confirmRestore = true },
-                onExportCsv = {
-                    createCsvLauncher.launch("hesabyar-transactions-$todayStamp.csv")
-                },
             )
 
             SmsAutomationCard(
@@ -274,6 +255,19 @@ fun SettingsScreen(
                 onIgnore = viewModel::forgetSender,
             )
 
+            BackupCard(
+                isWorking = backupState.isWorking,
+                onCreateBackup = {
+                    createBackupLauncher.launch("hesabyar-backup-$todayStamp.json")
+                },
+                onRestore = { confirmRestore = true },
+                onExportCsv = {
+                    createCsvLauncher.launch("hesabyar-transactions-$todayStamp.csv")
+                },
+            )
+
+            SettingsSectionTitle("شخصی‌سازی و نمایش")
+
             IncomeProfileCard(
                 type = incomeType,
                 monthlyIncomeRials = monthlyIncomeRials,
@@ -281,16 +275,29 @@ fun SettingsScreen(
                 onEdit = { showIncomeDialog = true },
             )
 
+            ThemeCard(
+                selected = themeMode,
+                onSelect = viewModel::setThemeMode,
+            )
+
             UnitCard(
                 selected = amountUnit,
                 onSelect = viewModel::setAmountUnit,
             )
+
+            SettingsSectionTitle("درباره و به‌روزرسانی")
 
             SettingsCard(
                 icon = Icons.Outlined.Info,
                 title = "درباره حساب‌یار",
                 subtitle = "نسخه ${BuildConfig.VERSION_NAME} — ساخته‌شده با Kotlin، Jetpack Compose و Room. آفلاین به‌صورت پیش‌فرض؛ اتصال‌های شبکه فقط قیمت ارز از نوبیتکس و بررسی به‌روزرسانی از GitHub است.",
                 accent = AppAccents.Slate,
+            )
+
+            UpdateCard(
+                state = updateState,
+                onCheck = viewModel::checkForUpdates,
+                onOpenRelease = { url -> context.openReleasePage(url) },
             )
         }
     }
@@ -500,6 +507,9 @@ private fun DetectedSendersCard(
     onAdd: (String) -> Unit,
     onIgnore: (String) -> Unit,
 ) {
+    val visibleSenders = senders.filter { sender ->
+        BankSmsSenders.hasEnoughBankMessages(sender.messageCount)
+    }
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
@@ -521,7 +531,7 @@ private fun DetectedSendersCard(
                         fontWeight = FontWeight.SemiBold,
                     )
                     Text(
-                        text = "پیامک‌های بانکی از این شماره‌ها آمده اما به هیچ حسابی وصل نیستند.",
+                        text = "پیامک‌های بانکی از این شماره‌ها آمده اما به هیچ حسابی وصل نیستند؛ فقط فرستنده‌های با دست‌کم ۳ پیامک نمایش داده می‌شوند.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -529,15 +539,15 @@ private fun DetectedSendersCard(
             }
 
             Spacer(Modifier.height(10.dp))
-            if (senders.isEmpty()) {
+            if (visibleSenders.isEmpty()) {
                 Text(
-                    text = "فعلاً شناسهٔ جدیدی پیدا نشده است. اگر پیامک بانکی ثبت نشد، شناسهٔ فرستنده " +
-                        "را در فرم همان حساب وارد کنید.",
+                    text = "فعلاً فرستندهٔ جدیدی با دست‌کم ۳ پیامک بانکی پیدا نشده است. اگر پیامک بانکی " +
+                        "ثبت نشد، شناسهٔ فرستنده را در فرم همان حساب وارد کنید.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             } else {
-                senders.forEach { sender ->
+                visibleSenders.forEach { sender ->
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
@@ -1486,6 +1496,19 @@ private fun PrivacyHeroCard(subtitle: String) {
             }
         }
     }
+}
+
+@Composable
+private fun SettingsSectionTitle(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.labelLarge,
+        fontWeight = FontWeight.SemiBold,
+        color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 6.dp, end = 6.dp, top = 10.dp),
+    )
 }
 
 @Composable
