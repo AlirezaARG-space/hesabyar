@@ -16,3 +16,10 @@ keystore.properties
 .kotlin/
 /app/build/
 !/.github/
+
+# Local release artifacts: APKs are attached to GitHub Releases, never committed
+*.apk
+*.aab
+*.idsig
+/release/
+/releases/
