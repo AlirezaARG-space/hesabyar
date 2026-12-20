@@ -60,7 +60,7 @@ the app removes it — use the built-in backup first if you want to keep it.
   [Persian](README.fa.md) guides.
 - All amounts are stored in Rials and shown in Toman by default (you can switch to Rials).
 - The app asks for SMS permission only to import bank messages; it also works with manual entry.
-- Latest release notes: [v1.11.0](release-notes-1.11.0.md) · [all releases](RELEASES.md).
+- Latest release notes: [v1.11.0](https://github.com/AlirezaARG-space/hesabyar/releases/tag/v1.11.0) · [all releases](RELEASES.md).
 
 ## For developers
 
