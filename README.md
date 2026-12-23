@@ -62,6 +62,11 @@ the app removes it — use the built-in backup first if you want to keep it.
 - The app asks for SMS permission only to import bank messages; it also works with manual entry.
 - Latest release notes: [v1.11.0](https://github.com/AlirezaARG-space/hesabyar/releases/tag/v1.11.0) · [all releases](RELEASES.md).
 
+## License
+
+MIT License — see [LICENSE](LICENSE). You are free to use, modify and share the code with
+attribution.
+
 ## For developers
 
 Built with Kotlin, Jetpack Compose, Room and Hilt. Requires JDK 17 and Android SDK 35.
