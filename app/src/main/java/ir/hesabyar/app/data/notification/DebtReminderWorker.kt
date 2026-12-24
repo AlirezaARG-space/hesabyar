@@ -43,6 +43,7 @@ class DebtReminderWorker(
         val debts = entryPoint.debtRepository().getAll()
         if (debts.isEmpty()) return Result.success()
         val preferences = entryPoint.preferencesRepository()
+        if (!preferences.debtNotificationsEnabled.value) return Result.success()
         val evaluation = DebtReminderPlanner.evaluate(
             debts = debts,
             today = JalaliDate.today(),

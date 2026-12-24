@@ -203,9 +203,10 @@ concrete build-time reason; the package boundaries already enforce the layers.
     `SettingsScreen` renders one rounded `Surface` list of `SettingsExpandableRow` items (icon,
     title, short end-aligned summary, chevron) that are **collapsed by default**; tapping a row
     expands it and collapses the previous one (`expandedSection` in `rememberSaveable`). Sections
-    in order: امنیت، پیامک‌های بانکی (SMS automation + detected senders)، پشتیبان‌گیری و خروجی،
-    شغل و درآمد، ظاهر و نمایش (theme + unit)، درباره و به‌روزرسانی (About + update check at the
-    bottom). Inner cards accept `embedded = true` and use `SettingsBlock` to drop their outer
+    in order: امنیت، پیامک‌های بانکی (SMS automation + detected senders)، اعلان‌ها (permission +
+    transaction/budget/debt notification switches)، پشتیبان‌گیری و خروجی، شغل و درآمد،
+    ظاهر و نمایش (theme + unit)، درباره و به‌روزرسانی (About + update check at the bottom).
+    Inner cards accept `embedded = true` and use `SettingsBlock` to drop their outer
     card/header so expanded content has no duplicated title; keep this menu-style hierarchy and
     do not go back to stacked cards. `MainActivity` is `android:screenOrientation="portrait"` in
     the manifest so a phone with auto-rotate on never rotates the UI, recreates the activity or
@@ -223,6 +224,25 @@ concrete build-time reason; the package boundaries already enforce the layers.
     confused with the balance. Manual/ledger transactions remain additive until the next SMS
     balance arrives. Do not reintroduce a pending-balance reconciliation path or auto-apply opt-out
     without asking the user.
+18. **All notification controls live in Settings → «اعلان‌ها»; the SMS transaction alert opens
+    the detail screen for categorizing.** `PreferencesRepository` has three default-on switches:
+    `transactionAlertsEnabled`, `budgetNotificationsEnabled`, `debtNotificationsEnabled`
+    (`PreferencesRepositoryImpl` keys, `SettingsViewModel` flows/setters, `NotificationsCard` in
+    Settings; old budget/debt reminder permission cards were removed from BudgetsScreen and
+    DebtsScreen). `BudgetReminderWorker` + `BudgetThresholdNotifier.evaluate` respect the budget
+    switch; `DebtReminderWorker` respects the debt switch. `TransactionAlertNotifier` (channel
+    `transaction_alerts`, created in `HesabYarApp`, checked through `AppNotifications`) posts
+    title «تراکنش جدید ثبت شد» and text «می‌خوای بنویسی برای چی بوده؟» with a hint, never an
+    amount or raw SMS. `SmsReceiver` calls it only for `SmsIngestResult.Inserted` live SMS
+    (historical sync, duplicates and queued messages never alert). Tapping uses
+    `MainActivity.EXTRA_OPEN_TRANSACTION_ID`; `MainActivity` consumes the extra in
+    `onCreate`/`onNewIntent` into a StateFlow and passes it to `AppNavHost(openTransactionId=…)`,
+    which navigates to TransactionDetail once after onboarding/unlock. The detail screen shows
+    `QuickCategoryCard` («می‌خوای بنویسی برای چی بوده؟» + category chips) calling
+    `TransactionDetailViewModel.setCategory`, which saves the category immediately through
+    `UpdateTransactionUseCase` preserving all other fields and only accepting a category of the
+    transaction's own type. Notification permission is requested in Settings (POST_NOTIFICATIONS
+    already declared); everything is local.
 
 ### Money display decision
 
@@ -310,7 +330,8 @@ Commit it. It is the migration safety net.
 | 9 | Settings grouping, SMS noise filter, portrait lock | **DONE** (`v1.9.0`; section titles reorder security/SMS/backup to top, update check to bottom; senders with 1–2 messages hidden from picker + detected senders card via `MIN_BANK_SENDER_MESSAGES = 3`; `MainActivity` locked to portrait; no schema change) |
 | 10 | جاری overdraft without interest, negative SMS balance, latest-SMS balance, «قابل استفاده» | **DONE** (`v1.10.0`; rate field/simulator interest removed, ceiling kept; SMS parser reads negative `مانده`; balance always applied from newest SMS per account (toggle removed); available credit shown when negative; no schema change) |
 
-| 11 | Sectionized accordion Settings menu | **DONE** (`v1.11.0`; one rounded list of collapsed `SettingsExpandableRow`s — icon/title/summary/chevron — expanding one section at a time to embedded content; About + update check at bottom; no schema/data change) |
+| 11 | Sectionized accordion Settings menu | **DONE** (`v1.11.0`; one rounded list of collapsed `SettingsExpandableRow`s - icon/title/summary/chevron - expanding one section at a time to embedded content; About + update check at bottom; no schema/data change) |
+| 12 | Notification settings section + new-transaction category alert | **DONE** (`v1.12.0`; all notification controls moved from Budgets/Debts to Settings «اعلان‌ها» with permission enable + 3 switches; live SMS transaction posts «می‌خوای بنویسی برای چی بوده؟» notification; tapping opens TransactionDetail and QuickCategoryCard saves category; no schema change) |
 
 Additional module delivered with Phase 2: **Finance → digital assets** (popular coins,
 manual holdings, optional manual Rial value, wallet-connection stub). 0.3.0 adds live
@@ -551,6 +572,17 @@ render through `SettingsBlock` without their outer Surface/header to avoid dupli
 network change. Tests unchanged at 458. Emulator verified collapsed accordion, expanding امنیت,
 ظاهر و نمایش, درباره و به‌روزرسانی and پیامک‌های بانکی, single-section behavior, and the update
 check inside the last section.
+`v1.12.0` centralises notifications in Settings → «اعلان‌ها» (permission helper
+`AppNotifications`, three toggles `transactionAlertsEnabled` / `budgetNotificationsEnabled` /
+`debtNotificationsEnabled`; old `BudgetReminderCard` in BudgetsScreen and `DebtReminderCard` in
+DebtsScreen removed). New `TransactionAlertNotifier` + `SmsReceiver` hook posts
+«می‌خوای بنویسی برای چی بوده؟» for live inserted SMS transactions; `MainActivity`/`AppNavHost`
+consume the notification extra and open `TransactionDetailScreen`, which gained
+`QuickCategoryCard` backed by `TransactionDetailViewModel.setCategory` (immediate save through
+`UpdateTransactionUseCase`). No schema/data change. Tests reached 463 (3 new detail quick-category
+tests + 2 alert content/channel tests). Emulator verified the Settings notification section and
+its persisted toggle, deep-link open with a transaction id, the quick category prompt and an
+immediate category save (restored afterwards).
 
 Detailed task lists and acceptance criteria: **`docs/PHASES.md`**.
 
@@ -653,6 +685,9 @@ Detailed task lists and acceptance criteria: **`docs/PHASES.md`**.
   shows a retry message in Settings).
 - Historical SMS import parses every message locally but ingests only messages whose sender
   ID is registered on an account; unrelated personal messages are ignored and never stored.
+- The «می‌خوای بنویسی برای چی بوده؟» alert is posted only for newly recorded live bank-SMS
+  transactions (not historical imports, duplicates, queued messages or manual entries) and only
+  when notifications are allowed; notification text never includes amounts or SMS bodies.
 
 ---
 
@@ -673,7 +708,9 @@ the GitHub auto-update check on every app open and from Settings; `v1.8.0` adds 
 and locks the app to portrait; `v1.10.0` removes overdraft profit/interest for now, accepts
 negative SMS `مانده` values, always syncs each account balance from its latest SMS balance, and
 shows «قابل استفاده» remaining credit on negative جاری accounts; `v1.11.0` turns Settings into an
-expandable accordion menu. The Phase 4
+expandable accordion menu; `v1.12.0` moves all notification controls into Settings → «اعلان‌ها»
+and adds the «می‌خوای بنویسی برای چی بوده؟» new-transaction alert that opens the transaction
+detail with quick category selection. The Phase 4
 verification list below remains the manual
 acceptance checklist for a device pass. The remaining open item — linking savings-goal
 contributions to transactions — stays manual unless a human asks for it.

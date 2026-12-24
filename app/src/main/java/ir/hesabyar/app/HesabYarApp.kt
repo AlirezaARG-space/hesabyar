@@ -8,6 +8,7 @@ import ir.hesabyar.app.data.notification.BudgetReminderScheduler
 import ir.hesabyar.app.data.notification.BudgetThresholdNotifier
 import ir.hesabyar.app.data.notification.DebtReminderNotifier
 import ir.hesabyar.app.data.notification.DebtReminderScheduler
+import ir.hesabyar.app.data.notification.TransactionAlertNotifier
 import ir.hesabyar.app.di.ApplicationScope
 import ir.hesabyar.app.domain.repository.CryptoRepository
 import ir.hesabyar.app.domain.repository.PreferencesRepository
@@ -38,6 +39,7 @@ class HesabYarApp : Application() {
         BudgetReminderNotifier.ensureChannel(this)
         BudgetThresholdNotifier.ensureChannel(this)
         DebtReminderNotifier.ensureChannel(this)
+        TransactionAlertNotifier.ensureChannel(this)
         runCatching { BudgetReminderScheduler.schedule(this) }
         runCatching { DebtReminderScheduler.schedule(this) }
         // The 50/30/20 insight starts at the month this install first ran and may only move

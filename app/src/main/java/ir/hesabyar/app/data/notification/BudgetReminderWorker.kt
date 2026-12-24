@@ -48,6 +48,7 @@ class BudgetReminderWorker(
         val budgets = entryPoint.accountBudgetRepository()
         val accounts = entryPoint.accountRepository()
         val preferences = entryPoint.preferencesRepository()
+        if (!preferences.budgetNotificationsEnabled.value) return Result.success()
 
         val decision = BudgetReminderPlanner.decide(
             today = today,

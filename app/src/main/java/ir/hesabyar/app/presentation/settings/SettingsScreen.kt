@@ -33,6 +33,9 @@ import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.ChevronLeft
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.ExpandMore
+import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.outlined.NotificationsActive
+import androidx.compose.material.icons.outlined.NotificationsNone
 import androidx.compose.material.icons.outlined.FileDownload
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Lock
@@ -91,8 +94,10 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ir.hesabyar.app.BuildConfig
+import ir.hesabyar.app.data.notification.AppNotifications
 import ir.hesabyar.app.domain.credit.OverdraftPolicy
 import ir.hesabyar.app.domain.model.Account
 import ir.hesabyar.app.domain.model.DetectedSender
@@ -141,6 +146,9 @@ fun SettingsScreen(
     val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
     val incomeType by viewModel.incomeType.collectAsStateWithLifecycle()
     val monthlyIncomeRials by viewModel.monthlyIncomeRials.collectAsStateWithLifecycle()
+    val transactionAlertsEnabled by viewModel.transactionAlertsEnabled.collectAsStateWithLifecycle()
+    val budgetNotificationsEnabled by viewModel.budgetNotificationsEnabled.collectAsStateWithLifecycle()
+    val debtNotificationsEnabled by viewModel.debtNotificationsEnabled.collectAsStateWithLifecycle()
     val updateState by viewModel.updateState.collectAsStateWithLifecycle()
     val backupState by viewModel.backupState.collectAsStateWithLifecycle()
 
@@ -187,6 +195,20 @@ fun SettingsScreen(
         contract = ActivityResultContracts.RequestMultiplePermissions(),
     ) {
         hasSmsPermission = context.hasSmsPermissions()
+    }
+    var notificationsEnabled by remember { mutableStateOf(AppNotifications.areEnabled(context)) }
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission(),
+    ) { granted ->
+        notificationsEnabled = AppNotifications.areEnabled(context)
+        // If the prompt was dismissed/denied, send the user to the system page so they can
+        // still switch notifications on without hunting through settings.
+        if (!granted) AppNotifications.openSettings(context)
+    }
+
+    LifecycleResumeEffect(Unit) {
+        notificationsEnabled = AppNotifications.areEnabled(context)
+        onPauseOrDispose { }
     }
 
     LaunchedEffect(Unit) {
@@ -332,7 +354,59 @@ fun SettingsScreen(
 
                     HorizontalDivider(color = dividerColor)
 
-                    // 3. Backup and exports.
+                    // 3. Notifications: system permission plus every local alert category.
+                    SettingsExpandableRow(
+                        icon = Icons.Outlined.Notifications,
+                        accent = AppAccents.Sky,
+                        title = "اعلان‌ها",
+                        subtitle = if (notificationsEnabled) {
+                            "فعال • تراکنش، بودجه و بدهی"
+                        } else {
+                            "خاموش • برای یادآوری‌ها فعال کنید"
+                        },
+                        expanded = expandedSection == "notifications",
+                        onClick = {
+                            expandedSection = if (expandedSection == "notifications") {
+                                null
+                            } else {
+                                "notifications"
+                            }
+                        },
+                    )
+                    if (expandedSection == "notifications") {
+                        HorizontalDivider(color = dividerColor)
+                        Column(
+                            modifier = Modifier.padding(
+                                start = 12.dp,
+                                end = 12.dp,
+                                bottom = 12.dp,
+                            ),
+                        ) {
+                            NotificationsCard(
+                                notificationsEnabled = notificationsEnabled,
+                                onEnableNotifications = {
+                                    if (AppNotifications.needsRuntimePermission(context)) {
+                                        notificationPermissionLauncher.launch(
+                                            Manifest.permission.POST_NOTIFICATIONS,
+                                        )
+                                    } else {
+                                        AppNotifications.openSettings(context)
+                                    }
+                                },
+                                transactionAlertsEnabled = transactionAlertsEnabled,
+                                onTransactionAlertsChange = viewModel::setTransactionAlertsEnabled,
+                                budgetNotificationsEnabled = budgetNotificationsEnabled,
+                                onBudgetNotificationsChange = viewModel::setBudgetNotificationsEnabled,
+                                debtNotificationsEnabled = debtNotificationsEnabled,
+                                onDebtNotificationsChange = viewModel::setDebtNotificationsEnabled,
+                                embedded = true,
+                            )
+                        }
+                    }
+
+                    HorizontalDivider(color = dividerColor)
+
+                    // 4. Backup and exports.
                     SettingsExpandableRow(
                         icon = Icons.Outlined.Backup,
                         accent = AppAccents.Amber,
@@ -368,7 +442,7 @@ fun SettingsScreen(
 
                     HorizontalDivider(color = dividerColor)
 
-                    // 4. Income profile (overdraft ceiling suggestion).
+                    // 5. Income profile (overdraft ceiling suggestion).
                     SettingsExpandableRow(
                         icon = Icons.Outlined.Work,
                         accent = AppAccents.Emerald,
@@ -404,7 +478,7 @@ fun SettingsScreen(
 
                     HorizontalDivider(color = dividerColor)
 
-                    // 5. Appearance and display unit.
+                    // 6. Appearance and display unit.
                     SettingsExpandableRow(
                         icon = Icons.Outlined.Palette,
                         accent = AppAccents.Violet,
@@ -442,7 +516,7 @@ fun SettingsScreen(
 
                     HorizontalDivider(color = dividerColor)
 
-                    // 6. About and update check (kept at the bottom).
+                    // 7. About and update check (kept at the bottom).
                     SettingsExpandableRow(
                         icon = Icons.Outlined.Info,
                         accent = AppAccents.Slate,
@@ -1699,6 +1773,120 @@ private fun PrivacyHeroCard(subtitle: String) {
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun NotificationsCard(
+    notificationsEnabled: Boolean,
+    onEnableNotifications: () -> Unit,
+    transactionAlertsEnabled: Boolean,
+    onTransactionAlertsChange: (Boolean) -> Unit,
+    budgetNotificationsEnabled: Boolean,
+    onBudgetNotificationsChange: (Boolean) -> Unit,
+    debtNotificationsEnabled: Boolean,
+    onDebtNotificationsChange: (Boolean) -> Unit,
+    embedded: Boolean = false,
+) {
+    val dividerColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
+    SettingsBlock(embedded = embedded) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(
+                imageVector = if (notificationsEnabled) {
+                    Icons.Outlined.NotificationsActive
+                } else {
+                    Icons.Outlined.NotificationsNone
+                },
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(24.dp),
+            )
+            Spacer(Modifier.width(10.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = if (notificationsEnabled) {
+                        "اعلان‌های برنامه فعال است"
+                    } else {
+                        "اعلان‌های برنامه خاموش است"
+                    },
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                )
+                Text(
+                    text = if (notificationsEnabled) {
+                        "اعلان‌ها روی همین گوشی ساخته می‌شوند و مبلغی در متن آن‌ها نمی‌آید."
+                    } else {
+                        "برای دریافت یادآوری‌ها، اعلان‌ها را برای حساب‌یار در تنظیمات گوشی فعال کنید."
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            if (!notificationsEnabled) {
+                TextButton(onClick = onEnableNotifications) {
+                    Text("فعال‌سازی")
+                }
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+        HorizontalDivider(color = dividerColor)
+        Spacer(Modifier.height(4.dp))
+        NotificationToggleRow(
+            title = "اعلان تراکنش‌های جدید",
+            description = "بعد از ثبت تراکنش از پیامک، می‌پرسد «می‌خوای بنویسی برای چی بوده؟»؛ با لمس آن جزئیات و انتخاب دسته‌بندی باز می‌شود.",
+            checked = transactionAlertsEnabled,
+            onCheckedChange = onTransactionAlertsChange,
+        )
+        HorizontalDivider(color = dividerColor)
+        NotificationToggleRow(
+            title = "یادآور بودجه",
+            description = "یادآوری برنامه‌ریزی بودجهٔ ماه بعد و هشدارهای ۸۰٪ و ۱۰۰٪ مصرف.",
+            checked = budgetNotificationsEnabled,
+            onCheckedChange = onBudgetNotificationsChange,
+        )
+        HorizontalDivider(color = dividerColor)
+        NotificationToggleRow(
+            title = "یادآور بدهی‌ها",
+            description = "یادآوری سررسید بدهی‌ها از ۳ روز قبل تا روز سررسید.",
+            checked = debtNotificationsEnabled,
+            onCheckedChange = onDebtNotificationsChange,
+        )
+        Spacer(Modifier.height(4.dp))
+        Text(
+            text = "همهٔ اعلان‌ها محلی‌اند و هیچ داده‌ای برای آن‌ها به اینترنت فرستاده نمی‌شود.",
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+@Composable
+private fun NotificationToggleRow(
+    title: String,
+    description: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold,
+            )
+            Text(
+                text = description,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Spacer(Modifier.width(10.dp))
+        Switch(checked = checked, onCheckedChange = onCheckedChange)
     }
 }
 

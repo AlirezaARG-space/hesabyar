@@ -54,6 +54,8 @@ data class TransactionDetailUiState(
     val debts: List<Debt> = emptyList(),
     /** Transient feedback from linking/unlinking this expense to a debt. */
     val linkMessage: String? = null,
+    /** Transient feedback after choosing a category directly on the detail screen. */
+    val categoryMessage: String? = null,
 ) {
     val isTransfer: Boolean get() = type == TransactionType.INTERNAL_TRANSFER
     val linkedDebt: Debt?
@@ -163,6 +165,56 @@ class TransactionDetailViewModel @Inject constructor(
 
     fun clearLinkMessage() {
         _uiState.update { it.copy(linkMessage = null) }
+    }
+
+    /**
+     * Saves a category directly from the detail screen (opened for example from the new
+     * transaction notification) without entering the full edit form. Only a category matching
+     * the transaction's own type is accepted; all other fields stay untouched.
+     */
+    fun setCategory(categoryId: Long) {
+        val state = _uiState.value
+        val transaction = state.transaction ?: return
+        if (state.isSaving || transaction.type == TransactionType.INTERNAL_TRANSFER) return
+        val category = state.categories.firstOrNull {
+            it.id == categoryId && it.type == transaction.type
+        } ?: return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isSaving = true, error = null, categoryMessage = null) }
+            try {
+                updateTransaction(
+                    transaction.id,
+                    TransactionDraft(
+                        accountId = transaction.accountId,
+                        type = transaction.type,
+                        amountRials = transaction.amountRials,
+                        categoryId = category.id,
+                        timestamp = transaction.timestamp,
+                        description = transaction.description.orEmpty(),
+                        targetAccountId = transaction.targetAccountId,
+                    ),
+                )
+                _uiState.update {
+                    it.copy(
+                        isSaving = false,
+                        categoryMessage = "دسته‌بندی ثبت شد: ${category.name}",
+                    )
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (throwable: Throwable) {
+                _uiState.update {
+                    it.copy(
+                        isSaving = false,
+                        error = throwable.message ?: "ثبت دسته‌بندی ناموفق بود.",
+                    )
+                }
+            }
+        }
+    }
+
+    fun clearCategoryMessage() {
+        _uiState.update { it.copy(categoryMessage = null) }
     }
 
     fun startEdit() {

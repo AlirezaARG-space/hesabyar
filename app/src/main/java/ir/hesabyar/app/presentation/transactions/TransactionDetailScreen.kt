@@ -114,6 +114,13 @@ fun TransactionDetailScreen(
         }
     }
 
+    LaunchedEffect(state.categoryMessage) {
+        if (state.categoryMessage != null) {
+            delay(3_000)
+            viewModel.clearCategoryMessage()
+        }
+    }
+
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
@@ -168,6 +175,14 @@ fun TransactionDetailScreen(
 
                 else -> {
                     TransactionSummaryCard(transaction = transaction)
+                    if (transaction.type != TransactionType.INTERNAL_TRANSFER) {
+                        QuickCategoryCard(
+                            transaction = transaction,
+                            categories = state.categories,
+                            isSaving = state.isSaving,
+                            onSelect = viewModel::setCategory,
+                        )
+                    }
                     if (transaction.type == TransactionType.EXPENSE) {
                         LinkedDebtCard(
                             transaction = transaction,
@@ -202,6 +217,14 @@ fun TransactionDetailScreen(
                     text = error,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.error,
+                )
+            }
+
+            state.categoryMessage?.let { message ->
+                Text(
+                    text = message,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.primary,
                 )
             }
 
@@ -373,6 +396,74 @@ private fun TransactionSummaryCard(transaction: Transaction) {
                         text = "پیامک اصلی ذخیره نمی‌شود؛ فقط همین تراکنش نگه داشته شده است.",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Direct category chooser on the detail screen, so a transaction opened from the "what was
+ * this for?" notification can be categorized immediately without entering the edit form.
+ */
+@Composable
+private fun QuickCategoryCard(
+    transaction: Transaction,
+    categories: List<ir.hesabyar.app.domain.model.Category>,
+    isSaving: Boolean,
+    onSelect: (Long) -> Unit,
+) {
+    val matching = categories.filter { it.type == transaction.type }
+    if (matching.isEmpty()) return
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.surface,
+        tonalElevation = 1.dp,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.42f)),
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    imageVector = Icons.Outlined.Category,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(20.dp),
+                )
+                Spacer(Modifier.width(8.dp))
+                Column {
+                    Text(
+                        text = if (transaction.categoryId == null) {
+                            "می‌خوای بنویسی برای چی بوده؟"
+                        } else {
+                            "دسته‌بندی"
+                        },
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    Text(
+                        text = "دسته‌بندی را انتخاب کنید تا همان‌جا ثبت شود.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+            Spacer(Modifier.height(10.dp))
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                items(matching, key = { it.id }) { category ->
+                    FilterChip(
+                        selected = transaction.categoryId == category.id,
+                        onClick = { onSelect(category.id) },
+                        enabled = !isSaving,
+                        label = { Text(category.name) },
+                        leadingIcon = {
+                            Icon(
+                                imageVector = CategoryIcons.iconFor(category.iconName),
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp),
+                            )
+                        },
                     )
                 }
             }

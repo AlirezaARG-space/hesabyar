@@ -26,6 +26,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -116,11 +117,24 @@ private fun NavController.navigateToTab(route: String) {
 }
 
 @Composable
-fun AppNavHost() {
+fun AppNavHost(
+    openTransactionId: Long? = null,
+    onOpenTransactionHandled: () -> Unit = {},
+) {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
     val showBottomBar = bottomNavItems.any { it.destination.route == currentRoute }
+
+    // Opening a transaction from its notification: navigate once the host is on screen
+    // (MainActivity only composes this after onboarding/unlock).
+    LaunchedEffect(openTransactionId) {
+        val id = openTransactionId?.takeIf { it > 0L } ?: return@LaunchedEffect
+        navController.navigate(AppDestination.TransactionDetail.createRoute(id)) {
+            launchSingleTop = true
+        }
+        onOpenTransactionHandled()
+    }
 
     val addAccount: () -> Unit = {
         navController.navigate(AppDestination.AccountForm.createRoute())

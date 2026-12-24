@@ -3,6 +3,7 @@ package ir.hesabyar.app.presentation.transactions
 import androidx.lifecycle.SavedStateHandle
 import ir.hesabyar.app.domain.model.Account
 import ir.hesabyar.app.domain.model.AccountType
+import ir.hesabyar.app.domain.model.Category
 import ir.hesabyar.app.domain.model.Debt
 import ir.hesabyar.app.domain.model.DebtKind
 import ir.hesabyar.app.domain.model.Transaction
@@ -81,11 +82,12 @@ class TransactionDetailViewModelTest {
                 colorHex = "#123456",
             ),
         ),
+        categoryList: List<Category> = emptyList(),
     ): Harness {
         val transactions = FakeTransactionRepository()
         transactions.add(transaction)
         val accounts = FakeAccountRepository(accountList)
-        val categories = FakeCategoryRepository()
+        val categories = FakeCategoryRepository(categoryList)
         val links = FakeDebtLinkRepository()
         val viewModel = TransactionDetailViewModel(
             savedStateHandle = SavedStateHandle(
@@ -304,5 +306,58 @@ class TransactionDetailViewModelTest {
         val state = h.viewModel.uiState.first { it.deleted }
         assertTrue(state.deleted)
         assertNull(state.error)
+    }
+
+    @Test
+    fun `choosing a category on detail saves it immediately`() = runTest {
+        val food = Category(id = 10L, name = "خوراک", iconName = "restaurant", type = TransactionType.EXPENSE)
+        val h = build(categoryList = listOf(food))
+        h.viewModel.uiState.first { it.transaction != null && it.categories.isNotEmpty() }
+
+        h.viewModel.setCategory(10L)
+
+        val state = h.viewModel.uiState.first { it.categoryMessage != null }
+        assertEquals(10L, state.transaction?.categoryId)
+        assertTrue(state.categoryMessage!!.contains("خوراک"))
+        assertNull(state.error)
+    }
+
+    @Test
+    fun `choosing a category of the wrong type is ignored`() = runTest {
+        val salary = Category(id = 11L, name = "حقوق", iconName = "work", type = TransactionType.INCOME)
+        val h = build(categoryList = listOf(salary))
+        h.viewModel.uiState.first { it.transaction != null && it.categories.isNotEmpty() }
+
+        h.viewModel.setCategory(11L)
+
+        val state = h.viewModel.uiState.value
+        assertNull(state.transaction?.categoryId)
+        assertNull(state.categoryMessage)
+    }
+
+    @Test
+    fun `a quick category can be replaced with another matching category`() = runTest {
+        val food = Category(id = 10L, name = "خوراک", iconName = "restaurant", type = TransactionType.EXPENSE)
+        val taxi = Category(id = 12L, name = "حمل‌ونقل", iconName = "directions_car", type = TransactionType.EXPENSE)
+        val h = build(
+            transaction = Transaction(
+                id = 20L,
+                accountId = 1L,
+                type = TransactionType.EXPENSE,
+                amountRials = 1_000_000L,
+                timestamp = 1_700_000_000_000L,
+                categoryId = 10L,
+                description = "یادداشت قبلی",
+            ),
+            categoryList = listOf(food, taxi),
+        )
+        h.viewModel.uiState.first { it.transaction != null && it.categories.size == 2 }
+
+        h.viewModel.setCategory(12L)
+
+        val state = h.viewModel.uiState.first { it.categoryMessage != null }
+        assertEquals(12L, state.transaction?.categoryId)
+        assertEquals("یادداشت قبلی", state.transaction?.description)
+        assertEquals(1_000_000L, state.transaction?.amountRials)
     }
 }

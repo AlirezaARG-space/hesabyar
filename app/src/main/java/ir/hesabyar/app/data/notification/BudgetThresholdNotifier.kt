@@ -66,6 +66,7 @@ class BudgetThresholdNotifier @Inject constructor(
 
     /** Loads [month]'s budgets and spending, then posts one alert per fresh account crossing. */
     suspend fun evaluate(month: JalaliDate) {
+        if (!preferencesRepository.budgetNotificationsEnabled.value) return
         val accounts = accountRepository.getAccounts()
         if (accounts.none { it.isActive }) return
         val budgets = budgetRepository.getMonth(month)

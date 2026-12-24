@@ -4,14 +4,6 @@ import ir.hesabyar.app.presentation.theme.appTextFieldColors
 import ir.hesabyar.app.presentation.theme.AppAccents
 import ir.hesabyar.app.presentation.components.AppTopBar
 import androidx.compose.material.icons.outlined.DonutLarge
-import android.Manifest
-import android.content.Context
-import android.content.Intent
-import android.content.pm.PackageManager
-import android.os.Build
-import android.provider.Settings
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -30,8 +22,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.NotificationsActive
-import androidx.compose.material.icons.outlined.NotificationsNone
 import androidx.compose.material.icons.outlined.Savings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
@@ -61,10 +51,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.core.app.NotificationManagerCompat
-import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
-import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ir.hesabyar.app.presentation.components.AmountWordsPreview
 import ir.hesabyar.app.presentation.components.BankLogo
@@ -183,7 +170,6 @@ fun BudgetsScreen(
                     )
                 }
 
-                item { BudgetReminderCard() }
             }
         }
     }
@@ -501,97 +487,6 @@ private fun TagLine(tag: String?) {
             overflow = TextOverflow.Ellipsis,
         )
     }
-}
-
-@Composable
-private fun BudgetReminderCard() {
-    val context = LocalContext.current
-    var enabled by remember { mutableStateOf(budgetNotificationsEnabled(context)) }
-
-    LifecycleResumeEffect(Unit) {
-        enabled = budgetNotificationsEnabled(context)
-        onPauseOrDispose { }
-    }
-
-    val permissionLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission(),
-    ) { granted ->
-        enabled = granted && budgetNotificationsEnabled(context)
-    }
-
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.medium,
-        color = MaterialTheme.colorScheme.surfaceVariant,
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(
-                imageVector = if (enabled) {
-                    Icons.Outlined.NotificationsActive
-                } else {
-                    Icons.Outlined.NotificationsNone
-                },
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(24.dp),
-            )
-            Spacer(Modifier.width(10.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = if (enabled) "اعلان‌های بودجه فعال است" else "اعلان‌های بودجه",
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.Medium,
-                )
-                Spacer(Modifier.height(2.dp))
-                Text(
-                    text = if (enabled) {
-                        "هنگام رسیدن هزینه‌های هر حساب به ۸۰٪ و ۱۰۰٪ بودجه و در روزهای آخر ماه " +
-                            "برای تعیین بودجهٔ ماه بعد، اعلان محلی می‌گیرید."
-                    } else {
-                        "هشدار ۸۰٪ و ۱۰۰٪ بودجهٔ هر حساب و یادآور تعیین بودجهٔ ماه بعد را با " +
-                            "اعلان محلی دریافت کنید."
-                    },
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            if (!enabled) {
-                TextButton(
-                    onClick = {
-                        if (needsNotificationPermission(context)) {
-                            permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-                        } else {
-                            openNotificationSettings(context)
-                        }
-                    },
-                ) {
-                    Text("فعال‌سازی")
-                }
-            }
-        }
-    }
-}
-
-private fun needsNotificationPermission(context: Context): Boolean =
-    Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-        ContextCompat.checkSelfPermission(
-            context,
-            Manifest.permission.POST_NOTIFICATIONS,
-        ) != PackageManager.PERMISSION_GRANTED
-
-private fun budgetNotificationsEnabled(context: Context): Boolean {
-    if (needsNotificationPermission(context)) return false
-    return NotificationManagerCompat.from(context).areNotificationsEnabled()
-}
-
-private fun openNotificationSettings(context: Context) {
-    val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
-        .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
-        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-    runCatching { context.startActivity(intent) }
 }
 
 private fun fractionOf(spent: Long, budget: Long): Float =

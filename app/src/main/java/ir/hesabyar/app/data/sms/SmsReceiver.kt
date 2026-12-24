@@ -8,6 +8,8 @@ import dagger.hilt.android.AndroidEntryPoint
 import ir.hesabyar.app.domain.sms.SmsParser
 import ir.hesabyar.app.domain.sync.SmsSyncSource
 import ir.hesabyar.app.domain.usecase.IngestParsedSmsUseCase
+import ir.hesabyar.app.domain.usecase.SmsIngestResult
+import ir.hesabyar.app.data.notification.TransactionAlertNotifier
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -29,6 +31,9 @@ class SmsReceiver : BroadcastReceiver() {
     @Inject
     lateinit var smsSyncSource: SmsSyncSource
 
+    @Inject
+    lateinit var transactionAlertNotifier: TransactionAlertNotifier
+
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != Telephony.Sms.Intents.SMS_RECEIVED_ACTION) return
 
@@ -45,10 +50,17 @@ class SmsReceiver : BroadcastReceiver() {
             try {
                 val parsed = SmsParser.parse(sender, body, timestamp) ?: return@launch
                 smsSyncSource.emit(parsed)
-                ingest(
+                val result = ingest(
                     parsed = parsed,
                     receivedAt = System.currentTimeMillis(),
                 )
+                // Only live, newly stored transactions prompt for a category; historical sync and
+                // duplicate messages never notify. Failures never break ingestion.
+                if (result is SmsIngestResult.Inserted) {
+                    runCatching {
+                        transactionAlertNotifier.notifyNewTransaction(result.transactionId)
+                    }
+                }
             } finally {
                 pendingResult.finish()
             }

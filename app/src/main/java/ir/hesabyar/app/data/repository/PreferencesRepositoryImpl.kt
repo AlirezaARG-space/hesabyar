@@ -101,6 +101,39 @@ class PreferencesRepositoryImpl @Inject constructor(
     )
     override val monthlyIncomeRials: StateFlow<Long> = _monthlyIncomeRials.asStateFlow()
 
+    private val _transactionAlertsEnabled = MutableStateFlow(
+        preferences.getBoolean(KEY_TRANSACTION_ALERTS_ENABLED, true),
+    )
+    override val transactionAlertsEnabled: StateFlow<Boolean> =
+        _transactionAlertsEnabled.asStateFlow()
+
+    private val _budgetNotificationsEnabled = MutableStateFlow(
+        preferences.getBoolean(KEY_BUDGET_NOTIFICATIONS_ENABLED, true),
+    )
+    override val budgetNotificationsEnabled: StateFlow<Boolean> =
+        _budgetNotificationsEnabled.asStateFlow()
+
+    private val _debtNotificationsEnabled = MutableStateFlow(
+        preferences.getBoolean(KEY_DEBT_NOTIFICATIONS_ENABLED, true),
+    )
+    override val debtNotificationsEnabled: StateFlow<Boolean> =
+        _debtNotificationsEnabled.asStateFlow()
+
+    override fun setTransactionAlertsEnabled(enabled: Boolean) {
+        preferences.edit().putBoolean(KEY_TRANSACTION_ALERTS_ENABLED, enabled).apply()
+        _transactionAlertsEnabled.value = enabled
+    }
+
+    override fun setBudgetNotificationsEnabled(enabled: Boolean) {
+        preferences.edit().putBoolean(KEY_BUDGET_NOTIFICATIONS_ENABLED, enabled).apply()
+        _budgetNotificationsEnabled.value = enabled
+    }
+
+    override fun setDebtNotificationsEnabled(enabled: Boolean) {
+        preferences.edit().putBoolean(KEY_DEBT_NOTIFICATIONS_ENABLED, enabled).apply()
+        _debtNotificationsEnabled.value = enabled
+    }
+
     override fun setIncomeProfile(type: IncomeType?, monthlyIncomeRials: Long) {
         val safeIncome = monthlyIncomeRials.coerceAtLeast(0L)
         preferences.edit().apply {
@@ -330,6 +363,9 @@ class PreferencesRepositoryImpl @Inject constructor(
         const val KEY_INSIGHT_START_MONTH = "insight_start_month"
         const val KEY_INCOME_TYPE = "income_type"
         const val KEY_MONTHLY_INCOME_RIALS = "monthly_income_rials"
+        const val KEY_TRANSACTION_ALERTS_ENABLED = "transaction_alerts_enabled"
+        const val KEY_BUDGET_NOTIFICATIONS_ENABLED = "budget_notifications_enabled"
+        const val KEY_DEBT_NOTIFICATIONS_ENABLED = "debt_notifications_enabled"
         const val MAX_DETECTED_SENDERS = 25
         const val MAX_NAME_LENGTH = 40
     }

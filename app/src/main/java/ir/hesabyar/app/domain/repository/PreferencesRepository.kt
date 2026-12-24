@@ -75,6 +75,21 @@ interface PreferencesRepository {
     /** Fixed monthly salary (employee) or average monthly income (freelancer), in Rials. */
     val monthlyIncomeRials: StateFlow<Long>
 
+    /** Local alert prompting a category after a new SMS transaction is recorded. */
+    val transactionAlertsEnabled: StateFlow<Boolean>
+
+    /** End-of-month budget reminder and 80% / 100% budget threshold alerts. */
+    val budgetNotificationsEnabled: StateFlow<Boolean>
+
+    /** Debt due-date reminders. */
+    val debtNotificationsEnabled: StateFlow<Boolean>
+
+    fun setTransactionAlertsEnabled(enabled: Boolean)
+
+    fun setBudgetNotificationsEnabled(enabled: Boolean)
+
+    fun setDebtNotificationsEnabled(enabled: Boolean)
+
     fun setIncomeProfile(type: IncomeType?, monthlyIncomeRials: Long)
 
     fun setAmountUnit(unit: AmountUnit)

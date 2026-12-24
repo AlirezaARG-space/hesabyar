@@ -6,7 +6,7 @@ HesabYar is a personal finance app for Iranian users that keeps your money data 
 own phone. It is Persian, RTL and Jalali by design, stores amounts in Rials (shows Toman), and
 works offline — no sign-up, no cloud sync, no ads or tracking.
 
-**Latest release:** [v1.11.0](https://github.com/AlirezaARG-space/hesabyar/releases/tag/v1.11.0) ·
+**Latest release:** [v1.12.0](https://github.com/AlirezaARG-space/hesabyar/releases/tag/v1.12.0) ·
 [Download APK](https://github.com/AlirezaARG-space/hesabyar/releases/latest) ·
 [Release history](RELEASES.md)
 
@@ -37,6 +37,10 @@ the app removes it — use the built-in backup first if you want to keep it.
   picker.
 - **Budgets and goals:** set a monthly budget for each account, get local reminders at 80% and
   100%, and save toward goals in «قلک پس‌انداز».
+- **Notifications:** all notification controls are together in **Settings → اعلان‌ها**. After a
+  new bank SMS is recorded, a notification asks «می‌خوای بنویسی برای چی بوده؟» — tap it to open
+  the transaction details and pick the category right there. Budget and debt reminders can also
+  be switched on or off there.
 - **Debts:** track bank loans and personal debts, their installments and due dates, and link
   expense transactions to a debt.
 - **Insights and assets:** see a manual 50/30/20 breakdown, monthly charts, and track digital
@@ -60,7 +64,7 @@ the app removes it — use the built-in backup first if you want to keep it.
   [Persian](README.fa.md) guides.
 - All amounts are stored in Rials and shown in Toman by default (you can switch to Rials).
 - The app asks for SMS permission only to import bank messages; it also works with manual entry.
-- Latest release notes: [v1.11.0](https://github.com/AlirezaARG-space/hesabyar/releases/tag/v1.11.0) · [all releases](RELEASES.md).
+- Latest release notes: [v1.12.0](https://github.com/AlirezaARG-space/hesabyar/releases/tag/v1.12.0) · [all releases](RELEASES.md).
 
 ## License
 

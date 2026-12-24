@@ -53,6 +53,9 @@ class MainActivity : FragmentActivity() {
     /** Set when the process starts locked, or when the app stayed in the background > 30s. */
     private val locked = MutableStateFlow(true)
 
+    /** Transaction opened from a notification tap; consumed once the app is unlocked. */
+    private val openTransactionId = MutableStateFlow<Long?>(null)
+
     private var backgroundedAt = 0L
     private var lastLockPreference: Boolean? = null
     private var onboardingWasComplete = false
@@ -61,6 +64,7 @@ class MainActivity : FragmentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         locked.value = rootViewModel.appLockEnabled.value
+        openTransactionId.value = intent.consumeOpenTransactionId()
 
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -88,6 +92,7 @@ class MainActivity : FragmentActivity() {
             val onboardingCompleted by rootViewModel.onboardingCompleted.collectAsStateWithLifecycle()
             val isLocked by locked.collectAsStateWithLifecycle()
             val updateState by rootViewModel.updateState.collectAsStateWithLifecycle()
+            val transactionToOpen by openTransactionId.collectAsStateWithLifecycle()
             // Set for the current session when the user chooses «بعداً» in the update dialog.
             var dismissedUpdateVersion by rememberSaveable { mutableStateOf<String?>(null) }
 
@@ -124,7 +129,10 @@ class MainActivity : FragmentActivity() {
                             onFinished = { locked.value = false },
                         )
 
-                        else -> AppNavHost()
+                        else -> AppNavHost(
+                            openTransactionId = transactionToOpen,
+                            onOpenTransactionHandled = { openTransactionId.value = null },
+                        )
                     }
 
                     val latestVersion = updateState.latestVersionName
@@ -191,6 +199,23 @@ class MainActivity : FragmentActivity() {
         }
     }
 
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        intent.consumeOpenTransactionId()?.let { openTransactionId.value = it }
+    }
+
+    /**
+     * Reads and removes the notification tap's transaction ID so activity recreation never
+     * re-opens the same detail screen.
+     */
+    private fun Intent.consumeOpenTransactionId(): Long? {
+        val id = getLongExtra(EXTRA_OPEN_TRANSACTION_ID, -1L)
+        if (id <= 0L) return null
+        removeExtra(EXTRA_OPEN_TRANSACTION_ID)
+        return id
+    }
+
     private fun openReleasePage(url: String?) {
         if (url.isNullOrBlank() || !url.startsWith("https://")) return
         runCatching {
@@ -198,7 +223,8 @@ class MainActivity : FragmentActivity() {
         }
     }
 
-    private companion object {
-        const val BACKGROUND_GRACE_MS = 30_000L
+    companion object {
+        const val EXTRA_OPEN_TRANSACTION_ID = "open_transaction_id"
+        private const val BACKGROUND_GRACE_MS = 30_000L
     }
 }

@@ -96,6 +96,24 @@ class SettingsViewModel @Inject constructor(
 
     val monthlyIncomeRials: StateFlow<Long> = preferencesRepository.monthlyIncomeRials
 
+    val transactionAlertsEnabled: StateFlow<Boolean> = preferencesRepository.transactionAlertsEnabled
+
+    val budgetNotificationsEnabled: StateFlow<Boolean> = preferencesRepository.budgetNotificationsEnabled
+
+    val debtNotificationsEnabled: StateFlow<Boolean> = preferencesRepository.debtNotificationsEnabled
+
+    fun setTransactionAlertsEnabled(enabled: Boolean) {
+        preferencesRepository.setTransactionAlertsEnabled(enabled)
+    }
+
+    fun setBudgetNotificationsEnabled(enabled: Boolean) {
+        preferencesRepository.setBudgetNotificationsEnabled(enabled)
+    }
+
+    fun setDebtNotificationsEnabled(enabled: Boolean) {
+        preferencesRepository.setDebtNotificationsEnabled(enabled)
+    }
+
     /** Saves the employment/income style used to suggest a جاری overdraft ceiling. */
     fun setIncomeProfile(type: IncomeType?, monthlyIncomeRials: Long) {
         preferencesRepository.setIncomeProfile(type, monthlyIncomeRials.coerceAtLeast(0L))

@@ -892,6 +892,51 @@ row expands its section, matching the attached reference image.
 
 ---
 
+## Notification settings section & new-transaction category alert ✅ (v1.12.0)
+
+**Goal:** gather every notification control in its own Settings section, and alert on a newly
+recorded SMS transaction with «می‌خوای بنویسی برای چی بوده؟» so tapping it opens the detail
+screen and lets the user choose the category right there.
+
+- [x] **Settings → «اعلان‌ها» section:** added to the accordion between SMS and backup. Contains
+      notification permission state with «فعال‌سازی» (requests POST_NOTIFICATIONS on Android 13+,
+      otherwise opens the app's notification settings page), plus three switches stored locally
+      and defaulting on: «اعلان تراکنش‌های جدید»، «یادآور بودجه»، «یادآور بدهی‌ها». All local; no
+      amount in notification text.
+- [x] **Moved existing notification UI:** removed the `BudgetReminderCard` from `BudgetsScreen`
+      and `DebtReminderCard` from `DebtsScreen` (and their duplicate permission helpers); budget
+      reminder & threshold workers and debt reminder workers now respect the new toggles
+      (`BudgetReminderWorker`, `BudgetThresholdNotifier.evaluate`, `DebtReminderWorker`).
+- [x] **New transaction alert:** `TransactionAlertNotifier` on channel `transaction_alerts`
+      (created in `HesabYarApp`) posts title «تراکنش جدید ثبت شد» / text «می‌خوای بنویسی برای
+      چی بوده؟» + hint «برای دیدن جزئیات و انتخاب دسته‌بندی لمس کنید.» with a PendingIntent
+      carrying `MainActivity.EXTRA_OPEN_TRANSACTION_ID`. `SmsReceiver` calls it only for a live
+      `SmsIngestResult.Inserted` (historical sync, duplicates, queued messages and manual entries
+      never alert). Uses `AppNotifications.areEnabled` and the transaction-alert switch.
+- [x] **Notification tap opens transaction detail:** `MainActivity` consumes the extra from
+      `onCreate`/`onNewIntent`, keeps it across lock/onboarding, and `AppNavHost(openTransactionId,
+      onOpenTransactionHandled)` navigates to `TransactionDetail` once.
+- [x] **Set category directly in details:** `QuickCategoryCard` on `TransactionDetailScreen` asks
+      «می‌خوای بنویسی برای چی بوده؟» when uncategorized and shows the matching category chips;
+      tapping calls `TransactionDetailViewModel.setCategory`, which saves immediately via
+      `UpdateTransactionUseCase` (preserving account/amount/date/note, ignoring categories of
+      the wrong type) and shows «دسته‌بندی ثبت شد: …».
+- [x] **Tests:** 3 new `TransactionDetailViewModelTest` cases for immediate category save, wrong
+      type rejection and replacing a category while keeping the note/amount; 2
+      `TransactionAlertNotifierTest` cases for exact alert wording and distinct channel — total
+      **463 unit tests**. No schema change (v11), no new permission (POST_NOTIFICATIONS existed),
+      no new dependency or network call.
+- [x] **Emulator verified:** `1.12.0-debug` over `1.11.0-debug`; Settings showed «اعلان‌ها» row
+      with active summary, expanding showed active status, three switches and the text including
+      «می‌خوای بنویسی برای چی بوده؟»; toggling «اعلان تراکنش‌های جدید» persisted
+      `transaction_alerts_enabled=false` and toggling back restored true. Starting MainActivity
+      with `--el open_transaction_id 18222` (the notification tap payload) opened the transaction
+      detail with «می‌خوای بنویسی برای چی بوده؟» and category chips; tapping «خوراک» wrote
+      `categoryId=1` to that transaction immediately, then the transaction's category was restored
+      to null. Database stayed schema v11 with 6105 transactions.
+
+---
+
 ## Cross-cutting gates (every phase)
 
 - [x] `./gradlew testDebugUnitTest` and `assembleDebug` green.

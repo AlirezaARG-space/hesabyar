@@ -23,6 +23,9 @@ class FakePreferencesRepository(
     initialDebtReminderKeys: Set<String> = emptySet(),
     initialIncomeType: IncomeType? = null,
     initialMonthlyIncomeRials: Long = 0L,
+    initialTransactionAlertsEnabled: Boolean = true,
+    initialBudgetNotificationsEnabled: Boolean = true,
+    initialDebtNotificationsEnabled: Boolean = true,
 ) : PreferencesRepository {
 
     private val _amountUnit = MutableStateFlow(initialUnit)
@@ -78,6 +81,27 @@ class FakePreferencesRepository(
 
     private val _monthlyIncomeRials = MutableStateFlow(initialMonthlyIncomeRials)
     override val monthlyIncomeRials: StateFlow<Long> = _monthlyIncomeRials.asStateFlow()
+
+    private val _transactionAlertsEnabled = MutableStateFlow(initialTransactionAlertsEnabled)
+    override val transactionAlertsEnabled: StateFlow<Boolean> = _transactionAlertsEnabled.asStateFlow()
+
+    private val _budgetNotificationsEnabled = MutableStateFlow(initialBudgetNotificationsEnabled)
+    override val budgetNotificationsEnabled: StateFlow<Boolean> = _budgetNotificationsEnabled.asStateFlow()
+
+    private val _debtNotificationsEnabled = MutableStateFlow(initialDebtNotificationsEnabled)
+    override val debtNotificationsEnabled: StateFlow<Boolean> = _debtNotificationsEnabled.asStateFlow()
+
+    override fun setTransactionAlertsEnabled(enabled: Boolean) {
+        _transactionAlertsEnabled.value = enabled
+    }
+
+    override fun setBudgetNotificationsEnabled(enabled: Boolean) {
+        _budgetNotificationsEnabled.value = enabled
+    }
+
+    override fun setDebtNotificationsEnabled(enabled: Boolean) {
+        _debtNotificationsEnabled.value = enabled
+    }
 
     override fun setIncomeProfile(type: IncomeType?, monthlyIncomeRials: Long) {
         _incomeType.value = type
