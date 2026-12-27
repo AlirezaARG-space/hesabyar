@@ -120,6 +120,7 @@ dependencies {
     implementation(libs.material)
     implementation(libs.gson)
     implementation(libs.tesseract4android)
+    implementation(libs.mlkit.document.scanner)
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
