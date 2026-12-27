@@ -8,7 +8,6 @@ import ir.hesabyar.app.data.local.dao.AccountDao
 import ir.hesabyar.app.data.local.dao.BucketEntryDao
 import ir.hesabyar.app.data.local.dao.CategoryDao
 import ir.hesabyar.app.data.local.dao.DebtDao
-import ir.hesabyar.app.data.local.dao.PaymentMethodDao
 import ir.hesabyar.app.data.local.dao.SavingsGoalDao
 import ir.hesabyar.app.data.local.dao.TransactionDao
 import ir.hesabyar.app.data.local.entity.AccountBudgetEntity
@@ -16,7 +15,6 @@ import ir.hesabyar.app.data.local.entity.AccountEntity
 import ir.hesabyar.app.data.local.entity.BucketEntryEntity
 import ir.hesabyar.app.data.local.entity.CategoryEntity
 import ir.hesabyar.app.data.local.entity.DebtEntity
-import ir.hesabyar.app.data.local.entity.PaymentMethodEntity
 import ir.hesabyar.app.data.local.entity.SavingsGoalEntity
 import ir.hesabyar.app.data.local.entity.TransactionEntity
 import ir.hesabyar.app.domain.backup.BackupAccount
@@ -25,14 +23,12 @@ import ir.hesabyar.app.domain.backup.BackupBucketEntry
 import ir.hesabyar.app.domain.backup.BackupCategory
 import ir.hesabyar.app.domain.backup.BackupData
 import ir.hesabyar.app.domain.backup.BackupDebt
-import ir.hesabyar.app.domain.backup.BackupPaymentMethod
 import ir.hesabyar.app.domain.backup.BackupSavingsGoal
 import ir.hesabyar.app.domain.backup.BackupSummary
 import ir.hesabyar.app.domain.backup.BackupTransaction
 import ir.hesabyar.app.domain.model.AccountType
 import ir.hesabyar.app.domain.model.DEFAULT_OVERDRAFT_RATE_BPS
 import ir.hesabyar.app.domain.model.DebtKind
-import ir.hesabyar.app.domain.model.DefaultPaymentMethods
 import ir.hesabyar.app.domain.model.SpendingBucket
 import ir.hesabyar.app.domain.model.TransactionType
 import ir.hesabyar.app.domain.repository.BackupRepository
@@ -51,7 +47,6 @@ class BackupRepositoryImpl @Inject constructor(
     private val transactionDao: TransactionDao,
     private val savingsGoalDao: SavingsGoalDao,
     private val debtDao: DebtDao,
-    private val paymentMethodDao: PaymentMethodDao? = null,
 ) : BackupRepository {
 
     override suspend fun export(): BackupData {
@@ -89,15 +84,6 @@ class BackupRepositoryImpl @Inject constructor(
                     monthlyBudgetRials = entity.monthlyBudgetRials,
                 )
             }
-        val paymentMethods = paymentMethodDao?.getAll().orEmpty().map { entity ->
-            BackupPaymentMethod(
-                id = entity.id,
-                name = entity.name,
-                iconName = entity.iconName,
-                isDefault = entity.isDefault,
-                sortOrder = entity.sortOrder,
-            )
-        }
         val transactions = transactionDao.getAll().map { entity ->
             BackupTransaction(
                 id = entity.id,
@@ -113,7 +99,6 @@ class BackupRepositoryImpl @Inject constructor(
                 balanceAfterRials = entity.balanceAfterRials,
                 debtId = entity.debtId,
                 debtAppliedRials = entity.debtAppliedRials,
-                paymentMethodId = entity.paymentMethodId,
                 attachmentUri = entity.attachmentUri,
             )
         }
@@ -162,7 +147,6 @@ class BackupRepositoryImpl @Inject constructor(
             accountBudgets = budgets,
             bucketEntries = bucketEntries,
             debts = debts,
-            paymentMethods = paymentMethods,
         )
     }
 
@@ -170,11 +154,6 @@ class BackupRepositoryImpl @Inject constructor(
         validate(data)
         val accountIds = data.accounts.map { it.id }.toSet()
         val categoryIds = data.categories.map { it.id }.toSet()
-        val validPaymentMethods = data.paymentMethods
-            .filter { it.id > 0L && it.name.isNotBlank() }
-            .distinctBy { it.id }
-            .distinctBy { it.name.trim() }
-        val paymentMethodIds = validPaymentMethods.map { it.id }.toSet()
 
         val validTransactions = data.transactions.filter { transaction ->
             transaction.accountId in accountIds &&
@@ -239,37 +218,8 @@ class BackupRepositoryImpl @Inject constructor(
             debtDao.deleteAll()
             accountDao.deleteAll()
             categoryDao.deleteAll()
-            paymentMethodDao?.deleteAll()
             bucketEntryDao.deleteAll()
             savingsGoalDao.deleteAll()
-
-            if (paymentMethodDao != null) {
-                if (validPaymentMethods.isNotEmpty()) {
-                    paymentMethodDao.insertAll(
-                        validPaymentMethods.map { method ->
-                            PaymentMethodEntity(
-                                id = method.id,
-                                name = method.name.trim(),
-                                iconName = method.iconName,
-                                isDefault = method.isDefault,
-                                sortOrder = method.sortOrder,
-                            )
-                        },
-                    )
-                } else {
-                    // Restore defaults when importing an older backup that predates v12.
-                    paymentMethodDao.insertIgnoreAll(
-                        DefaultPaymentMethods.seedList.map { method ->
-                            PaymentMethodEntity(
-                                name = method.name,
-                                iconName = method.iconName,
-                                isDefault = method.isDefault,
-                                sortOrder = method.sortOrder,
-                            )
-                        },
-                    )
-                }
-            }
 
             categoryDao.insertAll(
                 data.categories.map { category ->
@@ -351,7 +301,6 @@ class BackupRepositoryImpl @Inject constructor(
                             (transaction.debtAppliedRials ?: 0L)
                                 .coerceIn(0L, transaction.amountRials)
                         },
-                        paymentMethodId = transaction.paymentMethodId?.takeIf { it in paymentMethodIds },
                         attachmentUri = transaction.attachmentUri?.takeIf { it.isNotBlank() },
                     )
                 },
@@ -409,7 +358,6 @@ class BackupRepositoryImpl @Inject constructor(
             accountBudgets = validBudgets.size + legacyBudgets.size,
             bucketEntries = validBucketEntries.size,
             debts = validDebts.size,
-            paymentMethods = validPaymentMethods.size,
         )
     }
 

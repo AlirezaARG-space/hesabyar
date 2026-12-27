@@ -5,11 +5,9 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import ir.hesabyar.app.domain.analytics.AnalyticsCalculator
 import ir.hesabyar.app.domain.model.Account
-import ir.hesabyar.app.domain.model.PaymentMethod
 import ir.hesabyar.app.domain.model.Transaction
 import ir.hesabyar.app.domain.model.TransactionType
 import ir.hesabyar.app.domain.repository.AccountRepository
-import ir.hesabyar.app.domain.repository.PaymentMethodRepository
 import ir.hesabyar.app.domain.repository.PreferencesRepository
 import ir.hesabyar.app.domain.repository.TransactionRepository
 import ir.hesabyar.app.presentation.components.cardLabel
@@ -39,13 +37,6 @@ enum class TransactionScope(val label: String) {
     ALL("همه"),
 }
 
-data class PaymentMethodTotal(
-    val id: Long,
-    val name: String,
-    val totalRials: Long,
-    val count: Int,
-)
-
 data class TransactionSection(
     val title: String,
     val transactions: List<Transaction>,
@@ -70,11 +61,6 @@ data class TransactionsUiState(
     val selectedAccountLabel: String? = null,
     val balanceRials: Long = 0L,
     val balanceCaption: String = "موجودی کل",
-    /** Available payment methods for chip filtering. */
-    val paymentMethods: List<PaymentMethod> = emptyList(),
-    val selectedPaymentMethodId: Long? = null,
-    /** Per-method breakdown inside the active window and account scope. */
-    val paymentMethodTotals: List<PaymentMethodTotal> = emptyList(),
 )
 
 @HiltViewModel
@@ -82,51 +68,34 @@ class TransactionsViewModel @Inject constructor(
     transactionRepository: TransactionRepository,
     accountRepository: AccountRepository,
     preferencesRepository: PreferencesRepository,
-    paymentMethodRepository: PaymentMethodRepository? = null,
 ) : ViewModel() {
 
     private val filter = MutableStateFlow(TransactionFilter.ALL)
     private val selectedMonth = MutableStateFlow(JalaliDate.today())
     private val scope = MutableStateFlow(TransactionScope.MONTH)
     private val selectedAccountId = MutableStateFlow<Long?>(null)
-    private val selectedPaymentMethodId = MutableStateFlow<Long?>(null)
 
     private data class Window(
         val scope: TransactionScope,
         val month: JalaliDate,
         val accountId: Long?,
-        val paymentMethodId: Long?,
     )
 
     private val window = combine(
         scope,
         selectedMonth,
         selectedAccountId,
-        selectedPaymentMethodId,
-    ) { scope, month, id, pmId ->
-        Window(scope, month, id, pmId)
+    ) { scope, month, id ->
+        Window(scope, month, id)
     }
-
-    private val paymentMethodsFlow = paymentMethodRepository?.observeAll() ?: flowOf(emptyList())
 
     val uiState: StateFlow<TransactionsUiState> = combine(
         transactionRepository.observeAll().distinctUntilChanged(),
         accountRepository.observeAccounts().distinctUntilChanged(),
-        paymentMethodsFlow.distinctUntilChanged(),
         filter,
         window,
         preferencesRepository.amountUnit,
-    ) { values ->
-        @Suppress("UNCHECKED_CAST")
-        val transactions = values[0] as List<Transaction>
-        @Suppress("UNCHECKED_CAST")
-        val accounts = values[1] as List<Account>
-        @Suppress("UNCHECKED_CAST")
-        val paymentMethods = values[2] as List<PaymentMethod>
-        val selectedFilter = values[3] as TransactionFilter
-        val current = values[4] as Window
-        val amountUnit = values[5] as AmountUnit
-
+    ) { transactions, accounts, selectedFilter, current, amountUnit ->
         val range = current.range()
         val scoped = if (range == null) {
             transactions
@@ -136,25 +105,13 @@ class TransactionsViewModel @Inject constructor(
         val cardScoped = current.accountId?.let { id ->
             scoped.filter { it.accountId == id || it.targetAccountId == id }
         } ?: scoped
-        val typeScoped = when (selectedFilter) {
+        val filtered = when (selectedFilter) {
             TransactionFilter.ALL -> cardScoped
             TransactionFilter.INCOME ->
                 cardScoped.filter { it.type == TransactionType.INCOME }
             TransactionFilter.EXPENSE ->
                 cardScoped.filter { it.type == TransactionType.EXPENSE }
         }
-        val pmTotals = paymentMethods.mapNotNull { pm ->
-            val rows = typeScoped.filter { it.paymentMethodId == pm.id }
-            if (rows.isEmpty()) null else PaymentMethodTotal(
-                id = pm.id,
-                name = pm.name,
-                totalRials = rows.sumOf { it.amountRials },
-                count = rows.size,
-            )
-        }
-        val filtered = current.paymentMethodId?.let { pmId ->
-            typeScoped.filter { it.paymentMethodId == pmId }
-        } ?: typeScoped
 
         val today = JalaliDate.today()
         val yesterday = today.plusDays(-1)
@@ -184,9 +141,6 @@ class TransactionsViewModel @Inject constructor(
             selectedAccountLabel = selectedAccount?.cardLabel(),
             balanceRials = current.balance(accounts, transactions, range),
             balanceCaption = current.balanceCaption(selectedAccount?.cardLabel()),
-            paymentMethods = paymentMethods,
-            selectedPaymentMethodId = current.paymentMethodId,
-            paymentMethodTotals = pmTotals,
         )
     }.stateIn(
         scope = viewModelScope,
@@ -205,11 +159,6 @@ class TransactionsViewModel @Inject constructor(
     /** Null selects every card again. */
     fun setAccount(value: Long?) {
         selectedAccountId.value = value
-    }
-
-    /** Null shows every payment method again. */
-    fun setPaymentMethod(value: Long?) {
-        selectedPaymentMethodId.value = if (selectedPaymentMethodId.value == value) null else value
     }
 
     fun previousPeriod() {

@@ -39,7 +39,6 @@ object SmsParser {
         val accountSuffix = extractAccountSuffix(text)
         val lastFour = extractLastFour(text, accountSuffix)
         val date = extractTimestamp(text, receivedAt)
-        val paymentMethodHint = detectPaymentMethod(text)
 
         val hash = sha256(
             buildString {
@@ -71,36 +70,7 @@ object SmsParser {
             confidence = confidence.coerceAtMost(1f),
             accountSuffix = accountSuffix,
             signProvided = selected.sign != null,
-            paymentMethodHint = paymentMethodHint,
         )
-    }
-
-    /**
-     * Infers an obvious payment/receipt method from normalised SMS wording. Ambiguous messages
-     * (plain «خرید», plain «انتقال») return null so the user is never mislabelled.
-     */
-    private fun detectPaymentMethod(text: String): String? {
-        val lower = text.lowercase()
-        return when {
-            lower.contains("کارت به کارت") ||
-                lower.contains("کارت‌به‌کارت") ||
-                lower.contains("کارت به کار") ||
-                lower.contains("c2c") -> ir.hesabyar.app.domain.model.DefaultPaymentMethods.CARD_TO_CARD
-
-            lower.contains("کارتخوان") ||
-                lower.contains("کارت خوان") ||
-                lower.contains("پوز") ||
-                lower.contains("پایانه فروش") ||
-                lower.contains("پایانه") ||
-                POS_WORD.containsMatchIn(lower) -> ir.hesabyar.app.domain.model.DefaultPaymentMethods.POS
-
-            lower.contains("پایا") ||
-                lower.contains("ساتنا") ||
-                lower.contains("حواله پل") ||
-                lower.contains("شبا") -> ir.hesabyar.app.domain.model.DefaultPaymentMethods.BANK_TRANSFER
-
-            else -> null
-        }
     }
 
     // ---------------------------------------------------------------- amounts

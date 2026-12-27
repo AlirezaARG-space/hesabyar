@@ -460,3 +460,64 @@ val MIGRATION_12_13 = object : Migration(12, 13) {
         db.execSQL("ALTER TABLE `transactions` ADD COLUMN `attachmentUri` TEXT")
     }
 }
+
+/**
+ * v13 -> v14: remove separate `payment_methods` table and `transactions.paymentMethodId`.
+ * Cashboxes (`AccountType.CASH`) and bank accounts now represent payment/receipt channels directly.
+ */
+val MIGRATION_13_14 = object : Migration(13, 14) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS `transactions_new` (
+                `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                `accountId` INTEGER NOT NULL,
+                `targetAccountId` INTEGER,
+                `type` TEXT NOT NULL,
+                `amountRials` INTEGER NOT NULL,
+                `categoryId` INTEGER,
+                `timestamp` INTEGER NOT NULL,
+                `description` TEXT,
+                `rawSmsHash` TEXT,
+                `isManual` INTEGER NOT NULL,
+                `balanceAfterRials` INTEGER,
+                `debtId` INTEGER,
+                `debtAppliedRials` INTEGER,
+                `attachmentUri` TEXT,
+                FOREIGN KEY(`accountId`) REFERENCES `accounts`(`id`)
+                    ON UPDATE NO ACTION ON DELETE CASCADE,
+                FOREIGN KEY(`targetAccountId`) REFERENCES `accounts`(`id`)
+                    ON UPDATE NO ACTION ON DELETE SET NULL,
+                FOREIGN KEY(`categoryId`) REFERENCES `categories`(`id`)
+                    ON UPDATE NO ACTION ON DELETE SET NULL
+            )
+            """.trimIndent(),
+        )
+        db.execSQL(
+            "INSERT INTO `transactions_new` (`id`, `accountId`, `targetAccountId`, `type`, " +
+                "`amountRials`, `categoryId`, `timestamp`, `description`, `rawSmsHash`, `isManual`, " +
+                "`balanceAfterRials`, `debtId`, `debtAppliedRials`, `attachmentUri`) " +
+                "SELECT `id`, `accountId`, `targetAccountId`, `type`, `amountRials`, `categoryId`, " +
+                "`timestamp`, `description`, `rawSmsHash`, `isManual`, `balanceAfterRials`, " +
+                "`debtId`, `debtAppliedRials`, `attachmentUri` FROM `transactions`",
+        )
+        db.execSQL("DROP TABLE `transactions`")
+        db.execSQL("ALTER TABLE `transactions_new` RENAME TO `transactions`")
+        db.execSQL(
+            "CREATE INDEX IF NOT EXISTS `index_transactions_accountId` ON `transactions` (`accountId`)",
+        )
+        db.execSQL(
+            "CREATE INDEX IF NOT EXISTS `index_transactions_targetAccountId` ON `transactions` (`targetAccountId`)",
+        )
+        db.execSQL(
+            "CREATE INDEX IF NOT EXISTS `index_transactions_categoryId` ON `transactions` (`categoryId`)",
+        )
+        db.execSQL(
+            "CREATE INDEX IF NOT EXISTS `index_transactions_timestamp` ON `transactions` (`timestamp`)",
+        )
+        db.execSQL(
+            "CREATE UNIQUE INDEX IF NOT EXISTS `index_transactions_rawSmsHash` ON `transactions` (`rawSmsHash`)",
+        )
+        db.execSQL("DROP TABLE IF EXISTS `payment_methods`")
+    }
+}

@@ -33,11 +33,6 @@ class UpdateTransactionUseCase @Inject constructor(
             categoryId = resolved.categoryId,
             timestamp = draft.timestamp,
             description = resolved.description,
-            paymentMethodId = if (draft.type == ir.hesabyar.app.domain.model.TransactionType.INTERNAL_TRANSFER) {
-                null
-            } else {
-                draft.paymentMethodId
-            },
             attachmentUri = draft.attachmentUri?.takeIf { it.isNotBlank() },
         )
         // Revert the old balance deltas and apply the new ones; an edit that lowers an account

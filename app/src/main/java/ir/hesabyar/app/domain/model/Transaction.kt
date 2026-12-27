@@ -26,9 +26,6 @@ data class Transaction(
      */
     val debtId: Long? = null,
     val debtAppliedRials: Long? = null,
-    /** Optional modular payment/receipt method (e.g. نقد, کارت‌به‌کارت, کارتخوان, custom). */
-    val paymentMethodId: Long? = null,
-    val paymentMethodName: String? = null,
     /** Content URI of the receipt image saved in `Pictures/HesabYar/` (v13). */
     val attachmentUri: String? = null,
     val accountName: String? = null,

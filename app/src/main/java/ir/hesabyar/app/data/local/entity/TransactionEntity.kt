@@ -27,18 +27,11 @@ import ir.hesabyar.app.domain.model.TransactionType
             childColumns = ["categoryId"],
             onDelete = ForeignKey.SET_NULL,
         ),
-        ForeignKey(
-            entity = PaymentMethodEntity::class,
-            parentColumns = ["id"],
-            childColumns = ["paymentMethodId"],
-            onDelete = ForeignKey.SET_NULL,
-        ),
     ],
     indices = [
         Index("accountId"),
         Index("targetAccountId"),
         Index("categoryId"),
-        Index("paymentMethodId"),
         Index("timestamp"),
         Index(value = ["rawSmsHash"], unique = true),
     ],
@@ -60,8 +53,6 @@ data class TransactionEntity(
     /** Linked debt repayment, when this expense counts toward a debt (see `Transaction`). */
     val debtId: Long? = null,
     val debtAppliedRials: Long? = null,
-    /** Optional payment/receipt method (v12). Cleared when that method is deleted. */
-    val paymentMethodId: Long? = null,
     /** Optional receipt photo content URI in `Pictures/HesabYar/` (v13). */
     val attachmentUri: String? = null,
 )

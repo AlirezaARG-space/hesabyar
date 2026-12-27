@@ -9,7 +9,6 @@ import ir.hesabyar.app.domain.ledger.BalanceDeltas
 import ir.hesabyar.app.domain.model.Account
 import ir.hesabyar.app.domain.model.Category
 import ir.hesabyar.app.domain.model.Debt
-import ir.hesabyar.app.domain.model.PaymentMethod
 import ir.hesabyar.app.domain.model.Transaction
 import ir.hesabyar.app.domain.model.TransactionType
 import ir.hesabyar.app.domain.repository.AccountRepository
@@ -17,7 +16,6 @@ import ir.hesabyar.app.domain.repository.CategoryRepository
 import ir.hesabyar.app.domain.repository.DebtLinkRepository
 import ir.hesabyar.app.domain.repository.DebtLinkResult
 import ir.hesabyar.app.domain.repository.DebtRepository
-import ir.hesabyar.app.domain.repository.PaymentMethodRepository
 import ir.hesabyar.app.domain.repository.PreferencesRepository
 import ir.hesabyar.app.domain.repository.TransactionRepository
 import ir.hesabyar.app.domain.usecase.TransactionDraft
@@ -42,13 +40,11 @@ data class TransactionDetailUiState(
     val isEditing: Boolean = false,
     val accounts: List<Account> = emptyList(),
     val categories: List<Category> = emptyList(),
-    val paymentMethods: List<PaymentMethod> = emptyList(),
     val type: TransactionType = TransactionType.EXPENSE,
     val amountInput: String = "",
     val selectedAccountId: Long? = null,
     val targetAccountId: Long? = null,
     val selectedCategoryId: Long? = null,
-    val selectedPaymentMethodId: Long? = null,
     val attachmentUri: String? = null,
     val date: JalaliDate = JalaliDate.today(),
     val note: String = "",
@@ -86,7 +82,6 @@ class TransactionDetailViewModel @Inject constructor(
     private val updateTransaction: UpdateTransactionUseCase,
     debtRepository: DebtRepository,
     private val debtLinkRepository: DebtLinkRepository,
-    private val paymentMethodRepository: PaymentMethodRepository? = null,
 ) : ViewModel() {
 
     private val transactionId: Long = savedStateHandle[ARG_TRANSACTION_ID] ?: -1L
@@ -108,13 +103,6 @@ class TransactionDetailViewModel @Inject constructor(
         viewModelScope.launch {
             categoryRepository.observeAll().collect { categories ->
                 _uiState.update { it.copy(categories = categories) }
-            }
-        }
-        paymentMethodRepository?.let { repo ->
-            viewModelScope.launch {
-                repo.observeAll().collect { methods ->
-                    _uiState.update { it.copy(paymentMethods = methods) }
-                }
             }
         }
         viewModelScope.launch {
@@ -205,7 +193,6 @@ class TransactionDetailViewModel @Inject constructor(
                         timestamp = transaction.timestamp,
                         description = transaction.description.orEmpty(),
                         targetAccountId = transaction.targetAccountId,
-                        paymentMethodId = transaction.paymentMethodId,
                         attachmentUri = transaction.attachmentUri,
                     ),
                 )
@@ -245,7 +232,6 @@ class TransactionDetailViewModel @Inject constructor(
                 selectedAccountId = transaction.accountId,
                 targetAccountId = transaction.targetAccountId,
                 selectedCategoryId = transaction.categoryId,
-                selectedPaymentMethodId = transaction.paymentMethodId,
                 attachmentUri = transaction.attachmentUri,
                 date = JalaliDate.fromEpochMillis(transaction.timestamp),
                 note = transaction.description.orEmpty(),
@@ -303,10 +289,6 @@ class TransactionDetailViewModel @Inject constructor(
         }
     }
 
-    fun onPaymentMethodSelected(methodId: Long?) {
-        _uiState.update { it.copy(selectedPaymentMethodId = methodId, error = null) }
-    }
-
     fun onAttachmentChange(uri: String?) {
         _uiState.update { it.copy(attachmentUri = uri, error = null) }
     }
@@ -323,28 +305,12 @@ class TransactionDetailViewModel @Inject constructor(
             } else {
                 state.note
             }
-            val newPm = result.paymentMethodHint?.let { hint ->
-                state.paymentMethods.firstOrNull { it.name == hint }?.id
-            } ?: state.selectedPaymentMethodId
             state.copy(
                 amountInput = newAmount,
                 date = newDate,
                 note = newNote,
-                selectedPaymentMethodId = newPm,
                 error = null,
             )
-        }
-    }
-
-    fun addPaymentMethod(name: String) {
-        val repo = paymentMethodRepository ?: return
-        viewModelScope.launch {
-            runCatching {
-                val id = repo.add(PaymentMethod(name = name))
-                _uiState.update { it.copy(selectedPaymentMethodId = id, error = null) }
-            }.onFailure { err ->
-                _uiState.update { it.copy(error = err.message ?: "افزودن روش پرداخت ناموفق بود.") }
-            }
         }
     }
 
@@ -399,7 +365,6 @@ class TransactionDetailViewModel @Inject constructor(
                         timestamp = timestampFor(state.date, transaction.timestamp),
                         description = state.note,
                         targetAccountId = if (state.isTransfer) state.targetAccountId else null,
-                        paymentMethodId = if (state.isTransfer) null else state.selectedPaymentMethodId,
                         attachmentUri = finalAttachmentUri,
                     ),
                 )

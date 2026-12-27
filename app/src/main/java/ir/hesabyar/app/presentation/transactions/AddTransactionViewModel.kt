@@ -7,12 +7,9 @@ import ir.hesabyar.app.domain.credit.OverdraftPolicy
 import ir.hesabyar.app.domain.model.Account
 import ir.hesabyar.app.domain.model.AccountType
 import ir.hesabyar.app.domain.model.Category
-import ir.hesabyar.app.domain.model.DefaultPaymentMethods
-import ir.hesabyar.app.domain.model.PaymentMethod
 import ir.hesabyar.app.domain.model.TransactionType
 import ir.hesabyar.app.domain.repository.AccountRepository
 import ir.hesabyar.app.domain.repository.CategoryRepository
-import ir.hesabyar.app.domain.repository.PaymentMethodRepository
 import ir.hesabyar.app.domain.repository.PreferencesRepository
 import ir.hesabyar.app.domain.usecase.AddTransactionUseCase
 import ir.hesabyar.app.domain.usecase.TransactionDraft
@@ -38,8 +35,6 @@ data class AddTransactionUiState(
     val targetAccountId: Long? = null,
     val categories: List<Category> = emptyList(),
     val selectedCategoryId: Long? = null,
-    val paymentMethods: List<PaymentMethod> = emptyList(),
-    val selectedPaymentMethodId: Long? = null,
     val attachmentUri: String? = null,
     val date: JalaliDate = JalaliDate.today(),
     val note: String = "",
@@ -72,7 +67,6 @@ class AddTransactionViewModel @Inject constructor(
     categoryRepository: CategoryRepository,
     preferencesRepository: PreferencesRepository,
     private val addTransaction: AddTransactionUseCase,
-    private val paymentMethodRepository: PaymentMethodRepository? = null,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(AddTransactionUiState())
@@ -98,12 +92,10 @@ class AddTransactionViewModel @Inject constructor(
                         ?.takeIf { id -> active.any { it.id == id } && id != selected }
                         ?: active.firstOrNull { it.id != selected }?.id
                     val selectedAccount = accounts.firstOrNull { it.id == selected }
-                    val pm = state.selectedPaymentMethodId ?: defaultMethodFor(selectedAccount, state.paymentMethods)
                     state.copy(
                         accounts = accounts,
                         selectedAccountId = selected,
                         targetAccountId = target,
-                        selectedPaymentMethodId = pm,
                     )
                 }
             }
@@ -113,34 +105,14 @@ class AddTransactionViewModel @Inject constructor(
                 _uiState.update { it.copy(categories = categories) }
             }
         }
-        paymentMethodRepository?.let { repo ->
-            viewModelScope.launch {
-                repo.observeAll().collect { methods ->
-                    _uiState.update { state ->
-                        val selectedAccount = state.accounts.firstOrNull { it.id == state.selectedAccountId }
-                        val currentPm = state.selectedPaymentMethodId
-                            ?.takeIf { id -> methods.any { it.id == id } }
-                            ?: defaultMethodFor(selectedAccount, methods)
-                        state.copy(paymentMethods = methods, selectedPaymentMethodId = currentPm)
-                    }
-                }
-            }
-        }
-    }
-
-    private fun defaultMethodFor(account: Account?, methods: List<PaymentMethod>): Long? {
-        if (account?.accountType != AccountType.CASH) return null
-        return methods.firstOrNull { it.name == DefaultPaymentMethods.CASH }?.id
     }
 
     fun reset() {
         _uiState.update { state ->
-            val selectedAccount = state.accounts.firstOrNull { it.id == state.selectedAccountId }
             state.copy(
                 type = TransactionType.EXPENSE,
                 amountInput = "",
                 selectedCategoryId = null,
-                selectedPaymentMethodId = defaultMethodFor(selectedAccount, state.paymentMethods),
                 attachmentUri = null,
                 targetAccountId = state.accounts.firstOrNull {
                     it.isActive && it.id != state.selectedAccountId
@@ -178,16 +150,9 @@ class AddTransactionViewModel @Inject constructor(
             val target = state.targetAccountId
                 ?.takeIf { it != accountId }
                 ?: state.accounts.firstOrNull { it.isActive && it.id != accountId }?.id
-            val account = state.accounts.firstOrNull { it.id == accountId }
-            val pm = if (account?.accountType == AccountType.CASH) {
-                defaultMethodFor(account, state.paymentMethods)
-            } else {
-                state.selectedPaymentMethodId
-            }
             state.copy(
                 selectedAccountId = accountId,
                 targetAccountId = target,
-                selectedPaymentMethodId = pm,
                 error = null,
             )
         }
@@ -202,22 +167,6 @@ class AddTransactionViewModel @Inject constructor(
             state.copy(
                 selectedCategoryId = if (state.selectedCategoryId == categoryId) null else categoryId,
             )
-        }
-    }
-
-    fun onPaymentMethodSelected(methodId: Long?) {
-        _uiState.update { it.copy(selectedPaymentMethodId = methodId, error = null) }
-    }
-
-    fun addPaymentMethod(name: String) {
-        val repo = paymentMethodRepository ?: return
-        viewModelScope.launch {
-            runCatching {
-                val id = repo.add(PaymentMethod(name = name))
-                _uiState.update { it.copy(selectedPaymentMethodId = id, error = null) }
-            }.onFailure { err ->
-                _uiState.update { it.copy(error = err.message ?: "افزودن روش پرداخت ناموفق بود.") }
-            }
         }
     }
 
@@ -245,14 +194,10 @@ class AddTransactionViewModel @Inject constructor(
             } else {
                 state.note
             }
-            val newPm = result.paymentMethodHint?.let { hint ->
-                state.paymentMethods.firstOrNull { it.name == hint }?.id
-            } ?: state.selectedPaymentMethodId
             state.copy(
                 amountInput = newAmount,
                 date = newDate,
                 note = newNote,
-                selectedPaymentMethodId = newPm,
                 error = null,
             )
         }
@@ -307,7 +252,6 @@ class AddTransactionViewModel @Inject constructor(
                         timestamp = timestampFor(state.date),
                         description = state.note,
                         targetAccountId = if (state.isTransfer) state.targetAccountId else null,
-                        paymentMethodId = if (state.isTransfer) null else state.selectedPaymentMethodId,
                         attachmentUri = finalAttachmentUri,
                     ),
                 )

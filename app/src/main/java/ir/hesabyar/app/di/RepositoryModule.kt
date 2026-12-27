@@ -13,7 +13,6 @@ import ir.hesabyar.app.data.repository.CryptoPriceRepositoryImpl
 import ir.hesabyar.app.data.repository.CryptoRepositoryImpl
 import ir.hesabyar.app.data.repository.DebtLinkRepositoryImpl
 import ir.hesabyar.app.data.repository.DebtRepositoryImpl
-import ir.hesabyar.app.data.repository.PaymentMethodRepositoryImpl
 import ir.hesabyar.app.data.repository.PreferencesRepositoryImpl
 import ir.hesabyar.app.data.repository.ReconciliationRepositoryImpl
 import ir.hesabyar.app.data.repository.SavingsGoalRepositoryImpl
@@ -31,7 +30,6 @@ import ir.hesabyar.app.domain.repository.CryptoPriceRepository
 import ir.hesabyar.app.domain.repository.CryptoRepository
 import ir.hesabyar.app.domain.repository.DebtLinkRepository
 import ir.hesabyar.app.domain.repository.DebtRepository
-import ir.hesabyar.app.domain.repository.PaymentMethodRepository
 import ir.hesabyar.app.domain.repository.PreferencesRepository
 import ir.hesabyar.app.domain.repository.ReconciliationRepository
 import ir.hesabyar.app.domain.repository.SavingsGoalRepository
@@ -65,12 +63,6 @@ abstract class RepositoryModule {
     @Binds
     @Singleton
     abstract fun bindCategoryRepository(impl: CategoryRepositoryImpl): CategoryRepository
-
-    @Binds
-    @Singleton
-    abstract fun bindPaymentMethodRepository(
-        impl: PaymentMethodRepositoryImpl,
-    ): PaymentMethodRepository
 
     @Binds
     @Singleton

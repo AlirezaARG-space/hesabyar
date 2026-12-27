@@ -1,6 +1,5 @@
 package ir.hesabyar.app.domain.ocr
 
-import ir.hesabyar.app.domain.model.DefaultPaymentMethods
 import ir.hesabyar.app.domain.sms.SmsTextNormalizer
 import ir.hesabyar.app.util.JalaliCalendar
 import ir.hesabyar.app.util.JalaliDate
@@ -15,7 +14,6 @@ data class ReceiptOcrResult(
     val cardMasked: String? = null,
     val terminalId: String? = null,
     val merchantName: String? = null,
-    val paymentMethodHint: String? = null,
     val suggestedNote: String? = null,
 ) {
     /** Structured key/value pairs extracted via Regex, ready for read-only copyable UI rows. */
@@ -28,7 +26,6 @@ data class ReceiptOcrResult(
         cardMasked?.let { add("شماره کارت" to it) }
         terminalId?.let { add("کد پایانه" to it) }
         merchantName?.let { add("پذیرنده / فروشگاه" to it) }
-        paymentMethodHint?.let { add("روش پرداخت تشخیص‌داده‌شده" to it) }
     }
 }
 
@@ -56,7 +53,6 @@ object ReceiptOcrParser {
         val cardMasked = extractCardMasked(normalized)
         val terminalId = extractTerminalId(normalized)
         val merchantName = extractMerchantName(lines)
-        val paymentMethodHint = detectPaymentMethod(normalized)
         val suggestedNote = trackingCode?.let { "کد پیگیری: $it" }
             ?: referenceCode?.let { "شماره مرجع: $it" }
 
@@ -70,7 +66,6 @@ object ReceiptOcrParser {
             cardMasked = cardMasked,
             terminalId = terminalId,
             merchantName = merchantName,
-            paymentMethodHint = paymentMethodHint,
             suggestedNote = suggestedNote,
         )
     }
@@ -183,31 +178,6 @@ object ReceiptOcrParser {
             if (value.length >= 2) return value.take(60)
         }
         return null
-    }
-
-    private fun detectPaymentMethod(text: String): String? {
-        val lower = text.lowercase()
-        return when {
-            lower.contains("کارت به کارت") ||
-                lower.contains("کارت‌به‌کارت") ||
-                lower.contains("c2c") -> DefaultPaymentMethods.CARD_TO_CARD
-
-            lower.contains("کارتخوان") ||
-                lower.contains("کارت خوان") ||
-                lower.contains("پایانه") ||
-                lower.contains("ترمینال") ||
-                lower.contains("رسید مشتری") ||
-                lower.contains("تراکنش موفق") ||
-                lower.contains("پوز") ||
-                POS_WORD.containsMatchIn(lower) -> DefaultPaymentMethods.POS
-
-            lower.contains("پایا") ||
-                lower.contains("ساتنا") ||
-                lower.contains("حواله پل") ||
-                lower.contains("شبا") -> DefaultPaymentMethods.BANK_TRANSFER
-
-            else -> null
-        }
     }
 
     private const val MIN_RECEIPT_RIALS = 1_000L

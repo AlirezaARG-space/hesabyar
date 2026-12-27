@@ -1,6 +1,5 @@
 package ir.hesabyar.app.domain.ocr
 
-import ir.hesabyar.app.domain.model.DefaultPaymentMethods
 import ir.hesabyar.app.util.JalaliDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -23,7 +22,6 @@ class ReceiptOcrParserTest {
         assertEquals(2_500_000L, result.amountRials)
         assertEquals(JalaliDate(1405, 10, 6), result.date)
         assertEquals("483920", result.trackingCode)
-        assertEquals(DefaultPaymentMethods.POS, result.paymentMethodHint)
         assertEquals("کد پیگیری: 483920", result.suggestedNote)
     }
 
@@ -39,7 +37,6 @@ class ReceiptOcrParserTest {
 
         assertEquals(3_500_000L, result.amountRials)
         assertEquals("99887766", result.trackingCode)
-        assertEquals(DefaultPaymentMethods.CARD_TO_CARD, result.paymentMethodHint)
     }
 
     @Test
@@ -48,7 +45,6 @@ class ReceiptOcrParserTest {
         assertNull(result.amountRials)
         assertNull(result.date)
         assertNull(result.trackingCode)
-        assertNull(result.paymentMethodHint)
     }
 
     @Test
@@ -78,6 +74,5 @@ class ReceiptOcrParserTest {
         assertEquals(570_000L, result.amountRials)
         assertEquals(JalaliDate(1405, 10, 5), result.date)
         assertEquals("001241505456", result.trackingCode)
-        assertEquals(DefaultPaymentMethods.POS, result.paymentMethodHint)
     }
 }

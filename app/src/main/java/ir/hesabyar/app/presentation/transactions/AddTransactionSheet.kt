@@ -354,12 +354,6 @@ fun AddTransactionSheet(
                         }
                     }
                 }
-                ir.hesabyar.app.presentation.components.PaymentMethodSelector(
-                    methods = state.paymentMethods,
-                    selectedId = state.selectedPaymentMethodId,
-                    onSelect = viewModel::onPaymentMethodSelected,
-                    onAddCustom = viewModel::addPaymentMethod,
-                )
             }
 
             OutlinedButton(

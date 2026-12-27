@@ -11,5 +11,4 @@ data class TransactionWithDetails(
     val targetAccountLastFour: String?,
     val categoryName: String?,
     val categoryIconName: String?,
-    val paymentMethodName: String?,
 )

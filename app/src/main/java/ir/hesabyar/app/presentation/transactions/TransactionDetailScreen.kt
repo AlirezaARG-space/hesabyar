@@ -377,11 +377,6 @@ private fun TransactionSummaryCard(transaction: Transaction) {
                     transaction.categoryName ?: "بدون دسته‌بندی",
                     Icons.Outlined.Category,
                 )
-                DetailRow(
-                    "روش پرداخت",
-                    transaction.paymentMethodName ?: "نامشخص",
-                    ir.hesabyar.app.presentation.components.paymentMethodIcon(null),
-                )
             }
             DetailRow(
                 "توضیحات",
@@ -778,12 +773,6 @@ private fun EditTransactionForm(
                 }
             }
         }
-        ir.hesabyar.app.presentation.components.PaymentMethodSelector(
-            methods = state.paymentMethods,
-            selectedId = state.selectedPaymentMethodId,
-            onSelect = viewModel::onPaymentMethodSelected,
-            onAddCustom = viewModel::addPaymentMethod,
-        )
     }
 
     OutlinedButton(onClick = onPickDate, modifier = Modifier.fillMaxWidth()) {
