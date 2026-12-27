@@ -135,6 +135,12 @@ fun AddTransactionSheet(
                 }
             }
 
+            ir.hesabyar.app.presentation.components.ReceiptAttachmentSection(
+                attachmentUri = state.attachmentUri,
+                onAttachmentChange = viewModel::onAttachmentChange,
+                onOcrResult = viewModel::applyOcrResult,
+            )
+
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -302,12 +308,6 @@ fun AddTransactionSheet(
                 singleLine = true,
                 shape = MaterialTheme.shapes.medium,
                 modifier = Modifier.fillMaxWidth(),
-            )
-
-            ir.hesabyar.app.presentation.components.ReceiptAttachmentSection(
-                attachmentUri = state.attachmentUri,
-                onAttachmentChange = viewModel::onAttachmentChange,
-                onOcrResult = viewModel::applyOcrResult,
             )
 
             state.error?.let { error ->
