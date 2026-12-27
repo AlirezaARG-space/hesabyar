@@ -19,6 +19,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.fragment.app.FragmentActivity
@@ -145,7 +146,9 @@ class MainActivity : FragmentActivity() {
                     LocalPrivacyMode provides privacyMode,
                 ) {
                     androidx.compose.foundation.layout.Box(
-                        modifier = androidx.compose.ui.Modifier.fillMaxSize(),
+                        modifier = androidx.compose.ui.Modifier
+                            .fillMaxSize()
+                            .imePadding(),
                     ) {
                         when {
                             // A previously enabled lock always wins, even mid-onboarding.
