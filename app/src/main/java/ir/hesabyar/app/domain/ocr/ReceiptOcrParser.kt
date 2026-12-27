@@ -89,14 +89,25 @@ object ReceiptOcrParser {
         if (value > Long.MAX_VALUE / 10L) null else value * 10L
 
     private fun extractJalaliDate(text: String): JalaliDate? {
-        val match = JALALI_DATE.find(text) ?: return null
-        val year = match.groupValues[1].toIntOrNull() ?: return null
-        val month = match.groupValues[2].toIntOrNull() ?: return null
-        val day = match.groupValues[3].toIntOrNull() ?: return null
-        if (month !in 1..12) return null
-        val maxDay = JalaliCalendar.daysInMonth(year, month)
-        if (day !in 1..maxDay) return null
-        return JalaliDate(year, month, day)
+        JALALI_DATE_4.find(text)?.let { match ->
+            val year = match.groupValues[1].toIntOrNull() ?: return@let
+            val month = match.groupValues[2].toIntOrNull() ?: return@let
+            val day = match.groupValues[3].toIntOrNull() ?: return@let
+            if (month in 1..12 && day in 1..JalaliCalendar.daysInMonth(year, month)) {
+                return JalaliDate(year, month, day)
+            }
+        }
+        // Real Iranian POS receipts frequently print 2-digit Jalali years, e.g. `05/10/05-10:44`.
+        JALALI_DATE_2.find(text)?.let { match ->
+            val yy = match.groupValues[1].toIntOrNull() ?: return@let
+            val year = 1400 + yy
+            val month = match.groupValues[2].toIntOrNull() ?: return@let
+            val day = match.groupValues[3].toIntOrNull() ?: return@let
+            if (yy in 0..99 && month in 1..12 && day in 1..JalaliCalendar.daysInMonth(year, month)) {
+                return JalaliDate(year, month, day)
+            }
+        }
+        return null
     }
 
     private fun extractTrackingCode(text: String): String? {
@@ -115,6 +126,8 @@ object ReceiptOcrParser {
                 lower.contains("کارت خوان") ||
                 lower.contains("پایانه") ||
                 lower.contains("ترمینال") ||
+                lower.contains("رسید مشتری") ||
+                lower.contains("تراکنش موفق") ||
                 lower.contains("پوز") ||
                 POS_WORD.containsMatchIn(lower) -> DefaultPaymentMethods.POS
 
@@ -130,14 +143,15 @@ object ReceiptOcrParser {
     private const val MIN_RECEIPT_RIALS = 1_000L
 
     private val AMOUNT_LABEL = Regex(
-        """(مبلغ قابل پرداخت|قابل پرداخت|مبلغ کل|جمع کل|مبلغ تراکنش|مبلغ|جمع|total|amount)""",
+        """(مبلغ قابل پرداخت|قابل پرداخت|مبلغ کل|جمع کل|مبلغ تراکنش|مبلغ|وبلف|فپلغ|هبلغ|فتلغ|مبلع|ابلف|جمع|total|amount)""",
         RegexOption.IGNORE_CASE,
     )
     private val CURRENCY_AMOUNT = Regex("""(\d[\d,.\s]{0,18}\d|\d)\s*(ریال|تومان|تومن)""")
     private val BARE_NUMBER = Regex("""\d{1,3}(?:,\d{3})+|\d{4,12}""")
-    private val JALALI_DATE = Regex("""(14\d{2})[/\-](\d{1,2})[/\-](\d{1,2})""")
+    private val JALALI_DATE_4 = Regex("""(14\d{2})[/\-](\d{1,2})[/\-](\d{1,2})""")
+    private val JALALI_DATE_2 = Regex("""(?<!\d)(0\d|1\d)[/\-](\d{1,2})[/\-](\d{1,2})(?!\d)""")
     private val TRACKING_CODE = Regex(
-        """(?:کد پیگیری|شماره پیگیری|پیگیری|رهگیری|شماره مرجع|مرجع|rrn)\s*[:\-]?\s*(\d{4,20})""",
+        """(?:کد پیگیری|شماره پیگیری|پیگیری\s*/\s*مرجع|پیگیری|رهگیری|شماره مرجع|مرجع|rrn)\s*[:\-]?\s*(\d{4,20})""",
         RegexOption.IGNORE_CASE,
     )
     private val POS_WORD = Regex("""\bpos\b""")

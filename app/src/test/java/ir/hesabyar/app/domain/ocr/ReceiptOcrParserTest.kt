@@ -61,4 +61,23 @@ class ReceiptOcrParserTest {
         val result = ReceiptOcrParser.parse(raw)
         assertEquals(450_000L, result.amountRials)
     }
+
+    @Test
+    fun `parses real POS receipt with 2-digit Jalali year and slash tracking label`() {
+        val raw = """
+            کافی نت عسکری 95872788
+            پایانه/زمان: 05/10/05-10:44/60329387
+            ملی ایران 603799******0313
+            پیگیری/مرجع: 001241505456/20
+            خرید - رسید مشتری - تراکنش موفق
+            فپلغ(ریال): 570,000
+        """.trimIndent()
+
+        val result = ReceiptOcrParser.parse(raw)
+
+        assertEquals(570_000L, result.amountRials)
+        assertEquals(JalaliDate(1405, 10, 5), result.date)
+        assertEquals("001241505456", result.trackingCode)
+        assertEquals(DefaultPaymentMethods.POS, result.paymentMethodHint)
+    }
 }

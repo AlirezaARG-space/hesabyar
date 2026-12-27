@@ -3,6 +3,7 @@ package ir.hesabyar.app.data.receipt
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.graphics.Color
 import android.graphics.ColorMatrix
 import android.graphics.ColorMatrixColorFilter
 import android.graphics.Paint
@@ -20,14 +21,18 @@ import java.io.FileOutputStream
 /**
  * 100% offline, on-device Persian + English OCR powered by Tesseract 5 (OpenMP).
  *
- * The bundled `fas.traineddata` and `eng.traineddata` models are copied once from APK assets
- * into `filesDir/tessdata/`. Before recognition, the bitmap is scaled and contrast-enhanced so
- * faded thermal POS slips read significantly better.
+ * Tuned for Iranian POS thermal receipts:
+ * - Uses gentle grayscale + white border padding (aggressive contrast clips thin Persian dots/zeroes).
+ * - Automatically detects the common **inverted black amount bar** (white text on black background
+ *   such as `مبلغ (ریال): ۵۷۰,۰۰۰`) in the bottom half of the receipt, inverts it to black-on-white,
+ *   upscales + pads it, and runs a focused single-line pass so Tesseract can actually read it.
  */
 object ReceiptOcrEngine {
 
     private const val TESSDATA_DIR = "tessdata"
-    private const val LANGS = "fas+eng"
+    private const val LANGS_MAIN = "fas+eng"
+    private const val LANG_AMOUNT = "fas"
+    private const val PADDING_PX = 24
     private val MODEL_FILES = listOf("fas.traineddata", "eng.traineddata")
     private val mutex = Mutex()
 
@@ -38,18 +43,33 @@ object ReceiptOcrEngine {
                     val dataPath = ensureModelsCopied(context)
                     val source = ReceiptStorage.loadBitmap(context, imageUri.toString(), maxSide = 1600)
                         ?: error("تصویر رسید خوانده نشد.")
-                    val enhanced = enhanceForOcr(source)
+                    val gray = toGrayscale(source)
+                    val padded = addWhiteBorder(gray, PADDING_PX)
+                    val darkBar = extractInvertedDarkBar(gray)
+
                     val tess = TessBaseAPI()
                     try {
-                        val ok = tess.init(dataPath, LANGS, TessBaseAPI.OEM_LSTM_ONLY)
+                        val ok = tess.init(dataPath, LANGS_MAIN, TessBaseAPI.OEM_LSTM_ONLY)
                         if (!ok) error("موتور OCR فارسی آماده نشد.")
-                        tess.pageSegMode = TessBaseAPI.PageSegMode.PSM_AUTO
-                        tess.setImage(enhanced)
-                        val text = tess.utF8Text.orEmpty()
-                        ReceiptOcrParser.parse(text)
+                        tess.pageSegMode = TessBaseAPI.PageSegMode.PSM_SINGLE_BLOCK
+                        tess.setImage(padded)
+                        val mainText = tess.utF8Text.orEmpty()
+
+                        val combinedText = if (darkBar != null) {
+                            tess.init(dataPath, LANG_AMOUNT, TessBaseAPI.OEM_LSTM_ONLY)
+                            tess.pageSegMode = TessBaseAPI.PageSegMode.PSM_SINGLE_LINE
+                            tess.setImage(darkBar)
+                            val barText = tess.utF8Text.orEmpty().trim()
+                            if (barText.isNotEmpty()) "$mainText\nمبلغ: $barText" else mainText
+                        } else {
+                            mainText
+                        }
+                        ReceiptOcrParser.parse(combinedText)
                     } finally {
                         tess.recycle()
-                        if (enhanced !== source) enhanced.recycle()
+                        darkBar?.recycle()
+                        if (padded !== gray) padded.recycle()
+                        if (gray !== source) gray.recycle()
                         source.recycle()
                     }
                 }
@@ -71,27 +91,94 @@ object ReceiptOcrEngine {
         return baseDir.absolutePath
     }
 
-    /** Grayscale + mild contrast boost to sharpen thermal receipt text before LSTM OCR. */
-    private fun enhanceForOcr(source: Bitmap): Bitmap {
+    /** Gentle grayscale conversion preserving Persian diacritics/dots on scanned receipts. */
+    private fun toGrayscale(source: Bitmap): Bitmap {
         val out = Bitmap.createBitmap(source.width, source.height, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(out)
         val gray = ColorMatrix().apply { setSaturation(0f) }
-        val contrast = 1.45f
-        val translate = (-0.5f * contrast + 0.5f) * 255f
-        val contrastMatrix = ColorMatrix(
-            floatArrayOf(
-                contrast, 0f, 0f, 0f, translate,
-                0f, contrast, 0f, 0f, translate,
-                0f, 0f, contrast, 0f, translate,
-                0f, 0f, 0f, 1f, 0f,
-            ),
-        )
-        gray.postConcat(contrastMatrix)
         val paint = Paint().apply {
             colorFilter = ColorMatrixColorFilter(gray)
             isFilterBitmap = true
         }
         canvas.drawBitmap(source, 0f, 0f, paint)
         return out
+    }
+
+    private fun addWhiteBorder(source: Bitmap, border: Int): Bitmap {
+        val out = Bitmap.createBitmap(
+            source.width + border * 2,
+            source.height + border * 2,
+            Bitmap.Config.ARGB_8888,
+        )
+        val canvas = Canvas(out)
+        canvas.drawColor(Color.WHITE)
+        canvas.drawBitmap(source, border.toFloat(), border.toFloat(), null)
+        return out
+    }
+
+    /**
+     * Scans the bottom 45% of [gray] for a dark horizontal band (typical Iranian POS amount bar).
+     * When found, crops the bar, inverts it (white text on black -> black text on white), upscales
+     * it 2x, and pads it with a white border for reliable single-line LSTM reading.
+     */
+    private fun extractInvertedDarkBar(gray: Bitmap): Bitmap? {
+        val w = gray.width
+        val h = gray.height
+        val startY = (h * 0.55f).toInt().coerceAtLeast(0)
+        val stepX = (w / 64).coerceAtLeast(1)
+
+        var firstDark = -1
+        var lastDark = -1
+        for (y in startY until h) {
+            var sum = 0L
+            var count = 0
+            var x = 0
+            while (x < w) {
+                sum += Color.red(gray.getPixel(x, y))
+                count++
+                x += stepX
+            }
+            val mean = if (count > 0) sum / count else 255L
+            if (mean < 125L) {
+                if (firstDark == -1) firstDark = y
+                lastDark = y
+            }
+        }
+        if (firstDark == -1 || (lastDark - firstDark) < 12) return null
+
+        val y0 = (firstDark - 4).coerceAtLeast(0)
+        val y1 = (lastDark + 4).coerceAtMost(h)
+        val cropH = y1 - y0
+        if (cropH <= 0) return null
+
+        val cropped = Bitmap.createBitmap(gray, 0, y0, w, cropH)
+        val inverted = Bitmap.createBitmap(w, cropH, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(inverted)
+        val invertMatrix = ColorMatrix(
+            floatArrayOf(
+                -1f, 0f, 0f, 0f, 255f,
+                0f, -1f, 0f, 0f, 255f,
+                0f, 0f, -1f, 0f, 255f,
+                0f, 0f, 0f, 1f, 0f,
+            ),
+        )
+        val paint = Paint().apply {
+            colorFilter = ColorMatrixColorFilter(invertMatrix)
+            isFilterBitmap = true
+        }
+        canvas.drawBitmap(cropped, 0f, 0f, paint)
+        cropped.recycle()
+
+        val scale = if (w < 900) 2 else 1
+        val scaled = if (scale > 1) {
+            val s = Bitmap.createScaledBitmap(inverted, w * scale, cropH * scale, true)
+            inverted.recycle()
+            s
+        } else {
+            inverted
+        }
+        val padded = addWhiteBorder(scaled, PADDING_PX)
+        scaled.recycle()
+        return padded
     }
 }
