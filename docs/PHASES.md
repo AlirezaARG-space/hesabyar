@@ -937,6 +937,35 @@ screen and lets the user choose the category right there.
 
 ---
 
+## Phase 13 — Cashbox, modular payment methods & modern UI polish ✅ (fork, Room v12)
+
+- [x] `AccountType.CASH` («نقد / صندوق») inside `accounts` (counts in `MAX_ACCOUNTS = 6`); requires
+      only custom name, non-negative balance and colour; excluded from SMS routing and overdraft.
+- [x] Modular `payment_methods` table (`MIGRATION_11_12`, `12.json`) with 4 seeded defaults
+      (نقد، کارت‌به‌کارت، کارتخوان، انتقال بانکی), inline `+ روش جدید` chip in transaction forms,
+      Settings CRUD section, and `ON DELETE SET NULL` indexed `transactions.paymentMethodId`.
+- [x] SMS parser auto-detects clear payment methods (کارت‌به‌کارت، کارتخوان، انتقال بانکی);
+      cashbox accounts auto-default to «نقد».
+- [x] Filter chips + per-method totals in Transactions screen; badge on rows & detail view;
+      included in JSON backup/restore and CSV export.
+- [x] Display cutout `shortEdges` mode, translucent `AppTopBar`, fast fade+slide `NavHost`
+      transitions, and `distinctUntilChanged()` flows.
+
+## Phase 14 — Receipt attachment, ML Kit Document Scanner & offline OCR ✅ (fork, Room v13)
+
+- [x] Nullable `transactions.attachmentUri` (`MIGRATION_12_13`, `13.json`) and JSON backup support.
+- [x] `ReceiptStorage` saves compressed JPEGs directly into user-visible `Pictures/HesabYar/` via
+      `MediaStore` (no broad storage permission on Android 10+; `WRITE_EXTERNAL_STORAGE` maxSdk 28).
+- [x] Primary **ML Kit Document Scanner** (`play-services-mlkit-document-scanner:16.0.0`,
+      `SCANNER_MODE_FULL`) for edge detection, perspective crop, shadow removal and print-ready
+      enhancement, plus camera (`FileProvider`) and gallery fallbacks.
+- [x] 100% offline Persian + English OCR via **Tesseract 5 OpenMP** (`tesseract4android-openmp:4.1.1a`)
+      with bundled `tessdata_fast` `fas.traineddata` (422 KB) and `eng.traineddata` (4.0 MB).
+- [x] Pure-Kotlin `ReceiptOcrParser` (with `ReceiptOcrParserTest`) extracts amount, Jalali date,
+      tracking code and payment method hint; all **467 unit tests** green and `app-debug.apk` built.
+
+---
+
 ## Cross-cutting gates (every phase)
 
 - [x] `./gradlew testDebugUnitTest` and `assembleDebug` green.

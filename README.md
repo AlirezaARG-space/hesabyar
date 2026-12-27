@@ -6,21 +6,29 @@ HesabYar is a personal finance app for Iranian users that keeps your money data 
 own phone. It is Persian, RTL and Jalali by design, stores amounts in Rials (shows Toman), and
 works offline — no sign-up, no cloud sync, no ads or tracking.
 
-**Latest release:** [v1.12.0](https://github.com/AlirezaARG-space/hesabyar/releases/tag/v1.12.0) ·
-[Download APK](https://github.com/AlirezaARG-space/hesabyar/releases/latest) ·
+> **Official fork of:** [`AlirezaARG-space/hesabyar`](https://github.com/AlirezaARG-space/hesabyar) (full history and MIT license preserved)
+>
+> **Fork test APK download:** [`app-debug.apk`](https://github.com/QuantumEchoSystem/hesabyar-fork/raw/apk-test/app-debug.apk) (package `ir.hesabyar.app.debug` — installs side-by-side with the upstream app)
+
+**Latest upstream release:** [v1.12.0](https://github.com/AlirezaARG-space/hesabyar/releases/tag/v1.12.0) ·
 [Release history](RELEASES.md)
+
+## What's new in this fork
+
+- **Cash / cashbox accounts (`AccountType.CASH`):** add cashboxes with a custom name, non-negative balance and colour — no card, IBAN, account suffix or SMS sender required.
+- **Modular payment/receipt methods (`payment_methods`):** 4 built-in defaults (**نقد**, **کارت‌به‌کارت**, **کارتخوان**, **انتقال بانکی**) plus inline custom creation and full management under **Settings → روش‌های پرداخت و دریافت**. Includes automatic cash default for cashboxes, SMS auto-detection, chip filtering and totals in **Transactions**, and JSON backup / CSV export support.
+- **Receipt attachment & smart document scanner:** saves photos to the user-visible **`Pictures/HesabYar/`** folder (only the URI is stored in Room v13), with **ML Kit Document Scanner** (edge detection, perspective crop, shadow removal, print-ready enhancement) plus camera and gallery fallbacks.
+- **100% offline Persian & English OCR (`Tesseract 5 OpenMP`):** extracts amount, Jalali date, tracking code and payment method on-device with user confirmation.
+- **Modern display & performance polish:** `shortEdges` notch/punch-hole support, fast fade+slide navigation transitions, indexed `paymentMethodId`, and `distinctUntilChanged()` flows.
 
 ## Download and install
 
-1. Open the [latest release](https://github.com/AlirezaARG-space/hesabyar/releases/latest) and
-   download **`app-release.apk`** (recommended).
+1. For the upstream release, open [latest release](https://github.com/AlirezaARG-space/hesabyar/releases/latest) and download **`app-release.apk`**. To test this fork's new features, download [`app-debug.apk`](https://github.com/QuantumEchoSystem/hesabyar-fork/raw/apk-test/app-debug.apk).
 2. Open the downloaded file on your phone and allow installs from your browser/file manager if
-   Android asks. If the "Install anyway" button is missing, temporarily turn off Play Protect
-   scanning or install from a computer with `adb install -r app-release.apk`.
-3. `app-debug.apk` is only for phones that already have the debug version installed.
+   Android asks. If Play Protect warns, tap "More details → Install anyway", or install from a
+   computer with `adb install -r app-debug.apk`.
 
-The app needs Android 8.0 or newer. Updates are checked automatically when you open the app, and
-you can also tap «بررسی به‌روزرسانی» in Settings. Your data stays on your phone, so uninstalling
+The app needs Android 8.0 or newer. Your data stays on your phone, so uninstalling
 the app removes it — use the built-in backup first if you want to keep it.
 
 ## What you can do
