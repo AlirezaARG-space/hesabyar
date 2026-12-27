@@ -21,24 +21,88 @@ import java.util.Date
 import java.util.Locale
 
 /**
- * Saves receipt photos cleanly into the user-visible `Pictures/HesabYar/` directory via
- * [MediaStore] so they appear directly in the phone's gallery and file manager and survive app
- * uninstalls. No broad storage permission is required on Android 10+.
+ * Two-stage receipt photo storage:
+ * 1. [stageToCache] places incoming photos (scanner / camera / gallery) inside
+ *    `cacheDir/receipt_staging/` so testing or cancelling a transaction never pollutes the gallery.
+ * 2. [commitToPictures] moves the staged photo into the user-visible `Pictures/HesabYar/` folder
+ *    via [MediaStore] **only** when the transaction is actually saved.
  */
 object ReceiptStorage {
 
     private const val FOLDER_NAME = "HesabYar"
-    private const val MAX_IMAGE_SIDE = 1600
+    private const val CAMERA_DIR = "camera_receipts"
+    private const val STAGING_DIR = "receipt_staging"
+    private const val MAX_IMAGE_SIDE = 1800
     private const val JPEG_QUALITY = 85
 
     fun createTempCameraUri(context: Context): Uri {
-        val dir = File(context.cacheDir, "camera_receipts").apply { mkdirs() }
+        val dir = File(context.cacheDir, CAMERA_DIR).apply { mkdirs() }
         val file = File(dir, "receipt_${System.currentTimeMillis()}.jpg")
         return FileProvider.getUriForFile(
             context,
             "${context.packageName}.fileprovider",
             file,
         )
+    }
+
+    /** True when [uriString] still points to an uncommitted temp file in app cache. */
+    fun isStagedUri(context: Context, uriString: String?): Boolean {
+        if (uriString.isNullOrBlank()) return false
+        val authority = "${context.packageName}.fileprovider"
+        return uriString.startsWith("content://$authority/$STAGING_DIR/") ||
+            uriString.startsWith("content://$authority/$CAMERA_DIR/")
+    }
+
+    /** Copies and scales [sourceUri] into a temporary cache file without touching `Pictures/`. */
+    suspend fun stageToCache(context: Context, sourceUri: Uri): Uri? =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                val bitmap = decodeScaledBitmap(context, sourceUri, MAX_IMAGE_SIDE)
+                    ?: return@withContext null
+                try {
+                    val dir = File(context.cacheDir, STAGING_DIR).apply { mkdirs() }
+                    val file = File(dir, "staged_${System.currentTimeMillis()}.jpg")
+                    FileOutputStream(file).use { out ->
+                        bitmap.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, out)
+                    }
+                    // If source was a camera temp file, clean it up once staged.
+                    deleteStaged(context, sourceUri.toString())
+                    FileProvider.getUriForFile(
+                        context,
+                        "${context.packageName}.fileprovider",
+                        file,
+                    )
+                } finally {
+                    bitmap.recycle()
+                }
+            }.getOrNull()
+        }
+
+    /**
+     * Commits a staged receipt URI to `Pictures/HesabYar/` and deletes the cache copy.
+     * Already-committed URIs (e.g. when editing an existing transaction) are returned unchanged.
+     */
+    suspend fun commitToPictures(context: Context, uriString: String?): String? {
+        if (uriString.isNullOrBlank()) return null
+        if (!isStagedUri(context, uriString)) return uriString
+        val saved = saveToPictures(context, Uri.parse(uriString))
+        if (saved != null) {
+            deleteStaged(context, uriString)
+        }
+        return saved?.toString()
+    }
+
+    /** Deletes a staged temp file in `cacheDir` (safe no-op for committed MediaStore URIs). */
+    fun deleteStaged(context: Context, uriString: String?) {
+        if (!isStagedUri(context, uriString)) return
+        val uri = runCatching { Uri.parse(uriString) }.getOrNull() ?: return
+        val segments = uri.pathSegments
+        if (segments.size < 2) return
+        val dirName = segments[segments.size - 2]
+        val fileName = segments.last()
+        if (dirName != STAGING_DIR && dirName != CAMERA_DIR) return
+        val file = File(File(context.cacheDir, dirName), fileName)
+        runCatching { if (file.exists()) file.delete() }
     }
 
     suspend fun saveToPictures(context: Context, sourceUri: Uri): Uri? =

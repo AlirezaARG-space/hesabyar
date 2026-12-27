@@ -79,6 +79,22 @@ import ir.hesabyar.app.util.CardFormatter
 import ir.hesabyar.app.util.JalaliDate
 import ir.hesabyar.app.util.MoneyFormatter
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.material3.ModalBottomSheetProperties
+import androidx.compose.material3.SheetValue
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import kotlinx.coroutines.launch
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AddTransactionSheet(
@@ -87,23 +103,83 @@ fun AddTransactionSheet(
     onAddAccountRequested: () -> Unit,
     viewModel: AddTransactionViewModel = hiltViewModel(),
 ) {
+    val context = LocalContext.current
+    val density = LocalDensity.current
+    val scope = rememberCoroutineScope()
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    var allowDismiss by remember { mutableStateOf(false) }
+    val sheetState = rememberModalBottomSheetState(
+        skipPartiallyExpanded = true,
+        confirmValueChange = { target -> target != SheetValue.Hidden || allowDismiss },
+    )
     var showDatePicker by remember { mutableStateOf(false) }
+
+    fun requestClose() {
+        ir.hesabyar.app.data.receipt.ReceiptStorage.deleteStaged(context, state.attachmentUri)
+        allowDismiss = true
+        scope.launch {
+            runCatching { sheetState.hide() }
+            onDismiss()
+        }
+    }
 
     LaunchedEffect(Unit) {
         viewModel.reset()
     }
     LaunchedEffect(Unit) {
         viewModel.events.collect { event ->
-            if (event is AddTransactionEvent.Saved) onSaved()
+            if (event is AddTransactionEvent.Saved) {
+                allowDismiss = true
+                onSaved()
+            }
         }
     }
 
+    val dragThresholdPx = with(density) { 48.dp.toPx() }
+
     ModalBottomSheet(
-        onDismissRequest = onDismiss,
+        onDismissRequest = { requestClose() },
         sheetState = sheetState,
         containerColor = MaterialTheme.colorScheme.surface,
+        properties = ModalBottomSheetProperties(shouldDismissOnBackPress = true),
+        contentWindowInsets = { WindowInsets(0, 0, 0, 0) },
+        modifier = Modifier.windowInsetsPadding(
+            WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
+        ),
+        dragHandle = {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(34.dp)
+                    .pointerInput(state.attachmentUri) {
+                        var totalDrag = 0f
+                        detectVerticalDragGestures(
+                            onDragStart = { totalDrag = 0f },
+                            onDragEnd = {
+                                if (totalDrag >= dragThresholdPx) {
+                                    requestClose()
+                                }
+                                totalDrag = 0f
+                            },
+                            onDragCancel = { totalDrag = 0f },
+                            onVerticalDrag = { _, dragAmount ->
+                                if (dragAmount > 0f) {
+                                    totalDrag += dragAmount
+                                }
+                            },
+                        )
+                    },
+                contentAlignment = Alignment.Center,
+            ) {
+                Box(
+                    modifier = Modifier
+                        .width(40.dp)
+                        .height(4.dp)
+                        .clip(RoundedCornerShape(2.dp))
+                        .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)),
+                )
+            }
+        },
     ) {
         Column(
             modifier = Modifier
@@ -130,7 +206,7 @@ fun AddTransactionSheet(
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier.weight(1f),
                 )
-                IconButton(onClick = onDismiss) {
+                IconButton(onClick = { requestClose() }) {
                     Icon(Icons.Outlined.Close, contentDescription = "بستن")
                 }
             }
@@ -319,7 +395,7 @@ fun AddTransactionSheet(
             }
 
             Button(
-                onClick = viewModel::save,
+                onClick = { viewModel.save(context) },
                 enabled = !state.isSaving && state.accounts.isNotEmpty(),
                 modifier = Modifier
                     .fillMaxWidth()

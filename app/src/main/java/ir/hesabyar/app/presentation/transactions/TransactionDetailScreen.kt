@@ -807,13 +807,17 @@ private fun EditTransactionForm(
         onOcrResult = viewModel::applyOcrResult,
     )
 
+    val editContext = androidx.compose.ui.platform.LocalContext.current
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         OutlinedButton(
-            onClick = viewModel::cancelEdit,
+            onClick = {
+                ir.hesabyar.app.data.receipt.ReceiptStorage.deleteStaged(editContext, state.attachmentUri)
+                viewModel.cancelEdit()
+            },
             modifier = Modifier.weight(1f),
         ) { Text("انصراف") }
         Button(
-            onClick = viewModel::save,
+            onClick = { viewModel.save(editContext) },
             enabled = !state.isSaving,
             modifier = Modifier.weight(1f),
         ) {

@@ -27,6 +27,16 @@ class JalaliDateTest {
     }
 
     @Test
+    fun `leap years handle 1403 to 1408 five-year gap accurately`() {
+        val expectedLeap = setOf(1399, 1403, 1408, 1412)
+        for (year in 1398..1413) {
+            val isLeap = JalaliCalendar.isLeapYear(year)
+            assertEquals("year $year leap mismatch", year in expectedLeap, isLeap)
+            assertEquals(if (year in expectedLeap) 30 else 29, JalaliCalendar.daysInMonth(year, 12))
+        }
+    }
+
+    @Test
     fun `conversion round trips across a decade`() {
         var gregorian = LocalDate.of(2020, 1, 1)
         val end = LocalDate.of(2030, 12, 31)

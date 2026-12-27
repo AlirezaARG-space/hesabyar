@@ -356,7 +356,7 @@ class TransactionDetailViewModel @Inject constructor(
         _uiState.update { it.copy(note = value.take(120)) }
     }
 
-    fun save() {
+    fun save(context: android.content.Context? = null) {
         val state = _uiState.value
         val transaction = state.transaction ?: return
         if (state.isSaving) return
@@ -379,6 +379,16 @@ class TransactionDetailViewModel @Inject constructor(
         viewModelScope.launch {
             _uiState.update { it.copy(isSaving = true, error = null) }
             try {
+                val finalAttachmentUri = if (context != null && !state.attachmentUri.isNullOrBlank()) {
+                    val committed = ir.hesabyar.app.data.receipt.ReceiptStorage
+                        .commitToPictures(context, state.attachmentUri)
+                    if (committed == null) {
+                        error("ذخیره تصویر رسید در Pictures/HesabYar ناموفق بود.")
+                    }
+                    committed
+                } else {
+                    state.attachmentUri
+                }
                 updateTransaction(
                     transaction.id,
                     TransactionDraft(
@@ -390,13 +400,14 @@ class TransactionDetailViewModel @Inject constructor(
                         description = state.note,
                         targetAccountId = if (state.isTransfer) state.targetAccountId else null,
                         paymentMethodId = if (state.isTransfer) null else state.selectedPaymentMethodId,
-                        attachmentUri = state.attachmentUri,
+                        attachmentUri = finalAttachmentUri,
                     ),
                 )
-                _uiState.update { it.copy(isSaving = false, isEditing = false) }
+                _uiState.update { it.copy(isSaving = false, isEditing = false, attachmentUri = finalAttachmentUri) }
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (throwable: Throwable) {
+                ir.hesabyar.app.data.debug.AppLogStore.error("TxEdit", "Edit transaction failed", throwable)
                 _uiState.update {
                     it.copy(
                         isSaving = false,

@@ -258,7 +258,7 @@ class AddTransactionViewModel @Inject constructor(
         }
     }
 
-    fun save() {
+    fun save(context: android.content.Context? = null) {
         val state = _uiState.value
         if (state.isSaving) return
 
@@ -287,6 +287,17 @@ class AddTransactionViewModel @Inject constructor(
         viewModelScope.launch {
             _uiState.update { it.copy(isSaving = true, error = null) }
             try {
+                val finalAttachmentUri = if (context != null && !state.attachmentUri.isNullOrBlank()) {
+                    val committed = ir.hesabyar.app.data.receipt.ReceiptStorage
+                        .commitToPictures(context, state.attachmentUri)
+                    if (committed == null) {
+                        error("ذخیره تصویر رسید در Pictures/HesabYar ناموفق بود.")
+                    }
+                    ir.hesabyar.app.data.debug.AppLogStore.info("Receipt", "Committed on save: $committed")
+                    committed
+                } else {
+                    state.attachmentUri
+                }
                 addTransaction(
                     TransactionDraft(
                         accountId = accountId,
@@ -297,12 +308,13 @@ class AddTransactionViewModel @Inject constructor(
                         description = state.note,
                         targetAccountId = if (state.isTransfer) state.targetAccountId else null,
                         paymentMethodId = if (state.isTransfer) null else state.selectedPaymentMethodId,
-                        attachmentUri = state.attachmentUri,
+                        attachmentUri = finalAttachmentUri,
                     ),
                 )
-                _uiState.update { it.copy(isSaving = false) }
+                _uiState.update { it.copy(isSaving = false, attachmentUri = finalAttachmentUri) }
                 _events.emit(AddTransactionEvent.Saved)
             } catch (throwable: Throwable) {
+                ir.hesabyar.app.data.debug.AppLogStore.error("TxSave", "Add transaction failed", throwable)
                 _uiState.update {
                     it.copy(
                         isSaving = false,

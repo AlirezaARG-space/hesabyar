@@ -289,11 +289,17 @@ class BackupRepositoryImpl @Inject constructor(
                     AccountEntity(
                         id = account.id,
                         bankName = account.bankName,
-                        cardNumber = account.cardNumber?.takeIf { it.isNotBlank() },
-                        accountNumber = account.accountNumber,
-                        iban = account.iban,
+                        cardNumber = account.cardNumber
+                            ?.let { ir.hesabyar.app.util.PersianDigits.normalize(it).trim() }
+                            ?.takeIf { it.isNotBlank() },
+                        accountNumber = account.accountNumber
+                            ?.let { ir.hesabyar.app.util.PersianDigits.normalize(it).trim() },
+                        iban = account.iban
+                            ?.let { ir.hesabyar.app.util.PersianDigits.normalize(it).trim().uppercase() },
                         balanceRials = account.balanceRials,
-                        smsSenderIdsCsv = SmsSenderIds.format(account.smsSenderIds),
+                        smsSenderIdsCsv = SmsSenderIds.format(
+                            account.smsSenderIds.map { ir.hesabyar.app.util.PersianDigits.normalize(it) },
+                        ),
                         colorHex = account.colorHex,
                         isActive = account.isActive,
                         budgetTag = account.budgetTag,

@@ -98,17 +98,21 @@ fun ReceiptAttachmentSection(
         scope.launch {
             isSavingImage = true
             isError = false
-            statusMessage = "در حال ذخیره در Pictures/HesabYar…"
-            val saved = ReceiptStorage.saveToPictures(context, sourceUri)
+            statusMessage = "در حال آماده‌سازی موقت تصویر…"
+            val previous = attachmentUri
+            val staged = ReceiptStorage.stageToCache(context, sourceUri)
             isSavingImage = false
-            if (saved != null) {
-                ir.hesabyar.app.data.debug.AppLogStore.info("Receipt", "Saved receipt image: $saved")
-                onAttachmentChange(saved.toString())
-                statusMessage = "ذخیره شد در Pictures/HesabYar"
+            if (staged != null) {
+                if (previous != null && previous != staged.toString()) {
+                    ReceiptStorage.deleteStaged(context, previous)
+                }
+                ir.hesabyar.app.data.debug.AppLogStore.info("Receipt", "Staged receipt image: $staged")
+                onAttachmentChange(staged.toString())
+                statusMessage = "آمادهٔ ثبت (پس از ذخیرهٔ تراکنش در Pictures/HesabYar ذخیره می‌شود)"
             } else {
-                ir.hesabyar.app.data.debug.AppLogStore.error("Receipt", "Failed to save image from $sourceUri")
+                ir.hesabyar.app.data.debug.AppLogStore.error("Receipt", "Failed to stage image from $sourceUri")
                 isError = true
-                statusMessage = "ذخیره تصویر ناموفق بود."
+                statusMessage = "آماده‌سازی تصویر ناموفق بود."
             }
         }
     }
@@ -354,6 +358,7 @@ fun ReceiptAttachmentSection(
                     }
                     TextButton(
                         onClick = {
+                            ReceiptStorage.deleteStaged(context, attachmentUri)
                             onAttachmentChange(null)
                             lastOcrResult = null
                             statusMessage = null
