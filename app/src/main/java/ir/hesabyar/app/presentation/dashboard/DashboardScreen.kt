@@ -15,6 +15,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -113,6 +118,7 @@ fun DashboardScreen(
 
     Scaffold(
         containerColor = background,
+        contentWindowInsets = androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0),
         floatingActionButton = {
             ExtendedFloatingActionButton(
                 onClick = { showAddTransaction = true },
@@ -134,15 +140,26 @@ fun DashboardScreen(
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             item {
-                DashboardHeader(
-                    userName = state.userName,
-                    monthLabel = state.monthLabel,
-                    themeMode = state.themeMode,
-                    canGoNextMonth = state.canGoNextMonth,
-                    onPreviousMonth = viewModel::previousMonth,
-                    onNextMonth = viewModel::nextMonth,
-                    onCycleTheme = viewModel::cycleThemeMode,
-                )
+                androidx.compose.foundation.layout.Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .windowInsetsPadding(
+                            androidx.compose.foundation.layout.WindowInsets.safeDrawing.only(
+                                androidx.compose.foundation.layout.WindowInsetsSides.Top +
+                                    androidx.compose.foundation.layout.WindowInsetsSides.Horizontal,
+                            ),
+                        ),
+                ) {
+                    DashboardHeader(
+                        userName = state.userName,
+                        monthLabel = state.monthLabel,
+                        themeMode = state.themeMode,
+                        canGoNextMonth = state.canGoNextMonth,
+                        onPreviousMonth = viewModel::previousMonth,
+                        onNextMonth = viewModel::nextMonth,
+                        onCycleTheme = viewModel::cycleThemeMode,
+                    )
+                }
             }
 
             item {
