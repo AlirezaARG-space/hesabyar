@@ -32,7 +32,9 @@ object SmsAccountRouter {
     }
 
     fun route(parsed: ParsedTransaction, accounts: List<Account>): Result {
-        val active = accounts.filter { it.isActive }
+        val active = accounts.filter {
+            it.isActive && it.accountType != ir.hesabyar.app.domain.model.AccountType.CASH
+        }
         if (active.isEmpty()) return Result.NoAccounts
 
         val candidates = active.filter { account ->

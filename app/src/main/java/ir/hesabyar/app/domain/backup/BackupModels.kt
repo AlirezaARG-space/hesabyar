@@ -18,6 +18,7 @@ data class BackupData(
     val accountBudgets: List<BackupAccountBudget> = emptyList(),
     val bucketEntries: List<BackupBucketEntry> = emptyList(),
     val debts: List<BackupDebt> = emptyList(),
+    val paymentMethods: List<BackupPaymentMethod> = emptyList(),
 ) {
     companion object {
         /** Bump only when an older app can no longer read the new shape. */
@@ -92,6 +93,19 @@ data class BackupTransaction(
     /** Debt this expense is linked to as a repayment, plus the amount applied to its paid total. */
     val debtId: Long? = null,
     val debtAppliedRials: Long? = null,
+    /** Optional modular payment/receipt method ID (v12). */
+    val paymentMethodId: Long? = null,
+    /** Optional receipt photo content URI in `Pictures/HesabYar/` (v13). */
+    val attachmentUri: String? = null,
+)
+
+/** One modular payment/receipt method (e.g. نقد, کارت‌به‌کارت, کارتخوان, custom). */
+data class BackupPaymentMethod(
+    val id: Long,
+    val name: String,
+    val iconName: String = "payments",
+    val isDefault: Boolean = false,
+    val sortOrder: Int = 0,
 )
 
 /** One debt the user owes. [kind] is `BANK` or `PERSONAL`; continuous debts have no due date. */
@@ -126,10 +140,11 @@ data class BackupSummary(
     val accountBudgets: Int = 0,
     val bucketEntries: Int = 0,
     val debts: Int = 0,
+    val paymentMethods: Int = 0,
 ) {
     val total: Int
         get() = accounts + categories + transactions + savingsGoals + accountBudgets +
-            bucketEntries + debts
+            bucketEntries + debts + paymentMethods
 }
 
 class BackupFormatException(message: String, cause: Throwable? = null) : Exception(message, cause)

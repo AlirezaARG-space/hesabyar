@@ -6,6 +6,7 @@ import ir.hesabyar.app.data.local.entity.CategoryEntity
 import ir.hesabyar.app.data.local.entity.CryptoAssetEntity
 import ir.hesabyar.app.data.local.entity.CryptoWalletEntity
 import ir.hesabyar.app.data.local.entity.DebtEntity
+import ir.hesabyar.app.data.local.entity.PaymentMethodEntity
 import ir.hesabyar.app.data.local.entity.ReconciliationEntity
 import ir.hesabyar.app.data.local.entity.SavingsGoalEntity
 import ir.hesabyar.app.data.local.entity.SmsInboxEntity
@@ -17,6 +18,7 @@ import ir.hesabyar.app.domain.model.Category
 import ir.hesabyar.app.domain.model.CryptoAsset
 import ir.hesabyar.app.domain.model.CryptoWallet
 import ir.hesabyar.app.domain.model.Debt
+import ir.hesabyar.app.domain.model.PaymentMethod
 import ir.hesabyar.app.domain.model.Reconciliation
 import ir.hesabyar.app.domain.model.SavingsGoal
 import ir.hesabyar.app.domain.model.Transaction
@@ -69,6 +71,8 @@ fun TransactionEntity.toDomain(): Transaction = Transaction(
     balanceAfterRials = balanceAfterRials,
     debtId = debtId,
     debtAppliedRials = debtAppliedRials,
+    paymentMethodId = paymentMethodId,
+    attachmentUri = attachmentUri,
 )
 
 fun TransactionWithDetails.toDomain(): Transaction = transaction.toDomain().copy(
@@ -78,6 +82,7 @@ fun TransactionWithDetails.toDomain(): Transaction = transaction.toDomain().copy
     targetAccountLastFour = targetAccountLastFour,
     categoryName = categoryName,
     categoryIconName = categoryIconName,
+    paymentMethodName = paymentMethodName,
 )
 
 fun Transaction.toEntity(): TransactionEntity = TransactionEntity(
@@ -94,6 +99,24 @@ fun Transaction.toEntity(): TransactionEntity = TransactionEntity(
     balanceAfterRials = balanceAfterRials,
     debtId = debtId,
     debtAppliedRials = debtAppliedRials,
+    paymentMethodId = paymentMethodId,
+    attachmentUri = attachmentUri,
+)
+
+fun PaymentMethodEntity.toDomain(): PaymentMethod = PaymentMethod(
+    id = id,
+    name = name,
+    iconName = iconName,
+    isDefault = isDefault,
+    sortOrder = sortOrder,
+)
+
+fun PaymentMethod.toEntity(): PaymentMethodEntity = PaymentMethodEntity(
+    id = id,
+    name = name,
+    iconName = iconName,
+    isDefault = isDefault,
+    sortOrder = sortOrder,
 )
 
 fun CategoryEntity.toDomain(): Category = Category(

@@ -67,7 +67,49 @@ class SettingsViewModel @Inject constructor(
     private val backupRepository: BackupRepository,
     private val transactionRepository: TransactionRepository,
     private val appUpdateChecker: AppUpdateChecker,
+    private val paymentMethodRepository: ir.hesabyar.app.domain.repository.PaymentMethodRepository,
 ) : ViewModel() {
+
+    val paymentMethods: StateFlow<List<ir.hesabyar.app.domain.model.PaymentMethod>> =
+        paymentMethodRepository.observeAll()
+            .stateIn(
+                scope = viewModelScope,
+                started = SharingStarted.WhileSubscribed(5_000),
+                initialValue = emptyList(),
+            )
+
+    fun addPaymentMethod(name: String) {
+        viewModelScope.launch {
+            runCatching {
+                paymentMethodRepository.add(ir.hesabyar.app.domain.model.PaymentMethod(name = name))
+                messagesFlow.emit("روش پرداخت «$name» اضافه شد.")
+            }.onFailure { err ->
+                messagesFlow.emit(err.message ?: "افزودن روش پرداخت ناموفق بود.")
+            }
+        }
+    }
+
+    fun renamePaymentMethod(method: ir.hesabyar.app.domain.model.PaymentMethod, newName: String) {
+        viewModelScope.launch {
+            runCatching {
+                paymentMethodRepository.update(method.copy(name = newName))
+                messagesFlow.emit("نام روش پرداخت به‌روزرسانی شد.")
+            }.onFailure { err ->
+                messagesFlow.emit(err.message ?: "ویرایش روش پرداخت ناموفق بود.")
+            }
+        }
+    }
+
+    fun deletePaymentMethod(method: ir.hesabyar.app.domain.model.PaymentMethod) {
+        viewModelScope.launch {
+            runCatching {
+                paymentMethodRepository.delete(method.id)
+                messagesFlow.emit("روش پرداخت «${method.name}» حذف شد.")
+            }.onFailure { err ->
+                messagesFlow.emit(err.message ?: "حذف روش پرداخت ناموفق بود.")
+            }
+        }
+    }
 
     val updateState: StateFlow<UpdateUiState> = appUpdateChecker.state
 

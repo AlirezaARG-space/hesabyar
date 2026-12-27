@@ -175,6 +175,12 @@ fun TransactionDetailScreen(
 
                 else -> {
                     TransactionSummaryCard(transaction = transaction)
+                    val receiptUri = transaction.attachmentUri
+                    if (!receiptUri.isNullOrBlank()) {
+                        ir.hesabyar.app.presentation.components.ReceiptPreviewCard(
+                            attachmentUri = receiptUri,
+                        )
+                    }
                     if (transaction.type != TransactionType.INTERNAL_TRANSFER) {
                         QuickCategoryCard(
                             transaction = transaction,
@@ -370,6 +376,11 @@ private fun TransactionSummaryCard(transaction: Transaction) {
                     "دسته‌بندی",
                     transaction.categoryName ?: "بدون دسته‌بندی",
                     Icons.Outlined.Category,
+                )
+                DetailRow(
+                    "روش پرداخت",
+                    transaction.paymentMethodName ?: "نامشخص",
+                    ir.hesabyar.app.presentation.components.paymentMethodIcon(null),
                 )
             }
             DetailRow(
@@ -767,6 +778,12 @@ private fun EditTransactionForm(
                 }
             }
         }
+        ir.hesabyar.app.presentation.components.PaymentMethodSelector(
+            methods = state.paymentMethods,
+            selectedId = state.selectedPaymentMethodId,
+            onSelect = viewModel::onPaymentMethodSelected,
+            onAddCustom = viewModel::addPaymentMethod,
+        )
     }
 
     OutlinedButton(onClick = onPickDate, modifier = Modifier.fillMaxWidth()) {
@@ -782,6 +799,12 @@ private fun EditTransactionForm(
         label = { Text("توضیحات (اختیاری)") },
         singleLine = true,
         modifier = Modifier.fillMaxWidth(),
+    )
+
+    ir.hesabyar.app.presentation.components.ReceiptAttachmentSection(
+        attachmentUri = state.attachmentUri,
+        onAttachmentChange = viewModel::onAttachmentChange,
+        onOcrResult = viewModel::applyOcrResult,
     )
 
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

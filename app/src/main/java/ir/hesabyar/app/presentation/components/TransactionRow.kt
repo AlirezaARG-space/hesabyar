@@ -141,6 +141,13 @@ fun TransactionRow(
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
+                val pmName = transaction.paymentMethodName
+                if (!pmName.isNullOrBlank()) {
+                    PaymentMethodBadge(
+                        name = pmName,
+                        modifier = Modifier.padding(top = 3.dp),
+                    )
+                }
             }
             Spacer(Modifier.width(8.dp))
             Column(horizontalAlignment = Alignment.End) {

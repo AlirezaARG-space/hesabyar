@@ -11,6 +11,7 @@ import ir.hesabyar.app.data.notification.DebtReminderScheduler
 import ir.hesabyar.app.data.notification.TransactionAlertNotifier
 import ir.hesabyar.app.di.ApplicationScope
 import ir.hesabyar.app.domain.repository.CryptoRepository
+import ir.hesabyar.app.domain.repository.PaymentMethodRepository
 import ir.hesabyar.app.domain.repository.PreferencesRepository
 import ir.hesabyar.app.domain.usecase.SeedDefaultCategoriesUseCase
 import ir.hesabyar.app.util.JalaliDate
@@ -23,6 +24,9 @@ class HesabYarApp : Application() {
 
     @Inject
     lateinit var seedDefaultCategories: SeedDefaultCategoriesUseCase
+
+    @Inject
+    lateinit var paymentMethodRepository: PaymentMethodRepository
 
     @Inject
     lateinit var cryptoRepository: CryptoRepository
@@ -51,6 +55,8 @@ class HesabYarApp : Application() {
         applicationScope.launch {
             runCatching { seedDefaultCategories() }
                 .onFailure { Log.e(TAG, "Seeding default categories failed", it) }
+            runCatching { paymentMethodRepository.seedDefaults() }
+                .onFailure { Log.e(TAG, "Seeding default payment methods failed", it) }
             runCatching { cryptoRepository.seedDefaults() }
                 .onFailure { Log.e(TAG, "Seeding crypto catalogue failed", it) }
         }

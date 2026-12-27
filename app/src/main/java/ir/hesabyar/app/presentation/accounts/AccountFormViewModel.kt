@@ -180,8 +180,32 @@ class AccountFormViewModel @Inject constructor(
         }
     }
 
+    /** Custom display name for a cash/cashbox account (stored in `bankName`). */
+    fun onCashNameChange(value: String) {
+        _uiState.update {
+            it.copy(bankName = value.take(40), error = null)
+        }
+    }
+
+    fun onColorSelected(hex: String) {
+        _uiState.update { it.copy(colorHex = hex, error = null) }
+    }
+
     fun onAccountTypeChange(type: AccountType) {
-        _uiState.update { it.copy(accountType = type, error = null) }
+        _uiState.update { state ->
+            val switchingToCash = type == AccountType.CASH && state.accountType != AccountType.CASH
+            val switchingFromCash = type != AccountType.CASH && state.accountType == AccountType.CASH
+            state.copy(
+                accountType = type,
+                bankName = when {
+                    switchingToCash -> if (IranianBanks.byName(state.bankName.orEmpty()) != null) "" else state.bankName
+                    switchingFromCash && state.bankName != null && IranianBanks.byName(state.bankName) == null -> null
+                    else -> state.bankName
+                },
+                colorHex = if (switchingToCash) "#0F766E" else state.colorHex,
+                error = null,
+            )
+        }
     }
 
     fun onOverdraftLimitChange(value: String) {
@@ -275,38 +299,46 @@ class AccountFormViewModel @Inject constructor(
     fun save() {
         val state = _uiState.value
         if (state.isSaving) return
-        if (state.cardNumber.isBlank() && state.bankName.isNullOrBlank()) {
-            _uiState.update {
-                it.copy(error = "بانک را انتخاب کنید یا شماره کارت را وارد کنید.")
-            }
-            return
-        }
-        if (state.cardNumber.isNotEmpty() &&
-            (state.cardNumber.length != 16 || IranianBanks.detect(state.cardNumber) == null)
-        ) {
-            _uiState.update {
-                it.copy(error = "شماره کارت باید ۱۶ رقم و از بانک‌های پشتیبانی‌شده باشد.")
-            }
-            return
-        }
-        if (state.accountNumber.length != ACCOUNT_SUFFIX_DIGITS) {
-            _uiState.update {
-                it.copy(error = "۵ رقم آخر شماره حساب را کامل وارد کنید.")
-            }
-            return
-        }
-        if (SmsSenderIds.parse(state.smsSenderIdsInput).isEmpty()) {
-            _uiState.update {
-                it.copy(error = "حداقل یک شناسهٔ فرستندهٔ پیامک انتخاب کنید.")
-            }
-            return
-        }
-        if (state.accountType == AccountType.CURRENT) {
-            if (state.overdraftLimitInput.isNotBlank() &&
-                MoneyFormatter.parseToRials(state.overdraftLimitInput, state.amountUnit) == null
-            ) {
-                _uiState.update { it.copy(error = "سقف اضافه برداشت معتبر نیست.") }
+        val isCash = state.accountType == AccountType.CASH
+        if (isCash) {
+            if (state.bankName.isNullOrBlank()) {
+                _uiState.update { it.copy(error = "نام صندوق یا کیف نقد را وارد کنید.") }
                 return
+            }
+        } else {
+            if (state.cardNumber.isBlank() && state.bankName.isNullOrBlank()) {
+                _uiState.update {
+                    it.copy(error = "بانک را انتخاب کنید یا شماره کارت را وارد کنید.")
+                }
+                return
+            }
+            if (state.cardNumber.isNotEmpty() &&
+                (state.cardNumber.length != 16 || IranianBanks.detect(state.cardNumber) == null)
+            ) {
+                _uiState.update {
+                    it.copy(error = "شماره کارت باید ۱۶ رقم و از بانک‌های پشتیبانی‌شده باشد.")
+                }
+                return
+            }
+            if (state.accountNumber.length != ACCOUNT_SUFFIX_DIGITS) {
+                _uiState.update {
+                    it.copy(error = "۵ رقم آخر شماره حساب را کامل وارد کنید.")
+                }
+                return
+            }
+            if (SmsSenderIds.parse(state.smsSenderIdsInput).isEmpty()) {
+                _uiState.update {
+                    it.copy(error = "حداقل یک شناسهٔ فرستندهٔ پیامک انتخاب کنید.")
+                }
+                return
+            }
+            if (state.accountType == AccountType.CURRENT) {
+                if (state.overdraftLimitInput.isNotBlank() &&
+                    MoneyFormatter.parseToRials(state.overdraftLimitInput, state.amountUnit) == null
+                ) {
+                    _uiState.update { it.copy(error = "سقف اضافه برداشت معتبر نیست.") }
+                    return
+                }
             }
         }
 
@@ -326,11 +358,11 @@ class AccountFormViewModel @Inject constructor(
                     Account(
                         id = if (state.isEditing) accountId else 0L,
                         bankName = state.bankName.orEmpty(),
-                        cardNumber = state.cardNumber,
-                        accountNumber = state.accountNumber,
-                        iban = state.iban.ifBlank { null },
+                        cardNumber = if (isCash) "" else state.cardNumber,
+                        accountNumber = if (isCash) null else state.accountNumber,
+                        iban = if (isCash) null else state.iban.ifBlank { null },
                         balanceRials = balanceRials,
-                        smsSenderIds = SmsSenderIds.parse(state.smsSenderIdsInput),
+                        smsSenderIds = if (isCash) emptyList() else SmsSenderIds.parse(state.smsSenderIdsInput),
                         colorHex = state.colorHex,
                         isActive = state.isActive,
                         accountType = state.accountType,

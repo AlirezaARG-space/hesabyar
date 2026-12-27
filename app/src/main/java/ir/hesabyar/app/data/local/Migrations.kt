@@ -358,3 +358,105 @@ val MIGRATION_10_11 = object : Migration(10, 11) {
         db.execSQL("ALTER TABLE `accounts` ADD COLUMN `overdraftRateBps` INTEGER NOT NULL DEFAULT 2400")
     }
 }
+
+/**
+ * v11 -> v12: modular payment/receipt methods (`payment_methods`) and optional
+ * `transactions.paymentMethodId` foreign key (`ON DELETE SET NULL`).
+ *
+ * Also seeds the four built-in methods (نقد, کارت‌به‌کارت, کارتخوان, انتقال بانکی).
+ * Rebuilding `transactions` lets SQLite attach the foreign key constraint cleanly so Room's
+ * schema verification matches the entity definition.
+ */
+val MIGRATION_11_12 = object : Migration(11, 12) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS `payment_methods` (
+                `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                `name` TEXT NOT NULL,
+                `iconName` TEXT NOT NULL,
+                `isDefault` INTEGER NOT NULL,
+                `sortOrder` INTEGER NOT NULL
+            )
+            """.trimIndent(),
+        )
+        db.execSQL(
+            "CREATE UNIQUE INDEX IF NOT EXISTS `index_payment_methods_name` " +
+                "ON `payment_methods` (`name`)",
+        )
+        db.execSQL(
+            "INSERT OR IGNORE INTO `payment_methods` (`name`, `iconName`, `isDefault`, `sortOrder`) " +
+                "VALUES ('نقد', 'cash', 1, 0), " +
+                "('کارت‌به‌کارت', 'card_to_card', 1, 1), " +
+                "('کارتخوان', 'pos', 1, 2), " +
+                "('انتقال بانکی', 'bank_transfer', 1, 3)",
+        )
+
+        db.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS `transactions_new` (
+                `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                `accountId` INTEGER NOT NULL,
+                `targetAccountId` INTEGER,
+                `type` TEXT NOT NULL,
+                `amountRials` INTEGER NOT NULL,
+                `categoryId` INTEGER,
+                `timestamp` INTEGER NOT NULL,
+                `description` TEXT,
+                `rawSmsHash` TEXT,
+                `isManual` INTEGER NOT NULL,
+                `balanceAfterRials` INTEGER,
+                `debtId` INTEGER,
+                `debtAppliedRials` INTEGER,
+                `paymentMethodId` INTEGER,
+                FOREIGN KEY(`accountId`) REFERENCES `accounts`(`id`)
+                    ON UPDATE NO ACTION ON DELETE CASCADE,
+                FOREIGN KEY(`targetAccountId`) REFERENCES `accounts`(`id`)
+                    ON UPDATE NO ACTION ON DELETE SET NULL,
+                FOREIGN KEY(`categoryId`) REFERENCES `categories`(`id`)
+                    ON UPDATE NO ACTION ON DELETE SET NULL,
+                FOREIGN KEY(`paymentMethodId`) REFERENCES `payment_methods`(`id`)
+                    ON UPDATE NO ACTION ON DELETE SET NULL
+            )
+            """.trimIndent(),
+        )
+        db.execSQL(
+            "INSERT INTO `transactions_new` (`id`, `accountId`, `targetAccountId`, `type`, " +
+                "`amountRials`, `categoryId`, `timestamp`, `description`, `rawSmsHash`, `isManual`, " +
+                "`balanceAfterRials`, `debtId`, `debtAppliedRials`, `paymentMethodId`) " +
+                "SELECT `id`, `accountId`, `targetAccountId`, `type`, `amountRials`, `categoryId`, " +
+                "`timestamp`, `description`, `rawSmsHash`, `isManual`, `balanceAfterRials`, " +
+                "`debtId`, `debtAppliedRials`, NULL FROM `transactions`",
+        )
+        db.execSQL("DROP TABLE `transactions`")
+        db.execSQL("ALTER TABLE `transactions_new` RENAME TO `transactions`")
+        db.execSQL(
+            "CREATE INDEX IF NOT EXISTS `index_transactions_accountId` ON `transactions` (`accountId`)",
+        )
+        db.execSQL(
+            "CREATE INDEX IF NOT EXISTS `index_transactions_targetAccountId` ON `transactions` (`targetAccountId`)",
+        )
+        db.execSQL(
+            "CREATE INDEX IF NOT EXISTS `index_transactions_categoryId` ON `transactions` (`categoryId`)",
+        )
+        db.execSQL(
+            "CREATE INDEX IF NOT EXISTS `index_transactions_paymentMethodId` ON `transactions` (`paymentMethodId`)",
+        )
+        db.execSQL(
+            "CREATE INDEX IF NOT EXISTS `index_transactions_timestamp` ON `transactions` (`timestamp`)",
+        )
+        db.execSQL(
+            "CREATE UNIQUE INDEX IF NOT EXISTS `index_transactions_rawSmsHash` ON `transactions` (`rawSmsHash`)",
+        )
+    }
+}
+
+/**
+ * v12 -> v13: optional receipt image attachment stored as a MediaStore content URI pointing to
+ * `Pictures/HesabYar/`. Only the URI lives in Room so the database stays fast and small.
+ */
+val MIGRATION_12_13 = object : Migration(12, 13) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE `transactions` ADD COLUMN `attachmentUri` TEXT")
+    }
+}

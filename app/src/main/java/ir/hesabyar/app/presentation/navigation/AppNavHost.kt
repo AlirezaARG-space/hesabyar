@@ -205,6 +205,50 @@ fun AppNavHost(
             navController = navController,
             startDestination = AppDestination.Dashboard.route,
             modifier = Modifier.padding(innerPadding),
+            enterTransition = {
+                androidx.compose.animation.fadeIn(
+                    animationSpec = androidx.compose.animation.core.tween(
+                        durationMillis = 180,
+                        easing = androidx.compose.animation.core.FastOutSlowInEasing,
+                    ),
+                ) + androidx.compose.animation.slideInHorizontally(
+                    animationSpec = androidx.compose.animation.core.tween(
+                        durationMillis = 200,
+                        easing = androidx.compose.animation.core.FastOutSlowInEasing,
+                    ),
+                    initialOffsetX = { fullWidth -> fullWidth / 14 },
+                )
+            },
+            exitTransition = {
+                androidx.compose.animation.fadeOut(
+                    animationSpec = androidx.compose.animation.core.tween(
+                        durationMillis = 140,
+                        easing = androidx.compose.animation.core.FastOutSlowInEasing,
+                    ),
+                )
+            },
+            popEnterTransition = {
+                androidx.compose.animation.fadeIn(
+                    animationSpec = androidx.compose.animation.core.tween(
+                        durationMillis = 180,
+                        easing = androidx.compose.animation.core.FastOutSlowInEasing,
+                    ),
+                ) + androidx.compose.animation.slideInHorizontally(
+                    animationSpec = androidx.compose.animation.core.tween(
+                        durationMillis = 200,
+                        easing = androidx.compose.animation.core.FastOutSlowInEasing,
+                    ),
+                    initialOffsetX = { fullWidth -> -fullWidth / 14 },
+                )
+            },
+            popExitTransition = {
+                androidx.compose.animation.fadeOut(
+                    animationSpec = androidx.compose.animation.core.tween(
+                        durationMillis = 140,
+                        easing = androidx.compose.animation.core.FastOutSlowInEasing,
+                    ),
+                )
+            },
         ) {
             composable(AppDestination.Dashboard.route) {
                 DashboardScreen(

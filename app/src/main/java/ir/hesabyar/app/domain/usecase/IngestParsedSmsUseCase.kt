@@ -7,6 +7,7 @@ import ir.hesabyar.app.domain.model.TransactionType
 import ir.hesabyar.app.domain.model.UnassignedSms
 import ir.hesabyar.app.domain.repository.AccountRepository
 import ir.hesabyar.app.domain.repository.DebtLinkRepository
+import ir.hesabyar.app.domain.repository.PaymentMethodRepository
 import ir.hesabyar.app.domain.repository.PreferencesRepository
 import ir.hesabyar.app.domain.repository.ReconciliationRepository
 import ir.hesabyar.app.domain.repository.SmsInboxRepository
@@ -52,6 +53,7 @@ class IngestParsedSmsUseCase @Inject constructor(
     private val smsInboxRepository: SmsInboxRepository,
     private val reconciliationRepository: ReconciliationRepository,
     private val preferencesRepository: PreferencesRepository,
+    private val paymentMethodRepository: PaymentMethodRepository? = null,
 ) {
 
     suspend operator fun invoke(
@@ -91,6 +93,9 @@ class IngestParsedSmsUseCase @Inject constructor(
         accountId: Long,
     ): SmsIngestResult {
         val type = resolveType(parsed, accountId)
+        val paymentMethodId = parsed.paymentMethodHint?.let { hint ->
+            runCatching { paymentMethodRepository?.getByName(hint)?.id }.getOrNull()
+        }
         val transactionId = transactionRepository.add(
             Transaction(
                 accountId = accountId,
@@ -101,6 +106,7 @@ class IngestParsedSmsUseCase @Inject constructor(
                 rawSmsHash = parsed.hash,
                 isManual = false,
                 balanceAfterRials = parsed.balanceRials,
+                paymentMethodId = paymentMethodId,
             ),
         )
         if (transactionId == -1L) {

@@ -9,6 +9,7 @@ import ir.hesabyar.app.data.local.dao.BucketEntryDao
 import ir.hesabyar.app.data.local.dao.CategoryDao
 import ir.hesabyar.app.data.local.dao.CryptoDao
 import ir.hesabyar.app.data.local.dao.DebtDao
+import ir.hesabyar.app.data.local.dao.PaymentMethodDao
 import ir.hesabyar.app.data.local.dao.ReconciliationDao
 import ir.hesabyar.app.data.local.dao.SavingsGoalDao
 import ir.hesabyar.app.data.local.dao.SmsInboxDao
@@ -20,6 +21,7 @@ import ir.hesabyar.app.data.local.entity.CategoryEntity
 import ir.hesabyar.app.data.local.entity.CryptoAssetEntity
 import ir.hesabyar.app.data.local.entity.CryptoWalletEntity
 import ir.hesabyar.app.data.local.entity.DebtEntity
+import ir.hesabyar.app.data.local.entity.PaymentMethodEntity
 import ir.hesabyar.app.data.local.entity.ReconciliationEntity
 import ir.hesabyar.app.data.local.entity.SavingsGoalEntity
 import ir.hesabyar.app.data.local.entity.SmsInboxEntity
@@ -38,8 +40,9 @@ import ir.hesabyar.app.data.local.entity.TransactionEntity
         CryptoWalletEntity::class,
         BucketEntryEntity::class,
         DebtEntity::class,
+        PaymentMethodEntity::class,
     ],
-    version = 11,
+    version = 13,
     exportSchema = true,
 )
 @TypeConverters(Converters::class)
@@ -50,6 +53,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun categoryDao(): CategoryDao
     abstract fun bucketEntryDao(): BucketEntryDao
     abstract fun debtDao(): DebtDao
+    abstract fun paymentMethodDao(): PaymentMethodDao
     abstract fun savingsGoalDao(): SavingsGoalDao
     abstract fun smsInboxDao(): SmsInboxDao
     abstract fun reconciliationDao(): ReconciliationDao

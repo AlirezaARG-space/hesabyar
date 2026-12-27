@@ -28,4 +28,6 @@ data class ParsedTransaction(
      * can be cross-checked against the bank's reported balance during ingest.
      */
     val signProvided: Boolean = false,
+    /** Optional canonical payment method name inferred from SMS wording (e.g. کارت‌به‌کارت, کارتخوان). */
+    val paymentMethodHint: String? = null,
 )

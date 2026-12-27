@@ -85,7 +85,7 @@ object OverdraftPolicy {
     fun violationMessage(account: Account, projectedBalanceRials: Long): String? {
         if (projectedBalanceRials >= 0L) return null
         return when (account.accountType) {
-            AccountType.SHORT_TERM, AccountType.QARZ_AL_HASANEH ->
+            AccountType.SHORT_TERM, AccountType.QARZ_AL_HASANEH, AccountType.CASH ->
                 "این حساب «${account.accountType.labelFa}» است و امکان اضافه برداشت ندارد؛ موجودی کافی نیست."
             AccountType.CURRENT ->
                 when {

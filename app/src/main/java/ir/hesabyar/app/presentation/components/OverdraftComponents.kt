@@ -52,6 +52,7 @@ import androidx.compose.ui.unit.dp
 import ir.hesabyar.app.domain.credit.OverdraftPolicy
 import ir.hesabyar.app.domain.credit.OverdraftSimulationInput
 import ir.hesabyar.app.domain.credit.OverdraftSimulationResult
+import androidx.compose.material.icons.outlined.Payments
 import ir.hesabyar.app.domain.credit.OverdraftSimulator
 import ir.hesabyar.app.domain.model.AccountType
 import ir.hesabyar.app.presentation.theme.AppAccents
@@ -69,12 +70,14 @@ fun AccountType.icon(): ImageVector = when (this) {
     AccountType.CURRENT -> Icons.Outlined.AccountBalance
     AccountType.SHORT_TERM -> Icons.Outlined.Savings
     AccountType.QARZ_AL_HASANEH -> Icons.Outlined.VolunteerActivism
+    AccountType.CASH -> Icons.Outlined.Payments
 }
 
 fun AccountType.accent(): Color = when (this) {
     AccountType.CURRENT -> AppAccents.Blue
     AccountType.SHORT_TERM -> AppAccents.Emerald
     AccountType.QARZ_AL_HASANEH -> AppAccents.Teal
+    AccountType.CASH -> AppAccents.Emerald
 }
 
 /**

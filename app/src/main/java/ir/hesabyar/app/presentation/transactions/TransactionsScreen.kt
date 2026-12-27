@@ -40,6 +40,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -59,9 +60,11 @@ import ir.hesabyar.app.presentation.components.IconTile
 import ir.hesabyar.app.presentation.components.TransactionDayHeader
 import ir.hesabyar.app.presentation.components.TransactionRow
 import ir.hesabyar.app.presentation.components.cardLabel
+import ir.hesabyar.app.presentation.components.paymentMethodIcon
 import ir.hesabyar.app.presentation.theme.AppAccents
 import ir.hesabyar.app.presentation.theme.expenseColor
 import ir.hesabyar.app.presentation.theme.incomeColor
+import ir.hesabyar.app.presentation.theme.privateDigits
 import ir.hesabyar.app.presentation.theme.privateMoney
 import ir.hesabyar.app.util.AmountUnit
 import ir.hesabyar.app.util.PersianDigits
@@ -273,6 +276,51 @@ fun TransactionsScreen(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
                     )
+                }
+            }
+
+            if (state.paymentMethods.isNotEmpty()) {
+                item(key = "pm_filter_row") {
+                    val totalsById = remember(state.paymentMethodTotals) {
+                        state.paymentMethodTotals.associateBy { it.id }
+                    }
+                    LazyRow(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 6.dp, bottom = 4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        contentPadding = PaddingValues(horizontal = 2.dp),
+                    ) {
+                        item(key = "pm_all") {
+                            FilterChip(
+                                selected = state.selectedPaymentMethodId == null,
+                                onClick = { viewModel.setPaymentMethod(null) },
+                                label = { Text("همه روش‌ها") },
+                            )
+                        }
+                        items(state.paymentMethods, key = { "pm_${it.id}" }) { method ->
+                            val methodTotal = totalsById[method.id]
+                            val label = if (methodTotal != null && methodTotal.totalRials > 0L) {
+                                "${method.name} • ${
+                                    privateDigits(methodTotal.totalRials, state.amountUnit)
+                                }"
+                            } else {
+                                method.name
+                            }
+                            FilterChip(
+                                selected = state.selectedPaymentMethodId == method.id,
+                                onClick = { viewModel.setPaymentMethod(method.id) },
+                                leadingIcon = {
+                                    Icon(
+                                        imageVector = paymentMethodIcon(method.iconName),
+                                        contentDescription = null,
+                                        modifier = Modifier.size(16.dp),
+                                    )
+                                },
+                                label = { Text(label) },
+                            )
+                        }
+                    }
                 }
             }
 

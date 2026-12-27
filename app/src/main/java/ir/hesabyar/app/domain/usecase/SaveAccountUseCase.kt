@@ -21,6 +21,36 @@ class SaveAccountUseCase @Inject constructor(
     private val accountRepository: AccountRepository,
 ) {
     suspend operator fun invoke(account: Account): Long {
+        if (account.accountType == AccountType.CASH) {
+            val name = account.bankName.trim()
+            if (name.isEmpty()) {
+                throw AccountValidationException("نام صندوق یا کیف نقد را وارد کنید.")
+            }
+            if (account.balanceRials < 0L) {
+                throw AccountValidationException("موجودی صندوق نقد نمی‌تواند منفی باشد.")
+            }
+            val color = account.colorHex.trim().takeIf { it.startsWith("#") && it.length == 7 }
+                ?: DEFAULT_CASH_COLOR_HEX
+            val normalized = account.copy(
+                bankName = name,
+                cardNumber = "",
+                accountNumber = null,
+                iban = null,
+                smsSenderIds = emptyList(),
+                colorHex = color,
+                balanceRials = account.balanceRials,
+                accountType = AccountType.CASH,
+                overdraftLimitRials = 0L,
+                overdraftRateBps = DEFAULT_OVERDRAFT_RATE_BPS,
+            )
+            return if (normalized.id == 0L) {
+                accountRepository.addAccount(normalized)
+            } else {
+                accountRepository.updateAccount(normalized)
+                normalized.id
+            }
+        }
+
         val digits = PersianDigits.normalize(account.cardNumber).filter { it.isDigit() }
         val bank = if (digits.isEmpty()) {
             // Card-less bank accounts: the bank must be chosen explicitly from the catalogue.
@@ -115,5 +145,6 @@ class SaveAccountUseCase @Inject constructor(
 
     private companion object {
         const val ACCOUNT_SUFFIX_DIGITS = 5
+        const val DEFAULT_CASH_COLOR_HEX = "#0F766E"
     }
 }

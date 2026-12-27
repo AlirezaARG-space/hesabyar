@@ -28,6 +28,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.AccountBalanceWallet
 import androidx.compose.material.icons.outlined.Backup
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.ChevronLeft
@@ -151,6 +152,7 @@ fun SettingsScreen(
     val debtNotificationsEnabled by viewModel.debtNotificationsEnabled.collectAsStateWithLifecycle()
     val updateState by viewModel.updateState.collectAsStateWithLifecycle()
     val backupState by viewModel.backupState.collectAsStateWithLifecycle()
+    val paymentMethods by viewModel.paymentMethods.collectAsStateWithLifecycle()
 
     val snackbarHostState = remember { SnackbarHostState() }
     var senderToAttach by remember { mutableStateOf<String?>(null) }
@@ -436,6 +438,38 @@ fun SettingsScreen(
                                     createCsvLauncher.launch("hesabyar-transactions-$todayStamp.csv")
                                 },
                                 embedded = true,
+                            )
+                        }
+                    }
+
+                    HorizontalDivider(color = dividerColor)
+
+                    // 4.5 Modular payment/receipt methods.
+                    SettingsExpandableRow(
+                        icon = Icons.Outlined.AccountBalanceWallet,
+                        accent = AppAccents.Teal,
+                        title = "روش‌های پرداخت و دریافت",
+                        subtitle = "${PersianDigits.toPersian(paymentMethods.size)} روش فعال",
+                        expanded = expandedSection == "payment_methods",
+                        onClick = {
+                            expandedSection =
+                                if (expandedSection == "payment_methods") null else "payment_methods"
+                        },
+                    )
+                    if (expandedSection == "payment_methods") {
+                        HorizontalDivider(color = dividerColor)
+                        Column(
+                            modifier = Modifier.padding(
+                                start = 12.dp,
+                                end = 12.dp,
+                                bottom = 12.dp,
+                            ),
+                        ) {
+                            PaymentMethodsSettingsSection(
+                                methods = paymentMethods,
+                                onAdd = viewModel::addPaymentMethod,
+                                onRename = viewModel::renamePaymentMethod,
+                                onDelete = viewModel::deletePaymentMethod,
                             )
                         }
                     }

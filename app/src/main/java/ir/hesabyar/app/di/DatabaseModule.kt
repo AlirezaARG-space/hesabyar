@@ -18,12 +18,15 @@ import ir.hesabyar.app.data.local.MIGRATION_7_8
 import ir.hesabyar.app.data.local.MIGRATION_8_9
 import ir.hesabyar.app.data.local.MIGRATION_9_10
 import ir.hesabyar.app.data.local.MIGRATION_10_11
+import ir.hesabyar.app.data.local.MIGRATION_11_12
+import ir.hesabyar.app.data.local.MIGRATION_12_13
 import ir.hesabyar.app.data.local.dao.AccountBudgetDao
 import ir.hesabyar.app.data.local.dao.AccountDao
 import ir.hesabyar.app.data.local.dao.BucketEntryDao
 import ir.hesabyar.app.data.local.dao.CategoryDao
 import ir.hesabyar.app.data.local.dao.CryptoDao
 import ir.hesabyar.app.data.local.dao.DebtDao
+import ir.hesabyar.app.data.local.dao.PaymentMethodDao
 import ir.hesabyar.app.data.local.dao.ReconciliationDao
 import ir.hesabyar.app.data.local.dao.SavingsGoalDao
 import ir.hesabyar.app.data.local.dao.SmsInboxDao
@@ -47,8 +50,10 @@ object DatabaseModule {
                 MIGRATION_6_7,
                 MIGRATION_7_8,
                 MIGRATION_8_9,
-        MIGRATION_9_10,
-        MIGRATION_10_11,
+                MIGRATION_9_10,
+                MIGRATION_10_11,
+                MIGRATION_11_12,
+                MIGRATION_12_13,
             )
             .build()
 
@@ -64,6 +69,10 @@ object DatabaseModule {
 
     @Provides
     fun provideCategoryDao(database: AppDatabase): CategoryDao = database.categoryDao()
+
+    @Provides
+    fun providePaymentMethodDao(database: AppDatabase): PaymentMethodDao =
+        database.paymentMethodDao()
 
     @Provides
     fun provideBucketEntryDao(database: AppDatabase): BucketEntryDao = database.bucketEntryDao()

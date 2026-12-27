@@ -19,6 +19,10 @@ data class TransactionDraft(
     val description: String? = null,
     /** Destination account, only for [TransactionType.INTERNAL_TRANSFER]. */
     val targetAccountId: Long? = null,
+    /** Optional modular payment/receipt method (only for income/expense). */
+    val paymentMethodId: Long? = null,
+    /** Optional receipt photo content URI in `Pictures/HesabYar/` (v13). */
+    val attachmentUri: String? = null,
 )
 
 @Singleton
@@ -48,6 +52,12 @@ class AddTransactionUseCase @Inject constructor(
                 timestamp = draft.timestamp,
                 description = resolved.description,
                 isManual = true,
+                paymentMethodId = if (draft.type == TransactionType.INTERNAL_TRANSFER) {
+                    null
+                } else {
+                    draft.paymentMethodId
+                },
+                attachmentUri = draft.attachmentUri?.takeIf { it.isNotBlank() },
             ),
         )
     }

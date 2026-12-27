@@ -26,11 +26,13 @@ interface TransactionDao {
                ta.bankName AS targetAccountName,
                COALESCE(NULLIF(substr(ta.cardNumber, -4), ''), substr(ta.accountNumber, -4)) AS targetAccountLastFour,
                c.name AS categoryName,
-               c.iconName AS categoryIconName
+               c.iconName AS categoryIconName,
+               pm.name AS paymentMethodName
         FROM transactions t
         LEFT JOIN accounts a ON a.id = t.accountId
         LEFT JOIN accounts ta ON ta.id = t.targetAccountId
         LEFT JOIN categories c ON c.id = t.categoryId
+        LEFT JOIN payment_methods pm ON pm.id = t.paymentMethodId
         ORDER BY t.timestamp DESC
         """,
     )
@@ -44,11 +46,13 @@ interface TransactionDao {
                ta.bankName AS targetAccountName,
                COALESCE(NULLIF(substr(ta.cardNumber, -4), ''), substr(ta.accountNumber, -4)) AS targetAccountLastFour,
                c.name AS categoryName,
-               c.iconName AS categoryIconName
+               c.iconName AS categoryIconName,
+               pm.name AS paymentMethodName
         FROM transactions t
         LEFT JOIN accounts a ON a.id = t.accountId
         LEFT JOIN accounts ta ON ta.id = t.targetAccountId
         LEFT JOIN categories c ON c.id = t.categoryId
+        LEFT JOIN payment_methods pm ON pm.id = t.paymentMethodId
         ORDER BY t.timestamp DESC
         LIMIT :limit
         """,
@@ -63,11 +67,13 @@ interface TransactionDao {
                ta.bankName AS targetAccountName,
                COALESCE(NULLIF(substr(ta.cardNumber, -4), ''), substr(ta.accountNumber, -4)) AS targetAccountLastFour,
                c.name AS categoryName,
-               c.iconName AS categoryIconName
+               c.iconName AS categoryIconName,
+               pm.name AS paymentMethodName
         FROM transactions t
         LEFT JOIN accounts a ON a.id = t.accountId
         LEFT JOIN accounts ta ON ta.id = t.targetAccountId
         LEFT JOIN categories c ON c.id = t.categoryId
+        LEFT JOIN payment_methods pm ON pm.id = t.paymentMethodId
         WHERE t.accountId = :accountId
         ORDER BY t.timestamp DESC
         """,
@@ -82,11 +88,13 @@ interface TransactionDao {
                ta.bankName AS targetAccountName,
                COALESCE(NULLIF(substr(ta.cardNumber, -4), ''), substr(ta.accountNumber, -4)) AS targetAccountLastFour,
                c.name AS categoryName,
-               c.iconName AS categoryIconName
+               c.iconName AS categoryIconName,
+               pm.name AS paymentMethodName
         FROM transactions t
         LEFT JOIN accounts a ON a.id = t.accountId
         LEFT JOIN accounts ta ON ta.id = t.targetAccountId
         LEFT JOIN categories c ON c.id = t.categoryId
+        LEFT JOIN payment_methods pm ON pm.id = t.paymentMethodId
         WHERE t.timestamp BETWEEN :fromTimestamp AND :toTimestamp
         ORDER BY t.timestamp DESC
         """,
@@ -117,11 +125,13 @@ interface TransactionDao {
                ta.bankName AS targetAccountName,
                COALESCE(NULLIF(substr(ta.cardNumber, -4), ''), substr(ta.accountNumber, -4)) AS targetAccountLastFour,
                c.name AS categoryName,
-               c.iconName AS categoryIconName
+               c.iconName AS categoryIconName,
+               pm.name AS paymentMethodName
         FROM transactions t
         LEFT JOIN accounts a ON a.id = t.accountId
         LEFT JOIN accounts ta ON ta.id = t.targetAccountId
         LEFT JOIN categories c ON c.id = t.categoryId
+        LEFT JOIN payment_methods pm ON pm.id = t.paymentMethodId
         WHERE t.id = :id
         """,
     )
@@ -155,11 +165,13 @@ interface TransactionDao {
                ta.bankName AS targetAccountName,
                COALESCE(NULLIF(substr(ta.cardNumber, -4), ''), substr(ta.accountNumber, -4)) AS targetAccountLastFour,
                c.name AS categoryName,
-               c.iconName AS categoryIconName
+               c.iconName AS categoryIconName,
+               pm.name AS paymentMethodName
         FROM transactions t
         LEFT JOIN accounts a ON a.id = t.accountId
         LEFT JOIN accounts ta ON ta.id = t.targetAccountId
         LEFT JOIN categories c ON c.id = t.categoryId
+        LEFT JOIN payment_methods pm ON pm.id = t.paymentMethodId
         ORDER BY t.timestamp ASC
         """,
     )

@@ -36,6 +36,7 @@ fun shortBankName(bankName: String): String =
  * five-digit account suffix (or IBAN tail) instead of printing an empty mask.
  */
 fun Account.maskedCardOrAccount(): String = when {
+    accountType == ir.hesabyar.app.domain.model.AccountType.CASH -> "صندوق نقد"
     cardNumber.isNotBlank() -> CardFormatter.mask(cardNumber)
     !accountNumber.isNullOrBlank() ->
         "حساب ${PersianDigits.toPersian(accountNumber.takeLast(5))}"

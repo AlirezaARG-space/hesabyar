@@ -272,6 +272,12 @@ fun AddTransactionSheet(
                         }
                     }
                 }
+                ir.hesabyar.app.presentation.components.PaymentMethodSelector(
+                    methods = state.paymentMethods,
+                    selectedId = state.selectedPaymentMethodId,
+                    onSelect = viewModel::onPaymentMethodSelected,
+                    onAddCustom = viewModel::addPaymentMethod,
+                )
             }
 
             OutlinedButton(
@@ -296,6 +302,12 @@ fun AddTransactionSheet(
                 singleLine = true,
                 shape = MaterialTheme.shapes.medium,
                 modifier = Modifier.fillMaxWidth(),
+            )
+
+            ir.hesabyar.app.presentation.components.ReceiptAttachmentSection(
+                attachmentUri = state.attachmentUri,
+                onAttachmentChange = viewModel::onAttachmentChange,
+                onOcrResult = viewModel::applyOcrResult,
             )
 
             state.error?.let { error ->
