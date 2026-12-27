@@ -29,6 +29,7 @@ class RootViewModel @Inject constructor(
     val appLockEnabled: StateFlow<Boolean> = preferencesRepository.appLockEnabled
     val userName: StateFlow<String> = preferencesRepository.userName
     val onboardingCompleted: StateFlow<Boolean> = preferencesRepository.onboardingCompleted
+    val debugLogsEnabled: StateFlow<Boolean> = preferencesRepository.debugLogsEnabled
 
     val updateState: StateFlow<UpdateUiState> = appUpdateChecker.state
 

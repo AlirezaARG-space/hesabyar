@@ -84,11 +84,16 @@ interface PreferencesRepository {
     /** Debt due-date reminders. */
     val debtNotificationsEnabled: StateFlow<Boolean>
 
+    /** Shows a floating in-app log viewer button for troubleshooting. Default off. */
+    val debugLogsEnabled: StateFlow<Boolean>
+
     fun setTransactionAlertsEnabled(enabled: Boolean)
 
     fun setBudgetNotificationsEnabled(enabled: Boolean)
 
     fun setDebtNotificationsEnabled(enabled: Boolean)
+
+    fun setDebugLogsEnabled(enabled: Boolean)
 
     fun setIncomeProfile(type: IncomeType?, monthlyIncomeRials: Long)
 

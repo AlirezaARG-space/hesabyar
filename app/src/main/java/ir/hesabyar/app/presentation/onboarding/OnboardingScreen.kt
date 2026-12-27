@@ -1,5 +1,6 @@
 package ir.hesabyar.app.presentation.onboarding
 
+import ir.hesabyar.app.presentation.accounts.CashColorPicker
 import ir.hesabyar.app.presentation.theme.appTextFieldColors
 import android.Manifest
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -179,6 +180,8 @@ fun OnboardingScreen(
                     hasSmsPermission = hasSmsPermission,
                     onCardNumberChange = viewModel::onCardNumberChange,
                     onBankSelected = viewModel::onBankSelected,
+                    onCashNameChange = viewModel::onCashNameChange,
+                    onColorSelected = viewModel::onColorSelected,
                     onAccountTypeChange = viewModel::onAccountTypeChange,
                     onOverdraftLimitChange = viewModel::onOverdraftLimitChange,
                     onApplySuggestion = viewModel::applySuggestedOverdraftLimit,
@@ -188,7 +191,7 @@ fun OnboardingScreen(
                     onRefreshCandidates = viewModel::refreshSenderCandidates,
                     onSyncChange = viewModel::onSyncSmsChange,
                     onSave = {
-                        if (!state.syncSms) {
+                        if (!state.syncSms || state.accountType == AccountType.CASH) {
                             viewModel.saveFirstAccount(syncSms = false)
                         } else if (context.hasSmsPermissions()) {
                             viewModel.saveFirstAccount(syncSms = true)
@@ -584,6 +587,8 @@ private fun FirstAccountStep(
     hasSmsPermission: Boolean,
     onCardNumberChange: (String) -> Unit,
     onBankSelected: (BankInfo) -> Unit,
+    onCashNameChange: (String) -> Unit,
+    onColorSelected: (String) -> Unit,
     onAccountTypeChange: (AccountType) -> Unit,
     onOverdraftLimitChange: (String) -> Unit,
     onApplySuggestion: () -> Unit,
@@ -603,25 +608,30 @@ private fun FirstAccountStep(
         return
     }
 
+    val isCash = state.accountType == AccountType.CASH
     val detectedFromCard = remember(state.cardNumber) { IranianBanks.detect(state.cardNumber) }
     val selectedBankName = state.bankName
     val hasValidCard = state.cardNumber.length == 16 && detectedFromCard != null
     var showBankPicker by remember { mutableStateOf(false) }
 
     StepHeader(
-        icon = Icons.Outlined.CreditCard,
-        title = "اولین حساب",
-        body = "حساب بانکی اصلی‌تان را اضافه کنید. با وارد کردن ۶ رقم اول کارت، بانک خودکار تشخیص داده " +
-            "می‌شود؛ اگر حساب کارت بانکی ندارد، بانک را از فهرست انتخاب کنید. ثبت شناسهٔ فرستندهٔ " +
-            "پیامک برای ثبت خودکار تراکنش‌ها الزامی است.",
+        icon = if (isCash) Icons.Outlined.Payments else Icons.Outlined.CreditCard,
+        title = "اولین حساب یا صندوق",
+        body = if (isCash) {
+            "صندوق یا کیف پول نقدتان را بسازید. فقط نام و (اختیاری) موجودی فعلی را وارد کنید."
+        } else {
+            "حساب بانکی اصلی‌تان را اضافه کنید. با وارد کردن ۶ رقم اول کارت، بانک خودکار تشخیص داده " +
+                "می‌شود؛ اگر حساب کارت بانکی ندارد، بانک را از فهرست انتخاب کنید. ثبت شناسهٔ فرستندهٔ " +
+                "پیامک برای ثبت خودکار تراکنش‌ها الزامی است."
+        },
     )
 
-    if (selectedBankName != null) {
+    if (!selectedBankName.isNullOrBlank()) {
         BankCard(
             account = Account(
                 bankName = selectedBankName,
-                cardNumber = state.cardNumber,
-                accountNumber = state.accountSuffix.ifBlank { null },
+                cardNumber = if (isCash) "" else state.cardNumber,
+                accountNumber = if (isCash) null else state.accountSuffix.ifBlank { null },
                 balanceRials = MoneyFormatter.parseToRials(state.balanceInput, state.amountUnit) ?: 0L,
                 colorHex = state.colorHex,
                 accountType = state.accountType,
@@ -647,115 +657,135 @@ private fun FirstAccountStep(
                 verticalArrangement = Arrangement.Center,
             ) {
                 Icon(
-                    imageVector = Icons.Outlined.CreditCard,
+                    imageVector = if (isCash) Icons.Outlined.Payments else Icons.Outlined.CreditCard,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    text = "پیش‌نمایش کارت",
+                    text = if (isCash) "پیش‌نمایش صندوق نقد" else "پیش‌نمایش کارت",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }
     }
-    if (selectedBankName != null) {
+    if (!selectedBankName.isNullOrBlank()) {
         Spacer(Modifier.height(8.dp))
         BankBadge(bankName = selectedBankName, colorHex = state.colorHex)
     }
     Spacer(Modifier.height(16.dp))
 
-    OutlinedTextField(
-        colors = appTextFieldColors(),
-        value = state.cardNumber,
-        onValueChange = onCardNumberChange,
-        label = { Text("شماره کارت") },
-        placeholder = { Text("XXXX - XXXX - XXXX - XXXX") },
-        leadingIcon = {
-            if (selectedBankName != null) {
-                BankLogo(
-                    bankName = selectedBankName,
-                    colorHex = state.colorHex,
-                    size = 28.dp,
-                )
-            } else {
-                Icon(Icons.Outlined.CreditCard, contentDescription = null)
-            }
-        },
-        visualTransformation = CardNumberVisualTransformation(),
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-        singleLine = true,
-        isError = state.cardNumber.length == 16 && detectedFromCard == null,
-        supportingText = {
-            Text(
-                when {
-                    state.cardNumber.isEmpty() ->
-                        "اگر حساب کارت بانکی ندارد، خالی بگذارید و بانک را انتخاب کنید."
-                    detectedFromCard != null -> detectedFromCard.nameFa
-                    state.cardNumber.length == 16 ->
-                        "شماره کارت ۱۶ رقمی یکی از بانک‌های پشتیبانی‌شده را وارد کنید."
-                    else -> "با وارد کردن ۶ رقم اول، بانک خودکار تشخیص داده می‌شود."
-                },
-            )
-        },
-        modifier = Modifier.fillMaxWidth(),
-    )
-
-    BankPickerField(
-        bankName = selectedBankName,
-        colorHex = state.colorHex,
-        enabled = !hasValidCard,
-        supportingText = if (hasValidCard) {
-            "بانک از روی شماره کارت تشخیص داده شد."
-        } else {
-            "برای حساب‌هایی که کارت بانکی ندارند، بانک را از این فهرست انتخاب کنید."
-        },
-        onClick = { showBankPicker = true },
-        modifier = Modifier.padding(top = 10.dp),
-    )
-    Spacer(Modifier.height(14.dp))
-
     AccountTypeSelector(
         selected = state.accountType,
         onSelect = onAccountTypeChange,
     )
+    Spacer(Modifier.height(14.dp))
 
-    if (state.accountType == AccountType.CURRENT) {
-        Spacer(Modifier.height(12.dp))
-        OverdraftFields(
-            limitInput = state.overdraftLimitInput,
-            onLimitChange = onOverdraftLimitChange,
-            suggestionRials = state.suggestedOverdraftLimitRials,
-            suggestionFactorFa = state.suggestionFactorFa,
-            onApplySuggestion = onApplySuggestion,
-            onOpenSimulator = null,
-            currentBalanceRials = MoneyFormatter.parseToRials(state.balanceInput, state.amountUnit) ?: 0L,
-            unit = state.amountUnit,
+    if (isCash) {
+        OutlinedTextField(
+            colors = appTextFieldColors(),
+            value = state.bankName.orEmpty(),
+            onValueChange = onCashNameChange,
+            label = { Text("نام صندوق یا کیف نقد") },
+            placeholder = { Text("مثلاً صندوق مغازه، کیف پول") },
+            leadingIcon = { Icon(Icons.Outlined.Payments, contentDescription = null) },
+            singleLine = true,
+            supportingText = { Text("بدون نیاز به شماره کارت، شبا یا پیامک بانکی.") },
+            modifier = Modifier.fillMaxWidth(),
         )
-    }
-    Spacer(Modifier.height(12.dp))
-
-    OutlinedTextField(
-        colors = appTextFieldColors(),
-        value = state.accountSuffix,
-        onValueChange = onSuffixChange,
-        label = { Text("۵ رقم آخر شماره حساب") },
-        singleLine = true,
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-        isError = state.accountSuffix.isNotEmpty() && state.accountSuffix.length != 5,
-        supportingText = {
-            Text(
-                if (state.accountSuffix.isNotEmpty() && state.accountSuffix.length != 5) {
-                    "شماره حساب باید ۵ رقم باشد."
+        Spacer(Modifier.height(10.dp))
+        CashColorPicker(
+            selectedHex = state.colorHex,
+            onSelect = onColorSelected,
+        )
+        Spacer(Modifier.height(12.dp))
+    } else {
+        OutlinedTextField(
+            colors = appTextFieldColors(),
+            value = state.cardNumber,
+            onValueChange = onCardNumberChange,
+            label = { Text("شماره کارت") },
+            placeholder = { Text("XXXX - XXXX - XXXX - XXXX") },
+            leadingIcon = {
+                if (selectedBankName != null) {
+                    BankLogo(
+                        bankName = selectedBankName,
+                        colorHex = state.colorHex,
+                        size = 28.dp,
+                    )
                 } else {
-                    "همان ۵ رقمی که در پیامک بانک بعد از «شماره حساب» می‌آید."
-                },
+                    Icon(Icons.Outlined.CreditCard, contentDescription = null)
+                }
+            },
+            visualTransformation = CardNumberVisualTransformation(),
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            singleLine = true,
+            isError = state.cardNumber.length == 16 && detectedFromCard == null,
+            supportingText = {
+                Text(
+                    when {
+                        state.cardNumber.isEmpty() ->
+                            "اگر حساب کارت بانکی ندارد، خالی بگذارید و بانک را انتخاب کنید."
+                        detectedFromCard != null -> detectedFromCard.nameFa
+                        state.cardNumber.length == 16 ->
+                            "شماره کارت ۱۶ رقمی یکی از بانک‌های پشتیبانی‌شده را وارد کنید."
+                        else -> "با وارد کردن ۶ رقم اول، بانک خودکار تشخیص داده می‌شود."
+                    },
+                )
+            },
+            modifier = Modifier.fillMaxWidth(),
+        )
+
+        BankPickerField(
+            bankName = selectedBankName,
+            colorHex = state.colorHex,
+            enabled = !hasValidCard,
+            supportingText = if (hasValidCard) {
+                "بانک از روی شماره کارت تشخیص داده شد."
+            } else {
+                "برای حساب‌هایی که کارت بانکی ندارند، بانک را از این فهرست انتخاب کنید."
+            },
+            onClick = { showBankPicker = true },
+            modifier = Modifier.padding(top = 10.dp),
+        )
+
+        if (state.accountType == AccountType.CURRENT) {
+            Spacer(Modifier.height(12.dp))
+            OverdraftFields(
+                limitInput = state.overdraftLimitInput,
+                onLimitChange = onOverdraftLimitChange,
+                suggestionRials = state.suggestedOverdraftLimitRials,
+                suggestionFactorFa = state.suggestionFactorFa,
+                onApplySuggestion = onApplySuggestion,
+                onOpenSimulator = null,
+                currentBalanceRials = MoneyFormatter.parseToRials(state.balanceInput, state.amountUnit) ?: 0L,
+                unit = state.amountUnit,
             )
-        },
-        modifier = Modifier.fillMaxWidth(),
-    )
-    Spacer(Modifier.height(10.dp))
+        }
+        Spacer(Modifier.height(12.dp))
+
+        OutlinedTextField(
+            colors = appTextFieldColors(),
+            value = state.accountSuffix,
+            onValueChange = onSuffixChange,
+            label = { Text("۵ رقم آخر شماره حساب") },
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            isError = state.accountSuffix.isNotEmpty() && state.accountSuffix.length != 5,
+            supportingText = {
+                Text(
+                    if (state.accountSuffix.isNotEmpty() && state.accountSuffix.length != 5) {
+                        "شماره حساب باید ۵ رقم باشد."
+                    } else {
+                        "همان ۵ رقمی که در پیامک بانک بعد از «شماره حساب» می‌آید."
+                    },
+                )
+            },
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Spacer(Modifier.height(10.dp))
+    }
 
     OutlinedTextField(
         colors = appTextFieldColors(),
@@ -777,41 +807,43 @@ private fun FirstAccountStep(
         modifier = Modifier.fillMaxWidth(),
     )
 
-    Spacer(Modifier.height(10.dp))
+    if (!isCash) {
+        Spacer(Modifier.height(10.dp))
 
-    SmsSenderSelector(
-        selectedInput = state.smsSenderIdsInput,
-        onInputChange = onSmsSenderIdsChange,
-        candidates = state.senderCandidates,
-        candidatesLoaded = state.candidatesLoaded,
-        isLoadingCandidates = state.isLoadingCandidates,
-        onLoadCandidates = onRefreshCandidates,
-    )
+        SmsSenderSelector(
+            selectedInput = state.smsSenderIdsInput,
+            onInputChange = onSmsSenderIdsChange,
+            candidates = state.senderCandidates,
+            candidatesLoaded = state.candidatesLoaded,
+            isLoadingCandidates = state.isLoadingCandidates,
+            onLoadCandidates = onRefreshCandidates,
+        )
 
-    Spacer(Modifier.height(12.dp))
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = "همگام‌سازی پیامک‌های قبلی",
-                style = MaterialTheme.typography.titleSmall,
-            )
-            Text(
-                text = if (hasSmsPermission) {
-                    "پیامک‌های بانکی موجود در گوشی یک‌بار بررسی و ثبت می‌شوند."
-                } else {
-                    "برای این کار یک‌بار اجازهٔ خواندن پیامک لازم است. رد کردن آن ثبت دستی را محدود نمی‌کند."
-                },
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+        Spacer(Modifier.height(12.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "همگام‌سازی پیامک‌های قبلی",
+                    style = MaterialTheme.typography.titleSmall,
+                )
+                Text(
+                    text = if (hasSmsPermission) {
+                        "پیامک‌های بانکی موجود در گوشی یک‌بار بررسی و ثبت می‌شوند."
+                    } else {
+                        "برای این کار یک‌بار اجازهٔ خواندن پیامک لازم است. رد کردن آن ثبت دستی را محدود نمی‌کند."
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Switch(
+                checked = state.syncSms,
+                onCheckedChange = onSyncChange,
             )
         }
-        Switch(
-            checked = state.syncSms,
-            onCheckedChange = onSyncChange,
-        )
     }
 
     state.error?.let {
@@ -839,7 +871,11 @@ private fun FirstAccountStep(
             )
         } else {
             Text(
-                text = if (state.syncSms) "ثبت حساب و همگام‌سازی" else "ثبت حساب و ادامه",
+                text = when {
+                    isCash -> "ثبت صندوق و ادامه"
+                    state.syncSms -> "ثبت حساب و همگام‌سازی"
+                    else -> "ثبت حساب و ادامه"
+                },
                 fontWeight = FontWeight.SemiBold,
             )
         }

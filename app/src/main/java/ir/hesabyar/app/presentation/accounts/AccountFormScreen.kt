@@ -477,7 +477,7 @@ private val CASH_COLOR_SWATCHES = listOf(
 )
 
 @Composable
-private fun CashColorPicker(
+internal fun CashColorPicker(
     selectedHex: String,
     onSelect: (String) -> Unit,
 ) {

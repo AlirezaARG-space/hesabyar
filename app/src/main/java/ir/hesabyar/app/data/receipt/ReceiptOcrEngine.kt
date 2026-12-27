@@ -8,7 +8,9 @@ import android.graphics.ColorMatrix
 import android.graphics.ColorMatrixColorFilter
 import android.graphics.Paint
 import android.net.Uri
+import android.os.SystemClock
 import com.googlecode.tesseract.android.TessBaseAPI
+import ir.hesabyar.app.data.debug.AppLogStore
 import ir.hesabyar.app.domain.ocr.ReceiptOcrParser
 import ir.hesabyar.app.domain.ocr.ReceiptOcrResult
 import kotlinx.coroutines.Dispatchers
@@ -21,18 +23,24 @@ import java.io.FileOutputStream
 /**
  * 100% offline, on-device Persian + English OCR powered by Tesseract 5 (OpenMP).
  *
- * Tuned for Iranian POS thermal receipts:
- * - Uses gentle grayscale + white border padding (aggressive contrast clips thin Persian dots/zeroes).
- * - Automatically detects the common **inverted black amount bar** (white text on black background
- *   such as `مبلغ (ریال): ۵۷۰,۰۰۰`) in the bottom half of the receipt, inverts it to black-on-white,
- *   upscales + pads it, and runs a focused single-line pass so Tesseract can actually read it.
+ * High-compatibility multi-pass pipeline for both **digital transfer screenshots** and **paper/POS
+ * receipts**:
+ * 1. Main pass: `fas+eng` with `PSM_AUTO` on gentle grayscale + white border (handles both
+ *    multi-column digital screenshots and single-column receipts).
+ * 2. Inverted dark-bar pass: detects white-on-black total amount bars common on Iranian POS slips,
+ *    inverts + upscales + pads them, and runs a focused single-line pass.
+ * 3. Sparse fallback pass: if pass 1 recovered very little text (< 25 chars), runs a lightly
+ *    contrast-boosted pass with `PSM_SPARSE_TEXT` so faded/noisy receipts still dump usable text.
  */
 object ReceiptOcrEngine {
 
+    private const val TAG = "OCR"
     private const val TESSDATA_DIR = "tessdata"
     private const val LANGS_MAIN = "fas+eng"
     private const val LANG_AMOUNT = "fas"
     private const val PADDING_PX = 24
+    private const val MAX_IMAGE_SIDE = 1800
+    private const val SPARSE_THRESHOLD_CHARS = 25
     private val MODEL_FILES = listOf("fas.traineddata", "eng.traineddata")
     private val mutex = Mutex()
 
@@ -40,39 +48,75 @@ object ReceiptOcrEngine {
         withContext(Dispatchers.Default) {
             runCatching {
                 mutex.withLock {
+                    val startedAt = SystemClock.elapsedRealtime()
                     val dataPath = ensureModelsCopied(context)
-                    val source = ReceiptStorage.loadBitmap(context, imageUri.toString(), maxSide = 1600)
-                        ?: error("تصویر رسید خوانده نشد.")
+                    val source = ReceiptStorage.loadBitmap(
+                        context,
+                        imageUri.toString(),
+                        maxSide = MAX_IMAGE_SIDE,
+                    ) ?: error("تصویر رسید خوانده نشد.")
+
+                    AppLogStore.info(TAG, "Start ${source.width}x${source.height} uri=$imageUri")
                     val gray = toGrayscale(source)
                     val padded = addWhiteBorder(gray, PADDING_PX)
                     val darkBar = extractInvertedDarkBar(gray)
+                    var boosted: Bitmap? = null
 
                     val tess = TessBaseAPI()
                     try {
                         val ok = tess.init(dataPath, LANGS_MAIN, TessBaseAPI.OEM_LSTM_ONLY)
                         if (!ok) error("موتور OCR فارسی آماده نشد.")
-                        tess.pageSegMode = TessBaseAPI.PageSegMode.PSM_SINGLE_BLOCK
+                        tess.pageSegMode = TessBaseAPI.PageSegMode.PSM_AUTO
                         tess.setImage(padded)
-                        val mainText = tess.utF8Text.orEmpty()
+                        val mainText = tess.utF8Text.orEmpty().trim()
 
-                        val combinedText = if (darkBar != null) {
+                        val parts = mutableListOf<String>()
+                        if (mainText.isNotEmpty()) parts.add(mainText)
+
+                        // Fallback for faded / scattered / noisy paper receipts
+                        if (mainText.length < SPARSE_THRESHOLD_CHARS) {
+                            boosted = addWhiteBorder(boostContrast(gray), PADDING_PX)
+                            tess.pageSegMode = TessBaseAPI.PageSegMode.PSM_SPARSE_TEXT
+                            tess.setImage(boosted)
+                            val fallbackText = tess.utF8Text.orEmpty().trim()
+                            if (fallbackText.isNotEmpty() && fallbackText != mainText) {
+                                parts.add(fallbackText)
+                                AppLogStore.info(TAG, "Sparse fallback recovered ${fallbackText.length} chars")
+                            }
+                        }
+
+                        if (darkBar != null) {
                             tess.init(dataPath, LANG_AMOUNT, TessBaseAPI.OEM_LSTM_ONLY)
                             tess.pageSegMode = TessBaseAPI.PageSegMode.PSM_SINGLE_LINE
                             tess.setImage(darkBar)
                             val barText = tess.utF8Text.orEmpty().trim()
-                            if (barText.isNotEmpty()) "$mainText\nمبلغ: $barText" else mainText
-                        } else {
-                            mainText
+                            if (barText.isNotEmpty()) {
+                                parts.add("مبلغ: $barText")
+                                AppLogStore.info(TAG, "Dark bar pass: $barText")
+                            }
                         }
-                        ReceiptOcrParser.parse(combinedText)
+
+                        val combined = parts.joinToString("\n")
+                        val parsed = ReceiptOcrParser.parse(combined)
+                        val elapsedMs = SystemClock.elapsedRealtime() - startedAt
+                        AppLogStore.info(
+                            TAG,
+                            "Done in ${elapsedMs}ms | chars=${parsed.rawText.length} | " +
+                                "amount=${parsed.amountRials} | date=${parsed.date} | " +
+                                "track=${parsed.trackingCode}",
+                        )
+                        parsed
                     } finally {
                         tess.recycle()
+                        boosted?.recycle()
                         darkBar?.recycle()
                         if (padded !== gray) padded.recycle()
                         if (gray !== source) gray.recycle()
                         source.recycle()
                     }
                 }
+            }.onFailure { err ->
+                AppLogStore.error(TAG, "OCR failed", err)
             }
         }
 
@@ -91,7 +135,7 @@ object ReceiptOcrEngine {
         return baseDir.absolutePath
     }
 
-    /** Gentle grayscale conversion preserving Persian diacritics/dots on scanned receipts. */
+    /** Gentle grayscale conversion preserving Persian diacritics/dots on scanned & digital receipts. */
     private fun toGrayscale(source: Bitmap): Bitmap {
         val out = Bitmap.createBitmap(source.width, source.height, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(out)
@@ -101,6 +145,28 @@ object ReceiptOcrEngine {
             isFilterBitmap = true
         }
         canvas.drawBitmap(source, 0f, 0f, paint)
+        return out
+    }
+
+    /** Mild contrast stretch used only when the primary pass returns very little text. */
+    private fun boostContrast(gray: Bitmap): Bitmap {
+        val out = Bitmap.createBitmap(gray.width, gray.height, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(out)
+        val contrast = 1.45f
+        val translate = -0.5f * contrast * 255f + 128f
+        val matrix = ColorMatrix(
+            floatArrayOf(
+                contrast, 0f, 0f, 0f, translate,
+                0f, contrast, 0f, 0f, translate,
+                0f, 0f, contrast, 0f, translate,
+                0f, 0f, 0f, 1f, 0f,
+            ),
+        )
+        val paint = Paint().apply {
+            colorFilter = ColorMatrixColorFilter(matrix)
+            isFilterBitmap = true
+        }
+        canvas.drawBitmap(gray, 0f, 0f, paint)
         return out
     }
 

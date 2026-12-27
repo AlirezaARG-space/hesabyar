@@ -144,6 +144,8 @@ class SettingsViewModel @Inject constructor(
 
     val debtNotificationsEnabled: StateFlow<Boolean> = preferencesRepository.debtNotificationsEnabled
 
+    val debugLogsEnabled: StateFlow<Boolean> = preferencesRepository.debugLogsEnabled
+
     fun setTransactionAlertsEnabled(enabled: Boolean) {
         preferencesRepository.setTransactionAlertsEnabled(enabled)
     }
@@ -154,6 +156,14 @@ class SettingsViewModel @Inject constructor(
 
     fun setDebtNotificationsEnabled(enabled: Boolean) {
         preferencesRepository.setDebtNotificationsEnabled(enabled)
+    }
+
+    fun setDebugLogsEnabled(enabled: Boolean) {
+        preferencesRepository.setDebugLogsEnabled(enabled)
+        ir.hesabyar.app.data.debug.AppLogStore.info(
+            "Settings",
+            if (enabled) "Debug log overlay enabled" else "Debug log overlay disabled",
+        )
     }
 
     /** Saves the employment/income style used to suggest a جاری overdraft ceiling. */

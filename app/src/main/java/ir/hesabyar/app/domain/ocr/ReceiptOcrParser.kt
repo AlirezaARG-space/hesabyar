@@ -9,17 +9,35 @@ data class ReceiptOcrResult(
     val rawText: String,
     val amountRials: Long? = null,
     val date: JalaliDate? = null,
+    val time: String? = null,
     val trackingCode: String? = null,
+    val referenceCode: String? = null,
+    val cardMasked: String? = null,
+    val terminalId: String? = null,
+    val merchantName: String? = null,
     val paymentMethodHint: String? = null,
     val suggestedNote: String? = null,
-)
+) {
+    /** Structured key/value pairs extracted via Regex, ready for read-only copyable UI rows. */
+    fun toCopyableFields(): List<Pair<String, String>> = buildList {
+        amountRials?.let { add("مبلغ (ریال)" to "%,d".format(it)) }
+        date?.let { add("تاریخ" to "${it.year}/${"%02d".format(it.month)}/${"%02d".format(it.day)}") }
+        time?.let { add("ساعت" to it) }
+        trackingCode?.let { add("کد پیگیری" to it) }
+        referenceCode?.let { add("شماره مرجع" to it) }
+        cardMasked?.let { add("شماره کارت" to it) }
+        terminalId?.let { add("کد پایانه" to it) }
+        merchantName?.let { add("پذیرنده / فروشگاه" to it) }
+        paymentMethodHint?.let { add("روش پرداخت تشخیص‌داده‌شده" to it) }
+    }
+}
 
 /**
- * Pure-Kotlin extractor for Iranian POS slips, transfer screenshots and printed receipts.
+ * Pure-Kotlin extractor for Iranian POS slips, digital transfer screenshots and printed receipts.
  *
  * Reuses [SmsTextNormalizer] so Persian/Arabic digits, Yeh/Kaf variants and separators behave
- * identically to the SMS engine. Every field is optional; the UI always lets the user review and
- * edit the values before saving.
+ * identically to the SMS engine. Every field is optional; the UI shows both structured copyable
+ * fields and the full unstructured OCR text dump.
  */
 object ReceiptOcrParser {
 
@@ -32,15 +50,26 @@ object ReceiptOcrParser {
 
         val amountRials = extractAmountRials(normalized, lines)
         val date = extractJalaliDate(normalized)
+        val time = extractTime(normalized)
         val trackingCode = extractTrackingCode(normalized)
+        val referenceCode = extractReferenceCode(normalized, trackingCode)
+        val cardMasked = extractCardMasked(normalized)
+        val terminalId = extractTerminalId(normalized)
+        val merchantName = extractMerchantName(lines)
         val paymentMethodHint = detectPaymentMethod(normalized)
         val suggestedNote = trackingCode?.let { "کد پیگیری: $it" }
+            ?: referenceCode?.let { "شماره مرجع: $it" }
 
         return ReceiptOcrResult(
             rawText = normalized,
             amountRials = amountRials,
             date = date,
+            time = time,
             trackingCode = trackingCode,
+            referenceCode = referenceCode,
+            cardMasked = cardMasked,
+            terminalId = terminalId,
+            merchantName = merchantName,
             paymentMethodHint = paymentMethodHint,
             suggestedNote = suggestedNote,
         )
@@ -110,9 +139,50 @@ object ReceiptOcrParser {
         return null
     }
 
+    private fun extractTime(text: String): String? {
+        val match = TIME_PATTERN.find(text) ?: return null
+        val hh = match.groupValues[1].toIntOrNull() ?: return null
+        val mm = match.groupValues[2].toIntOrNull() ?: return null
+        val ss = match.groupValues[3].takeIf { it.isNotEmpty() }?.toIntOrNull()
+        if (hh !in 0..23 || mm !in 0..59) return null
+        if (ss != null && ss !in 0..59) return null
+        return if (ss != null) {
+            "%02d:%02d:%02d".format(hh, mm, ss)
+        } else {
+            "%02d:%02d".format(hh, mm)
+        }
+    }
+
     private fun extractTrackingCode(text: String): String? {
         val match = TRACKING_CODE.find(text) ?: return null
         return match.groupValues[1].filter { it.isDigit() }.takeIf { it.length >= 4 }
+    }
+
+    private fun extractReferenceCode(text: String, trackingCode: String?): String? {
+        val match = REFERENCE_CODE.find(text) ?: return null
+        val digits = match.groupValues[1].filter { it.isDigit() }.takeIf { it.length >= 4 }
+        return digits?.takeIf { it != trackingCode }
+    }
+
+    private fun extractCardMasked(text: String): String? {
+        MASKED_CARD.find(text)?.let { match ->
+            return match.value.replace(Regex("""\s+"""), "")
+        }
+        return null
+    }
+
+    private fun extractTerminalId(text: String): String? {
+        val match = TERMINAL_ID.find(text) ?: return null
+        return match.groupValues[1].filter { it.isDigit() }.takeIf { it.length in 5..12 }
+    }
+
+    private fun extractMerchantName(lines: List<String>): String? {
+        for (line in lines) {
+            val match = MERCHANT_LABEL.find(line) ?: continue
+            val value = match.groupValues[1].trim().trim(':', '-', '—', ' ')
+            if (value.length >= 2) return value.take(60)
+        }
+        return null
     }
 
     private fun detectPaymentMethod(text: String): String? {
@@ -150,8 +220,22 @@ object ReceiptOcrParser {
     private val BARE_NUMBER = Regex("""\d{1,3}(?:,\d{3})+|\d{4,12}""")
     private val JALALI_DATE_4 = Regex("""(14\d{2})[/\-](\d{1,2})[/\-](\d{1,2})""")
     private val JALALI_DATE_2 = Regex("""(?<!\d)(0\d|1\d)[/\-](\d{1,2})[/\-](\d{1,2})(?!\d)""")
+    private val TIME_PATTERN = Regex("""(?<!\d)([01]?\d|2[0-3]):([0-5]\d)(?::([0-5]\d))?(?!\d)""")
     private val TRACKING_CODE = Regex(
         """(?:کد پیگیری|شماره پیگیری|پیگیری\s*/\s*مرجع|پیگیری|رهگیری|شماره مرجع|مرجع|rrn)\s*[:\-]?\s*(\d{4,20})""",
+        RegexOption.IGNORE_CASE,
+    )
+    private val REFERENCE_CODE = Regex(
+        """(?:شماره مرجع|کد مرجع|مرجع|rrn|ref)\s*[:\-]?\s*(\d{4,20})""",
+        RegexOption.IGNORE_CASE,
+    )
+    private val MASKED_CARD = Regex("""\b\d{4,6}[\s\-]?[*xX#•]{2,6}[\s\-]?[*xX#•]{0,4}[\s\-]?\d{4}\b""")
+    private val TERMINAL_ID = Regex(
+        """(?:شماره پایانه|کد پایانه|پایانه|ترمینال|terminal)\s*[:\-]?\s*(\d{5,12})""",
+        RegexOption.IGNORE_CASE,
+    )
+    private val MERCHANT_LABEL = Regex(
+        """(?:نام پذیرنده|پذیرنده|فروشگاه|مقصد|به نام)\s*[:\-]\s*(.+)""",
         RegexOption.IGNORE_CASE,
     )
     private val POS_WORD = Regex("""\bpos\b""")

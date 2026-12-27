@@ -18,6 +18,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.fragment.app.FragmentActivity
@@ -114,6 +115,7 @@ class MainActivity : FragmentActivity() {
             val themeMode by rootViewModel.themeMode.collectAsStateWithLifecycle()
             val appLockEnabled by rootViewModel.appLockEnabled.collectAsStateWithLifecycle()
             val onboardingCompleted by rootViewModel.onboardingCompleted.collectAsStateWithLifecycle()
+            val debugLogsEnabled by rootViewModel.debugLogsEnabled.collectAsStateWithLifecycle()
             val isLocked by locked.collectAsStateWithLifecycle()
             val updateState by rootViewModel.updateState.collectAsStateWithLifecycle()
             val transactionToOpen by openTransactionId.collectAsStateWithLifecycle()
@@ -142,21 +144,33 @@ class MainActivity : FragmentActivity() {
                     LocalAmountUnit provides amountUnit,
                     LocalPrivacyMode provides privacyMode,
                 ) {
-                    when {
-                        // A previously enabled lock always wins, even mid-onboarding.
-                        appLockEnabled && isLocked -> LockScreen(
-                            onUnlocked = { locked.value = false },
-                        )
+                    androidx.compose.foundation.layout.Box(
+                        modifier = androidx.compose.ui.Modifier.fillMaxSize(),
+                    ) {
+                        when {
+                            // A previously enabled lock always wins, even mid-onboarding.
+                            appLockEnabled && isLocked -> LockScreen(
+                                onUnlocked = { locked.value = false },
+                            )
 
-                        // First launch: name, optional lock, first account, then home.
-                        !onboardingCompleted -> OnboardingScreen(
-                            onFinished = { locked.value = false },
-                        )
+                            // First launch: name, optional lock, first account, then home.
+                            !onboardingCompleted -> OnboardingScreen(
+                                onFinished = { locked.value = false },
+                            )
 
-                        else -> AppNavHost(
-                            openTransactionId = transactionToOpen,
-                            onOpenTransactionHandled = { openTransactionId.value = null },
-                        )
+                            else -> AppNavHost(
+                                openTransactionId = transactionToOpen,
+                                onOpenTransactionHandled = { openTransactionId.value = null },
+                            )
+                        }
+
+                        if (debugLogsEnabled) {
+                            ir.hesabyar.app.presentation.components.AppLogOverlay(
+                                modifier = androidx.compose.ui.Modifier.align(
+                                    androidx.compose.ui.Alignment.TopEnd,
+                                ),
+                            )
+                        }
                     }
 
                     val latestVersion = updateState.latestVersionName

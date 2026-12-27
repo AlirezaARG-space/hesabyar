@@ -91,6 +91,9 @@ class FakePreferencesRepository(
     private val _debtNotificationsEnabled = MutableStateFlow(initialDebtNotificationsEnabled)
     override val debtNotificationsEnabled: StateFlow<Boolean> = _debtNotificationsEnabled.asStateFlow()
 
+    private val _debugLogsEnabled = MutableStateFlow(false)
+    override val debugLogsEnabled: StateFlow<Boolean> = _debugLogsEnabled.asStateFlow()
+
     override fun setTransactionAlertsEnabled(enabled: Boolean) {
         _transactionAlertsEnabled.value = enabled
     }
@@ -101,6 +104,10 @@ class FakePreferencesRepository(
 
     override fun setDebtNotificationsEnabled(enabled: Boolean) {
         _debtNotificationsEnabled.value = enabled
+    }
+
+    override fun setDebugLogsEnabled(enabled: Boolean) {
+        _debugLogsEnabled.value = enabled
     }
 
     override fun setIncomeProfile(type: IncomeType?, monthlyIncomeRials: Long) {

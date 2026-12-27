@@ -40,6 +40,8 @@ class HesabYarApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        ir.hesabyar.app.data.debug.AppLogStore.installCrashHandler(this)
+        ir.hesabyar.app.data.debug.AppLogStore.info(TAG, "HesabYar v${BuildConfig.VERSION_NAME} started")
         BudgetReminderNotifier.ensureChannel(this)
         BudgetThresholdNotifier.ensureChannel(this)
         DebtReminderNotifier.ensureChannel(this)
@@ -54,11 +56,20 @@ class HesabYarApp : Application() {
         }
         applicationScope.launch {
             runCatching { seedDefaultCategories() }
-                .onFailure { Log.e(TAG, "Seeding default categories failed", it) }
+                .onFailure {
+                    Log.e(TAG, "Seeding default categories failed", it)
+                    ir.hesabyar.app.data.debug.AppLogStore.error(TAG, "Seed categories failed", it)
+                }
             runCatching { paymentMethodRepository.seedDefaults() }
-                .onFailure { Log.e(TAG, "Seeding default payment methods failed", it) }
+                .onFailure {
+                    Log.e(TAG, "Seeding default payment methods failed", it)
+                    ir.hesabyar.app.data.debug.AppLogStore.error(TAG, "Seed payment methods failed", it)
+                }
             runCatching { cryptoRepository.seedDefaults() }
-                .onFailure { Log.e(TAG, "Seeding crypto catalogue failed", it) }
+                .onFailure {
+                    Log.e(TAG, "Seeding crypto catalogue failed", it)
+                    ir.hesabyar.app.data.debug.AppLogStore.error(TAG, "Seed crypto failed", it)
+                }
         }
     }
 

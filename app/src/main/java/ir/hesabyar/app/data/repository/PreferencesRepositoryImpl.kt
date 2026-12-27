@@ -119,6 +119,16 @@ class PreferencesRepositoryImpl @Inject constructor(
     override val debtNotificationsEnabled: StateFlow<Boolean> =
         _debtNotificationsEnabled.asStateFlow()
 
+    private val _debugLogsEnabled = MutableStateFlow(
+        preferences.getBoolean(KEY_DEBUG_LOGS_ENABLED, false),
+    )
+    override val debugLogsEnabled: StateFlow<Boolean> = _debugLogsEnabled.asStateFlow()
+
+    override fun setDebugLogsEnabled(enabled: Boolean) {
+        preferences.edit().putBoolean(KEY_DEBUG_LOGS_ENABLED, enabled).apply()
+        _debugLogsEnabled.value = enabled
+    }
+
     override fun setTransactionAlertsEnabled(enabled: Boolean) {
         preferences.edit().putBoolean(KEY_TRANSACTION_ALERTS_ENABLED, enabled).apply()
         _transactionAlertsEnabled.value = enabled
@@ -366,6 +376,7 @@ class PreferencesRepositoryImpl @Inject constructor(
         const val KEY_TRANSACTION_ALERTS_ENABLED = "transaction_alerts_enabled"
         const val KEY_BUDGET_NOTIFICATIONS_ENABLED = "budget_notifications_enabled"
         const val KEY_DEBT_NOTIFICATIONS_ENABLED = "debt_notifications_enabled"
+        const val KEY_DEBUG_LOGS_ENABLED = "debug_logs_enabled"
         const val MAX_DETECTED_SENDERS = 25
         const val MAX_NAME_LENGTH = 40
     }

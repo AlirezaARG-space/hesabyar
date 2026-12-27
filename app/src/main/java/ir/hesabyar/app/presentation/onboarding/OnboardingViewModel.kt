@@ -308,7 +308,36 @@ class OnboardingViewModel @Inject constructor(
     }
 
     fun onAccountTypeChange(type: AccountType) {
-        _uiState.update { it.copy(accountType = type, error = null) }
+        _uiState.update { state ->
+            val switchingToCash = type == AccountType.CASH && state.accountType != AccountType.CASH
+            val switchingFromCash = type != AccountType.CASH && state.accountType == AccountType.CASH
+            when {
+                switchingToCash -> state.copy(
+                    accountType = type,
+                    cardNumber = "",
+                    accountSuffix = "",
+                    bankName = "صندوق نقد",
+                    colorHex = "#0F766E",
+                    smsSenderIdsInput = "",
+                    syncSms = false,
+                    error = null,
+                )
+                switchingFromCash -> state.copy(
+                    accountType = type,
+                    bankName = null,
+                    error = null,
+                )
+                else -> state.copy(accountType = type, error = null)
+            }
+        }
+    }
+
+    fun onCashNameChange(value: String) {
+        _uiState.update { it.copy(bankName = value.take(40), error = null) }
+    }
+
+    fun onColorSelected(colorHex: String) {
+        _uiState.update { it.copy(colorHex = colorHex, error = null) }
     }
 
     fun onOverdraftLimitChange(value: String) {
@@ -367,64 +396,80 @@ class OnboardingViewModel @Inject constructor(
         val state = _uiState.value
         if (state.isSaving || state.savedAccount) return
 
-        if (state.cardNumber.isBlank() && state.bankName.isNullOrBlank()) {
-            _uiState.update {
-                it.copy(error = "بانک را انتخاب کنید یا شماره کارت را وارد کنید.")
-            }
-            return
-        }
-        val bank: BankInfo? = if (state.cardNumber.isBlank()) {
-            IranianBanks.byName(state.bankName.orEmpty())
-        } else {
-            IranianBanks.detect(state.cardNumber)
-                ?.takeIf { state.cardNumber.length == 16 }
-        }
-        if (bank == null) {
-            _uiState.update {
-                it.copy(error = "شماره کارت ۱۶ رقمی یکی از بانک‌های پشتیبانی‌شده را وارد کنید.")
-            }
-            return
-        }
-        if (state.accountSuffix.length != ACCOUNT_SUFFIX_DIGITS) {
-            _uiState.update { it.copy(error = "۵ رقم آخر شماره حساب را کامل وارد کنید.") }
-            return
-        }
-        if (SmsSenderIds.parse(state.smsSenderIdsInput).isEmpty()) {
-            _uiState.update {
-                it.copy(error = "حداقل یک شناسهٔ فرستندهٔ پیامک انتخاب کنید.")
-            }
-            return
-        }
-        if (state.accountType == AccountType.CURRENT) {
-            if (state.overdraftLimitInput.isNotBlank() &&
-                MoneyFormatter.parseToRials(state.overdraftLimitInput, state.amountUnit) == null
-            ) {
-                _uiState.update { it.copy(error = "سقف اضافه برداشت معتبر نیست.") }
+        val isCash = state.accountType == AccountType.CASH
+        val accountName: String
+        val accountColor: String
+        if (isCash) {
+            val trimmed = state.bankName.orEmpty().trim()
+            if (trimmed.isEmpty()) {
+                _uiState.update { it.copy(error = "نام صندوق یا کیف نقد را وارد کنید.") }
                 return
             }
+            accountName = trimmed
+            accountColor = state.colorHex.ifBlank { "#0F766E" }
+        } else {
+            if (state.cardNumber.isBlank() && state.bankName.isNullOrBlank()) {
+                _uiState.update {
+                    it.copy(error = "بانک را انتخاب کنید یا شماره کارت را وارد کنید.")
+                }
+                return
+            }
+            val bank: BankInfo? = if (state.cardNumber.isBlank()) {
+                IranianBanks.byName(state.bankName.orEmpty())
+            } else {
+                IranianBanks.detect(state.cardNumber)
+                    ?.takeIf { state.cardNumber.length == 16 }
+            }
+            if (bank == null) {
+                _uiState.update {
+                    it.copy(error = "شماره کارت ۱۶ رقمی یکی از بانک‌های پشتیبانی‌شده را وارد کنید.")
+                }
+                return
+            }
+            if (state.accountSuffix.length != ACCOUNT_SUFFIX_DIGITS) {
+                _uiState.update { it.copy(error = "۵ رقم آخر شماره حساب را کامل وارد کنید.") }
+                return
+            }
+            if (SmsSenderIds.parse(state.smsSenderIdsInput).isEmpty()) {
+                _uiState.update {
+                    it.copy(error = "حداقل یک شناسهٔ فرستندهٔ پیامک انتخاب کنید.")
+                }
+                return
+            }
+            if (state.accountType == AccountType.CURRENT) {
+                if (state.overdraftLimitInput.isNotBlank() &&
+                    MoneyFormatter.parseToRials(state.overdraftLimitInput, state.amountUnit) == null
+                ) {
+                    _uiState.update { it.copy(error = "سقف اضافه برداشت معتبر نیست.") }
+                    return
+                }
+            }
+            accountName = bank.nameFa
+            accountColor = bank.colorHex
         }
 
+        val shouldSyncSms = !isCash && syncSms
         viewModelScope.launch {
             _uiState.update { it.copy(isSaving = true, error = null) }
             try {
                 val isCurrent = state.accountType == AccountType.CURRENT
                 saveAccount(
                     Account(
-                        bankName = bank.nameFa,
-                        cardNumber = state.cardNumber,
-                        accountNumber = state.accountSuffix,
+                        bankName = accountName,
+                        cardNumber = if (isCash) "" else state.cardNumber,
+                        accountNumber = if (isCash) null else state.accountSuffix,
                         balanceRials = MoneyFormatter.parseToRials(
                             state.balanceInput,
                             state.amountUnit,
                         ) ?: 0L,
-                        smsSenderIds = SmsSenderIds.parse(state.smsSenderIdsInput),
-                        colorHex = bank.colorHex,
+                        smsSenderIds = if (isCash) emptyList() else SmsSenderIds.parse(state.smsSenderIdsInput),
+                        colorHex = accountColor,
                         accountType = state.accountType,
                         overdraftLimitRials = if (isCurrent) state.parsedOverdraftLimitRials else 0L,
                         overdraftRateBps = DEFAULT_OVERDRAFT_RATE_BPS,
                     ),
                 )
-                if (syncSms) {
+                if (shouldSyncSms) {
                     _uiState.update { it.copy(isSaving = false, savedAccount = true) }
                     runSync()
                 } else {

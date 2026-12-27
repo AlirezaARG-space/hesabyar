@@ -31,6 +31,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CameraAlt
+import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.DocumentScanner
 import androidx.compose.material.icons.outlined.Image
@@ -83,6 +84,7 @@ fun ReceiptAttachmentSection(
     var statusMessage by remember { mutableStateOf<String?>(null) }
     var isError by remember { mutableStateOf(false) }
     var thumbnail by remember { mutableStateOf<Bitmap?>(null) }
+    var lastOcrResult by remember(attachmentUri) { mutableStateOf<ReceiptOcrResult?>(null) }
 
     LaunchedEffect(attachmentUri) {
         thumbnail = if (attachmentUri.isNullOrBlank()) {
@@ -100,9 +102,11 @@ fun ReceiptAttachmentSection(
             val saved = ReceiptStorage.saveToPictures(context, sourceUri)
             isSavingImage = false
             if (saved != null) {
+                ir.hesabyar.app.data.debug.AppLogStore.info("Receipt", "Saved receipt image: $saved")
                 onAttachmentChange(saved.toString())
                 statusMessage = "ذخیره شد در Pictures/HesabYar"
             } else {
+                ir.hesabyar.app.data.debug.AppLogStore.error("Receipt", "Failed to save image from $sourceUri")
                 isError = true
                 statusMessage = "ذخیره تصویر ناموفق بود."
             }
@@ -148,6 +152,7 @@ fun ReceiptAttachmentSection(
             val scanResult = GmsDocumentScanningResult.fromActivityResultIntent(result.data)
             val pageUri = scanResult?.pages?.firstOrNull()?.imageUri
             if (pageUri != null) {
+                ir.hesabyar.app.data.debug.AppLogStore.info("Scanner", "Document scanned successfully")
                 handleIncomingUri(pageUri)
             }
         }
@@ -171,7 +176,8 @@ fun ReceiptAttachmentSection(
             .addOnSuccessListener { intentSender ->
                 scannerLauncher.launch(IntentSenderRequest.Builder(intentSender).build())
             }
-            .addOnFailureListener {
+            .addOnFailureListener { err ->
+                ir.hesabyar.app.data.debug.AppLogStore.error("Scanner", "Scanner launch failed", err)
                 isError = true
                 statusMessage = "اسکنر هوشمند در دسترس نیست (Play Services)؛ از دوربین یا گالری استفاده کنید."
             }
@@ -311,14 +317,16 @@ fun ReceiptAttachmentSection(
                                 )
                                 isScanning = false
                                 result.onSuccess { parsed ->
+                                    lastOcrResult = parsed
                                     onOcrResult(parsed)
-                                    statusMessage = if (parsed.amountRials != null ||
-                                        parsed.date != null ||
-                                        parsed.trackingCode != null
-                                    ) {
-                                        "اطلاعات از روی رسید پر شد — لطفاً بررسی کنید."
-                                    } else {
-                                        "متنی با مبلغ مشخص پیدا نشد؛ دستی وارد کنید."
+                                    val fieldCount = parsed.toCopyableFields().size
+                                    statusMessage = when {
+                                        fieldCount > 0 ->
+                                            "$fieldCount مورد استخراج شد — لطفاً بررسی و در صورت نیاز کپی کنید."
+                                        parsed.rawText.isNotBlank() ->
+                                            "متن خام استخراج شد؛ مبلغ مشخص پیدا نشد."
+                                        else ->
+                                            "متنی از تصویر خوانده نشد؛ دستی وارد کنید."
                                     }
                                 }.onFailure { err ->
                                     isError = true
@@ -347,6 +355,7 @@ fun ReceiptAttachmentSection(
                     TextButton(
                         onClick = {
                             onAttachmentChange(null)
+                            lastOcrResult = null
                             statusMessage = null
                         },
                         enabled = !isScanning,
@@ -376,6 +385,121 @@ fun ReceiptAttachmentSection(
                         MaterialTheme.colorScheme.onSurfaceVariant
                     },
                 )
+            }
+
+            lastOcrResult?.let { ocr ->
+                val fields = remember(ocr) { ocr.toCopyableFields() }
+                if (fields.isNotEmpty()) {
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(
+                            text = "موارد استخراج‌شده (فقط خواندنی)",
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                        fields.forEach { (label, value) ->
+                            Surface(
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(10.dp),
+                                color = MaterialTheme.colorScheme.surface,
+                                border = BorderStroke(
+                                    1.dp,
+                                    MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
+                                ),
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 10.dp, vertical = 6.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                ) {
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = label,
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                        Text(
+                                            text = value,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            fontWeight = FontWeight.Medium,
+                                        )
+                                    }
+                                    androidx.compose.material3.IconButton(
+                                        onClick = {
+                                            copyToClipboard(context, label, value, "$label کپی شد.")
+                                        },
+                                        modifier = Modifier.size(30.dp),
+                                    ) {
+                                        Icon(
+                                            androidx.compose.material.icons.Icons.Outlined.ContentCopy,
+                                            contentDescription = "کپی $label",
+                                            modifier = Modifier.size(16.dp),
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                if (ocr.rawText.isNotBlank()) {
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(10.dp),
+                        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.85f),
+                        border = BorderStroke(
+                            1.dp,
+                            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f),
+                        ),
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(10.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                            ) {
+                                Text(
+                                    text = "متن کامل استخراج‌شده (خام)",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                                TextButton(
+                                    onClick = {
+                                        copyToClipboard(
+                                            context,
+                                            "OCR Text",
+                                            ocr.rawText,
+                                            "متن کامل کپی شد.",
+                                        )
+                                    },
+                                    modifier = Modifier.height(28.dp),
+                                    contentPadding = androidx.compose.foundation.layout.PaddingValues(
+                                        horizontal = 8.dp,
+                                        vertical = 0.dp,
+                                    ),
+                                ) {
+                                    Icon(
+                                        androidx.compose.material.icons.Icons.Outlined.ContentCopy,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(14.dp),
+                                    )
+                                    Spacer(Modifier.width(4.dp))
+                                    Text("کپی متن", style = MaterialTheme.typography.labelSmall)
+                                }
+                            }
+                            Text(
+                                text = ocr.rawText,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurface,
+                            )
+                        }
+                    }
+                }
             }
         }
     }

@@ -126,6 +126,12 @@ fun AppNavHost(
     val currentRoute = backStackEntry?.destination?.route
     val showBottomBar = bottomNavItems.any { it.destination.route == currentRoute }
 
+    LaunchedEffect(currentRoute) {
+        if (!currentRoute.isNullOrBlank()) {
+            ir.hesabyar.app.data.debug.AppLogStore.info("Nav", "Route -> $currentRoute")
+        }
+    }
+
     // Opening a transaction from its notification: navigate once the host is on screen
     // (MainActivity only composes this after onboarding/unlock).
     LaunchedEffect(openTransactionId) {
