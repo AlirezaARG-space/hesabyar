@@ -70,7 +70,6 @@ import ir.hesabyar.app.domain.model.Category
 import ir.hesabyar.app.domain.model.TransactionType
 import ir.hesabyar.app.presentation.components.AmountWordsPreview
 import ir.hesabyar.app.presentation.components.BankLogoSmall
-import ir.hesabyar.app.presentation.components.CategoryIcons
 import ir.hesabyar.app.presentation.components.IconTile
 import ir.hesabyar.app.presentation.components.JalaliDatePickerDialog
 import ir.hesabyar.app.presentation.theme.AppAccents

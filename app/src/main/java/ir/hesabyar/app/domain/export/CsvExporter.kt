@@ -27,6 +27,7 @@ object CsvExporter {
         "مبلغ (تومان)",
         "دسته‌بندی",
         "توضیحات",
+        "شماره پیگیری",
         "منبع",
         "هش پیامک",
     )
@@ -50,6 +51,7 @@ object CsvExporter {
                 tomanValue(transaction.amountRials),
                 transaction.categoryName.orEmpty(),
                 transaction.description.orEmpty(),
+                transaction.trackingCode.orEmpty(),
                 if (transaction.isManual) "دستی" else "پیامک بانک",
                 transaction.rawSmsHash.orEmpty(),
             )

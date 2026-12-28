@@ -106,6 +106,7 @@ fun CategoryEntity.toDomain(): Category = Category(
     iconName = iconName,
     type = type,
     monthlyBudgetRials = monthlyBudgetRials,
+    isArchived = isArchived,
 )
 
 fun Category.toEntity(): CategoryEntity = CategoryEntity(
@@ -114,6 +115,7 @@ fun Category.toEntity(): CategoryEntity = CategoryEntity(
     iconName = iconName,
     type = type,
     monthlyBudgetRials = monthlyBudgetRials,
+    isArchived = isArchived,
 )
 
 fun BucketEntryEntity.toDomain(): BucketEntry = BucketEntry(

@@ -74,7 +74,7 @@ fun TransactionRow(
         }
         if (showDate) add(JalaliDate.fromEpochMillis(transaction.timestamp).formatShort())
         add(PersianTime.format(transaction.timestamp))
-        transaction.trackingCode?.takeIf { it.isNotBlank() }?.let { add("پیگیری: $it") }
+        transaction.trackingCode?.takeIf { it.isNotBlank() }?.let { add("شماره پیگیری: $it") }
     }.joinToString(" • ")
 
     Surface(

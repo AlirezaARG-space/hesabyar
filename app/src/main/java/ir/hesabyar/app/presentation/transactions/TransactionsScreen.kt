@@ -235,7 +235,7 @@ fun TransactionsScreen(
                     androidx.compose.material3.OutlinedTextField(
                         value = state.searchQuery,
                         onValueChange = viewModel::setSearchQuery,
-                        placeholder = { Text("جستجو در توضیحات، مبلغ، دسته‌بندی یا کد پیگیری…") },
+                        placeholder = { Text("جستجو در توضیحات، مبلغ، دسته‌بندی یا شماره پیگیری…") },
                         singleLine = true,
                         leadingIcon = {
                             Icon(
@@ -273,7 +273,7 @@ fun TransactionsScreen(
                             FilterChip(
                                 selected = state.onlyWithTrackingCode,
                                 onClick = viewModel::toggleOnlyWithTrackingCode,
-                                label = { Text("فقط دارای کد پیگیری") },
+                                label = { Text("فقط دارای شماره پیگیری") },
                             )
                         }
                         if (state.onlyWithReceipt || state.onlyWithTrackingCode || state.searchQuery.isNotBlank()) {

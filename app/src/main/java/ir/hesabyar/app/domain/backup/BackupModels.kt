@@ -64,6 +64,7 @@ data class BackupCategory(
     val iconName: String,
     val type: String,
     val monthlyBudgetRials: Long? = null,
+    val isArchived: Boolean = false,
 )
 
 /** One manual 50/30/20 amount for a Jalali month and bucket. */

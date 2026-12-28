@@ -82,6 +82,7 @@ class BackupRepositoryImpl @Inject constructor(
                     iconName = entity.iconName,
                     type = entity.type.name,
                     monthlyBudgetRials = entity.monthlyBudgetRials,
+                    isArchived = entity.isArchived,
                 )
             }
         val transactions = transactionDao.getAll().map { entity ->
@@ -230,6 +231,7 @@ class BackupRepositoryImpl @Inject constructor(
                         iconName = category.iconName,
                         type = TransactionType.valueOf(category.type),
                         monthlyBudgetRials = category.monthlyBudgetRials,
+                        isArchived = category.isArchived,
                     )
                 },
             )
