@@ -90,6 +90,9 @@ class TransactionDetailViewModel @Inject constructor(
     private val _uiState = MutableStateFlow(TransactionDetailUiState())
     val uiState: StateFlow<TransactionDetailUiState> = _uiState.asStateFlow()
 
+    /** Tracks a newly committed private receipt if the edit save fails afterwards, so Cancel cleans it up. */
+    private var sessionCommittedUri: String? = null
+
     init {
         viewModelScope.launch {
             transactionRepository.observeById(transactionId).collect { transaction ->
@@ -223,6 +226,7 @@ class TransactionDetailViewModel @Inject constructor(
 
     fun startEdit() {
         val transaction = _uiState.value.transaction ?: return
+        sessionCommittedUri = null
         _uiState.update { state ->
             state.copy(
                 isEditing = true,
@@ -243,7 +247,16 @@ class TransactionDetailViewModel @Inject constructor(
         }
     }
 
-    fun cancelEdit() {
+    fun cancelEdit(context: android.content.Context? = null) {
+        if (context != null) {
+            ir.hesabyar.app.data.receipt.ReceiptStorage.deleteStaged(context, _uiState.value.attachmentUri)
+            sessionCommittedUri?.let { orphan ->
+                if (orphan != _uiState.value.transaction?.attachmentUri) {
+                    ir.hesabyar.app.data.receipt.ReceiptStorage.deletePrivate(context, orphan)
+                }
+                sessionCommittedUri = null
+            }
+        }
         _uiState.update { it.copy(isEditing = false, error = null) }
     }
 
@@ -367,12 +380,19 @@ class TransactionDetailViewModel @Inject constructor(
         viewModelScope.launch {
             _uiState.update { it.copy(isSaving = true, error = null) }
             try {
+                val previousAttachment = transaction.attachmentUri
                 val finalAttachmentUri = if (context != null && !state.attachmentUri.isNullOrBlank()) {
+                    val wasStaged = ir.hesabyar.app.data.receipt.ReceiptStorage
+                        .isStagedUri(context, state.attachmentUri)
                     val committed = ir.hesabyar.app.data.receipt.ReceiptStorage
-                        .commitToPictures(context, state.attachmentUri)
+                        .commitToPrivate(context, state.attachmentUri)
                     if (committed == null) {
-                        error("ذخیره تصویر رسید در Pictures/HesabYar ناموفق بود.")
+                        error("ذخیره تصویر رسید در فضای خصوصی برنامه ناموفق بود.")
                     }
+                    if (wasStaged) {
+                        sessionCommittedUri = committed
+                    }
+                    _uiState.update { it.copy(attachmentUri = committed) }
                     committed
                 } else {
                     state.attachmentUri
@@ -391,6 +411,10 @@ class TransactionDetailViewModel @Inject constructor(
                         trackingCode = state.trackingCode.ifBlank { null },
                     ),
                 )
+                sessionCommittedUri = null
+                if (context != null && !previousAttachment.isNullOrBlank() && previousAttachment != finalAttachmentUri) {
+                    ir.hesabyar.app.data.receipt.ReceiptStorage.deletePrivate(context, previousAttachment)
+                }
                 _uiState.update { it.copy(isSaving = false, isEditing = false, attachmentUri = finalAttachmentUri) }
             } catch (cancelled: CancellationException) {
                 throw cancelled
@@ -406,7 +430,7 @@ class TransactionDetailViewModel @Inject constructor(
         }
     }
 
-    fun delete() {
+    fun delete(context: android.content.Context? = null) {
         val transaction = _uiState.value.transaction ?: return
         viewModelScope.launch {
             try {
@@ -430,6 +454,9 @@ class TransactionDetailViewModel @Inject constructor(
                     }
                 }
                 transactionRepository.delete(transaction)
+                if (context != null) {
+                    ir.hesabyar.app.data.receipt.ReceiptStorage.deletePrivate(context, transaction.attachmentUri)
+                }
                 _uiState.update { it.copy(deleted = true) }
             } catch (cancelled: CancellationException) {
                 throw cancelled

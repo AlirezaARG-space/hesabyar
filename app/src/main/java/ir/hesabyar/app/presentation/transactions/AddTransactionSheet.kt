@@ -136,10 +136,7 @@ fun AddTransactionSheet(
     androidx.compose.runtime.DisposableEffect(Unit) {
         onDispose {
             if (!didSave) {
-                ir.hesabyar.app.data.receipt.ReceiptStorage.deleteStaged(
-                    context,
-                    state.attachmentUri,
-                )
+                viewModel.cleanupUncommitted(context)
             }
         }
     }
@@ -152,7 +149,7 @@ fun AddTransactionSheet(
     fun requestClose() {
         if (isClosing) return
         isClosing = true
-        ir.hesabyar.app.data.receipt.ReceiptStorage.deleteStaged(context, state.attachmentUri)
+        viewModel.cleanupUncommitted(context)
         scope.launch {
             sheetOffsetY.animateTo(
                 targetValue = sheetHeightPx.coerceAtLeast(1000f),

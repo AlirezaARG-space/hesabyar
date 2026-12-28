@@ -271,6 +271,7 @@ fun TransactionDetailScreen(
     }
 
     if (confirmDelete) {
+        val deleteContext = androidx.compose.ui.platform.LocalContext.current
         AlertDialog(
             onDismissRequest = { confirmDelete = false },
             title = { Text("حذف تراکنش") },
@@ -283,7 +284,7 @@ fun TransactionDetailScreen(
                 TextButton(
                     onClick = {
                         confirmDelete = false
-                        viewModel.delete()
+                        viewModel.delete(deleteContext)
                     },
                 ) { Text("حذف") }
             },
@@ -796,10 +797,7 @@ private fun EditTransactionForm(
     val editContext = androidx.compose.ui.platform.LocalContext.current
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         OutlinedButton(
-            onClick = {
-                ir.hesabyar.app.data.receipt.ReceiptStorage.deleteStaged(editContext, state.attachmentUri)
-                viewModel.cancelEdit()
-            },
+            onClick = { viewModel.cancelEdit(editContext) },
             modifier = Modifier.weight(1f),
         ) { Text("انصراف") }
         Button(

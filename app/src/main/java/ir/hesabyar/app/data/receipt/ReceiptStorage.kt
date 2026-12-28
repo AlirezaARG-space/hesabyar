@@ -21,17 +21,23 @@ import java.util.Date
 import java.util.Locale
 
 /**
- * Two-stage receipt photo storage:
- * 1. [stageToCache] places incoming photos (scanner / camera / gallery) inside
- *    `cacheDir/receipt_staging/` so testing or cancelling a transaction never pollutes the gallery.
- * 2. [commitToPictures] moves the staged photo into the user-visible `Pictures/HesabYar/` folder
- *    via [MediaStore] **only** when the transaction is actually saved.
+ * Two-stage private receipt photo storage:
+ * 1. [stageToCache] decodes, EXIF-rotates, downscales, and writes a clean metadata-free JPEG inside
+ *    `cacheDir/receipt_staging/` so previewing, OCR, or cancelling never consumes permanent storage.
+ * 2. [commitToPrivate] moves the staged JPEG into private app storage (`filesDir/receipts/`)
+ *    exposed via `FileProvider` **only** when the transaction is saved — hidden from all galleries
+ *    and protected from accidental deletion.
+ * 3. [exportToGallery] explicitly copies a receipt into user-visible `Pictures/HesabYar/` on demand.
+ *
+ * Legacy `content://media/...` URIs from earlier versions remain readable and untouched.
  */
 object ReceiptStorage {
 
     private const val FOLDER_NAME = "HesabYar"
     private const val CAMERA_DIR = "camera_receipts"
     private const val STAGING_DIR = "receipt_staging"
+    private const val PRIVATE_DIR = "receipts"
+    private const val PRIVATE_URI_SEGMENT = "receipt_private"
     private const val MAX_IMAGE_SIDE = 1800
     private const val JPEG_QUALITY = 85
 
@@ -54,7 +60,14 @@ object ReceiptStorage {
             uriString.startsWith("content://$authority/$CAMERA_DIR/")
     }
 
-    /** Copies and scales [sourceUri] into a temporary cache file without touching `Pictures/`. */
+    /** True when [uriString] points to a committed receipt inside private `filesDir/receipts/`. */
+    fun isPrivateUri(context: Context, uriString: String?): Boolean {
+        if (uriString.isNullOrBlank()) return false
+        val authority = "${context.packageName}.fileprovider"
+        return uriString.startsWith("content://$authority/$PRIVATE_URI_SEGMENT/")
+    }
+
+    /** Copies, EXIF-rotates, strips metadata, and scales [sourceUri] into a temporary cache file. */
     suspend fun stageToCache(context: Context, sourceUri: Uri): Uri? =
         withContext(Dispatchers.IO) {
             runCatching {
@@ -80,33 +93,101 @@ object ReceiptStorage {
         }
 
     /**
-     * Commits a staged receipt URI to `Pictures/HesabYar/` and deletes the cache copy.
-     * Already-committed URIs (e.g. when editing an existing transaction) are returned unchanged.
+     * Commits a staged receipt URI into private `filesDir/receipts/` and deletes the cache copy.
+     * Moves bytes directly without re-encoding since [stageToCache] already produced a clean,
+     * metadata-free JPEG. Already-committed private or legacy MediaStore URIs are returned as-is.
      */
-    suspend fun commitToPictures(context: Context, uriString: String?): String? {
-        if (uriString.isNullOrBlank()) return null
-        if (!isStagedUri(context, uriString)) return uriString
-        val saved = saveToPictures(context, Uri.parse(uriString))
-        if (saved != null) {
-            deleteStaged(context, uriString)
+    suspend fun commitToPrivate(context: Context, uriString: String?): String? =
+        withContext(Dispatchers.IO) {
+            if (uriString.isNullOrBlank()) return@withContext null
+            if (!isStagedUri(context, uriString)) return@withContext uriString
+
+            runCatching {
+                val dir = File(context.filesDir, PRIVATE_DIR).apply { mkdirs() }
+                val destFile = File(dir, buildFileName())
+                val stagedFile = resolveCacheFile(context, uriString)
+
+                if (stagedFile != null && stagedFile.exists()) {
+                    // Direct byte copy avoids double JPEG compression and RAM spikes.
+                    if (!stagedFile.renameTo(destFile)) {
+                        stagedFile.inputStream().use { input ->
+                            FileOutputStream(destFile).use { output ->
+                                input.copyTo(output)
+                            }
+                        }
+                        stagedFile.delete()
+                    }
+                } else {
+                    val bitmap = decodeScaledBitmap(context, Uri.parse(uriString), MAX_IMAGE_SIDE)
+                        ?: return@withContext null
+                    try {
+                        FileOutputStream(destFile).use { out ->
+                            bitmap.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, out)
+                        }
+                    } finally {
+                        bitmap.recycle()
+                    }
+                    deleteStaged(context, uriString)
+                }
+
+                if (!destFile.exists() || destFile.length() == 0L) {
+                    destFile.delete()
+                    return@withContext null
+                }
+
+                FileProvider.getUriForFile(
+                    context,
+                    "${context.packageName}.fileprovider",
+                    destFile,
+                ).toString()
+            }.getOrNull()
         }
-        return saved?.toString()
+
+    /**
+     * Copies a receipt (private or legacy) into the user-visible `Pictures/HesabYar/` gallery folder.
+     * Always re-encodes to ensure zero sensitive EXIF/GPS metadata leaks into the shared gallery.
+     */
+    suspend fun exportToGallery(context: Context, uriString: String?): Uri? {
+        if (uriString.isNullOrBlank()) return null
+        return saveToPictures(context, Uri.parse(uriString))
     }
 
-    /** Deletes a staged temp file in `cacheDir` (safe no-op for committed MediaStore URIs). */
+    /** Deletes a staged temp file in `cacheDir` (safe no-op for private or MediaStore URIs). */
     fun deleteStaged(context: Context, uriString: String?) {
         if (!isStagedUri(context, uriString)) return
-        val uri = runCatching { Uri.parse(uriString) }.getOrNull() ?: return
-        val segments = uri.pathSegments
-        if (segments.size < 2) return
-        val dirName = segments[segments.size - 2]
-        val fileName = segments.last()
-        if (dirName != STAGING_DIR && dirName != CAMERA_DIR) return
-        val file = File(File(context.cacheDir, dirName), fileName)
+        val file = resolveCacheFile(context, uriString) ?: return
         runCatching { if (file.exists()) file.delete() }
     }
 
-    /** Decodes, rotates, and saves [sourceUri] as a JPEG under `Pictures/HesabYar/`. */
+    /** Deletes a committed receipt file inside private `filesDir/receipts/` (no-op for legacy URIs). */
+    fun deletePrivate(context: Context, uriString: String?) {
+        if (!isPrivateUri(context, uriString)) return
+        val uri = runCatching { Uri.parse(uriString) }.getOrNull() ?: return
+        val fileName = uri.lastPathSegment?.takeIf { it.isNotBlank() } ?: return
+        val privateDir = File(context.filesDir, PRIVATE_DIR)
+        val file = File(privateDir, fileName)
+        runCatching {
+            if (file.canonicalPath.startsWith(privateDir.canonicalPath + File.separator) && file.exists()) {
+                file.delete()
+            }
+        }
+    }
+
+    private fun resolveCacheFile(context: Context, uriString: String?): File? {
+        val uri = runCatching { Uri.parse(uriString) }.getOrNull() ?: return null
+        val segments = uri.pathSegments
+        if (segments.size < 2) return null
+        val dirName = segments[segments.size - 2]
+        val fileName = segments.last()
+        if (dirName != STAGING_DIR && dirName != CAMERA_DIR) return null
+        val dir = File(context.cacheDir, dirName)
+        val file = File(dir, fileName)
+        return file.takeIf {
+            runCatching { it.canonicalPath.startsWith(dir.canonicalPath + File.separator) }.getOrDefault(false)
+        }
+    }
+
+    /** Decodes, rotates, and saves [sourceUri] as a metadata-free JPEG under `Pictures/HesabYar/`. */
     suspend fun saveToPictures(context: Context, sourceUri: Uri): Uri? =
         withContext(Dispatchers.IO) {
             runCatching {
@@ -222,8 +303,10 @@ object ReceiptStorage {
     }
 
     private fun buildFileName(): String {
+        val now = Date()
         val jalali = JalaliDate.today().formatNumericLatin().replace('/', '-')
-        val clock = SimpleDateFormat("HHmmss", Locale.US).format(Date())
-        return "receipt_${jalali}_${clock}.jpg"
+        val clock = SimpleDateFormat("HHmmss", Locale.US).format(now)
+        val millis = String.format(Locale.US, "%03d", now.time % 1000L)
+        return "receipt_${jalali}_${clock}_${millis}.jpg"
     }
 }

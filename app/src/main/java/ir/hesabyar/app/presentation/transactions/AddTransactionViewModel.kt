@@ -76,6 +76,9 @@ class AddTransactionViewModel @Inject constructor(
     private val _events = MutableSharedFlow<AddTransactionEvent>(extraBufferCapacity = 1)
     val events = _events.asSharedFlow()
 
+    /** Tracks a private receipt committed during a save attempt whose DB insert failed, so Cancel cleans it up. */
+    private var sessionCommittedUri: String? = null
+
     init {
         viewModelScope.launch {
             preferencesRepository.amountUnit.collect { unit ->
@@ -109,6 +112,7 @@ class AddTransactionViewModel @Inject constructor(
     }
 
     fun reset() {
+        sessionCommittedUri = null
         _uiState.update { state ->
             state.copy(
                 type = TransactionType.EXPENSE,
@@ -247,12 +251,17 @@ class AddTransactionViewModel @Inject constructor(
             _uiState.update { it.copy(isSaving = true, error = null) }
             try {
                 val finalAttachmentUri = if (context != null && !state.attachmentUri.isNullOrBlank()) {
+                    val wasStaged = ir.hesabyar.app.data.receipt.ReceiptStorage
+                        .isStagedUri(context, state.attachmentUri)
                     val committed = ir.hesabyar.app.data.receipt.ReceiptStorage
-                        .commitToPictures(context, state.attachmentUri)
+                        .commitToPrivate(context, state.attachmentUri)
                     if (committed == null) {
-                        error("ذخیره تصویر رسید در Pictures/HesabYar ناموفق بود.")
+                        error("ذخیره تصویر رسید در فضای خصوصی برنامه ناموفق بود.")
                     }
-                    ir.hesabyar.app.data.debug.AppLogStore.info("Receipt", "Committed on save: $committed")
+                    if (wasStaged) {
+                        sessionCommittedUri = committed
+                    }
+                    ir.hesabyar.app.data.debug.AppLogStore.info("Receipt", "Committed privately on save: $committed")
                     _uiState.update { it.copy(attachmentUri = committed) }
                     committed
                 } else {
@@ -271,6 +280,7 @@ class AddTransactionViewModel @Inject constructor(
                         trackingCode = state.trackingCode,
                     ),
                 )
+                sessionCommittedUri = null
                 _uiState.update { it.copy(isSaving = false, attachmentUri = finalAttachmentUri) }
                 _events.emit(AddTransactionEvent.Saved)
             } catch (throwable: Throwable) {
@@ -282,6 +292,15 @@ class AddTransactionViewModel @Inject constructor(
                     )
                 }
             }
+        }
+    }
+
+    /** Cleans up any staged cache file or private file committed during a failed save attempt. */
+    fun cleanupUncommitted(context: android.content.Context) {
+        ir.hesabyar.app.data.receipt.ReceiptStorage.deleteStaged(context, _uiState.value.attachmentUri)
+        sessionCommittedUri?.let { orphan ->
+            ir.hesabyar.app.data.receipt.ReceiptStorage.deletePrivate(context, orphan)
+            sessionCommittedUri = null
         }
     }
 

@@ -2,4 +2,5 @@
 <paths xmlns:android="http://schemas.android.com/apk/res/android">
     <cache-path name="camera_receipts" path="camera_receipts/" />
     <cache-path name="receipt_staging" path="receipt_staging/" />
+    <files-path name="receipt_private" path="receipts/" />
 </paths>

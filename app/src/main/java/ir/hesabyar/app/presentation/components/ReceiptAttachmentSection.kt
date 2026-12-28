@@ -45,6 +45,7 @@ import androidx.compose.material.icons.outlined.CameraAlt
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.DocumentScanner
+import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.UnfoldMore
@@ -133,7 +134,7 @@ fun ReceiptAttachmentSection(
                 }
                 ir.hesabyar.app.data.debug.AppLogStore.info("Receipt", "Staged receipt image: $staged")
                 onAttachmentChange(staged.toString())
-                statusMessage = "آمادهٔ ثبت (پس از ذخیرهٔ تراکنش در Pictures/HesabYar ذخیره می‌شود)"
+                statusMessage = "آمادهٔ ثبت (پس از ذخیره در فضای خصوصی و امن برنامه نگهداری می‌شود)"
             } else {
                 ir.hesabyar.app.data.debug.AppLogStore.error("Receipt", "Failed to stage image from $sourceUri")
                 isError = true
@@ -956,6 +957,7 @@ private fun ExtractedFieldsDropdown(
 
 /**
  * Read-only preview card shown on TransactionDetailScreen for rows that carry a receipt photo.
+ * Supports viewing via external image viewer and explicitly exporting a copy to the gallery.
  */
 @Composable
 fun ReceiptPreviewCard(
@@ -963,10 +965,46 @@ fun ReceiptPreviewCard(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     var bitmap by remember(attachmentUri) { mutableStateOf<Bitmap?>(null) }
+    var loadFailed by remember(attachmentUri) { mutableStateOf(false) }
+    var isExporting by remember { mutableStateOf(false) }
+    val isPrivate = remember(attachmentUri) { ReceiptStorage.isPrivateUri(context, attachmentUri) }
+
+    fun performExport() {
+        if (isExporting) return
+        scope.launch {
+            isExporting = true
+            val exported = ReceiptStorage.exportToGallery(context, attachmentUri)
+            isExporting = false
+            val message = if (exported != null) {
+                "کپی رسید در گالری (Pictures/HesabYar) ذخیره شد."
+            } else {
+                "ذخیره در گالری ناموفق بود."
+            }
+            android.widget.Toast.makeText(context, message, android.widget.Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    val exportPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission(),
+    ) { granted ->
+        if (granted) {
+            performExport()
+        } else {
+            android.widget.Toast.makeText(
+                context,
+                "اجازهٔ ذخیره‌سازی داده نشد.",
+                android.widget.Toast.LENGTH_SHORT,
+            ).show()
+        }
+    }
 
     LaunchedEffect(attachmentUri) {
-        bitmap = ReceiptStorage.loadBitmap(context, attachmentUri, maxSide = 960)
+        loadFailed = false
+        val loaded = ReceiptStorage.loadBitmap(context, attachmentUri, maxSide = 960)
+        bitmap = loaded
+        loadFailed = loaded == null
     }
 
     Surface(
@@ -990,37 +1028,107 @@ fun ReceiptPreviewCard(
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold,
                 )
-                TextButton(
-                    onClick = {
-                        runCatching {
-                            context.startActivity(
-                                Intent(Intent.ACTION_VIEW).apply {
-                                    setDataAndType(Uri.parse(attachmentUri), "image/*")
-                                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                                },
-                            )
-                        }
-                    },
-                ) {
-                    Icon(
-                        Icons.Outlined.OpenInNew,
-                        contentDescription = null,
-                        modifier = Modifier.size(16.dp),
+                if (isPrivate) {
+                    Text(
+                        text = "فضای خصوصی امن",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.primary,
                     )
-                    Spacer(Modifier.width(4.dp))
-                    Text("باز کردن")
                 }
             }
-            bitmap?.let { bmp ->
-                Image(
-                    bitmap = bmp.asImageBitmap(),
-                    contentDescription = "تصویر رسید",
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(104.dp)
-                        .clip(RoundedCornerShape(12.dp)),
+            if (loadFailed) {
+                Text(
+                    text = "فایل تصویر پیدا نشد (ممکن است از گالری حذف شده باشد).",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
                 )
+            } else {
+                bitmap?.let { bmp ->
+                    Image(
+                        bitmap = bmp.asImageBitmap(),
+                        contentDescription = "تصویر رسید",
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(104.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .clickable {
+                                runCatching {
+                                    context.startActivity(
+                                        Intent(Intent.ACTION_VIEW).apply {
+                                            setDataAndType(Uri.parse(attachmentUri), "image/*")
+                                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                        },
+                                    )
+                                }
+                            },
+                    )
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    OutlinedButton(
+                        onClick = {
+                            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q &&
+                                ContextCompat.checkSelfPermission(
+                                    context,
+                                    Manifest.permission.WRITE_EXTERNAL_STORAGE,
+                                ) != PackageManager.PERMISSION_GRANTED
+                            ) {
+                                exportPermissionLauncher.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
+                            } else {
+                                performExport()
+                            }
+                        },
+                        enabled = !isExporting,
+                        shape = RoundedCornerShape(10.dp),
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(34.dp),
+                    ) {
+                        if (isExporting) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(14.dp),
+                                strokeWidth = 2.dp,
+                            )
+                        } else {
+                            Icon(
+                                Icons.Outlined.Download,
+                                contentDescription = null,
+                                modifier = Modifier.size(15.dp),
+                            )
+                        }
+                        Spacer(Modifier.width(4.dp))
+                        Text("ذخیره در گالری", style = MaterialTheme.typography.labelSmall, maxLines = 1)
+                    }
+                    OutlinedButton(
+                        onClick = {
+                            runCatching {
+                                context.startActivity(
+                                    Intent(Intent.ACTION_VIEW).apply {
+                                        setDataAndType(Uri.parse(attachmentUri), "image/*")
+                                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                    },
+                                )
+                            }
+                        },
+                        shape = RoundedCornerShape(10.dp),
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(34.dp),
+                    ) {
+                        Icon(
+                            Icons.Outlined.OpenInNew,
+                            contentDescription = null,
+                            modifier = Modifier.size(15.dp),
+                        )
+                        Spacer(Modifier.width(4.dp))
+                        Text("باز کردن", style = MaterialTheme.typography.labelSmall, maxLines = 1)
+                    }
+                }
             }
         }
     }
