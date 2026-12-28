@@ -387,6 +387,10 @@ private fun CoinCard(
         shape = MaterialTheme.shapes.large,
         color = MaterialTheme.colorScheme.surface,
         tonalElevation = 1.dp,
+        border = androidx.compose.foundation.BorderStroke(
+            1.3.dp,
+            MaterialTheme.colorScheme.outline.copy(alpha = 0.78f),
+        ),
     ) {
         Column(modifier = Modifier.padding(14.dp)) {
             Box(
