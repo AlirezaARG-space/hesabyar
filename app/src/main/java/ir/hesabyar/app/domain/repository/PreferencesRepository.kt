@@ -99,6 +99,12 @@ interface PreferencesRepository {
     /** Curated font family. Default: VAZIRMATN. */
     val fontFamily: StateFlow<ir.hesabyar.app.util.AppFontFamily>
 
+    /** Whether automatic 4-day monthly compressed backups are enabled. Default off. */
+    val autoBackupEnabled: StateFlow<Boolean>
+
+    /** Short Persian status summary of the latest automatic backup run. */
+    val autoBackupStatus: StateFlow<String?>
+
     fun setTransactionAlertsEnabled(enabled: Boolean)
 
     fun setBudgetNotificationsEnabled(enabled: Boolean)
@@ -106,6 +112,10 @@ interface PreferencesRepository {
     fun setDebtNotificationsEnabled(enabled: Boolean)
 
     fun setDebugLogsEnabled(enabled: Boolean)
+
+    fun setAutoBackupEnabled(enabled: Boolean)
+
+    fun setAutoBackupStatus(status: String?)
 
     fun setThemePalette(palette: ir.hesabyar.app.util.AppThemePalette)
 

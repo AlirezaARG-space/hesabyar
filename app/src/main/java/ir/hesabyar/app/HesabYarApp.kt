@@ -44,6 +44,12 @@ class HesabYarApp : Application() {
         TransactionAlertNotifier.ensureChannel(this)
         runCatching { BudgetReminderScheduler.schedule(this) }
         runCatching { DebtReminderScheduler.schedule(this) }
+        runCatching {
+            ir.hesabyar.app.data.backup.AutoBackupScheduler.rescheduleIfEnabled(
+                this,
+                preferencesRepository.autoBackupEnabled.value,
+            )
+        }
         // The 50/30/20 insight starts at the month this install first ran and may only move
         // forward. Capture it once; upgrades get the month they first launch on 0.9.3.
         if (preferencesRepository.insightStartMonth.value == null) {

@@ -106,6 +106,20 @@ class FakePreferencesRepository(
     private val _fontFamily = MutableStateFlow(ir.hesabyar.app.util.AppFontFamily.VAZIRMATN)
     override val fontFamily: StateFlow<ir.hesabyar.app.util.AppFontFamily> = _fontFamily.asStateFlow()
 
+    private val _autoBackupEnabled = MutableStateFlow(false)
+    override val autoBackupEnabled: StateFlow<Boolean> = _autoBackupEnabled.asStateFlow()
+
+    private val _autoBackupStatus = MutableStateFlow<String?>(null)
+    override val autoBackupStatus: StateFlow<String?> = _autoBackupStatus.asStateFlow()
+
+    override fun setAutoBackupEnabled(enabled: Boolean) {
+        _autoBackupEnabled.value = enabled
+    }
+
+    override fun setAutoBackupStatus(status: String?) {
+        _autoBackupStatus.value = status
+    }
+
     override fun setTransactionAlertsEnabled(enabled: Boolean) {
         _transactionAlertsEnabled.value = enabled
     }

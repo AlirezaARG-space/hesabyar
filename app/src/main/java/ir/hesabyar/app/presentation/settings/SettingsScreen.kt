@@ -161,6 +161,8 @@ fun SettingsScreen(
     val debugLogsEnabled by viewModel.debugLogsEnabled.collectAsStateWithLifecycle()
     val updateState by viewModel.updateState.collectAsStateWithLifecycle()
     val backupState by viewModel.backupState.collectAsStateWithLifecycle()
+    val autoBackupEnabled by viewModel.autoBackupEnabled.collectAsStateWithLifecycle()
+    val autoBackupStatus by viewModel.autoBackupStatus.collectAsStateWithLifecycle()
 
     val snackbarHostState = remember { SnackbarHostState() }
     var senderToAttach by remember { mutableStateOf<String?>(null) }
@@ -200,6 +202,13 @@ fun SettingsScreen(
     val createCsvLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("text/csv"),
     ) { uri -> uri?.let(viewModel::exportCsv) }
+    val autoBackupPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission(),
+    ) { granted ->
+        if (granted) {
+            viewModel.setAutoBackupEnabled(true)
+        }
+    }
     var hasSmsPermission by remember { mutableStateOf(context.hasSmsPermissions()) }
     val permissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestMultiplePermissions(),
@@ -421,7 +430,7 @@ fun SettingsScreen(
                         icon = Icons.Outlined.Backup,
                         accent = AppAccents.Amber,
                         title = "پشتیبان‌گیری و خروجی",
-                        subtitle = "پشتیبان JSON و خروجی CSV",
+                        subtitle = "پشتیبان JSON / ZIP خودکار و خروجی CSV",
                         expanded = expandedSection == "backup",
                         onClick = {
                             expandedSection = if (expandedSection == "backup") null else "backup"
@@ -438,6 +447,23 @@ fun SettingsScreen(
                         ) {
                             BackupCard(
                                 isWorking = backupState.isWorking,
+                                autoBackupEnabled = autoBackupEnabled,
+                                autoBackupStatus = autoBackupStatus,
+                                onToggleAutoBackup = { enabled ->
+                                    if (enabled &&
+                                        android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.Q &&
+                                        androidx.core.content.ContextCompat.checkSelfPermission(
+                                            context,
+                                            android.Manifest.permission.WRITE_EXTERNAL_STORAGE,
+                                        ) != android.content.pm.PackageManager.PERMISSION_GRANTED
+                                    ) {
+                                        autoBackupPermissionLauncher.launch(
+                                            android.Manifest.permission.WRITE_EXTERNAL_STORAGE,
+                                        )
+                                    } else {
+                                        viewModel.setAutoBackupEnabled(enabled)
+                                    }
+                                },
                                 onCreateBackup = {
                                     createBackupLauncher.launch("hesabyar-backup-$todayStamp.json")
                                 },
@@ -1777,6 +1803,9 @@ private enum class UnlockMethod(
 @Composable
 private fun BackupCard(
     isWorking: Boolean,
+    autoBackupEnabled: Boolean,
+    autoBackupStatus: String?,
+    onToggleAutoBackup: (Boolean) -> Unit,
     onCreateBackup: () -> Unit,
     onRestore: () -> Unit,
     onExportCsv: () -> Unit,
@@ -1807,19 +1836,58 @@ private fun BackupCard(
             Spacer(Modifier.height(12.dp))
         }
 
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(14.dp),
+            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
+            border = BorderStroke(
+                1.dp,
+                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f),
+            ),
+        ) {
+            Column(
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "پشتیبان‌گیری خودکار (هر ۴ روز)",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                        Text(
+                            text = "هر ماه فایل ZIP فشرده شامل کل دیتابیس و عکس‌های رسید همان ماه (WebP) در Download/HesabYarBackups",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    Spacer(Modifier.width(8.dp))
+                    Switch(
+                        checked = autoBackupEnabled,
+                        onCheckedChange = onToggleAutoBackup,
+                    )
+                }
+                if (!autoBackupStatus.isNullOrBlank()) {
+                    Text(
+                        text = autoBackupStatus,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                }
+            }
+        }
+        Spacer(Modifier.height(10.dp))
+
         if (isWorking) {
             LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
             Spacer(Modifier.height(12.dp))
         }
 
-        if (embedded) {
-            Text(
-                text = "فایل‌ها را خودتان انتخاب می‌کنید؛ برنامه به حافظهٔ مشترک دسترسی ندارد.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Spacer(Modifier.height(10.dp))
-        }
         Button(
             onClick = onCreateBackup,
             enabled = !isWorking,
@@ -1837,7 +1905,7 @@ private fun BackupCard(
         ) {
             Icon(Icons.Outlined.Restore, contentDescription = null, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(8.dp))
-            Text("بازیابی از فایل پشتیبان")
+            Text("بازیابی از فایل پشتیبان (JSON / ZIP)")
         }
         Spacer(Modifier.height(8.dp))
         OutlinedButton(
@@ -1856,8 +1924,8 @@ private fun BackupCard(
         Spacer(Modifier.height(8.dp))
         Text(
             text = "پشتیبان شامل حساب‌ها، تراکنش‌ها، دسته‌بندی‌ها، قلک‌ها، بودجه‌ها، بدهی‌ها و " +
-                "مبالغ تحلیل ۵۰/۳۰/۲۰ است. فایل CSV با UTF-8 و BOM ساخته می‌شود تا فارسی در " +
-                "Excel درست نمایش داده شود.",
+                "مبالغ تحلیل ۵۰/۳۰/۲۰ است. فایل ZIP خودکار عکس‌های رسید همان ماه را هم نگهداری می‌کند " +
+                "و فایل CSV با UTF-8 و BOM برای Excel ساخته می‌شود.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )

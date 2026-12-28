@@ -77,6 +77,16 @@ class PreferencesRepositoryImpl @Inject constructor(
     )
     override val fontFamily: StateFlow<ir.hesabyar.app.util.AppFontFamily> = _fontFamily.asStateFlow()
 
+    private val _autoBackupEnabled = MutableStateFlow(
+        preferences.getBoolean(KEY_AUTO_BACKUP_ENABLED, false),
+    )
+    override val autoBackupEnabled: StateFlow<Boolean> = _autoBackupEnabled.asStateFlow()
+
+    private val _autoBackupStatus = MutableStateFlow(
+        preferences.getString(KEY_AUTO_BACKUP_STATUS, null),
+    )
+    override val autoBackupStatus: StateFlow<String?> = _autoBackupStatus.asStateFlow()
+
     private val _userName = MutableStateFlow(preferences.getString(KEY_USER_NAME, null).orEmpty())
     override val userName: StateFlow<String> = _userName.asStateFlow()
 
@@ -396,6 +406,18 @@ class PreferencesRepositoryImpl @Inject constructor(
         preferences.edit().putString(KEY_FONT_FAMILY, family.name).apply()
     }
 
+    override fun setAutoBackupEnabled(enabled: Boolean) {
+        _autoBackupEnabled.value = enabled
+        preferences.edit().putBoolean(KEY_AUTO_BACKUP_ENABLED, enabled).apply()
+    }
+
+    override fun setAutoBackupStatus(status: String?) {
+        _autoBackupStatus.value = status
+        preferences.edit().apply {
+            if (status == null) remove(KEY_AUTO_BACKUP_STATUS) else putString(KEY_AUTO_BACKUP_STATUS, status)
+        }.apply()
+    }
+
     private companion object {
         const val KEY_AMOUNT_UNIT = "amount_unit"
         const val KEY_DETECTED_SENDERS = "detected_sms_senders"
@@ -409,6 +431,8 @@ class PreferencesRepositoryImpl @Inject constructor(
         const val KEY_ICON_STYLE = "icon_style"
         const val KEY_FONT_SCALE = "font_scale"
         const val KEY_FONT_FAMILY = "font_family"
+        const val KEY_AUTO_BACKUP_ENABLED = "auto_backup_enabled"
+        const val KEY_AUTO_BACKUP_STATUS = "auto_backup_status"
         const val KEY_USER_NAME = "user_name"
         const val KEY_ONBOARDING_COMPLETED = "onboarding_completed"
         const val KEY_BUDGET_REMINDER_MONTH = "budget_reminder_notified_month"

@@ -256,6 +256,19 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
+    val autoBackupEnabled: StateFlow<Boolean> = preferencesRepository.autoBackupEnabled
+    val autoBackupStatus: StateFlow<String?> = preferencesRepository.autoBackupStatus
+
+    fun setAutoBackupEnabled(enabled: Boolean) {
+        preferencesRepository.setAutoBackupEnabled(enabled)
+        if (enabled) {
+            preferencesRepository.setAutoBackupStatus("پشتیبان‌گیری خودکار فعال شد؛ اولین آرشیو در حال ساخت است…")
+            ir.hesabyar.app.data.backup.AutoBackupScheduler.enable(context)
+        } else {
+            ir.hesabyar.app.data.backup.AutoBackupScheduler.disable(context)
+        }
+    }
+
     /** Writes a JSON snapshot of all financial tables through the SAF stream. */
     fun exportBackup(uri: Uri) {
         runBackupTask {
@@ -270,10 +283,10 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
-    /** Replaces local data with the selected backup after a checksum/version check. */
+    /** Replaces local data with the selected `.json` or compressed `.zip` backup (including private receipts). */
     fun restoreBackup(uri: Uri) {
         runBackupTask {
-            val data = BackupJson.decode(readText(uri))
+            val data = ir.hesabyar.app.data.backup.AutoBackupArchive.restoreFromUri(context, uri)
             val summary = backupRepository.restore(data)
             val skipped = if (summary.skippedTransactions > 0) {
                 " (${PersianDigits.toPersian(summary.skippedTransactions)} تراکنش ناسازگار نادیده گرفته شد)"
