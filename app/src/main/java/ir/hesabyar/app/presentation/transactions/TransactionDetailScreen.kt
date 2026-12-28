@@ -129,16 +129,6 @@ fun TransactionDetailScreen(
                 icon = if (state.isEditing) Icons.Outlined.Edit else Icons.Outlined.ReceiptLong,
                 iconAccent = AppAccents.Teal,
                 onBack = onBack,
-                actions = {
-                    if (!state.isEditing && state.transaction != null) {
-                        IconButton(onClick = viewModel::startEdit) {
-                            Icon(Icons.Outlined.Edit, contentDescription = "ویرایش")
-                        }
-                        IconButton(onClick = { confirmDelete = true }) {
-                            Icon(Icons.Outlined.Delete, contentDescription = "حذف")
-                        }
-                    }
-                },
             )
         },
     ) { padding ->
@@ -376,6 +366,13 @@ private fun TransactionSummaryCard(transaction: Transaction) {
                     "دسته‌بندی",
                     transaction.categoryName ?: "بدون دسته‌بندی",
                     Icons.Outlined.Category,
+                )
+            }
+            transaction.trackingCode?.takeIf { it.isNotBlank() }?.let { code ->
+                DetailRow(
+                    "شماره پیگیری",
+                    code,
+                    Icons.Outlined.Description,
                 )
             }
             DetailRow(

@@ -129,6 +129,18 @@ fun AddTransactionSheet(
     var sheetHeightPx by remember { mutableFloatStateOf(screenHeightPx) }
     var isClosing by remember { mutableStateOf(false) }
     var isVisible by remember { mutableStateOf(false) }
+    var didSave by remember { mutableStateOf(false) }
+
+    androidx.compose.runtime.DisposableEffect(Unit) {
+        onDispose {
+            if (!didSave) {
+                ir.hesabyar.app.data.receipt.ReceiptStorage.deleteStaged(
+                    context,
+                    state.attachmentUri,
+                )
+            }
+        }
+    }
 
     LaunchedEffect(Unit) {
         viewModel.reset()
@@ -154,6 +166,7 @@ fun AddTransactionSheet(
     LaunchedEffect(Unit) {
         viewModel.events.collect { event ->
             if (event is AddTransactionEvent.Saved) {
+                didSave = true
                 isClosing = true
                 onSaved()
             }
