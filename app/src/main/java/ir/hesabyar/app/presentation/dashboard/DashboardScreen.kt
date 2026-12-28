@@ -128,7 +128,7 @@ fun DashboardScreen(
             )
         },
     ) { padding ->
-        LazyColumn(
+        Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
@@ -137,32 +137,37 @@ fun DashboardScreen(
                         colors = listOf(primary.copy(alpha = 0.10f), background, background),
                     ),
                 ),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 100.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            item {
-                androidx.compose.foundation.layout.Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .windowInsetsPadding(
-                            androidx.compose.foundation.layout.WindowInsets.safeDrawing.only(
-                                androidx.compose.foundation.layout.WindowInsetsSides.Top +
-                                    androidx.compose.foundation.layout.WindowInsetsSides.Horizontal,
-                            ),
+            androidx.compose.foundation.layout.Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .windowInsetsPadding(
+                        androidx.compose.foundation.layout.WindowInsets.safeDrawing.only(
+                            androidx.compose.foundation.layout.WindowInsetsSides.Top +
+                                androidx.compose.foundation.layout.WindowInsetsSides.Horizontal,
                         ),
-                ) {
-                    DashboardHeader(
-                        userName = state.userName,
-                        monthLabel = state.monthLabel,
-                        themeMode = state.themeMode,
-                        canGoNextMonth = state.canGoNextMonth,
-                        onPreviousMonth = viewModel::previousMonth,
-                        onNextMonth = viewModel::nextMonth,
-                        onJumpToDate = viewModel::jumpToDate,
-                        onCycleTheme = viewModel::cycleThemeMode,
                     )
-                }
+                    .padding(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 10.dp),
+            ) {
+                DashboardHeader(
+                    userName = state.userName,
+                    monthLabel = state.monthLabel,
+                    themeMode = state.themeMode,
+                    canGoNextMonth = state.canGoNextMonth,
+                    onPreviousMonth = viewModel::previousMonth,
+                    onNextMonth = viewModel::nextMonth,
+                    onJumpToDate = viewModel::jumpToDate,
+                    onCycleTheme = viewModel::cycleThemeMode,
+                )
             }
+
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 100.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
 
             item {
                 NetWorthCard(
@@ -248,6 +253,7 @@ fun DashboardScreen(
                         onClick = { onOpenTransaction(transaction.id) },
                     )
                 }
+            }
             }
         }
     }
@@ -349,20 +355,26 @@ private fun DashboardHeader(
         }
         Spacer(Modifier.height(10.dp))
         Surface(
-            shape = RoundedCornerShape(50),
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(40.dp),
+            shape = RoundedCornerShape(14.dp),
             color = MaterialTheme.colorScheme.surface,
             tonalElevation = 1.dp,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
+            border = BorderStroke(1.2.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.65f)),
         ) {
             Row(
-                modifier = Modifier.padding(horizontal = 4.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
             ) {
-                IconButton(onClick = onPreviousMonth) {
+                IconButton(onClick = onPreviousMonth, modifier = Modifier.size(34.dp)) {
                     Icon(
                         Icons.Outlined.ChevronRight,
                         contentDescription = "ماه قبل",
-                        modifier = Modifier.size(20.dp),
+                        modifier = Modifier.size(18.dp),
                     )
                 }
                 var showMonthPicker by androidx.compose.runtime.remember {
@@ -372,7 +384,7 @@ private fun DashboardHeader(
                     modifier = Modifier
                         .clip(RoundedCornerShape(10.dp))
                         .clickable { showMonthPicker = true }
-                        .padding(horizontal = 8.dp, vertical = 6.dp),
+                        .padding(horizontal = 10.dp, vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Icon(
@@ -400,11 +412,11 @@ private fun DashboardHeader(
                         },
                     )
                 }
-                IconButton(onClick = onNextMonth, enabled = canGoNextMonth) {
+                IconButton(onClick = onNextMonth, enabled = canGoNextMonth, modifier = Modifier.size(34.dp)) {
                     Icon(
                         Icons.Outlined.ChevronLeft,
                         contentDescription = "ماه بعد",
-                        modifier = Modifier.size(20.dp),
+                        modifier = Modifier.size(18.dp),
                     )
                 }
             }

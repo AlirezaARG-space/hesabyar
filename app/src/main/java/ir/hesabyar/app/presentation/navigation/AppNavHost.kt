@@ -88,7 +88,7 @@ private val bottomNavItems = listOf(
     BottomNavItem(AppDestination.Accounts, "حساب‌ها", Icons.Outlined.CreditCard, Icons.Filled.CreditCard),
     BottomNavItem(
         AppDestination.Finance,
-        "دارایی",
+        "دارایی دیجیتال",
         Icons.Outlined.AccountBalanceWallet,
         Icons.Filled.AccountBalanceWallet,
     ),

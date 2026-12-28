@@ -22,6 +22,9 @@ class CategoryRepositoryImpl @Inject constructor(
     override fun observeByType(type: TransactionType): Flow<List<Category>> =
         categoryDao.observeByType(type).map { entities -> entities.map { it.toDomain() } }
 
+    override fun observeArchived(): Flow<List<Category>> =
+        categoryDao.observeArchived().map { entities -> entities.map { it.toDomain() } }
+
     override suspend fun getById(id: Long): Category? = categoryDao.getById(id)?.toDomain()
 
     override suspend fun count(): Int = categoryDao.count()
@@ -35,5 +38,9 @@ class CategoryRepositoryImpl @Inject constructor(
 
     override suspend fun archive(categoryId: Long) {
         categoryDao.setArchived(categoryId, true)
+    }
+
+    override suspend fun restore(categoryId: Long) {
+        categoryDao.setArchived(categoryId, false)
     }
 }

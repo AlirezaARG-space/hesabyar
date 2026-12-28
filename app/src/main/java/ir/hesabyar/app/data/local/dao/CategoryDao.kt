@@ -17,6 +17,9 @@ interface CategoryDao {
     @Query("SELECT * FROM categories WHERE type = :type AND isArchived = 0 ORDER BY id ASC")
     fun observeByType(type: TransactionType): Flow<List<CategoryEntity>>
 
+    @Query("SELECT * FROM categories WHERE isArchived = 1 ORDER BY type ASC, id ASC")
+    fun observeArchived(): Flow<List<CategoryEntity>>
+
     @Query("SELECT * FROM categories ORDER BY type ASC, id ASC")
     suspend fun getAll(): List<CategoryEntity>
 

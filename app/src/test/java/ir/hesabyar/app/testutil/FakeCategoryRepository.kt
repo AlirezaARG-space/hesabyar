@@ -12,14 +12,17 @@ class FakeCategoryRepository(
 ) : CategoryRepository {
 
     private val state = MutableStateFlow(initial)
+    private val archivedState = MutableStateFlow<List<Category>>(emptyList())
 
     override fun observeAll(): Flow<List<Category>> = state
 
     override fun observeByType(type: TransactionType): Flow<List<Category>> =
         state.map { list -> list.filter { it.type == type } }
 
+    override fun observeArchived(): Flow<List<Category>> = archivedState
+
     override suspend fun getById(id: Long): Category? =
-        state.value.firstOrNull { it.id == id }
+        state.value.firstOrNull { it.id == id } ?: archivedState.value.firstOrNull { it.id == id }
 
     override suspend fun count(): Int = state.value.size
 
@@ -34,6 +37,14 @@ class FakeCategoryRepository(
     }
 
     override suspend fun archive(categoryId: Long) {
+        val target = state.value.firstOrNull { it.id == categoryId } ?: return
         state.value = state.value.filterNot { it.id == categoryId }
+        archivedState.value = archivedState.value + target
+    }
+
+    override suspend fun restore(categoryId: Long) {
+        val target = archivedState.value.firstOrNull { it.id == categoryId } ?: return
+        archivedState.value = archivedState.value.filterNot { it.id == categoryId }
+        state.value = state.value + target
     }
 }

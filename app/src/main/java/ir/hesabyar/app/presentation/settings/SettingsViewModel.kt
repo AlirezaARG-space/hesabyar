@@ -74,6 +74,10 @@ class SettingsViewModel @Inject constructor(
         categoryRepository.observeAll()
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
+    val archivedCategories: StateFlow<List<ir.hesabyar.app.domain.model.Category>> =
+        categoryRepository.observeArchived()
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
     val updateState: StateFlow<UpdateUiState> = appUpdateChecker.state
 
     /** Manual check from the Settings «بررسی به‌روزرسانی» button. */
@@ -243,6 +247,12 @@ class SettingsViewModel @Inject constructor(
     fun archiveCategory(id: Long) {
         viewModelScope.launch {
             categoryRepository.archive(id)
+        }
+    }
+
+    fun restoreCategory(id: Long) {
+        viewModelScope.launch {
+            categoryRepository.restore(id)
         }
     }
 

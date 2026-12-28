@@ -151,6 +151,7 @@ fun SettingsScreen(
     val fontScale by viewModel.fontScale.collectAsStateWithLifecycle()
     val fontFamily by viewModel.fontFamily.collectAsStateWithLifecycle()
     val categories by viewModel.categories.collectAsStateWithLifecycle()
+    val archivedCategories by viewModel.archivedCategories.collectAsStateWithLifecycle()
     var showCategoriesDialog by remember { mutableStateOf(false) }
     val incomeType by viewModel.incomeType.collectAsStateWithLifecycle()
     val monthlyIncomeRials by viewModel.monthlyIncomeRials.collectAsStateWithLifecycle()
@@ -592,8 +593,10 @@ fun SettingsScreen(
                     if (showCategoriesDialog) {
                         ManageCategoriesDialog(
                             categories = categories,
+                            archivedCategories = archivedCategories,
                             onAdd = viewModel::addCategory,
                             onArchive = viewModel::archiveCategory,
+                            onRestore = viewModel::restoreCategory,
                             onDismiss = { showCategoriesDialog = false },
                         )
                     }
@@ -2368,14 +2371,17 @@ private fun FontFamilySelector(
 @Composable
 private fun ManageCategoriesDialog(
     categories: List<ir.hesabyar.app.domain.model.Category>,
+    archivedCategories: List<ir.hesabyar.app.domain.model.Category>,
     onAdd: (String, ir.hesabyar.app.domain.model.TransactionType) -> Unit,
     onArchive: (Long) -> Unit,
+    onRestore: (Long) -> Unit,
     onDismiss: () -> Unit,
 ) {
     var newName by remember { mutableStateOf("") }
     var newType by remember {
         mutableStateOf(ir.hesabyar.app.domain.model.TransactionType.EXPENSE)
     }
+    var showArchived by remember { mutableStateOf(false) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -2389,63 +2395,102 @@ private fun ManageCategoriesDialog(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                    val isExp = newType == ir.hesabyar.app.domain.model.TransactionType.EXPENSE
                     FilterChip(
-                        selected = isExp,
-                        onClick = { newType = ir.hesabyar.app.domain.model.TransactionType.EXPENSE },
-                        label = { Text("هزینه") },
+                        selected = !showArchived,
+                        onClick = { showArchived = false },
+                        label = { Text("فعال (${categories.size})") },
                     )
                     FilterChip(
-                        selected = !isExp,
-                        onClick = { newType = ir.hesabyar.app.domain.model.TransactionType.INCOME },
-                        label = { Text("درآمد") },
+                        selected = showArchived,
+                        onClick = { showArchived = true },
+                        label = { Text("بایگانی‌شده (${archivedCategories.size})") },
                     )
                 }
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    OutlinedTextField(
-                        value = newName,
-                        onValueChange = { newName = it.take(32) },
-                        label = { Text("نام دسته جدید") },
-                        singleLine = true,
-                        modifier = Modifier.weight(1f),
-                    )
-                    Button(
-                        onClick = {
-                            if (newName.isNotBlank()) {
-                                onAdd(newName, newType)
-                                newName = ""
-                            }
-                        },
+
+                if (!showArchived) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
-                        Text("افزودن")
+                        val isExp = newType == ir.hesabyar.app.domain.model.TransactionType.EXPENSE
+                        FilterChip(
+                            selected = isExp,
+                            onClick = { newType = ir.hesabyar.app.domain.model.TransactionType.EXPENSE },
+                            label = { Text("هزینه") },
+                        )
+                        FilterChip(
+                            selected = !isExp,
+                            onClick = { newType = ir.hesabyar.app.domain.model.TransactionType.INCOME },
+                            label = { Text("درآمد") },
+                        )
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        OutlinedTextField(
+                            value = newName,
+                            onValueChange = { newName = it.take(32) },
+                            label = { Text("نام دسته جدید") },
+                            singleLine = true,
+                            modifier = Modifier.weight(1f),
+                        )
+                        Button(
+                            onClick = {
+                                if (newName.isNotBlank()) {
+                                    onAdd(newName, newType)
+                                    newName = ""
+                                }
+                            },
+                        ) {
+                            Text("افزودن")
+                        }
                     }
                 }
-                androidx.compose.foundation.lazy.LazyColumn(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(220.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    items(categories.size, key = { categories[it].id }) { index ->
-                        val cat = categories[index]
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(vertical = 2.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                        ) {
-                            Text(
-                                text = "${cat.name} (${if (cat.type == ir.hesabyar.app.domain.model.TransactionType.INCOME) "درآمد" else "هزینه"})",
-                                style = MaterialTheme.typography.bodyMedium,
-                                modifier = Modifier.weight(1f),
-                            )
-                            TextButton(onClick = { onArchive(cat.id) }) {
-                                Text("بایگانی", color = MaterialTheme.colorScheme.error)
+
+                val list = if (showArchived) archivedCategories else categories
+                if (list.isEmpty()) {
+                    Text(
+                        text = if (showArchived) {
+                            "هیچ دسته‌بندی بایگانی‌شده‌ای وجود ندارد."
+                        } else {
+                            "هیچ دسته‌بندی فعالی وجود ندارد."
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(vertical = 16.dp),
+                    )
+                } else {
+                    androidx.compose.foundation.lazy.LazyColumn(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(220.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        items(list.size, key = { list[it].id }) { index ->
+                            val cat = list[index]
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = 2.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                            ) {
+                                Text(
+                                    text = "${cat.name} (${if (cat.type == ir.hesabyar.app.domain.model.TransactionType.INCOME) "درآمد" else "هزینه"})",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                if (showArchived) {
+                                    TextButton(onClick = { onRestore(cat.id) }) {
+                                        Text("بازگردانی", color = MaterialTheme.colorScheme.primary)
+                                    }
+                                } else {
+                                    TextButton(onClick = { onArchive(cat.id) }) {
+                                        Text("بایگانی", color = MaterialTheme.colorScheme.error)
+                                    }
+                                }
                             }
                         }
                     }
