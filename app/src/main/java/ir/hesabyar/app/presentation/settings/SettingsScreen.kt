@@ -2382,6 +2382,8 @@ private fun ManageCategoriesDialog(
         mutableStateOf(ir.hesabyar.app.domain.model.TransactionType.EXPENSE)
     }
     var showArchived by remember { mutableStateOf(false) }
+    var searchQuery by remember { mutableStateOf("") }
+    var sortAscending by remember { mutableStateOf(true) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -2449,13 +2451,43 @@ private fun ManageCategoriesDialog(
                     }
                 }
 
-                val list = if (showArchived) archivedCategories else categories
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    OutlinedTextField(
+                        value = searchQuery,
+                        onValueChange = { searchQuery = it.take(32) },
+                        label = { Text("جستجو...") },
+                        singleLine = true,
+                        modifier = Modifier.weight(1f),
+                    )
+                    FilterChip(
+                        selected = true,
+                        onClick = { sortAscending = !sortAscending },
+                        label = { Text(if (sortAscending) "صعودی ↑" else "نزولی ↓") },
+                    )
+                }
+
+                val baseList = if (showArchived) archivedCategories else categories
+                val normalizedQuery = searchQuery.trim().lowercase()
+                val filteredList = if (normalizedQuery.isEmpty()) {
+                    baseList
+                } else {
+                    baseList.filter { it.name.lowercase().contains(normalizedQuery) }
+                }
+                val list = if (sortAscending) {
+                    filteredList.sortedBy { it.name }
+                } else {
+                    filteredList.sortedByDescending { it.name }
+                }
                 if (list.isEmpty()) {
                     Text(
-                        text = if (showArchived) {
-                            "هیچ دسته‌بندی بایگانی‌شده‌ای وجود ندارد."
-                        } else {
-                            "هیچ دسته‌بندی فعالی وجود ندارد."
+                        text = when {
+                            normalizedQuery.isNotEmpty() -> "موردی مطابق جستجو پیدا نشد."
+                            showArchived -> "هیچ دسته‌بندی بایگانی‌شده‌ای وجود ندارد."
+                            else -> "هیچ دسته‌بندی فعالی وجود ندارد."
                         },
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
