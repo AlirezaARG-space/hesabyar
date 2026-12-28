@@ -461,14 +461,20 @@ private fun QuickCategoryCard(
                 }
             }
             Spacer(Modifier.height(10.dp))
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(matching, key = { it.id }) { category ->
-                    FilterChip(
-                        selected = transaction.categoryId == category.id,
-                        onClick = { onSelect(category.id) },
-                        enabled = !isSaving,
-                        label = { Text(category.name) },
-                    )
+            val quickCategoryListState = androidx.compose.foundation.lazy.rememberLazyListState()
+            HorizontalScrollHintBox(listState = quickCategoryListState) {
+                LazyRow(
+                    state = quickCategoryListState,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    items(matching, key = { it.id }) { category ->
+                        FilterChip(
+                            selected = transaction.categoryId == category.id,
+                            onClick = { onSelect(category.id) },
+                            enabled = !isSaving,
+                            label = { Text(category.name) },
+                        )
+                    }
                 }
             }
         }

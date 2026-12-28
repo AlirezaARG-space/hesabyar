@@ -937,6 +937,7 @@ private fun ExtractedFieldsDropdown(
                                 }
                             }
                             androidx.compose.material3.OutlinedTextField(
+                                colors = ir.hesabyar.app.presentation.theme.appTextFieldColors(),
                                 value = rawText,
                                 onValueChange = {},
                                 readOnly = true,

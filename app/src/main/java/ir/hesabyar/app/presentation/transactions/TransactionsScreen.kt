@@ -233,6 +233,7 @@ fun TransactionsScreen(
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     androidx.compose.material3.OutlinedTextField(
+                        colors = ir.hesabyar.app.presentation.theme.appTextFieldColors(),
                         value = state.searchQuery,
                         onValueChange = viewModel::setSearchQuery,
                         placeholder = { Text("جستجو در توضیحات، مبلغ، دسته‌بندی یا شماره پیگیری…") },
@@ -258,31 +259,35 @@ fun TransactionsScreen(
                         shape = RoundedCornerShape(14.dp),
                         modifier = Modifier.fillMaxWidth(),
                     )
-                    LazyRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        contentPadding = PaddingValues(horizontal = 2.dp),
-                    ) {
-                        item {
-                            FilterChip(
-                                selected = state.onlyWithReceipt,
-                                onClick = viewModel::toggleOnlyWithReceipt,
-                                label = { Text("فقط رسیددار") },
-                            )
-                        }
-                        item {
-                            FilterChip(
-                                selected = state.onlyWithTrackingCode,
-                                onClick = viewModel::toggleOnlyWithTrackingCode,
-                                label = { Text("فقط دارای شماره پیگیری") },
-                            )
-                        }
-                        if (state.onlyWithReceipt || state.onlyWithTrackingCode || state.searchQuery.isNotBlank()) {
+                    val filterListState = androidx.compose.foundation.lazy.rememberLazyListState()
+                    ir.hesabyar.app.presentation.components.HorizontalScrollHintBox(listState = filterListState) {
+                        LazyRow(
+                            state = filterListState,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            contentPadding = PaddingValues(horizontal = 2.dp),
+                        ) {
                             item {
                                 FilterChip(
-                                    selected = false,
-                                    onClick = viewModel::clearExtraFilters,
-                                    label = { Text("پاک کردن فیلترها") },
+                                    selected = state.onlyWithReceipt,
+                                    onClick = viewModel::toggleOnlyWithReceipt,
+                                    label = { Text("فقط رسیددار") },
                                 )
+                            }
+                            item {
+                                FilterChip(
+                                    selected = state.onlyWithTrackingCode,
+                                    onClick = viewModel::toggleOnlyWithTrackingCode,
+                                    label = { Text("فقط دارای شماره پیگیری") },
+                                )
+                            }
+                            if (state.onlyWithReceipt || state.onlyWithTrackingCode || state.searchQuery.isNotBlank()) {
+                                item {
+                                    FilterChip(
+                                        selected = false,
+                                        onClick = viewModel::clearExtraFilters,
+                                        label = { Text("پاک کردن فیلترها") },
+                                    )
+                                }
                             }
                         }
                     }
