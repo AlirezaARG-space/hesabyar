@@ -72,11 +72,11 @@ class SettingsViewModel @Inject constructor(
 
     val categories: StateFlow<List<ir.hesabyar.app.domain.model.Category>> =
         categoryRepository.observeAll()
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+            .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     val archivedCategories: StateFlow<List<ir.hesabyar.app.domain.model.Category>> =
         categoryRepository.observeArchived()
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+            .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     val updateState: StateFlow<UpdateUiState> = appUpdateChecker.state
 
