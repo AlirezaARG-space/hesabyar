@@ -66,8 +66,13 @@ class SettingsViewModel @Inject constructor(
     private val saveAccount: SaveAccountUseCase,
     private val backupRepository: BackupRepository,
     private val transactionRepository: TransactionRepository,
+    private val categoryRepository: ir.hesabyar.app.domain.repository.CategoryRepository,
     private val appUpdateChecker: AppUpdateChecker,
 ) : ViewModel() {
+
+    val categories: StateFlow<List<ir.hesabyar.app.domain.model.Category>> =
+        categoryRepository.observeAll()
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     val updateState: StateFlow<UpdateUiState> = appUpdateChecker.state
 
@@ -214,6 +219,26 @@ class SettingsViewModel @Inject constructor(
 
     fun setFontScale(scale: ir.hesabyar.app.util.AppFontScale) {
         preferencesRepository.setFontScale(scale)
+    }
+
+    fun addCategory(name: String, type: ir.hesabyar.app.domain.model.TransactionType) {
+        val trimmed = name.trim()
+        if (trimmed.isEmpty()) return
+        viewModelScope.launch {
+            categoryRepository.insert(
+                ir.hesabyar.app.domain.model.Category(
+                    name = trimmed,
+                    iconName = if (type == ir.hesabyar.app.domain.model.TransactionType.INCOME) "work" else "shopping_bag",
+                    type = type,
+                ),
+            )
+        }
+    }
+
+    fun archiveCategory(id: Long) {
+        viewModelScope.launch {
+            categoryRepository.archive(id)
+        }
     }
 
     /** Writes a JSON snapshot of all financial tables through the SAF stream. */
