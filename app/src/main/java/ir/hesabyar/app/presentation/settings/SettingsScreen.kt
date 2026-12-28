@@ -2169,45 +2169,51 @@ private fun ThemePaletteSelector(
             style = MaterialTheme.typography.titleSmall,
             fontWeight = FontWeight.SemiBold,
         )
-        androidx.compose.foundation.lazy.LazyRow(
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            items(ir.hesabyar.app.util.AppThemePalette.entries.size) { index ->
-                val palette = ir.hesabyar.app.util.AppThemePalette.entries[index]
-                val isSelected = palette == selected
-                val swatchColor = androidx.compose.ui.graphics.Color(palette.previewHex)
-                Surface(
-                    shape = RoundedCornerShape(12.dp),
-                    color = if (isSelected) {
-                        swatchColor.copy(alpha = 0.14f)
-                    } else {
-                        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
-                    },
-                    border = if (isSelected) {
-                        BorderStroke(1.5.dp, swatchColor)
-                    } else {
-                        BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f))
-                    },
-                    modifier = Modifier.clickable { onSelect(palette) },
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        val paletteRowState = androidx.compose.foundation.lazy.rememberLazyListState()
+        ir.hesabyar.app.presentation.components.HorizontalScrollHintBox(listState = paletteRowState) {
+            androidx.compose.foundation.lazy.LazyRow(
+                state = paletteRowState,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                items(ir.hesabyar.app.util.AppThemePalette.entries.size) { index ->
+                    val palette = ir.hesabyar.app.util.AppThemePalette.entries[index]
+                    val isSelected = palette == selected
+                    val swatchColor = androidx.compose.ui.graphics.Color(palette.previewHex)
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = if (isSelected) {
+                            swatchColor.copy(alpha = 0.14f)
+                        } else {
+                            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
+                        },
+                        border = if (isSelected) {
+                            BorderStroke(1.5.dp, swatchColor)
+                        } else {
+                            BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f))
+                        },
+                        modifier = Modifier.clickable { onSelect(palette) },
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .size(16.dp)
-                                .clip(androidx.compose.foundation.shape.CircleShape)
-                                .background(swatchColor),
-                        )
-                        Text(
-                            text = palette.labelFa,
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                            color = MaterialTheme.colorScheme.onSurface,
-                        )
+                        Row(
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(16.dp)
+                                    .clip(androidx.compose.foundation.shape.CircleShape)
+                                    .background(swatchColor),
+                            )
+                            Text(
+                                text = palette.labelFa,
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 1,
+                                softWrap = false,
+                            )
+                        }
                     }
                 }
             }

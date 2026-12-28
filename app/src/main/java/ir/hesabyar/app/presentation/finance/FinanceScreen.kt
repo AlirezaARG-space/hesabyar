@@ -254,18 +254,22 @@ fun FinanceScreen(
             item { SectionHeader(title = "ارزهای محبوب") }
 
             item {
-                LazyRow(
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    contentPadding = PaddingValues(horizontal = 2.dp),
-                ) {
-                    items(state.popular, key = { it.asset.id }) { holding ->
-                        CoinCard(
-                            holding = holding,
-                            priceUnit = state.priceUnit,
-                            onClick = {
-                                editorTarget = WalletEditorTarget(assetId = holding.asset.id)
-                            },
-                        )
+                val coinsRowState = androidx.compose.foundation.lazy.rememberLazyListState()
+                ir.hesabyar.app.presentation.components.HorizontalScrollHintBox(listState = coinsRowState) {
+                    LazyRow(
+                        state = coinsRowState,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        contentPadding = PaddingValues(horizontal = 2.dp),
+                    ) {
+                        items(state.popular, key = { it.asset.id }) { holding ->
+                            CoinCard(
+                                holding = holding,
+                                priceUnit = state.priceUnit,
+                                onClick = {
+                                    editorTarget = WalletEditorTarget(assetId = holding.asset.id)
+                                },
+                            )
+                        }
                     }
                 }
             }

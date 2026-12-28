@@ -443,16 +443,20 @@ fun AddTransactionSheet(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 } else {
-                    LazyRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        contentPadding = PaddingValues(end = 4.dp),
-                    ) {
-                        items(categories, key = { it.id }) { category ->
-                            CategoryChip(
-                                category = category,
-                                selected = state.selectedCategoryId == category.id,
-                                onClick = { viewModel.onCategorySelected(category.id) },
-                            )
+                    val categoryRowState = androidx.compose.foundation.lazy.rememberLazyListState()
+                    ir.hesabyar.app.presentation.components.HorizontalScrollHintBox(listState = categoryRowState) {
+                        LazyRow(
+                            state = categoryRowState,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            contentPadding = PaddingValues(end = 4.dp),
+                        ) {
+                            items(categories, key = { it.id }) { category ->
+                                CategoryChip(
+                                    category = category,
+                                    selected = state.selectedCategoryId == category.id,
+                                    onClick = { viewModel.onCategorySelected(category.id) },
+                                )
+                            }
                         }
                     }
                 }

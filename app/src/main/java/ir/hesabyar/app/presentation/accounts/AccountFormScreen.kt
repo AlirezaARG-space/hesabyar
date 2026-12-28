@@ -497,43 +497,47 @@ internal fun CashColorPicker(
             style = MaterialTheme.typography.titleSmall,
             fontWeight = FontWeight.SemiBold,
         )
-        androidx.compose.foundation.lazy.LazyRow(
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            items(CASH_COLOR_SWATCHES.size) { index ->
-                val hex = CASH_COLOR_SWATCHES[index]
-                val color = remember(hex) {
-                    Color(android.graphics.Color.parseColor(hex))
-                }
-                val isSelected = selectedHex.equals(hex, ignoreCase = true)
-                Surface(
-                    shape = CircleShape,
-                    border = if (isSelected) {
-                        BorderStroke(2.5.dp, MaterialTheme.colorScheme.onBackground)
-                    } else {
-                        null
-                    },
-                    modifier = Modifier
-                        .size(36.dp)
-                        .clip(CircleShape)
-                        .clickable { onSelect(hex) },
-                ) {
-                    Box(
+        val colorRowState = androidx.compose.foundation.lazy.rememberLazyListState()
+        ir.hesabyar.app.presentation.components.HorizontalScrollHintBox(listState = colorRowState) {
+            androidx.compose.foundation.lazy.LazyRow(
+                state = colorRowState,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                items(CASH_COLOR_SWATCHES.size) { index ->
+                    val hex = CASH_COLOR_SWATCHES[index]
+                    val color = remember(hex) {
+                        Color(android.graphics.Color.parseColor(hex))
+                    }
+                    val isSelected = selectedHex.equals(hex, ignoreCase = true)
+                    Surface(
+                        shape = CircleShape,
+                        border = if (isSelected) {
+                            BorderStroke(2.5.dp, MaterialTheme.colorScheme.onBackground)
+                        } else {
+                            null
+                        },
                         modifier = Modifier
-                            .fillMaxSize()
-                            .padding(if (isSelected) 3.dp else 0.dp)
+                            .size(36.dp)
                             .clip(CircleShape)
-                            .background(color),
-                        contentAlignment = Alignment.Center,
+                            .clickable { onSelect(hex) },
                     ) {
-                        if (isSelected) {
-                            Icon(
-                                imageVector = Icons.Outlined.Check,
-                                contentDescription = null,
-                                tint = Color.White,
-                                modifier = Modifier.size(18.dp),
-                            )
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(if (isSelected) 3.dp else 0.dp)
+                                .clip(CircleShape)
+                                .background(color),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            if (isSelected) {
+                                Icon(
+                                    imageVector = Icons.Outlined.Check,
+                                    contentDescription = null,
+                                    tint = Color.White,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                            }
                         }
                     }
                 }
