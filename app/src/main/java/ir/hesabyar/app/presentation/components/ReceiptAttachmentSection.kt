@@ -509,114 +509,179 @@ fun ReceiptAttachmentSection(
 
             lastOcrResult?.let { ocr ->
                 val fields = remember(ocr) { ocr.toCopyableFields(amountUnit) }
-                if (fields.isNotEmpty()) {
-                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                var ocrResultsExpanded by remember(ocr) { mutableStateOf(false) }
+
+                LaunchedEffect(ocr) {
+                    ocrResultsExpanded = true
+                    kotlinx.coroutines.delay(1600L)
+                    ocrResultsExpanded = false
+                }
+
+                Surface(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { ocrResultsExpanded = !ocrResultsExpanded },
+                    shape = RoundedCornerShape(12.dp),
+                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
+                    border = BorderStroke(
+                        1.dp,
+                        MaterialTheme.colorScheme.primary.copy(alpha = 0.45f),
+                    ),
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "نتایج استخراج OCR (${fields.size} مورد)",
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                            )
+                            Text(
+                                text = if (ocrResultsExpanded) {
+                                    "برای بستن ضربه بزنید"
+                                } else {
+                                    "برای مشاهده، انتخاب و کپی متن خام ضربه بزنید"
+                                },
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f),
+                            )
+                        }
                         Text(
-                            text = "موارد استخراج‌شده (فقط خواندنی)",
+                            text = if (ocrResultsExpanded) "▲" else "▼",
                             style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.primary,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer,
                         )
-                        fields.forEach { (label, value) ->
-                            Surface(
-                                modifier = Modifier.fillMaxWidth(),
-                                shape = RoundedCornerShape(10.dp),
-                                color = MaterialTheme.colorScheme.surface,
-                                border = BorderStroke(
-                                    1.dp,
-                                    MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
-                                ),
-                            ) {
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(horizontal = 10.dp, vertical = 6.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                ) {
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text(
-                                            text = label,
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        )
-                                        Text(
-                                            text = value,
-                                            style = MaterialTheme.typography.bodySmall,
-                                            fontWeight = FontWeight.Medium,
-                                        )
-                                    }
-                                    androidx.compose.material3.IconButton(
-                                        onClick = {
-                                            copyToClipboard(context, label, value, "$label کپی شد.")
-                                        },
-                                        modifier = Modifier.size(30.dp),
+                    }
+                }
+
+                androidx.compose.animation.AnimatedVisibility(visible = ocrResultsExpanded) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 6.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        if (fields.isNotEmpty()) {
+                            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Text(
+                                    text = "موارد استخراج‌شده (فقط خواندنی)",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = MaterialTheme.colorScheme.primary,
+                                )
+                                fields.forEach { (label, value) ->
+                                    Surface(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        shape = RoundedCornerShape(10.dp),
+                                        color = MaterialTheme.colorScheme.surface,
+                                        border = BorderStroke(
+                                            1.dp,
+                                            MaterialTheme.colorScheme.outline.copy(alpha = 0.55f),
+                                        ),
                                     ) {
-                                        Icon(
-                                            androidx.compose.material.icons.Icons.Outlined.ContentCopy,
-                                            contentDescription = "کپی $label",
-                                            modifier = Modifier.size(16.dp),
-                                        )
+                                        Row(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .padding(horizontal = 10.dp, vertical = 6.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                        ) {
+                                            Column(modifier = Modifier.weight(1f)) {
+                                                Text(
+                                                    text = label,
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                )
+                                                Text(
+                                                    text = value,
+                                                    style = MaterialTheme.typography.bodySmall,
+                                                    fontWeight = FontWeight.Medium,
+                                                )
+                                            }
+                                            androidx.compose.material3.IconButton(
+                                                onClick = {
+                                                    copyToClipboard(context, label, value, "$label کپی شد.")
+                                                },
+                                                modifier = Modifier.size(30.dp),
+                                            ) {
+                                                Icon(
+                                                    androidx.compose.material.icons.Icons.Outlined.ContentCopy,
+                                                    contentDescription = "کپی $label",
+                                                    modifier = Modifier.size(16.dp),
+                                                )
+                                            }
+                                        }
                                     }
                                 }
                             }
                         }
-                    }
-                }
-                if (ocr.rawText.isNotBlank()) {
-                    Surface(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(10.dp),
-                        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.85f),
-                        border = BorderStroke(
-                            1.dp,
-                            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f),
-                        ),
-                    ) {
-                        Column(
-                            modifier = Modifier.padding(10.dp),
-                            verticalArrangement = Arrangement.spacedBy(6.dp),
-                        ) {
-                            Row(
+                        if (ocr.rawText.isNotBlank()) {
+                            Surface(
                                 modifier = Modifier.fillMaxWidth(),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween,
+                                shape = RoundedCornerShape(10.dp),
+                                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.9f),
+                                border = BorderStroke(
+                                    1.dp,
+                                    MaterialTheme.colorScheme.outline.copy(alpha = 0.55f),
+                                ),
                             ) {
-                                Text(
-                                    text = "متن کامل استخراج‌شده (خام)",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                                TextButton(
-                                    onClick = {
-                                        copyToClipboard(
-                                            context,
-                                            "OCR Text",
-                                            ocr.rawText,
-                                            "متن کامل کپی شد.",
-                                        )
-                                    },
-                                    modifier = Modifier.height(28.dp),
-                                    contentPadding = androidx.compose.foundation.layout.PaddingValues(
-                                        horizontal = 8.dp,
-                                        vertical = 0.dp,
-                                    ),
+                                Column(
+                                    modifier = Modifier.padding(10.dp),
+                                    verticalArrangement = Arrangement.spacedBy(6.dp),
                                 ) {
-                                    Icon(
-                                        androidx.compose.material.icons.Icons.Outlined.ContentCopy,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(14.dp),
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                    ) {
+                                        Text(
+                                            text = "متن کامل استخراج‌شده (قابل انتخاب و کپی)",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                        TextButton(
+                                            onClick = {
+                                                copyToClipboard(
+                                                    context,
+                                                    "OCR Text",
+                                                    ocr.rawText,
+                                                    "متن کامل کپی شد.",
+                                                )
+                                            },
+                                            modifier = Modifier.height(28.dp),
+                                            contentPadding = androidx.compose.foundation.layout.PaddingValues(
+                                                horizontal = 8.dp,
+                                                vertical = 0.dp,
+                                            ),
+                                        ) {
+                                            Icon(
+                                                androidx.compose.material.icons.Icons.Outlined.ContentCopy,
+                                                contentDescription = null,
+                                                modifier = Modifier.size(14.dp),
+                                            )
+                                            Spacer(Modifier.width(4.dp))
+                                            Text("کپی کل", style = MaterialTheme.typography.labelSmall)
+                                        }
+                                    }
+                                    androidx.compose.material3.OutlinedTextField(
+                                        value = ocr.rawText,
+                                        onValueChange = {},
+                                        readOnly = true,
+                                        textStyle = MaterialTheme.typography.bodySmall,
+                                        minLines = 2,
+                                        maxLines = 8,
+                                        modifier = Modifier.fillMaxWidth(),
                                     )
-                                    Spacer(Modifier.width(4.dp))
-                                    Text("کپی متن", style = MaterialTheme.typography.labelSmall)
                                 }
                             }
-                            Text(
-                                text = ocr.rawText,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurface,
-                            )
                         }
                     }
                 }
