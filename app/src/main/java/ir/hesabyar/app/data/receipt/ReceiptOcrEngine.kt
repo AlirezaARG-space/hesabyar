@@ -141,13 +141,19 @@ object ReceiptOcrEngine {
                             }
                         }
 
-                        val parsed = ReceiptOcrParser.parse(combined)
+                        val ketabHints = KetabOcrEngine.extractAmountHints(context, source)
+                        val finalCombined = if (ketabHints.isNotEmpty()) {
+                            (ketabHints + combined).joinToString("\n")
+                        } else {
+                            combined
+                        }
+                        val parsed = ReceiptOcrParser.parse(finalCombined)
                         val elapsedMs = SystemClock.elapsedRealtime() - startedAt
                         AppLogStore.info(
                             TAG,
-                            "Done in ${elapsedMs}ms | dark=$isDarkMode | chars=${parsed.rawText.length} | " +
-                                "amount=${parsed.amountRials} | date=${parsed.date} | " +
-                                "track=${parsed.trackingCode}",
+                            "Done in ${elapsedMs}ms | dark=$isDarkMode | ketab=${ketabHints.size} | " +
+                                "chars=${parsed.rawText.length} | amount=${parsed.amountRials} | " +
+                                "date=${parsed.date} | track=${parsed.trackingCode}",
                         )
                         parsed
                     } finally {
