@@ -9,5 +9,7 @@ interface CategoryRepository {
     fun observeByType(type: TransactionType): Flow<List<Category>>
     suspend fun getById(id: Long): Category?
     suspend fun count(): Int
+    suspend fun insert(category: Category): Long
     suspend fun insertAll(categories: List<Category>)
+    suspend fun archive(categoryId: Long)
 }

@@ -11,10 +11,10 @@ import kotlinx.coroutines.flow.Flow
 @Dao
 interface CategoryDao {
 
-    @Query("SELECT * FROM categories ORDER BY type ASC, id ASC")
+    @Query("SELECT * FROM categories WHERE isArchived = 0 ORDER BY type ASC, id ASC")
     fun observeAll(): Flow<List<CategoryEntity>>
 
-    @Query("SELECT * FROM categories WHERE type = :type ORDER BY id ASC")
+    @Query("SELECT * FROM categories WHERE type = :type AND isArchived = 0 ORDER BY id ASC")
     fun observeByType(type: TransactionType): Flow<List<CategoryEntity>>
 
     @Query("SELECT * FROM categories ORDER BY type ASC, id ASC")
@@ -27,7 +27,13 @@ interface CategoryDao {
     suspend fun count(): Int
 
     @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insert(category: CategoryEntity): Long
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertAll(categories: List<CategoryEntity>): List<Long>
+
+    @Query("UPDATE categories SET isArchived = :archived WHERE id = :categoryId")
+    suspend fun setArchived(categoryId: Long, archived: Boolean)
 
     @Query("DELETE FROM categories")
     suspend fun deleteAll()

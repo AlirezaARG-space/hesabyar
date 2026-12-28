@@ -26,7 +26,14 @@ class CategoryRepositoryImpl @Inject constructor(
 
     override suspend fun count(): Int = categoryDao.count()
 
+    override suspend fun insert(category: Category): Long =
+        categoryDao.insert(category.copy(id = 0L).toEntity())
+
     override suspend fun insertAll(categories: List<Category>) {
         categoryDao.insertAll(categories.map { it.copy(id = 0L).toEntity() })
+    }
+
+    override suspend fun archive(categoryId: Long) {
+        categoryDao.setArchived(categoryId, true)
     }
 }

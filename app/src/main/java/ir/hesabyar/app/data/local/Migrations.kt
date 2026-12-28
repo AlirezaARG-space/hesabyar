@@ -530,3 +530,12 @@ val MIGRATION_14_15 = object : Migration(14, 15) {
         db.execSQL("ALTER TABLE `transactions` ADD COLUMN `trackingCode` TEXT")
     }
 }
+
+/**
+ * v15 -> v16: soft-delete flag for categories so archiving preserves historical transaction links.
+ */
+val MIGRATION_15_16 = object : Migration(15, 16) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE `categories` ADD COLUMN `isArchived` INTEGER NOT NULL DEFAULT 0")
+    }
+}

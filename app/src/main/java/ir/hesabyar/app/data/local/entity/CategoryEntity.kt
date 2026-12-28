@@ -21,4 +21,5 @@ data class CategoryEntity(
      * `bucket_entries`, but the column stays so existing schema v6 databases keep validating.
      */
     val spendingBucket: SpendingBucket? = null,
+    val isArchived: Boolean = false,
 )

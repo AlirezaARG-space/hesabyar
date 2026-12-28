@@ -23,7 +23,17 @@ class FakeCategoryRepository(
 
     override suspend fun count(): Int = state.value.size
 
+    override suspend fun insert(category: Category): Long {
+        val nextId = (state.value.maxOfOrNull { it.id } ?: 0L) + 1L
+        state.value = state.value + category.copy(id = nextId)
+        return nextId
+    }
+
     override suspend fun insertAll(categories: List<Category>) {
         state.value = state.value + categories
+    }
+
+    override suspend fun archive(categoryId: Long) {
+        state.value = state.value.filterNot { it.id == categoryId }
     }
 }
