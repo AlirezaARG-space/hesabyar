@@ -123,19 +123,14 @@ fun AddTransactionSheet(
 
     val configuration = androidx.compose.ui.platform.LocalConfiguration.current
     val screenHeightPx = with(density) { configuration.screenHeightDp.dp.toPx() }.coerceAtLeast(1200f)
-    val sheetOffsetY = remember { Animatable(screenHeightPx) }
+    val sheetOffsetY = remember { Animatable(0f) }
     var sheetHeightPx by remember { mutableFloatStateOf(screenHeightPx) }
     var isClosing by remember { mutableStateOf(false) }
+    var isVisible by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
         viewModel.reset()
-        sheetOffsetY.animateTo(
-            targetValue = 0f,
-            animationSpec = tween(
-                durationMillis = 280,
-                easing = androidx.compose.animation.core.FastOutSlowInEasing,
-            ),
-        )
+        isVisible = true
     }
 
     fun requestClose() {
@@ -145,7 +140,10 @@ fun AddTransactionSheet(
         scope.launch {
             sheetOffsetY.animateTo(
                 targetValue = sheetHeightPx.coerceAtLeast(1000f),
-                animationSpec = tween(durationMillis = 220),
+                animationSpec = tween(
+                    durationMillis = 240,
+                    easing = androidx.compose.animation.core.FastOutSlowInEasing,
+                ),
             )
             onDismiss()
         }
@@ -174,7 +172,7 @@ fun AddTransactionSheet(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color.Black.copy(alpha = scrimAlpha))
+                .background(Color.Black.copy(alpha = if (isVisible) scrimAlpha else 0f))
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
@@ -183,7 +181,17 @@ fun AddTransactionSheet(
                 ),
             contentAlignment = Alignment.BottomCenter,
         ) {
-            Surface(
+            androidx.compose.animation.AnimatedVisibility(
+                visible = isVisible,
+                enter = androidx.compose.animation.slideInVertically(
+                    initialOffsetY = { it },
+                    animationSpec = tween(
+                        durationMillis = 320,
+                        easing = androidx.compose.animation.core.FastOutSlowInEasing,
+                    ),
+                ),
+            ) {
+                Surface(
                 modifier = Modifier
                     .fillMaxWidth()
                     .windowInsetsPadding(
@@ -500,6 +508,7 @@ fun AddTransactionSheet(
             Spacer(Modifier.height(4.dp))
                     }
                 }
+            }
             }
         }
     }

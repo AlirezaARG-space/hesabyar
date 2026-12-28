@@ -540,13 +540,31 @@ fun SettingsScreen(
                                 onSelect = viewModel::setAmountUnit,
                                 embedded = true,
                             )
-                            Spacer(Modifier.height(10.dp))
-                            OutlinedButton(
-                                onClick = { showCategoriesDialog = true },
-                                modifier = Modifier.fillMaxWidth(),
-                            ) {
-                                Text("مدیریت دسته‌بندی‌ها (${categories.size})")
-                            }
+                        }
+                    }
+
+                    HorizontalDivider(color = dividerColor)
+
+                    // Always-visible top-level Category Manager row.
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { showCategoriesDialog = true }
+                            .padding(horizontal = 16.dp, vertical = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "مدیریت و افزودن دسته‌بندی‌ها",
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                            Text(
+                                text = "${categories.size} دسته فعال • افزودن دسته جدید یا بایگانی",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
                         }
                     }
 
