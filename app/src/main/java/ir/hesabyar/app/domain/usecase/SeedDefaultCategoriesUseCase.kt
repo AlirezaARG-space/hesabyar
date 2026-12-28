@@ -24,13 +24,11 @@ object DefaultCategories {
         Category(name = "آموزش", iconName = "school", type = TransactionType.EXPENSE),
         Category(name = "سفر", iconName = "flight", type = TransactionType.EXPENSE),
         Category(name = "هدیه", iconName = "card_giftcard", type = TransactionType.EXPENSE),
-        Category(name = "سایر", iconName = "more_horiz", type = TransactionType.EXPENSE),
         Category(name = "پس‌انداز", iconName = "savings", type = TransactionType.EXPENSE),
         Category(name = "حقوق", iconName = "work", type = TransactionType.INCOME),
         Category(name = "سود بانکی", iconName = "savings", type = TransactionType.INCOME),
         Category(name = "هدیه", iconName = "card_giftcard", type = TransactionType.INCOME),
         Category(name = "فروش", iconName = "sell", type = TransactionType.INCOME),
-        Category(name = "سایر", iconName = "more_horiz", type = TransactionType.INCOME),
     )
 }
 

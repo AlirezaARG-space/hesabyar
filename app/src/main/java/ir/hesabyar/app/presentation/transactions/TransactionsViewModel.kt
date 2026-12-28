@@ -61,6 +61,15 @@ data class TransactionsUiState(
     val selectedAccountLabel: String? = null,
     val balanceRials: Long = 0L,
     val balanceCaption: String = "موجودی کل",
+    val searchQuery: String = "",
+    val onlyWithReceipt: Boolean = false,
+    val onlyWithTrackingCode: Boolean = false,
+)
+
+private data class ExtraFilters(
+    val query: String = "",
+    val onlyWithReceipt: Boolean = false,
+    val onlyWithTrackingCode: Boolean = false,
 )
 
 @HiltViewModel
@@ -74,19 +83,22 @@ class TransactionsViewModel @Inject constructor(
     private val selectedMonth = MutableStateFlow(JalaliDate.today())
     private val scope = MutableStateFlow(TransactionScope.MONTH)
     private val selectedAccountId = MutableStateFlow<Long?>(null)
+    private val extraFilters = MutableStateFlow(ExtraFilters())
 
     private data class Window(
         val scope: TransactionScope,
         val month: JalaliDate,
         val accountId: Long?,
+        val extra: ExtraFilters,
     )
 
     private val window = combine(
         scope,
         selectedMonth,
         selectedAccountId,
-    ) { scope, month, id ->
-        Window(scope, month, id)
+        extraFilters,
+    ) { scope, month, id, extra ->
+        Window(scope, month, id, extra)
     }
 
     val uiState: StateFlow<TransactionsUiState> = combine(
@@ -105,12 +117,27 @@ class TransactionsViewModel @Inject constructor(
         val cardScoped = current.accountId?.let { id ->
             scoped.filter { it.accountId == id || it.targetAccountId == id }
         } ?: scoped
-        val filtered = when (selectedFilter) {
-            TransactionFilter.ALL -> cardScoped
-            TransactionFilter.INCOME ->
-                cardScoped.filter { it.type == TransactionType.INCOME }
-            TransactionFilter.EXPENSE ->
-                cardScoped.filter { it.type == TransactionType.EXPENSE }
+        val normalizedQuery = PersianDigits.normalize(current.extra.query).trim().lowercase()
+        val filtered = cardScoped.filter { tx ->
+            val matchesType = when (selectedFilter) {
+                TransactionFilter.ALL -> true
+                TransactionFilter.INCOME -> tx.type == TransactionType.INCOME
+                TransactionFilter.EXPENSE -> tx.type == TransactionType.EXPENSE
+            }
+            if (!matchesType) return@filter false
+            if (current.extra.onlyWithReceipt && tx.attachmentUri.isNullOrBlank()) return@filter false
+            if (current.extra.onlyWithTrackingCode && tx.trackingCode.isNullOrBlank()) return@filter false
+            if (normalizedQuery.isNotEmpty()) {
+                val noteMatch = tx.description?.lowercase()?.contains(normalizedQuery) == true
+                val trackingMatch = tx.trackingCode?.lowercase()?.contains(normalizedQuery) == true
+                val categoryMatch = tx.categoryName?.lowercase()?.contains(normalizedQuery) == true
+                val accountMatch = tx.accountName?.lowercase()?.contains(normalizedQuery) == true
+                val amountMatch = tx.amountRials.toString().contains(normalizedQuery)
+                if (!noteMatch && !trackingMatch && !categoryMatch && !accountMatch && !amountMatch) {
+                    return@filter false
+                }
+            }
+            true
         }
 
         val today = JalaliDate.today()
@@ -141,6 +168,9 @@ class TransactionsViewModel @Inject constructor(
             selectedAccountLabel = selectedAccount?.cardLabel(),
             balanceRials = current.balance(accounts, transactions, range),
             balanceCaption = current.balanceCaption(selectedAccount?.cardLabel()),
+            searchQuery = current.extra.query,
+            onlyWithReceipt = current.extra.onlyWithReceipt,
+            onlyWithTrackingCode = current.extra.onlyWithTrackingCode,
         )
     }.stateIn(
         scope = viewModelScope,
@@ -150,6 +180,26 @@ class TransactionsViewModel @Inject constructor(
 
     fun setFilter(value: TransactionFilter) {
         filter.value = value
+    }
+
+    fun setSearchQuery(value: String) {
+        extraFilters.value = extraFilters.value.copy(query = value.take(64))
+    }
+
+    fun toggleOnlyWithReceipt() {
+        extraFilters.value = extraFilters.value.copy(
+            onlyWithReceipt = !extraFilters.value.onlyWithReceipt,
+        )
+    }
+
+    fun toggleOnlyWithTrackingCode() {
+        extraFilters.value = extraFilters.value.copy(
+            onlyWithTrackingCode = !extraFilters.value.onlyWithTrackingCode,
+        )
+    }
+
+    fun clearExtraFilters() {
+        extraFilters.value = ExtraFilters()
     }
 
     fun setScope(value: TransactionScope) {

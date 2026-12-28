@@ -1,5 +1,8 @@
 package ir.hesabyar.app.presentation.transactions
 
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.Search
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -216,6 +219,70 @@ fun TransactionsScreen(
                                 )
                             },
                         )
+                    }
+                }
+            }
+
+            item {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    androidx.compose.material3.OutlinedTextField(
+                        value = state.searchQuery,
+                        onValueChange = viewModel::setSearchQuery,
+                        placeholder = { Text("جستجو در توضیحات، مبلغ، دسته‌بندی یا کد پیگیری…") },
+                        singleLine = true,
+                        leadingIcon = {
+                            Icon(
+                                imageVector = androidx.compose.material.icons.Icons.Outlined.Search,
+                                contentDescription = "جستجو",
+                                modifier = Modifier.size(18.dp),
+                            )
+                        },
+                        trailingIcon = {
+                            if (state.searchQuery.isNotEmpty()) {
+                                IconButton(onClick = { viewModel.setSearchQuery("") }) {
+                                    Icon(
+                                        imageVector = androidx.compose.material.icons.Icons.Outlined.Close,
+                                        contentDescription = "پاک کردن جستجو",
+                                        modifier = Modifier.size(18.dp),
+                                    )
+                                }
+                            }
+                        },
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    LazyRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        contentPadding = PaddingValues(horizontal = 2.dp),
+                    ) {
+                        item {
+                            FilterChip(
+                                selected = state.onlyWithReceipt,
+                                onClick = viewModel::toggleOnlyWithReceipt,
+                                label = { Text("فقط رسیددار") },
+                            )
+                        }
+                        item {
+                            FilterChip(
+                                selected = state.onlyWithTrackingCode,
+                                onClick = viewModel::toggleOnlyWithTrackingCode,
+                                label = { Text("فقط دارای کد پیگیری") },
+                            )
+                        }
+                        if (state.onlyWithReceipt || state.onlyWithTrackingCode || state.searchQuery.isNotBlank()) {
+                            item {
+                                FilterChip(
+                                    selected = false,
+                                    onClick = viewModel::clearExtraFilters,
+                                    label = { Text("پاک کردن فیلترها") },
+                                )
+                            }
+                        }
                     }
                 }
             }
