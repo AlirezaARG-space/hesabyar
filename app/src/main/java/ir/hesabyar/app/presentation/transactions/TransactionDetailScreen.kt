@@ -463,13 +463,6 @@ private fun QuickCategoryCard(
                         onClick = { onSelect(category.id) },
                         enabled = !isSaving,
                         label = { Text(category.name) },
-                        leadingIcon = {
-                            Icon(
-                                imageVector = CategoryIcons.iconFor(category.iconName),
-                                contentDescription = null,
-                                modifier = Modifier.size(16.dp),
-                            )
-                        },
                     )
                 }
             }
@@ -762,13 +755,6 @@ private fun EditTransactionForm(
                         selected = state.selectedCategoryId == category.id,
                         onClick = { viewModel.onCategorySelected(category.id) },
                         label = { Text(category.name) },
-                        leadingIcon = {
-                            Icon(
-                                imageVector = CategoryIcons.iconFor(category.iconName),
-                                contentDescription = null,
-                                modifier = Modifier.size(16.dp),
-                            )
-                        },
                     )
                 }
             }
