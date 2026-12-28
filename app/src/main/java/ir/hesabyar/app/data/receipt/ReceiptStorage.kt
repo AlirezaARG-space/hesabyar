@@ -35,6 +35,7 @@ object ReceiptStorage {
     private const val MAX_IMAGE_SIDE = 1800
     private const val JPEG_QUALITY = 85
 
+    /** Creates a FileProvider URI in app cache for capturing a temporary camera receipt photo. */
     fun createTempCameraUri(context: Context): Uri {
         val dir = File(context.cacheDir, CAMERA_DIR).apply { mkdirs() }
         val file = File(dir, "receipt_${System.currentTimeMillis()}.jpg")
@@ -105,6 +106,7 @@ object ReceiptStorage {
         runCatching { if (file.exists()) file.delete() }
     }
 
+    /** Decodes, rotates, and saves [sourceUri] as a JPEG under `Pictures/HesabYar/`. */
     suspend fun saveToPictures(context: Context, sourceUri: Uri): Uri? =
         withContext(Dispatchers.IO) {
             runCatching {
@@ -152,6 +154,7 @@ object ReceiptStorage {
             }.getOrNull()
         }
 
+    /** Loads and downscales a receipt bitmap from [uriString] so its largest side is at most [maxSide] px. */
     suspend fun loadBitmap(context: Context, uriString: String, maxSide: Int = 640): Bitmap? =
         withContext(Dispatchers.IO) {
             runCatching {

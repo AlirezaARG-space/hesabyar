@@ -9,7 +9,7 @@ enum class AppThemeMode(val labelFa: String) {
     HIGH_CONTRAST("کنتراست بالا"),
     ;
 
-    /** Cycles سیستم → روشن → تیره → OLED → کنتراست بالا → سیستم; used by the header icon. */
+    /** Cycles SYSTEM -> LIGHT -> DARK -> OLED -> HIGH_CONTRAST -> SYSTEM; used by the header icon. */
     fun next(): AppThemeMode = when (this) {
         SYSTEM -> LIGHT
         LIGHT -> DARK
@@ -19,6 +19,7 @@ enum class AppThemeMode(val labelFa: String) {
     }
 
     companion object {
+        /** Resolves a persisted enum name, falling back to [SYSTEM] if null or unrecognized. */
         fun fromStored(value: String?): AppThemeMode =
             entries.firstOrNull { it.name == value } ?: SYSTEM
     }

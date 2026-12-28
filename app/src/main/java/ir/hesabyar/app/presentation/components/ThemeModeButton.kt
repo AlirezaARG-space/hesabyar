@@ -20,7 +20,11 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import ir.hesabyar.app.util.AppThemeMode
 
-/** Rounded bordered button that cycles سیستم → روشن → تیره → OLED → کنتراست بالا. */
+/**
+ * Rounded bordered button that cycles through [AppThemeMode] values on click.
+ * Displays compact text badges for [AppThemeMode.OLED] and [AppThemeMode.HIGH_CONTRAST]
+ * and an outlined icon for the remaining modes.
+ */
 @Composable
 fun ThemeModeButton(
     mode: AppThemeMode,
@@ -65,6 +69,7 @@ fun ThemeModeButton(
     }
 }
 
+/** Returns the outlined Material icon representing this [AppThemeMode]. */
 fun AppThemeMode.icon(): ImageVector = when (this) {
     AppThemeMode.SYSTEM -> Icons.Outlined.SettingsBrightness
     AppThemeMode.LIGHT -> Icons.Outlined.LightMode
