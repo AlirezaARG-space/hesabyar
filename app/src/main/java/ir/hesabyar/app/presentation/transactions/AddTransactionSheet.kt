@@ -79,20 +79,32 @@ import ir.hesabyar.app.util.CardFormatter
 import ir.hesabyar.app.util.JalaliDate
 import ir.hesabyar.app.util.MoneyFormatter
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.material3.ModalBottomSheetProperties
-import androidx.compose.material3.SheetValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -107,89 +119,147 @@ fun AddTransactionSheet(
     val density = LocalDensity.current
     val scope = rememberCoroutineScope()
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    var allowDismiss by remember { mutableStateOf(false) }
-    val sheetState = rememberModalBottomSheetState(
-        skipPartiallyExpanded = true,
-        confirmValueChange = { target -> target != SheetValue.Hidden || allowDismiss },
-    )
     var showDatePicker by remember { mutableStateOf(false) }
 
+    val sheetOffsetY = remember { Animatable(900f) }
+    var sheetHeightPx by remember { mutableFloatStateOf(900f) }
+    var isClosing by remember { mutableStateOf(false) }
+
+    LaunchedEffect(Unit) {
+        viewModel.reset()
+        sheetOffsetY.animateTo(
+            targetValue = 0f,
+            animationSpec = spring(
+                dampingRatio = Spring.DampingRatioNoBouncy,
+                stiffness = Spring.StiffnessMediumLow,
+            ),
+        )
+    }
+
     fun requestClose() {
+        if (isClosing) return
+        isClosing = true
         ir.hesabyar.app.data.receipt.ReceiptStorage.deleteStaged(context, state.attachmentUri)
-        allowDismiss = true
         scope.launch {
-            runCatching { sheetState.hide() }
+            sheetOffsetY.animateTo(
+                targetValue = sheetHeightPx.coerceAtLeast(1000f),
+                animationSpec = tween(durationMillis = 220),
+            )
             onDismiss()
         }
     }
 
     LaunchedEffect(Unit) {
-        viewModel.reset()
-    }
-    LaunchedEffect(Unit) {
         viewModel.events.collect { event ->
             if (event is AddTransactionEvent.Saved) {
-                allowDismiss = true
+                isClosing = true
                 onSaved()
             }
         }
     }
 
-    val dragThresholdPx = with(density) { 48.dp.toPx() }
+    val dismissThresholdPx = with(density) { 120.dp.toPx() }
+    val scrimAlpha = (0.48f * (1f - (sheetOffsetY.value / sheetHeightPx.coerceAtLeast(1f)))).coerceIn(0f, 0.48f)
 
-    ModalBottomSheet(
+    Dialog(
         onDismissRequest = { requestClose() },
-        sheetState = sheetState,
-        containerColor = MaterialTheme.colorScheme.surface,
-        properties = ModalBottomSheetProperties(shouldDismissOnBackPress = true),
-        contentWindowInsets = { WindowInsets(0, 0, 0, 0) },
-        modifier = Modifier.windowInsetsPadding(
-            WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
+        properties = DialogProperties(
+            usePlatformDefaultWidth = false,
+            decorFitsSystemWindows = false,
+            dismissOnClickOutside = false,
         ),
-        dragHandle = {
-            Box(
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Color.Black.copy(alpha = scrimAlpha))
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                    enabled = false,
+                    onClick = {},
+                ),
+            contentAlignment = Alignment.BottomCenter,
+        ) {
+            Surface(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(34.dp)
-                    .pointerInput(state.attachmentUri) {
-                        var totalDrag = 0f
-                        detectVerticalDragGestures(
-                            onDragStart = { totalDrag = 0f },
-                            onDragEnd = {
-                                if (totalDrag >= dragThresholdPx) {
-                                    requestClose()
-                                }
-                                totalDrag = 0f
-                            },
-                            onDragCancel = { totalDrag = 0f },
-                            onVerticalDrag = { _, dragAmount ->
-                                if (dragAmount > 0f) {
-                                    totalDrag += dragAmount
-                                }
-                            },
-                        )
-                    },
-                contentAlignment = Alignment.Center,
+                    .windowInsetsPadding(
+                        WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
+                    )
+                    .imePadding()
+                    .onSizeChanged { size ->
+                        if (size.height > 0) {
+                            sheetHeightPx = size.height.toFloat()
+                        }
+                    }
+                    .offset { IntOffset(0, sheetOffsetY.value.roundToInt().coerceAtLeast(0)) },
+                shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+                color = MaterialTheme.colorScheme.surface,
+                tonalElevation = 2.dp,
             ) {
-                Box(
-                    modifier = Modifier
-                        .width(40.dp)
-                        .height(4.dp)
-                        .clip(RoundedCornerShape(2.dp))
-                        .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)),
-                )
-            }
-        },
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .imePadding()
-                .navigationBarsPadding()
-                .padding(start = 20.dp, end = 20.dp, bottom = 20.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    // Top drag handle: ONLY this area drags/closes the sheet with 1:1 physics.
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(34.dp)
+                            .pointerInput(Unit) {
+                                detectVerticalDragGestures(
+                                    onDragEnd = {
+                                        if (sheetOffsetY.value >= dismissThresholdPx) {
+                                            requestClose()
+                                        } else {
+                                            scope.launch {
+                                                sheetOffsetY.animateTo(
+                                                    targetValue = 0f,
+                                                    animationSpec = spring(
+                                                        dampingRatio = Spring.DampingRatioNoBouncy,
+                                                        stiffness = Spring.StiffnessMedium,
+                                                    ),
+                                                )
+                                            }
+                                        }
+                                    },
+                                    onDragCancel = {
+                                        scope.launch {
+                                            sheetOffsetY.animateTo(
+                                                targetValue = 0f,
+                                                animationSpec = spring(
+                                                    dampingRatio = Spring.DampingRatioNoBouncy,
+                                                    stiffness = Spring.StiffnessMedium,
+                                                ),
+                                            )
+                                        }
+                                    },
+                                    onVerticalDrag = { _, dragAmount ->
+                                        scope.launch {
+                                            val next = (sheetOffsetY.value + dragAmount).coerceAtLeast(0f)
+                                            sheetOffsetY.snapTo(next)
+                                        }
+                                    },
+                                )
+                            },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .width(42.dp)
+                                .height(4.dp)
+                                .clip(RoundedCornerShape(2.dp))
+                                .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.42f)),
+                        )
+                    }
+
+                    // Content area: pure vertical scroll, never triggers sheet dismissal.
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .verticalScroll(rememberScrollState())
+                            .navigationBarsPadding()
+                            .padding(start = 20.dp, end = 20.dp, bottom = 20.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -426,6 +496,9 @@ fun AddTransactionSheet(
                 }
             }
             Spacer(Modifier.height(4.dp))
+                    }
+                }
+            }
         }
     }
 

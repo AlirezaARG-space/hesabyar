@@ -77,6 +77,7 @@ fun ReceiptAttachmentSection(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
+    val amountUnit = ir.hesabyar.app.presentation.theme.LocalAmountUnit.current
     val scope = rememberCoroutineScope()
     var pendingCameraUri by remember { mutableStateOf<Uri?>(null) }
     var isSavingImage by remember { mutableStateOf(false) }
@@ -264,7 +265,7 @@ fun ReceiptAttachmentSection(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        val count = parsedTextResult?.toCopyableFields()?.size ?: 0
+                        val count = parsedTextResult?.toCopyableFields(amountUnit)?.size ?: 0
                         Text(
                             text = if (count > 0) {
                                 "$count مورد خودکار استخراج و در فرم قرار گرفت."
@@ -285,7 +286,7 @@ fun ReceiptAttachmentSection(
                     }
                 }
                 parsedTextResult?.let { ocr ->
-                    val fields = remember(ocr) { ocr.toCopyableFields() }
+                    val fields = remember(ocr) { ocr.toCopyableFields(amountUnit) }
                     if (fields.isNotEmpty()) {
                         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             fields.forEach { (label, value) ->
@@ -437,7 +438,7 @@ fun ReceiptAttachmentSection(
                                 result.onSuccess { parsed ->
                                     lastOcrResult = parsed
                                     onOcrResult(parsed)
-                                    val fieldCount = parsed.toCopyableFields().size
+                                    val fieldCount = parsed.toCopyableFields(amountUnit).size
                                     statusMessage = when {
                                         fieldCount > 0 ->
                                             "$fieldCount مورد استخراج شد — لطفاً بررسی و در صورت نیاز کپی کنید."
@@ -507,7 +508,7 @@ fun ReceiptAttachmentSection(
             }
 
             lastOcrResult?.let { ocr ->
-                val fields = remember(ocr) { ocr.toCopyableFields() }
+                val fields = remember(ocr) { ocr.toCopyableFields(amountUnit) }
                 if (fields.isNotEmpty()) {
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(

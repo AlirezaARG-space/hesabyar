@@ -17,8 +17,13 @@ data class ReceiptOcrResult(
     val suggestedNote: String? = null,
 ) {
     /** Structured key/value pairs extracted via Regex, ready for read-only copyable UI rows. */
-    fun toCopyableFields(): List<Pair<String, String>> = buildList {
-        amountRials?.let { add("مبلغ (ریال)" to "%,d".format(it)) }
+    fun toCopyableFields(
+        amountUnit: ir.hesabyar.app.util.AmountUnit = ir.hesabyar.app.util.AmountUnit.TOMAN,
+    ): List<Pair<String, String>> = buildList {
+        amountRials?.let { rials ->
+            val value = ir.hesabyar.app.util.MoneyFormatter.toUnitValue(rials, amountUnit)
+            add("مبلغ (${amountUnit.labelFa})" to "%,d".format(value))
+        }
         date?.let { add("تاریخ" to "${it.year}/${"%02d".format(it.month)}/${"%02d".format(it.day)}") }
         time?.let { add("ساعت" to it) }
         trackingCode?.let { add("کد پیگیری" to it) }

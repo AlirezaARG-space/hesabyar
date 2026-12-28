@@ -469,11 +469,21 @@ fun AccountFormScreen(
 
 private val CASH_COLOR_SWATCHES = listOf(
     "#0F766E", // Teal
+    "#00897B", // Sea Green
     "#059669", // Emerald
-    "#2563EB", // Blue
+    "#15803D", // Forest
+    "#0284C7", // Sky
+    "#2563EB", // Royal Blue
+    "#1D4ED8", // Cobalt
     "#4F46E5", // Indigo
-    "#D97706", // Amber
+    "#7C3AED", // Violet
+    "#9333EA", // Purple
+    "#C026D3", // Fuchsia
     "#BE123C", // Rose
+    "#DC2626", // Crimson
+    "#EA580C", // Orange
+    "#D97706", // Amber
+    "#334155", // Slate
 )
 
 @Composable
@@ -483,15 +493,16 @@ internal fun CashColorPicker(
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
-            text = "رنگ کارت صندوق",
+            text = "رنگ کارت حساب / صندوق",
             style = MaterialTheme.typography.titleSmall,
             fontWeight = FontWeight.SemiBold,
         )
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        androidx.compose.foundation.lazy.LazyRow(
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            CASH_COLOR_SWATCHES.forEach { hex ->
+            items(CASH_COLOR_SWATCHES.size) { index ->
+                val hex = CASH_COLOR_SWATCHES[index]
                 val color = remember(hex) {
                     Color(android.graphics.Color.parseColor(hex))
                 }
