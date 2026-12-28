@@ -34,6 +34,9 @@ class UpdateTransactionUseCase @Inject constructor(
             timestamp = draft.timestamp,
             description = resolved.description,
             attachmentUri = draft.attachmentUri?.takeIf { it.isNotBlank() },
+            trackingCode = draft.trackingCode
+                ?.let { ir.hesabyar.app.util.PersianDigits.normalize(it).trim() }
+                ?.takeIf { it.isNotBlank() },
         )
         // Revert the old balance deltas and apply the new ones; an edit that lowers an account
         // balance must respect that account's type and overdraft ceiling.

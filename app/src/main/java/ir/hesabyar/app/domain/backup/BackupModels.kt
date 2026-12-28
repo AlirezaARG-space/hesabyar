@@ -94,6 +94,8 @@ data class BackupTransaction(
     val debtAppliedRials: Long? = null,
     /** Optional receipt photo content URI in `Pictures/HesabYar/` (v13). */
     val attachmentUri: String? = null,
+    /** Optional ASCII-digit tracking/reference code (v15). */
+    val trackingCode: String? = null,
 )
 
 /** One debt the user owes. [kind] is `BANK` or `PERSONAL`; continuous debts have no due date. */

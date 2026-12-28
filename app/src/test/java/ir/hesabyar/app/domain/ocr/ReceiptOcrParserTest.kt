@@ -103,4 +103,26 @@ class ReceiptOcrParserTest {
         assertEquals(1_520_000L, result.amountRials)
         assertEquals(JalaliDate(1405, 10, 5), result.date)
     }
+
+    @Test
+    fun `parses BluBank text receipt with Arabic presentation forms and reference code`() {
+        val raw = """
+            بلو
+            انتقال کارت به کارت محسن صمدی نژاد
+            سپرده: ۶۲۱۹  ۸۶** ****  ۲۳۵۰
+            مبلغ: ۲٬۰۰۰٬۰۰۰ ریال
+            تاریخ: ۱۰:۰۷ شنبه، ۵ دی ۱۴۰۵
+            واریز به: ۵۸۹۴۶۳۱۵۹۲۹۸۳۹۲۸
+            به نام  ﻋﻟﯽ ﺻﻣدﯾ ﻧژﺎد
+            شماره مرجع: ۸۲۶۷۰۳۹۹۲۵۶۸
+        """.trimIndent()
+
+        val result = ReceiptOcrParser.parse(raw)
+
+        assertEquals(2_000_000L, result.amountRials)
+        assertEquals(JalaliDate(1405, 10, 5), result.date)
+        assertEquals("10:07", result.time)
+        assertEquals("826703992568", result.trackingCode)
+        assertEquals("علی صمدی نژاد", result.merchantName)
+    }
 }

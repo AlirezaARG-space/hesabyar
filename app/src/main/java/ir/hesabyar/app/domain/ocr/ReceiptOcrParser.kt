@@ -41,7 +41,13 @@ object ReceiptOcrParser {
     fun parse(rawText: String): ReceiptOcrResult {
         if (rawText.isBlank()) return ReceiptOcrResult(rawText = "")
         val lines = rawText.lines()
-            .map { SmsTextNormalizer.normalize(it).trim() }
+            .map { rawLine ->
+                val nfkc = java.text.Normalizer.normalize(rawLine, java.text.Normalizer.Form.NFKC)
+                    .replace('\u00A0', ' ')
+                    .replace('٬', ',')
+                    .replace('،', ',')
+                SmsTextNormalizer.normalize(nfkc).trim()
+            }
             .filter { it.isNotEmpty() }
         val normalized = lines.joinToString("\n")
 
@@ -50,18 +56,20 @@ object ReceiptOcrParser {
         val time = extractTime(normalized)
         val trackingCode = extractTrackingCode(normalized)
         val referenceCode = extractReferenceCode(normalized, trackingCode)
+        val effectiveTracking = trackingCode ?: referenceCode
         val cardMasked = extractCardMasked(normalized)
         val terminalId = extractTerminalId(normalized)
         val merchantName = extractMerchantName(lines)
-        val suggestedNote = trackingCode?.let { "کد پیگیری: $it" }
-            ?: referenceCode?.let { "شماره مرجع: $it" }
+        val suggestedNote = merchantName?.let { name ->
+            if (effectiveTracking != null) "$name • پیگیری: $effectiveTracking" else name
+        } ?: effectiveTracking?.let { "کد پیگیری: $it" }
 
         return ReceiptOcrResult(
             rawText = normalized,
             amountRials = amountRials,
             date = date,
             time = time,
-            trackingCode = trackingCode,
+            trackingCode = effectiveTracking,
             referenceCode = referenceCode,
             cardMasked = cardMasked,
             terminalId = terminalId,
@@ -256,7 +264,7 @@ object ReceiptOcrParser {
         RegexOption.IGNORE_CASE,
     )
     private val MERCHANT_LABEL = Regex(
-        """(?:نام پذیرنده|پذیرنده|فروشگاه|مقصد|به نام)\s*[:\-]\s*(.+)""",
+        """(?:نام پذیرنده|پذیرنده|نام گیرنده|فروشگاه|مقصد|به نام)\s*[:\-]?\s*(.+)""",
         RegexOption.IGNORE_CASE,
     )
     private val POS_WORD = Regex("""\bpos\b""")

@@ -36,6 +36,7 @@ data class AddTransactionUiState(
     val categories: List<Category> = emptyList(),
     val selectedCategoryId: Long? = null,
     val attachmentUri: String? = null,
+    val trackingCode: String = "",
     val date: JalaliDate = JalaliDate.today(),
     val note: String = "",
     val isSaving: Boolean = false,
@@ -114,6 +115,7 @@ class AddTransactionViewModel @Inject constructor(
                 amountInput = "",
                 selectedCategoryId = null,
                 attachmentUri = null,
+                trackingCode = "",
                 targetAccountId = state.accounts.firstOrNull {
                     it.isActive && it.id != state.selectedAccountId
                 }?.id,
@@ -182,6 +184,11 @@ class AddTransactionViewModel @Inject constructor(
         _uiState.update { it.copy(attachmentUri = uri, error = null) }
     }
 
+    fun onTrackingCodeChange(value: String) {
+        val normalized = PersianDigits.normalize(value).filter { it.isLetterOrDigit() }.take(32)
+        _uiState.update { it.copy(trackingCode = normalized) }
+    }
+
     fun applyOcrResult(result: ir.hesabyar.app.domain.ocr.ReceiptOcrResult) {
         _uiState.update { state ->
             val newAmount = result.amountRials?.let { rials ->
@@ -189,6 +196,10 @@ class AddTransactionViewModel @Inject constructor(
             } ?: state.amountInput
             val newDate = result.date?.takeIf { it.startOfDayMillis() <= JalaliDate.today().endOfDayMillis() }
                 ?: state.date
+            val newTracking = result.trackingCode
+                ?.let { PersianDigits.normalize(it).trim() }
+                ?.takeIf { it.isNotBlank() }
+                ?: state.trackingCode
             val newNote = if (state.note.isBlank() && !result.suggestedNote.isNullOrBlank()) {
                 result.suggestedNote.take(120)
             } else {
@@ -197,6 +208,7 @@ class AddTransactionViewModel @Inject constructor(
             state.copy(
                 amountInput = newAmount,
                 date = newDate,
+                trackingCode = newTracking,
                 note = newNote,
                 error = null,
             )
@@ -253,6 +265,7 @@ class AddTransactionViewModel @Inject constructor(
                         description = state.note,
                         targetAccountId = if (state.isTransfer) state.targetAccountId else null,
                         attachmentUri = finalAttachmentUri,
+                        trackingCode = state.trackingCode,
                     ),
                 )
                 _uiState.update { it.copy(isSaving = false, attachmentUri = finalAttachmentUri) }

@@ -28,6 +28,8 @@ data class Transaction(
     val debtAppliedRials: Long? = null,
     /** Content URI of the receipt image saved in `Pictures/HesabYar/` (v13). */
     val attachmentUri: String? = null,
+    /** Optional ASCII-digit tracking/reference code (`شماره پیگیری` / `مرجع`, v15). */
+    val trackingCode: String? = null,
     val accountName: String? = null,
     val targetAccountName: String? = null,
     val accountLastFour: String? = null,

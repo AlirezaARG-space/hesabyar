@@ -100,6 +100,7 @@ class BackupRepositoryImpl @Inject constructor(
                 debtId = entity.debtId,
                 debtAppliedRials = entity.debtAppliedRials,
                 attachmentUri = entity.attachmentUri,
+                trackingCode = entity.trackingCode,
             )
         }
         val goals = savingsGoalDao.getAll().map { entity ->
@@ -302,6 +303,9 @@ class BackupRepositoryImpl @Inject constructor(
                                 .coerceIn(0L, transaction.amountRials)
                         },
                         attachmentUri = transaction.attachmentUri?.takeIf { it.isNotBlank() },
+                        trackingCode = transaction.trackingCode
+                            ?.let { ir.hesabyar.app.util.PersianDigits.normalize(it).trim() }
+                            ?.takeIf { it.isNotBlank() },
                     )
                 },
             )

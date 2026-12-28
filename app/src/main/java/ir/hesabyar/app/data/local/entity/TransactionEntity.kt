@@ -55,4 +55,6 @@ data class TransactionEntity(
     val debtAppliedRials: Long? = null,
     /** Optional receipt photo content URI in `Pictures/HesabYar/` (v13). */
     val attachmentUri: String? = null,
+    /** Optional ASCII-digit tracking/reference code (`شماره پیگیری` / `مرجع`, v15). */
+    val trackingCode: String? = null,
 )

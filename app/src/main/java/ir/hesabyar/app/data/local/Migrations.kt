@@ -521,3 +521,12 @@ val MIGRATION_13_14 = object : Migration(13, 14) {
         db.execSQL("DROP TABLE IF EXISTS `payment_methods`")
     }
 }
+
+/**
+ * v14 -> v15: optional ASCII-digit tracking/reference code (`شماره پیگیری` / `مرجع`).
+ */
+val MIGRATION_14_15 = object : Migration(14, 15) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE `transactions` ADD COLUMN `trackingCode` TEXT")
+    }
+}

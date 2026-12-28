@@ -372,6 +372,17 @@ fun AddTransactionSheet(
 
             OutlinedTextField(
                 colors = appTextFieldColors(),
+                value = state.trackingCode,
+                onValueChange = viewModel::onTrackingCodeChange,
+                label = { Text("شماره پیگیری / مرجع (اختیاری)") },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                shape = MaterialTheme.shapes.medium,
+                modifier = Modifier.fillMaxWidth(),
+            )
+
+            OutlinedTextField(
+                colors = appTextFieldColors(),
                 value = state.note,
                 onValueChange = viewModel::onNoteChange,
                 label = { Text("توضیحات (اختیاری)") },

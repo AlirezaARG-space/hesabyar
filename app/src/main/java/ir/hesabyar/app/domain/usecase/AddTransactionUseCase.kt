@@ -21,6 +21,8 @@ data class TransactionDraft(
     val targetAccountId: Long? = null,
     /** Optional receipt photo content URI in `Pictures/HesabYar/` (v13). */
     val attachmentUri: String? = null,
+    /** Optional tracking/reference code, normalized to ASCII Latin digits on save (v15). */
+    val trackingCode: String? = null,
 )
 
 @Singleton
@@ -51,6 +53,9 @@ class AddTransactionUseCase @Inject constructor(
                 description = resolved.description,
                 isManual = true,
                 attachmentUri = draft.attachmentUri?.takeIf { it.isNotBlank() },
+                trackingCode = draft.trackingCode
+                    ?.let { ir.hesabyar.app.util.PersianDigits.normalize(it).trim() }
+                    ?.takeIf { it.isNotBlank() },
             ),
         )
     }

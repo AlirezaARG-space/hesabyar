@@ -85,6 +85,9 @@ fun ReceiptAttachmentSection(
     var isError by remember { mutableStateOf(false) }
     var thumbnail by remember { mutableStateOf<Bitmap?>(null) }
     var lastOcrResult by remember(attachmentUri) { mutableStateOf<ReceiptOcrResult?>(null) }
+    var selectedTab by remember { mutableStateOf(0) }
+    var pastedReceiptText by remember { mutableStateOf("") }
+    var parsedTextResult by remember { mutableStateOf<ReceiptOcrResult?>(null) }
 
     LaunchedEffect(attachmentUri) {
         thumbnail = if (attachmentUri.isNullOrBlank()) {
@@ -218,10 +221,121 @@ fun ReceiptAttachmentSection(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Text(
-                text = "پیوست سند / رسید (اختیاری)",
+                text = "پیوست رسید (اختیاری)",
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.SemiBold,
             )
+
+            androidx.compose.material3.TabRow(selectedTabIndex = selectedTab) {
+                androidx.compose.material3.Tab(
+                    selected = selectedTab == 0,
+                    onClick = { selectedTab = 0 },
+                    text = { Text("عکس / اسکن") },
+                )
+                androidx.compose.material3.Tab(
+                    selected = selectedTab == 1,
+                    onClick = { selectedTab = 1 },
+                    text = { Text("رسید متنی") },
+                )
+            }
+
+            if (selectedTab == 1) {
+                androidx.compose.material3.OutlinedTextField(
+                    value = pastedReceiptText,
+                    onValueChange = { text ->
+                        pastedReceiptText = text
+                        if (text.isNotBlank()) {
+                            val parsed = ir.hesabyar.app.domain.ocr.ReceiptOcrParser.parse(text)
+                            parsedTextResult = parsed
+                            onOcrResult(parsed)
+                        } else {
+                            parsedTextResult = null
+                        }
+                    },
+                    label = { Text("متن رسید بانکی را اینجا پیست کنید") },
+                    placeholder = { Text("مثلاً رسید متنی بلو، ملت، ملی، سپه، سامان و...") },
+                    minLines = 4,
+                    maxLines = 8,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                if (pastedReceiptText.isNotBlank()) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        val count = parsedTextResult?.toCopyableFields()?.size ?: 0
+                        Text(
+                            text = if (count > 0) {
+                                "$count مورد خودکار استخراج و در فرم قرار گرفت."
+                            } else {
+                                "مورد مشخصی پیدا نشد؛ می‌توانید دستی وارد کنید."
+                            },
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        TextButton(
+                            onClick = {
+                                pastedReceiptText = ""
+                                parsedTextResult = null
+                            },
+                        ) {
+                            Text("پاک کردن", style = MaterialTheme.typography.labelSmall)
+                        }
+                    }
+                }
+                parsedTextResult?.let { ocr ->
+                    val fields = remember(ocr) { ocr.toCopyableFields() }
+                    if (fields.isNotEmpty()) {
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            fields.forEach { (label, value) ->
+                                Surface(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    shape = RoundedCornerShape(10.dp),
+                                    color = MaterialTheme.colorScheme.surface,
+                                    border = BorderStroke(
+                                        1.dp,
+                                        MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
+                                    ),
+                                ) {
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(horizontal = 10.dp, vertical = 6.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                    ) {
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text(
+                                                text = label,
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            )
+                                            Text(
+                                                text = value,
+                                                style = MaterialTheme.typography.bodySmall,
+                                                fontWeight = FontWeight.Medium,
+                                            )
+                                        }
+                                        androidx.compose.material3.IconButton(
+                                            onClick = {
+                                                copyToClipboard(context, label, value, "$label کپی شد.")
+                                            },
+                                            modifier = Modifier.size(30.dp),
+                                        ) {
+                                            Icon(
+                                                Icons.Outlined.ContentCopy,
+                                                contentDescription = "کپی $label",
+                                                modifier = Modifier.size(16.dp),
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            } else {
 
             if (attachmentUri.isNullOrBlank()) {
                 FilledTonalButton(
@@ -505,6 +619,7 @@ fun ReceiptAttachmentSection(
                         }
                     }
                 }
+            }
             }
         }
     }

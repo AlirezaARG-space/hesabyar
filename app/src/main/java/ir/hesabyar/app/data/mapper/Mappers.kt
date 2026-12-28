@@ -70,6 +70,7 @@ fun TransactionEntity.toDomain(): Transaction = Transaction(
     debtId = debtId,
     debtAppliedRials = debtAppliedRials,
     attachmentUri = attachmentUri,
+    trackingCode = trackingCode,
 )
 
 fun TransactionWithDetails.toDomain(): Transaction = transaction.toDomain().copy(
@@ -96,6 +97,7 @@ fun Transaction.toEntity(): TransactionEntity = TransactionEntity(
     debtId = debtId,
     debtAppliedRials = debtAppliedRials,
     attachmentUri = attachmentUri,
+    trackingCode = trackingCode,
 )
 
 fun CategoryEntity.toDomain(): Category = Category(
