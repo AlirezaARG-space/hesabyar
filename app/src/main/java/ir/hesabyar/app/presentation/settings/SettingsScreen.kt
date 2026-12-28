@@ -1627,30 +1627,34 @@ private fun ThemeCard(
             }
         }
         Spacer(Modifier.height(10.dp))
-        androidx.compose.foundation.lazy.LazyRow(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            items(AppThemeMode.entries.size) { index ->
-                val mode = AppThemeMode.entries[index]
-                FilterChip(
-                    selected = selected == mode,
-                    onClick = { onSelect(mode) },
-                    label = {
-                        Text(
-                            text = mode.labelFa,
-                            maxLines = 1,
-                            softWrap = false,
-                        )
-                    },
-                    leadingIcon = {
-                        Icon(
-                            imageVector = mode.icon(),
-                            contentDescription = null,
-                            modifier = Modifier.size(16.dp),
-                        )
-                    },
-                )
+        val themeRowState = androidx.compose.foundation.lazy.rememberLazyListState()
+        ir.hesabyar.app.presentation.components.HorizontalScrollHintBox(listState = themeRowState) {
+            androidx.compose.foundation.lazy.LazyRow(
+                state = themeRowState,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                items(AppThemeMode.entries.size) { index ->
+                    val mode = AppThemeMode.entries[index]
+                    FilterChip(
+                        selected = selected == mode,
+                        onClick = { onSelect(mode) },
+                        label = {
+                            Text(
+                                text = mode.labelFa,
+                                maxLines = 1,
+                                softWrap = false,
+                            )
+                        },
+                        leadingIcon = {
+                            Icon(
+                                imageVector = mode.icon(),
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp),
+                            )
+                        },
+                    )
+                }
             }
         }
     }
@@ -2329,38 +2333,42 @@ private fun FontFamilySelector(
             style = MaterialTheme.typography.titleSmall,
             fontWeight = FontWeight.SemiBold,
         )
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            ir.hesabyar.app.util.AppFontFamily.entries.forEach { family ->
-                val isSelected = family == selected
-                Surface(
-                    modifier = Modifier
-                        .weight(1f)
-                        .clickable { onSelect(family) },
-                    shape = RoundedCornerShape(12.dp),
-                    color = if (isSelected) {
-                        MaterialTheme.colorScheme.primaryContainer
-                    } else {
-                        MaterialTheme.colorScheme.surface
-                    },
-                    border = if (isSelected) {
-                        BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary)
-                    } else {
-                        BorderStroke(1.1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.65f))
-                    },
-                ) {
-                    Box(
-                        modifier = Modifier.padding(vertical = 10.dp, horizontal = 6.dp),
-                        contentAlignment = Alignment.Center,
+        val fontRowState = androidx.compose.foundation.lazy.rememberLazyListState()
+        ir.hesabyar.app.presentation.components.HorizontalScrollHintBox(listState = fontRowState) {
+            androidx.compose.foundation.lazy.LazyRow(
+                state = fontRowState,
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                items(ir.hesabyar.app.util.AppFontFamily.entries.size) { index ->
+                    val family = ir.hesabyar.app.util.AppFontFamily.entries[index]
+                    val isSelected = family == selected
+                    Surface(
+                        modifier = Modifier.clickable { onSelect(family) },
+                        shape = RoundedCornerShape(12.dp),
+                        color = if (isSelected) {
+                            MaterialTheme.colorScheme.primaryContainer
+                        } else {
+                            MaterialTheme.colorScheme.surface
+                        },
+                        border = if (isSelected) {
+                            BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary)
+                        } else {
+                            BorderStroke(1.1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.65f))
+                        },
                     ) {
-                        Text(
-                            text = family.labelFa,
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                            maxLines = 1,
-                        )
+                        Box(
+                            modifier = Modifier.padding(vertical = 10.dp, horizontal = 14.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                text = family.labelFa,
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                maxLines = 1,
+                                softWrap = false,
+                            )
+                        }
                     }
                 }
             }

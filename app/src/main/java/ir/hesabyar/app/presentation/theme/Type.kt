@@ -16,6 +16,13 @@ val Vazirmatn = FontFamily(
     Font(R.font.vazirmatn_bold, FontWeight.Bold),
 )
 
+val Estedad = FontFamily(
+    Font(R.font.estedad_regular, FontWeight.Normal),
+    Font(R.font.estedad_medium, FontWeight.Medium),
+    Font(R.font.estedad_semibold, FontWeight.SemiBold),
+    Font(R.font.estedad_bold, FontWeight.Bold),
+)
+
 private fun textStyleFor(
     family: FontFamily,
     weight: FontWeight,
@@ -36,6 +43,7 @@ fun buildAppTypography(
 ): Typography {
     val family = when (familyChoice) {
         ir.hesabyar.app.util.AppFontFamily.VAZIRMATN -> Vazirmatn
+        ir.hesabyar.app.util.AppFontFamily.ESTEDAD -> Estedad
         ir.hesabyar.app.util.AppFontFamily.SYSTEM -> FontFamily.SansSerif
         ir.hesabyar.app.util.AppFontFamily.SERIF -> FontFamily.Serif
     }
