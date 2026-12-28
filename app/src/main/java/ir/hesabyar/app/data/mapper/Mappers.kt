@@ -69,6 +69,7 @@ fun TransactionEntity.toDomain(): Transaction = Transaction(
     balanceAfterRials = balanceAfterRials,
     debtId = debtId,
     debtAppliedRials = debtAppliedRials,
+    suggestedCategoryId = suggestedCategoryId,
 )
 
 fun TransactionWithDetails.toDomain(): Transaction = transaction.toDomain().copy(
@@ -94,6 +95,7 @@ fun Transaction.toEntity(): TransactionEntity = TransactionEntity(
     balanceAfterRials = balanceAfterRials,
     debtId = debtId,
     debtAppliedRials = debtAppliedRials,
+    suggestedCategoryId = suggestedCategoryId,
 )
 
 fun CategoryEntity.toDomain(): Category = Category(

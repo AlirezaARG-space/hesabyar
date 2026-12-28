@@ -1,9 +1,11 @@
 package ir.hesabyar.app.domain.usecase
 
 import ir.hesabyar.app.domain.model.Account
+import ir.hesabyar.app.domain.model.Category
 import ir.hesabyar.app.domain.model.ParsedTransaction
 import ir.hesabyar.app.domain.model.TransactionType
 import ir.hesabyar.app.testutil.FakeAccountRepository
+import ir.hesabyar.app.testutil.FakeCategoryRepository
 import ir.hesabyar.app.testutil.FakeDebtLinkRepository
 import ir.hesabyar.app.testutil.FakePreferencesRepository
 import ir.hesabyar.app.testutil.FakeReconciliationRepository
@@ -12,6 +14,7 @@ import ir.hesabyar.app.testutil.FakeTransactionRepository
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -51,18 +54,24 @@ class IngestParsedSmsUseCaseTest {
         val accounts: FakeAccountRepository,
         val preferences: FakePreferencesRepository,
         val debtLinks: FakeDebtLinkRepository,
+        val categories: FakeCategoryRepository,
     )
 
-    private fun fixture(accounts: List<Account> = listOf(melli)): Fixture {
+    private fun fixture(
+        accounts: List<Account> = listOf(melli),
+        categoryList: List<Category> = emptyList(),
+    ): Fixture {
         val transactionRepository = FakeTransactionRepository()
         val inbox = FakeSmsInboxRepository()
         val reconciliations = FakeReconciliationRepository()
         val preferences = FakePreferencesRepository()
         val accountRepository = FakeAccountRepository(accounts)
         val debtLinks = FakeDebtLinkRepository()
+        val categories = FakeCategoryRepository(categoryList)
         return Fixture(
             useCase = IngestParsedSmsUseCase(
                 accountRepository = accountRepository,
+                categoryRepository = categories,
                 transactionRepository = transactionRepository,
                 debtLinkRepository = debtLinks,
                 smsInboxRepository = inbox,
@@ -75,6 +84,7 @@ class IngestParsedSmsUseCaseTest {
             accounts = accountRepository,
             preferences = preferences,
             debtLinks = debtLinks,
+            categories = categories,
         )
     }
 
@@ -299,5 +309,67 @@ class IngestParsedSmsUseCaseTest {
         val result = fixture.useCase(parsed(amount = 0L))
         assertTrue(result is SmsIngestResult.Rejected)
         assertEquals(0, fixture.transactions.count())
+    }
+
+    @Test
+    fun `smart suggestion stores only the matching category id for online shopping`() = runTest {
+        val online = Category(
+            id = 30L,
+            name = "خرید اینترنتی",
+            iconName = "shopping_cart",
+            type = TransactionType.EXPENSE,
+        )
+        val fixture = fixture(categoryList = listOf(online))
+        val result = fixture.useCase(
+            parsed().copy(
+                rawBody = "خرید اینترنتی: 1,500,000 ریال",
+                hash = "hash-online",
+            ),
+        )
+
+        assertTrue(result is SmsIngestResult.Inserted)
+        val stored = fixture.transactions.lastAdded!!
+        assertEquals(30L, stored.suggestedCategoryId)
+        assertFalse(stored.description.orEmpty().contains("خرید اینترنتی"))
+        assertNull(stored.categoryId)
+    }
+
+    @Test
+    fun `smart suggestion picks the card-to-card category matching the transaction type`() = runTest {
+        val expense = Category(
+            id = 31L,
+            name = "کارت به کارت",
+            iconName = "swap_horiz",
+            type = TransactionType.EXPENSE,
+        )
+        val income = Category(
+            id = 32L,
+            name = "کارت به کارت",
+            iconName = "swap_horiz",
+            type = TransactionType.INCOME,
+        )
+        val fixture = fixture(categoryList = listOf(expense, income))
+        fixture.useCase(
+            parsed().copy(
+                type = TransactionType.INCOME,
+                rawBody = "واریز کارت به کارت 2,000,000 ریال",
+                hash = "hash-c2c",
+            ),
+        )
+
+        assertEquals(32L, fixture.transactions.lastAdded!!.suggestedCategoryId)
+    }
+
+    @Test
+    fun `smart suggestion is null when the default category is absent`() = runTest {
+        val fixture = fixture(categoryList = emptyList())
+        fixture.useCase(
+            parsed().copy(
+                rawBody = "خرید اینترنتی: 1,500,000 ریال",
+                hash = "hash-no-category",
+            ),
+        )
+
+        assertNull(fixture.transactions.lastAdded!!.suggestedCategoryId)
     }
 }

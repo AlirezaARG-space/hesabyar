@@ -33,6 +33,16 @@ class FakeTransactionRepository : TransactionRepository {
 
     override suspend fun getAllDetailed(): List<Transaction> = state.value
 
+    override suspend fun recentCategoryIds(
+        type: ir.hesabyar.app.domain.model.TransactionType,
+        limit: Int,
+    ): List<Long> = state.value
+        .filter { it.type == type && it.categoryId != null }
+        .sortedByDescending { it.timestamp }
+        .mapNotNull { it.categoryId }
+        .distinct()
+        .take(limit)
+
     override suspend fun add(transaction: Transaction): Long {
         val hash = transaction.rawSmsHash
         if (hash != null && !seenHashes.add(hash)) return -1L

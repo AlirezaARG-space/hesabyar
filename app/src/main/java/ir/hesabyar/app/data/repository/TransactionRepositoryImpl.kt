@@ -48,6 +48,9 @@ class TransactionRepositoryImpl @Inject constructor(
     override suspend fun getAll(): List<Transaction> =
         transactionDao.getAll().map { it.toDomain() }
 
+    override suspend fun recentCategoryIds(type: TransactionType, limit: Int): List<Long> =
+        transactionDao.recentCategoryIds(type, limit)
+
     override suspend fun getAllDetailed(): List<Transaction> =
         transactionDao.getAllDetailed().map { it.toDomain() }
 

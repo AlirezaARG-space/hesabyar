@@ -56,6 +56,7 @@ class BackupJsonTest {
                 balanceAfterRials = 4_232_100L,
                 debtId = 41L,
                 debtAppliedRials = 1_000_000L,
+                suggestedCategoryId = 11L,
             ),
         ),
         savingsGoals = listOf(
@@ -130,6 +131,7 @@ class BackupJsonTest {
         assertTrue(decoded.debts.first().autoLinkSms)
         assertEquals(41L, decoded.transactions.single().debtId)
         assertEquals(1_000_000L, decoded.transactions.single().debtAppliedRials)
+        assertEquals(11L, decoded.transactions.single().suggestedCategoryId)
         assertEquals(true, decoded.debts.last().isContinuous)
         assertNull(decoded.debts.last().dueTimestamp)
     }
@@ -251,6 +253,23 @@ class BackupJsonTest {
     private fun sha256(text: String) = MessageDigest.getInstance("SHA-256")
         .digest(text.toByteArray())
         .joinToString("") { "%02x".format(it) }
+
+    @Test
+    fun `backup written before category suggestions existed still validates`() {
+        val withSuggestion = BackupJson.encode(snapshot)
+        val withoutSuggestion = withSuggestion
+            .replace(Regex(",\\s*\"suggestedCategoryId\":\\s*\\d+"), "")
+            .replace(Regex("\"checksum\": \"[0-9a-f]+\""), "\"checksum\": \"\"")
+        val legacy = withoutSuggestion.replace(
+            "\"checksum\": \"\"",
+            "\"checksum\": \"${sha256(withoutSuggestion)}\"",
+        )
+
+        val decoded = BackupJson.decode(legacy)
+
+        assertEquals(1_200_000L, decoded.transactions.single().amountRials)
+        assertNull(decoded.transactions.single().suggestedCategoryId)
+    }
 
     @Test
     fun `tampered amount is rejected by the checksum`() {

@@ -51,6 +51,9 @@ import androidx.compose.material3.MenuAnchorType
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -70,6 +73,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ir.hesabyar.app.domain.model.Account
+import ir.hesabyar.app.domain.model.Category
 import ir.hesabyar.app.domain.model.Debt
 import ir.hesabyar.app.domain.model.Transaction
 import ir.hesabyar.app.domain.model.TransactionType
@@ -102,6 +106,7 @@ fun TransactionDetailScreen(
     var showDatePicker by rememberSaveable { mutableStateOf(false) }
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
     var showDebtPicker by rememberSaveable { mutableStateOf(false) }
+    val snackbarHostState = remember { SnackbarHostState() }
 
     LaunchedEffect(state.deleted) {
         if (state.deleted) onBack()
@@ -115,14 +120,17 @@ fun TransactionDetailScreen(
     }
 
     LaunchedEffect(state.categoryMessage) {
-        if (state.categoryMessage != null) {
-            delay(3_000)
-            viewModel.clearCategoryMessage()
-        }
+        val message = state.categoryMessage ?: return@LaunchedEffect
+        snackbarHostState.showSnackbar(
+            message = message,
+            duration = SnackbarDuration.Short,
+        )
+        viewModel.clearCategoryMessage()
     }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             AppTopBar(
                 title = if (state.isEditing) "ویرایش تراکنش" else "جزئیات تراکنش",
@@ -175,12 +183,22 @@ fun TransactionDetailScreen(
 
                 else -> {
                     TransactionSummaryCard(transaction = transaction)
-                    if (transaction.type != TransactionType.INTERNAL_TRANSFER) {
+                    if (transaction.type == TransactionType.INTERNAL_TRANSFER) {
+                        TransferCategoryNote()
+                    } else {
+                        val suggestedCategory = if (transaction.categoryId == null) {
+                            state.categories.firstOrNull {
+                                it.id == transaction.suggestedCategoryId &&
+                                    it.type == transaction.type
+                            }
+                        } else {
+                            null
+                        }
                         QuickCategoryCard(
                             transaction = transaction,
-                            categories = state.categories,
+                            suggestedCategory = suggestedCategory,
                             isSaving = state.isSaving,
-                            onSelect = viewModel::setCategory,
+                            onClick = viewModel::openCategoryPicker,
                         )
                     }
                     if (transaction.type == TransactionType.EXPENSE) {
@@ -220,14 +238,6 @@ fun TransactionDetailScreen(
                 )
             }
 
-            state.categoryMessage?.let { message ->
-                Text(
-                    text = message,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.primary,
-                )
-            }
-
             state.linkMessage?.let { message ->
                 Text(
                     text = message,
@@ -239,6 +249,22 @@ fun TransactionDetailScreen(
     }
 
     val pickerTransaction = state.transaction
+    if (state.isCategoryPickerOpen &&
+        pickerTransaction != null &&
+        pickerTransaction.type != TransactionType.INTERNAL_TRANSFER
+    ) {
+        CategoryPickerSheet(
+            transaction = pickerTransaction,
+            categories = state.categories,
+            recentCategoryIds = state.recentCategoryIds,
+            isSaving = state.isSaving,
+            error = state.categoryError,
+            onSelect = viewModel::setCategory,
+            onCreate = viewModel::createCategoryAndSelect,
+            onDismiss = viewModel::dismissCategoryPicker,
+        )
+    }
+
     if (showDebtPicker && pickerTransaction != null) {
         DebtPickerDialog(
             debts = state.debts.filter { debt ->
@@ -404,18 +430,17 @@ private fun TransactionSummaryCard(transaction: Transaction) {
 }
 
 /**
- * Direct category chooser on the detail screen, so a transaction opened from the "what was
- * this for?" notification can be categorized immediately without entering the edit form.
+ * Opens the category picker and shows which category is currently saved. Choosing a category
+ * in the picker saves it immediately, closes the sheet and confirms with a «ثبت شد» snackbar.
  */
 @Composable
 private fun QuickCategoryCard(
     transaction: Transaction,
-    categories: List<ir.hesabyar.app.domain.model.Category>,
+    suggestedCategory: Category?,
     isSaving: Boolean,
-    onSelect: (Long) -> Unit,
+    onClick: () -> Unit,
 ) {
-    val matching = categories.filter { it.type == transaction.type }
-    if (matching.isEmpty()) return
+    val hasCategory = transaction.categoryId != null
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
@@ -425,48 +450,91 @@ private fun QuickCategoryCard(
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(
-                    imageVector = Icons.Outlined.Category,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(20.dp),
+                CategoryBadge(
+                    iconName = transaction.categoryIconName ?: suggestedCategory?.iconName,
+                    type = transaction.type,
+                    size = 40.dp,
                 )
-                Spacer(Modifier.width(8.dp))
-                Column {
+                Spacer(Modifier.width(10.dp))
+                Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = if (transaction.categoryId == null) {
-                            "می‌خوای بنویسی برای چی بوده؟"
-                        } else {
-                            "دسته‌بندی"
-                        },
+                        text = if (hasCategory) "دسته‌بندی" else "دسته‌بندی این تراکنش چیست؟",
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.SemiBold,
                     )
                     Text(
-                        text = "دسته‌بندی را انتخاب کنید تا همان‌جا ثبت شود.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
-            Spacer(Modifier.height(10.dp))
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(matching, key = { it.id }) { category ->
-                    FilterChip(
-                        selected = transaction.categoryId == category.id,
-                        onClick = { onSelect(category.id) },
-                        enabled = !isSaving,
-                        label = { Text(category.name) },
-                        leadingIcon = {
-                            Icon(
-                                imageVector = CategoryIcons.iconFor(category.iconName),
-                                contentDescription = null,
-                                modifier = Modifier.size(16.dp),
-                            )
+                        text = transaction.categoryName ?: "هنوز دسته‌بندی نشده",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = if (hasCategory) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
                         },
+                        fontWeight = if (hasCategory) FontWeight.SemiBold else FontWeight.Normal,
                     )
+                    if (!hasCategory && suggestedCategory != null) {
+                        Text(
+                            text = "پیشنهاد از روی پیامک: ${suggestedCategory.name}",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                    }
                 }
             }
+            Spacer(Modifier.height(12.dp))
+            Button(
+                onClick = onClick,
+                enabled = !isSaving,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                if (isSaving) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(18.dp),
+                        strokeWidth = 2.dp,
+                        color = MaterialTheme.colorScheme.onPrimary,
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text("در حال ثبت…")
+                } else {
+                    Icon(
+                        imageVector = Icons.Outlined.Category,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp),
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text(if (hasCategory) "تغییر دسته‌بندی" else "انتخاب دسته‌بندی")
+                }
+            }
+        }
+    }
+}
+
+/** Explains why an internal transfer between the user's own accounts has no category. */
+@Composable
+private fun TransferCategoryNote() {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.surface,
+        tonalElevation = 1.dp,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.42f)),
+    ) {
+        Row(
+            modifier = Modifier.padding(14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                imageVector = Icons.Outlined.SwapHoriz,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(20.dp),
+            )
+            Spacer(Modifier.width(10.dp))
+            Text(
+                text = "انتقال بین حساب‌های خودت است و دسته‌بندی نمی‌خواهد.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }

@@ -8,6 +8,11 @@ data class LatestRelease(
     val releaseUrl: String,
     val apkAssetUrl: String? = null,
     val publishedAt: String? = null,
+    /** Plain-text release notes shown under «تازه‌ها» in the in-app update dialog. */
+    val releaseNotes: String? = null,
+    val apkSizeBytes: Long? = null,
+    /** SHA-256 digest published by GitHub for the APK asset, when present. */
+    val apkSha256: String? = null,
 )
 
 /** Source of the latest public release; an interface so the checker is unit-testable. */
@@ -32,6 +37,9 @@ data class UpdateUiState(
     val releaseUrl: String? = null,
     val apkAssetUrl: String? = null,
     val errorMessage: String? = null,
+    val releaseNotes: String? = null,
+    val apkSizeBytes: Long? = null,
+    val apkSha256: String? = null,
 )
 
 /**

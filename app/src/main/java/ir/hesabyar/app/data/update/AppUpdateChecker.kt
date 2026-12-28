@@ -43,6 +43,9 @@ class AppUpdateChecker @Inject constructor(
                         latestVersionName = release.versionName,
                         releaseUrl = release.releaseUrl,
                         apkAssetUrl = release.apkAssetUrl,
+                        releaseNotes = release.releaseNotes,
+                        apkSizeBytes = release.apkSizeBytes,
+                        apkSha256 = release.apkSha256,
                     )
                 },
                 onFailure = { error ->

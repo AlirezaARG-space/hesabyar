@@ -22,9 +22,18 @@ class CategoryRepositoryImpl @Inject constructor(
     override fun observeByType(type: TransactionType): Flow<List<Category>> =
         categoryDao.observeByType(type).map { entities -> entities.map { it.toDomain() } }
 
+    override suspend fun getAll(): List<Category> =
+        categoryDao.getAll().map { it.toDomain() }
+
     override suspend fun getById(id: Long): Category? = categoryDao.getById(id)?.toDomain()
 
+    override suspend fun getByType(type: TransactionType): List<Category> =
+        categoryDao.getByType(type).map { it.toDomain() }
+
     override suspend fun count(): Int = categoryDao.count()
+
+    override suspend fun insert(category: Category): Long =
+        categoryDao.insert(category.copy(id = 0L).toEntity())
 
     override suspend fun insertAll(categories: List<Category>) {
         categoryDao.insertAll(categories.map { it.copy(id = 0L).toEntity() })

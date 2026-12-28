@@ -32,4 +32,9 @@ data class Transaction(
     val targetAccountLastFour: String? = null,
     val categoryName: String? = null,
     val categoryIconName: String? = null,
+    /**
+     * Category guessed in memory from the source SMS wording (never the SMS text itself).
+     * Only shown as a suggestion in the picker until the user taps a category.
+     */
+    val suggestedCategoryId: Long? = null,
 )

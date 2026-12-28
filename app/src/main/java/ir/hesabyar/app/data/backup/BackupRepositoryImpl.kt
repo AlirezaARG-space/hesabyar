@@ -99,6 +99,7 @@ class BackupRepositoryImpl @Inject constructor(
                 balanceAfterRials = entity.balanceAfterRials,
                 debtId = entity.debtId,
                 debtAppliedRials = entity.debtAppliedRials,
+                suggestedCategoryId = entity.suggestedCategoryId,
             )
         }
         val goals = savingsGoalDao.getAll().map { entity ->
@@ -153,6 +154,7 @@ class BackupRepositoryImpl @Inject constructor(
         validate(data)
         val accountIds = data.accounts.map { it.id }.toSet()
         val categoryIds = data.categories.map { it.id }.toSet()
+        val categoryTypes = data.categories.associate { category -> category.id to category.type }
 
         val validTransactions = data.transactions.filter { transaction ->
             transaction.accountId in accountIds &&
@@ -293,6 +295,9 @@ class BackupRepositoryImpl @Inject constructor(
                         debtAppliedRials = linkDebtId?.let {
                             (transaction.debtAppliedRials ?: 0L)
                                 .coerceIn(0L, transaction.amountRials)
+                        },
+                        suggestedCategoryId = transaction.suggestedCategoryId?.takeIf {
+                            categoryTypes[it] == transaction.type
                         },
                     )
                 },

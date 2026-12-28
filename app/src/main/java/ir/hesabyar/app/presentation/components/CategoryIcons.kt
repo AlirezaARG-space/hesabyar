@@ -113,6 +113,7 @@ object CategoryIcons {
         "cleaning_services" -> Icons.Outlined.CleaningServices
         "account_balance" -> Icons.Outlined.AccountBalance
         "account_balance_wallet" -> Icons.Outlined.AccountBalanceWallet
+        "swap_horiz", "transfer" -> Icons.Outlined.SwapHoriz
         "more_horiz" -> Icons.Outlined.MoreHoriz
         else -> when (type) {
             TransactionType.INCOME -> Icons.Outlined.Payments
@@ -168,6 +169,7 @@ object CategoryIcons {
         "cleaning_services" -> AppAccents.Cyan
         "account_balance" -> Color(0xFF795548)
         "account_balance_wallet" -> AppAccents.Slate
+        "swap_horiz", "transfer" -> AppAccents.Blue
         "more_horiz" -> AppAccents.Slate
         else -> when (type) {
             TransactionType.INCOME -> AppAccents.Emerald

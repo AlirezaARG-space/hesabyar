@@ -1,6 +1,7 @@
 package ir.hesabyar.app.domain.repository
 
 import ir.hesabyar.app.domain.model.Transaction
+import ir.hesabyar.app.domain.model.TransactionType
 import kotlinx.coroutines.flow.Flow
 
 interface TransactionRepository {
@@ -11,6 +12,9 @@ interface TransactionRepository {
     fun observeById(id: Long): Flow<Transaction?>
     suspend fun getById(id: Long): Transaction?
     suspend fun getAll(): List<Transaction>
+
+    /** Category ids this type of transaction used most recently (newest first). */
+    suspend fun recentCategoryIds(type: TransactionType, limit: Int): List<Long>
 
     /** Same rows as [getAll] but with account/category names joined for export and detail. */
     suspend fun getAllDetailed(): List<Transaction>

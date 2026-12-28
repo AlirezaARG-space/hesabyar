@@ -103,6 +103,8 @@ import ir.hesabyar.app.domain.model.Account
 import ir.hesabyar.app.domain.model.DetectedSender
 import ir.hesabyar.app.domain.model.IncomeType
 import ir.hesabyar.app.domain.sms.BankSmsSenders
+import ir.hesabyar.app.domain.update.UpdateDownloadStatus
+import ir.hesabyar.app.domain.update.UpdateDownloadUiState
 import ir.hesabyar.app.domain.update.UpdateStatus
 import ir.hesabyar.app.domain.update.UpdateUiState
 import ir.hesabyar.app.presentation.components.AppTopBar
@@ -150,6 +152,7 @@ fun SettingsScreen(
     val budgetNotificationsEnabled by viewModel.budgetNotificationsEnabled.collectAsStateWithLifecycle()
     val debtNotificationsEnabled by viewModel.debtNotificationsEnabled.collectAsStateWithLifecycle()
     val updateState by viewModel.updateState.collectAsStateWithLifecycle()
+    val updateDownloadState by viewModel.updateDownloadState.collectAsStateWithLifecycle()
     val backupState by viewModel.backupState.collectAsStateWithLifecycle()
 
     val snackbarHostState = remember { SnackbarHostState() }
@@ -235,7 +238,7 @@ fun SettingsScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             PrivacyHeroCard(
-                subtitle = "همهٔ داده‌ها فقط روی همین دستگاه ذخیره می‌شوند. اتصال‌های شبکه فقط دریافت قیمت لحظه‌ای ارز از نوبیتکس و بررسی به‌روزرسانی از صفحهٔ انتشار عمومی GitHub است؛ هیچ حساب، تحلیل‌گر یا همگام‌سازی ابری وجود ندارد.",
+                subtitle = "همهٔ داده‌ها فقط روی همین دستگاه ذخیره می‌شوند. اتصال‌های شبکه فقط دریافت قیمت لحظه‌ای ارز از نوبیتکس و بررسی/دریافت به‌روزرسانی از صفحهٔ انتشار عمومی GitHub است؛ هیچ حساب، تحلیل‌گر یا همگام‌سازی ابری وجود ندارد.",
             )
 
             val dividerColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
@@ -539,7 +542,7 @@ fun SettingsScreen(
                             SettingsCard(
                                 icon = Icons.Outlined.Info,
                                 title = "درباره حساب‌یار",
-                                subtitle = "نسخه ${BuildConfig.VERSION_NAME} — ساخته‌شده با Kotlin، Jetpack Compose و Room. آفلاین به‌صورت پیش‌فرض؛ اتصال‌های شبکه فقط قیمت ارز از نوبیتکس و بررسی به‌روزرسانی از GitHub است.",
+                                subtitle = "نسخه ${BuildConfig.VERSION_NAME} — ساخته‌شده با Kotlin، Jetpack Compose و Room. آفلاین به‌صورت پیش‌فرض؛ اتصال‌های شبکه فقط قیمت ارز از نوبیتکس و بررسی/دریافت به‌روزرسانی از GitHub است.",
                                 accent = AppAccents.Slate,
                                 embedded = true,
                             )
@@ -548,8 +551,13 @@ fun SettingsScreen(
                             Spacer(Modifier.height(8.dp))
                             UpdateCard(
                                 state = updateState,
+                                downloadState = updateDownloadState,
                                 onCheck = viewModel::checkForUpdates,
                                 onOpenRelease = { url -> context.openReleasePage(url) },
+                                onStartDownload = viewModel::startUpdateDownload,
+                                onCancelDownload = viewModel::cancelUpdateDownload,
+                                onRetryDownload = viewModel::retryUpdateDownload,
+                                onInstall = viewModel::installUpdate,
                                 embedded = true,
                             )
                         }
@@ -990,12 +998,18 @@ private fun SmsAutomationCard(
 @Composable
 private fun UpdateCard(
     state: UpdateUiState,
+    downloadState: UpdateDownloadUiState,
     onCheck: () -> Unit,
     onOpenRelease: (String) -> Unit,
+    onStartDownload: () -> Unit,
+    onCancelDownload: () -> Unit,
+    onRetryDownload: () -> Unit,
+    onInstall: () -> Unit,
     embedded: Boolean = false,
 ) {
     val currentVersion = state.currentVersionName.ifBlank { BuildConfig.VERSION_NAME }
     val checking = state.status == UpdateStatus.CHECKING
+    val downloading = downloadState.status == UpdateDownloadStatus.DOWNLOADING
     val releaseUrl = state.releaseUrl?.takeIf { it.startsWith("https://") }
     SettingsBlock(embedded = embedded) {
         if (!embedded) {
@@ -1029,94 +1043,220 @@ private fun UpdateCard(
             Spacer(Modifier.height(8.dp))
         }
         when (state.status) {
-                UpdateStatus.IDLE -> Text(
-                    text = "هر بار که برنامه را باز کنید به‌طور خودکار بررسی می‌شود؛ می‌توانید همین حالا هم بررسی کنید.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+            UpdateStatus.IDLE -> Text(
+                text = "هر بار که برنامه را باز کنید به‌طور خودکار بررسی می‌شود؛ می‌توانید همین حالا هم بررسی کنید.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
 
-                UpdateStatus.CHECKING -> Row(verticalAlignment = Alignment.CenterVertically) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(16.dp),
-                        strokeWidth = 2.dp,
-                    )
-                    Spacer(Modifier.width(8.dp))
-                    Text(
-                        text = "در حال بررسی نسخهٔ جدید…",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-
-                UpdateStatus.UP_TO_DATE -> Text(
-                    text = state.latestVersionName?.let {
-                        "برنامه به‌روز است (آخرین نسخه: $it)."
-                    } ?: "برنامه به‌روز است.",
-                    style = MaterialTheme.typography.bodySmall,
-                    fontWeight = FontWeight.Medium,
-                    color = MaterialTheme.colorScheme.primary,
-                )
-
-                UpdateStatus.AVAILABLE -> Column(
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    Text(
-                        text = "نسخهٔ جدید ${state.latestVersionName.orEmpty()} موجود است.",
-                        style = MaterialTheme.typography.bodySmall,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.primary,
-                    )
-                    Button(
-                        onClick = { releaseUrl?.let(onOpenRelease) },
-                        enabled = releaseUrl != null,
-                        shape = RoundedCornerShape(14.dp),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(46.dp),
-                    ) {
-                        Icon(
-                            imageVector = Icons.Outlined.FileDownload,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp),
-                        )
-                        Spacer(Modifier.width(8.dp))
-                        Text("دریافت نسخهٔ جدید", fontWeight = FontWeight.SemiBold)
-                    }
-                }
-
-                UpdateStatus.FAILED -> Text(
-                    text = state.errorMessage ?: "بررسی به‌روزرسانی ناموفق بود.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.error,
-                )
-            }
-            Spacer(Modifier.height(10.dp))
-            OutlinedButton(
-                onClick = onCheck,
-                enabled = !checking,
-                shape = RoundedCornerShape(14.dp),
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Icon(
-                    imageVector = Icons.Outlined.Sync,
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp),
+            UpdateStatus.CHECKING -> Row(verticalAlignment = Alignment.CenterVertically) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(16.dp),
+                    strokeWidth = 2.dp,
                 )
                 Spacer(Modifier.width(8.dp))
                 Text(
-                    when {
-                        checking -> "در حال بررسی…"
-                        state.status == UpdateStatus.IDLE -> "بررسی به‌روزرسانی"
-                        else -> "بررسی دوباره"
-                    },
+                    text = "در حال بررسی نسخهٔ جدید…",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            Spacer(Modifier.height(6.dp))
-            Text(
-                text = "این بررسی فقط آخرین نسخهٔ انتشار عمومی GitHub را می‌خواند؛ هیچ اطلاعات حساب یا گوشی فرستاده نمی‌شود.",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+
+            UpdateStatus.UP_TO_DATE -> Text(
+                text = state.latestVersionName?.let {
+                    "برنامه به‌روز است (آخرین نسخه: $it)."
+                } ?: "برنامه به‌روز است.",
+                style = MaterialTheme.typography.bodySmall,
+                fontWeight = FontWeight.Medium,
+                color = MaterialTheme.colorScheme.primary,
             )
+
+            UpdateStatus.AVAILABLE -> Column(
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(
+                    text = "نسخهٔ جدید ${state.latestVersionName.orEmpty()} موجود است.",
+                    style = MaterialTheme.typography.bodySmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+                if (downloadState.status == UpdateDownloadStatus.IDLE) {
+                    if (state.apkAssetUrl != null) {
+                        Button(
+                            onClick = onStartDownload,
+                            shape = RoundedCornerShape(14.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(46.dp),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.FileDownload,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp),
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            Text("دریافت و نصب به‌روزرسانی", fontWeight = FontWeight.SemiBold)
+                        }
+                    } else {
+                        Button(
+                            onClick = { releaseUrl?.let(onOpenRelease) },
+                            enabled = releaseUrl != null,
+                            shape = RoundedCornerShape(14.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(46.dp),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.FileDownload,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp),
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            Text("باز کردن صفحهٔ انتشار", fontWeight = FontWeight.SemiBold)
+                        }
+                    }
+                }
+            }
+
+            UpdateStatus.FAILED -> Text(
+                text = state.errorMessage ?: "بررسی به‌روزرسانی ناموفق بود.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
+            )
+        }
+        if (downloadState.status != UpdateDownloadStatus.IDLE) {
+            Spacer(Modifier.height(10.dp))
+            UpdateDownloadStatusBlock(
+                downloadState = downloadState,
+                onCancelDownload = onCancelDownload,
+                onRetryDownload = onRetryDownload,
+                onInstall = onInstall,
+            )
+        }
+        Spacer(Modifier.height(10.dp))
+        OutlinedButton(
+            onClick = onCheck,
+            enabled = !checking && !downloading,
+            shape = RoundedCornerShape(14.dp),
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Icon(
+                imageVector = Icons.Outlined.Sync,
+                contentDescription = null,
+                modifier = Modifier.size(18.dp),
+            )
+            Spacer(Modifier.width(8.dp))
+            Text(
+                when {
+                    checking -> "در حال بررسی…"
+                    downloading -> "در حال دانلود…"
+                    state.status == UpdateStatus.IDLE -> "بررسی به‌روزرسانی"
+                    else -> "بررسی دوباره"
+                },
+            )
+        }
+        Spacer(Modifier.height(6.dp))
+        Text(
+            text = "این بخش آخرین نسخهٔ انتشار عمومی GitHub را می‌خواند و در صورت تأیید شما فایل APK را از همان انتشار دانلود می‌کند؛ هیچ اطلاعات حساب یا گوشی فرستاده نمی‌شود.",
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+@Composable
+private fun UpdateDownloadStatusBlock(
+    downloadState: UpdateDownloadUiState,
+    onCancelDownload: () -> Unit,
+    onRetryDownload: () -> Unit,
+    onInstall: () -> Unit,
+) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(14.dp),
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+    ) {
+        Column(
+            modifier = Modifier.padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            when (downloadState.status) {
+                UpdateDownloadStatus.DOWNLOADING -> {
+                    val progress = downloadState.progress
+                    if (progress != null) {
+                        LinearProgressIndicator(
+                            progress = { progress.coerceIn(0f, 1f) },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(7.dp),
+                        )
+                    } else {
+                        LinearProgressIndicator(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(7.dp),
+                        )
+                    }
+                    Text(
+                        text = downloadState.percent?.let {
+                            "در حال دانلود به‌روزرسانی… ${PersianDigits.toPersian(it)}٪"
+                        } ?: "در حال دانلود به‌روزرسانی…",
+                        style = MaterialTheme.typography.bodySmall,
+                        fontWeight = FontWeight.Medium,
+                    )
+                    TextButton(
+                        onClick = onCancelDownload,
+                        modifier = Modifier.align(Alignment.End),
+                    ) {
+                        Text("لغو دانلود")
+                    }
+                }
+
+                UpdateDownloadStatus.READY -> {
+                    Text(
+                        text = "دانلود کامل شد؛ برای نصب دکمهٔ زیر را بزنید.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                    Button(
+                        onClick = onInstall,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text("نصب به‌روزرسانی", fontWeight = FontWeight.SemiBold)
+                    }
+                }
+
+                UpdateDownloadStatus.NEEDS_PERMISSION -> {
+                    Text(
+                        text = "برای نصب، اجازهٔ نصب برنامه از این منبع را فعال کنید و دوباره تلاش کنید.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Button(
+                        onClick = onInstall,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text("فعال‌کردن اجازهٔ نصب", fontWeight = FontWeight.SemiBold)
+                    }
+                }
+
+                UpdateDownloadStatus.FAILED -> {
+                    Text(
+                        text = downloadState.errorMessage ?: "دانلود به‌روزرسانی ناموفق بود.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                    Button(
+                        onClick = onRetryDownload,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text("تلاش دوباره", fontWeight = FontWeight.SemiBold)
+                    }
+                }
+
+                UpdateDownloadStatus.IDLE -> Unit
+            }
+        }
     }
 }
 

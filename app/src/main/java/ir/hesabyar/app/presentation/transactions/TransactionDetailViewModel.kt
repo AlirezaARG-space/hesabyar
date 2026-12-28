@@ -4,6 +4,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import ir.hesabyar.app.domain.category.CategoryRules
 import ir.hesabyar.app.domain.credit.OverdraftPolicy
 import ir.hesabyar.app.domain.ledger.BalanceDeltas
 import ir.hesabyar.app.domain.model.Account
@@ -56,6 +57,12 @@ data class TransactionDetailUiState(
     val linkMessage: String? = null,
     /** Transient feedback after choosing a category directly on the detail screen. */
     val categoryMessage: String? = null,
+    /** True while the category picker bottom sheet is visible. */
+    val isCategoryPickerOpen: Boolean = false,
+    /** Error shown inside the picker; a failed save keeps the sheet open. */
+    val categoryError: String? = null,
+    /** Recently used category ids of the same type, for the picker's shortcut section. */
+    val recentCategoryIds: List<Long> = emptyList(),
 ) {
     val isTransfer: Boolean get() = type == TransactionType.INTERNAL_TRANSFER
     val linkedDebt: Debt?
@@ -76,7 +83,7 @@ class TransactionDetailViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     private val transactionRepository: TransactionRepository,
     private val accountRepository: AccountRepository,
-    categoryRepository: CategoryRepository,
+    private val categoryRepository: CategoryRepository,
     preferencesRepository: PreferencesRepository,
     private val updateTransaction: UpdateTransactionUseCase,
     debtRepository: DebtRepository,
@@ -84,6 +91,9 @@ class TransactionDetailViewModel @Inject constructor(
 ) : ViewModel() {
 
     private val transactionId: Long = savedStateHandle[ARG_TRANSACTION_ID] ?: -1L
+    private val openPickerOnLoad: Boolean =
+        savedStateHandle[ARG_OPEN_CATEGORY_PICKER] ?: false
+    private var autoOpenHandled = false
 
     private val _uiState = MutableStateFlow(TransactionDetailUiState())
     val uiState: StateFlow<TransactionDetailUiState> = _uiState.asStateFlow()
@@ -91,7 +101,26 @@ class TransactionDetailViewModel @Inject constructor(
     init {
         viewModelScope.launch {
             transactionRepository.observeById(transactionId).collect { transaction ->
-                _uiState.update { it.copy(transaction = transaction, isLoading = false) }
+                var openPickerNow = false
+                _uiState.update { state ->
+                    var next = state.copy(transaction = transaction, isLoading = false)
+                    if (openPickerOnLoad && !autoOpenHandled && transaction != null) {
+                        if (transaction.categoryId == null &&
+                            transaction.type != TransactionType.INTERNAL_TRANSFER
+                        ) {
+                            next = next.copy(
+                                isCategoryPickerOpen = true,
+                                categoryError = null,
+                            )
+                            openPickerNow = true
+                        }
+                    }
+                    next
+                }
+                if (openPickerOnLoad && !autoOpenHandled && transaction != null) {
+                    autoOpenHandled = true
+                    if (openPickerNow) loadRecentCategories(transaction.type)
+                }
             }
         }
         viewModelScope.launch {
@@ -167,10 +196,32 @@ class TransactionDetailViewModel @Inject constructor(
         _uiState.update { it.copy(linkMessage = null) }
     }
 
+    /** Opens the searchable category picker sheet for this transaction. */
+    fun openCategoryPicker() {
+        val state = _uiState.value
+        val transaction = state.transaction ?: return
+        if (state.isSaving) return
+        if (transaction.type == TransactionType.INTERNAL_TRANSFER) return
+        _uiState.update { it.copy(isCategoryPickerOpen = true, categoryError = null) }
+        loadRecentCategories(transaction.type)
+    }
+
+    /** Closes the picker unless a save is in flight. */
+    fun dismissCategoryPicker() {
+        if (_uiState.value.isSaving) return
+        _uiState.update { it.copy(isCategoryPickerOpen = false, categoryError = null) }
+    }
+
+    fun clearCategoryError() {
+        _uiState.update { it.copy(categoryError = null) }
+    }
+
     /**
-     * Saves a category directly from the detail screen (opened for example from the new
-     * transaction notification) without entering the full edit form. Only a category matching
-     * the transaction's own type is accepted; all other fields stay untouched.
+     * Saves a category directly from the picker (opened for example from the new transaction
+     * notification) without entering the full edit form. On success the sheet closes and
+     * [TransactionDetailUiState.categoryMessage] becomes «ثبت شد»; on failure the sheet stays
+     * open with [TransactionDetailUiState.categoryError]. Only a category matching the
+     * transaction's own type is accepted and all other fields stay untouched.
      */
     fun setCategory(categoryId: Long) {
         val state = _uiState.value
@@ -180,36 +231,121 @@ class TransactionDetailViewModel @Inject constructor(
             it.id == categoryId && it.type == transaction.type
         } ?: return
         viewModelScope.launch {
-            _uiState.update { it.copy(isSaving = true, error = null, categoryMessage = null) }
-            try {
-                updateTransaction(
-                    transaction.id,
-                    TransactionDraft(
-                        accountId = transaction.accountId,
-                        type = transaction.type,
-                        amountRials = transaction.amountRials,
-                        categoryId = category.id,
-                        timestamp = transaction.timestamp,
-                        description = transaction.description.orEmpty(),
-                        targetAccountId = transaction.targetAccountId,
-                    ),
+            _uiState.update {
+                it.copy(
+                    isSaving = true,
+                    error = null,
+                    categoryError = null,
+                    categoryMessage = null,
                 )
-                _uiState.update {
-                    it.copy(
-                        isSaving = false,
-                        categoryMessage = "دسته‌بندی ثبت شد: ${category.name}",
-                    )
+            }
+            saveCategory(transaction, category)
+        }
+    }
+
+    /**
+     * Creates a custom category for this transaction's type with an automatically picked icon
+     * and immediately saves it as the transaction's category.
+     */
+    fun createCategoryAndSelect(rawName: String) {
+        val state = _uiState.value
+        val transaction = state.transaction ?: return
+        if (state.isSaving || transaction.type == TransactionType.INTERNAL_TRANSFER) return
+        val name = rawName.trim().replace(WHITESPACE, " ")
+        if (name.isEmpty()) {
+            _uiState.update { it.copy(categoryError = "نام دسته‌بندی را وارد کنید.") }
+            return
+        }
+        if (name.length > MAX_CATEGORY_NAME_LENGTH) {
+            _uiState.update {
+                it.copy(categoryError = "نام دسته‌بندی حداکثر $MAX_CATEGORY_NAME_LENGTH نویسه باشد.")
+            }
+            return
+        }
+        if (state.categories.any { it.type == transaction.type && it.name.trim() == name }) {
+            _uiState.update { it.copy(categoryError = "این دسته‌بندی از قبل وجود دارد.") }
+            return
+        }
+        viewModelScope.launch {
+            _uiState.update {
+                it.copy(
+                    isSaving = true,
+                    error = null,
+                    categoryError = null,
+                    categoryMessage = null,
+                )
+            }
+            try {
+                val draft = Category(
+                    name = name,
+                    iconName = CategoryRules.suggestIconName(name, transaction.type),
+                    type = transaction.type,
+                )
+                val id = categoryRepository.insert(draft)
+                if (id <= 0L) {
+                    _uiState.update {
+                        it.copy(
+                            isSaving = false,
+                            categoryError = "این دسته‌بندی از قبل وجود دارد.",
+                        )
+                    }
+                    return@launch
                 }
+                saveCategory(transaction, draft.copy(id = id))
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (throwable: Throwable) {
                 _uiState.update {
                     it.copy(
                         isSaving = false,
-                        error = throwable.message ?: "ثبت دسته‌بندی ناموفق بود.",
+                        categoryError = throwable.message ?: "ساخت دسته‌بندی ناموفق بود.",
                     )
                 }
             }
+        }
+    }
+
+    private suspend fun saveCategory(transaction: Transaction, category: Category) {
+        try {
+            updateTransaction(
+                transaction.id,
+                TransactionDraft(
+                    accountId = transaction.accountId,
+                    type = transaction.type,
+                    amountRials = transaction.amountRials,
+                    categoryId = category.id,
+                    timestamp = transaction.timestamp,
+                    description = transaction.description.orEmpty(),
+                    targetAccountId = transaction.targetAccountId,
+                ),
+            )
+            _uiState.update {
+                it.copy(
+                    isSaving = false,
+                    isCategoryPickerOpen = false,
+                    categoryError = null,
+                    categoryMessage = CATEGORY_SAVED_MESSAGE,
+                )
+            }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (throwable: Throwable) {
+            // Keep the picker open so the user can retry or pick another category.
+            _uiState.update {
+                it.copy(
+                    isSaving = false,
+                    categoryError = throwable.message ?: "ثبت دسته‌بندی ناموفق بود.",
+                )
+            }
+        }
+    }
+
+    private fun loadRecentCategories(type: TransactionType) {
+        viewModelScope.launch {
+            val recent = runCatching {
+                transactionRepository.recentCategoryIds(type, RECENT_CATEGORY_LIMIT)
+            }.getOrDefault(emptyList())
+            _uiState.update { it.copy(recentCategoryIds = recent) }
         }
     }
 
@@ -395,5 +531,10 @@ class TransactionDetailViewModel @Inject constructor(
 
     companion object {
         const val ARG_TRANSACTION_ID = "transactionId"
+        const val ARG_OPEN_CATEGORY_PICKER = "openCategoryPicker"
+        const val RECENT_CATEGORY_LIMIT = 6
+        const val MAX_CATEGORY_NAME_LENGTH = 30
+        const val CATEGORY_SAVED_MESSAGE = "ثبت شد"
+        private val WHITESPACE = Regex("\\s+")
     }
 }

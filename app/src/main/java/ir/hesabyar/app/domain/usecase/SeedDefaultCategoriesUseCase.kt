@@ -7,9 +7,14 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * Default Persian category tree, inserted only when the table is empty.
- * Icons are referenced by stable names mapped to Material icons in the UI layer.
+ * Default Persian category tree.
  *
+ * The original sixteen entries keep their positions so fresh installs get the same ids that
+ * older databases already have. New defaults are appended at the end; seeding uses
+ * insert-ignore on the unique (name, type) index, so upgrades add only the missing defaults
+ * without duplicating or overwriting categories the user already has.
+ *
+ * Icons are referenced by stable names mapped to Material icons in the UI layer.
  * «پس‌انداز» stays in the expense list even though the 50/30/20 screen no longer reads categories:
  * it is a useful bucket for transactions the user wants to record as savings.
  */
@@ -31,6 +36,20 @@ object DefaultCategories {
         Category(name = "هدیه", iconName = "card_giftcard", type = TransactionType.INCOME),
         Category(name = "فروش", iconName = "sell", type = TransactionType.INCOME),
         Category(name = "سایر", iconName = "more_horiz", type = TransactionType.INCOME),
+        // Added in 1.13.0. Appended after the original set so existing ids stay stable.
+        Category(name = "خرید اینترنتی", iconName = "shopping_cart", type = TransactionType.EXPENSE),
+        Category(name = "کارت به کارت", iconName = "swap_horiz", type = TransactionType.EXPENSE),
+        Category(name = "شارژ و اینترنت", iconName = "phone_android", type = TransactionType.EXPENSE),
+        Category(name = "قسط و وام", iconName = "account_balance", type = TransactionType.EXPENSE),
+        Category(name = "بیمه", iconName = "health_and_safety", type = TransactionType.EXPENSE),
+        Category(name = "اجاره و شارژ ساختمان", iconName = "home", type = TransactionType.EXPENSE),
+        Category(name = "پوشاک", iconName = "checkroom", type = TransactionType.EXPENSE),
+        Category(name = "حیوانات خانگی", iconName = "pets", type = TransactionType.EXPENSE),
+        Category(name = "خیریه", iconName = "volunteer_activism", type = TransactionType.EXPENSE),
+        Category(name = "کارت به کارت", iconName = "swap_horiz", type = TransactionType.INCOME),
+        Category(name = "یارانه", iconName = "payments", type = TransactionType.INCOME),
+        Category(name = "بازگشت وجه", iconName = "payments", type = TransactionType.INCOME),
+        Category(name = "پروژه و فریلنسری", iconName = "work", type = TransactionType.INCOME),
     )
 }
 
@@ -38,9 +57,20 @@ object DefaultCategories {
 class SeedDefaultCategoriesUseCase @Inject constructor(
     private val categoryRepository: CategoryRepository,
 ) {
+    /**
+     * Idempotent: only defaults whose (name, type) is not present yet are inserted, so existing
+     * installs receive new defaults once without duplicates, overwriting user categories or
+     * wasting autoincrement ids on ignored inserts.
+     */
     suspend operator fun invoke() {
-        if (categoryRepository.count() == 0) {
-            categoryRepository.insertAll(DefaultCategories.all)
+        val existing = categoryRepository.getAll()
+            .map { category -> category.name.trim() to category.type }
+            .toSet()
+        val missing = DefaultCategories.all.filterNot { category ->
+            (category.name.trim() to category.type) in existing
+        }
+        if (missing.isNotEmpty()) {
+            categoryRepository.insertAll(missing)
         }
     }
 }

@@ -92,6 +92,8 @@ data class BackupTransaction(
     /** Debt this expense is linked to as a repayment, plus the amount applied to its paid total. */
     val debtId: Long? = null,
     val debtAppliedRials: Long? = null,
+    /** Derived category suggestion from SMS wording; older backups omit it and stay valid. */
+    val suggestedCategoryId: Long? = null,
 )
 
 /** One debt the user owes. [kind] is `BANK` or `PERSONAL`; continuous debts have no due date. */

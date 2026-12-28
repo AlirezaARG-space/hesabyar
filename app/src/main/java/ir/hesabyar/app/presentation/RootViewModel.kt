@@ -5,7 +5,9 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import ir.hesabyar.app.BuildConfig
 import ir.hesabyar.app.data.update.AppUpdateChecker
+import ir.hesabyar.app.data.update.UpdateDownloadManager
 import ir.hesabyar.app.domain.repository.PreferencesRepository
+import ir.hesabyar.app.domain.update.UpdateDownloadUiState
 import ir.hesabyar.app.domain.update.UpdateUiState
 import ir.hesabyar.app.util.AmountUnit
 import ir.hesabyar.app.util.AppThemeMode
@@ -21,6 +23,7 @@ import javax.inject.Inject
 class RootViewModel @Inject constructor(
     private val preferencesRepository: PreferencesRepository,
     private val appUpdateChecker: AppUpdateChecker,
+    private val updateDownloadManager: UpdateDownloadManager,
 ) : ViewModel() {
 
     val amountUnit: StateFlow<AmountUnit> = preferencesRepository.amountUnit
@@ -31,12 +34,38 @@ class RootViewModel @Inject constructor(
     val onboardingCompleted: StateFlow<Boolean> = preferencesRepository.onboardingCompleted
 
     val updateState: StateFlow<UpdateUiState> = appUpdateChecker.state
+    val updateDownloadState: StateFlow<UpdateDownloadUiState> = updateDownloadManager.state
 
     /** Called every time the app comes to the foreground (MainActivity.onStart). */
     fun checkForUpdates() {
         viewModelScope.launch {
             appUpdateChecker.check(BuildConfig.VERSION_NAME)
         }
+    }
+
+    fun startUpdateDownload() {
+        updateDownloadManager.startFrom(appUpdateChecker.state.value)
+    }
+
+    fun cancelUpdateDownload() {
+        updateDownloadManager.cancel()
+    }
+
+    fun retryUpdateDownload() {
+        updateDownloadManager.retry()
+    }
+
+    fun dismissUpdateDownload() {
+        updateDownloadManager.dismiss()
+    }
+
+    fun installUpdate() {
+        updateDownloadManager.installDownloaded()
+    }
+
+    /** Re-checks the install permission after returning from the system settings page. */
+    fun refreshUpdatePermissionState() {
+        updateDownloadManager.refreshPermissionState()
     }
 
     fun setPrivacyMode(enabled: Boolean) {

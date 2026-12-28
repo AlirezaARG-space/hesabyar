@@ -83,16 +83,21 @@ class TransactionDetailViewModelTest {
             ),
         ),
         categoryList: List<Category> = emptyList(),
+        openCategoryPickerOnLoad: Boolean = false,
     ): Harness {
         val transactions = FakeTransactionRepository()
         transactions.add(transaction)
         val accounts = FakeAccountRepository(accountList)
         val categories = FakeCategoryRepository(categoryList)
         val links = FakeDebtLinkRepository()
+        val savedState = mutableMapOf<String, Any>(
+            TransactionDetailViewModel.ARG_TRANSACTION_ID to transaction.id,
+        )
+        if (openCategoryPickerOnLoad) {
+            savedState[TransactionDetailViewModel.ARG_OPEN_CATEGORY_PICKER] = true
+        }
         val viewModel = TransactionDetailViewModel(
-            savedStateHandle = SavedStateHandle(
-                mapOf(TransactionDetailViewModel.ARG_TRANSACTION_ID to transaction.id),
-            ),
+            savedStateHandle = SavedStateHandle(savedState),
             transactionRepository = transactions,
             accountRepository = accounts,
             categoryRepository = categories,
@@ -318,7 +323,9 @@ class TransactionDetailViewModelTest {
 
         val state = h.viewModel.uiState.first { it.categoryMessage != null }
         assertEquals(10L, state.transaction?.categoryId)
-        assertTrue(state.categoryMessage!!.contains("خوراک"))
+        assertEquals("ثبت شد", state.categoryMessage)
+        assertFalse(state.isCategoryPickerOpen)
+        assertNull(state.categoryError)
         assertNull(state.error)
     }
 
@@ -357,7 +364,137 @@ class TransactionDetailViewModelTest {
 
         val state = h.viewModel.uiState.first { it.categoryMessage != null }
         assertEquals(12L, state.transaction?.categoryId)
+        assertEquals("ثبت شد", state.categoryMessage)
         assertEquals("یادداشت قبلی", state.transaction?.description)
         assertEquals(1_000_000L, state.transaction?.amountRials)
+    }
+
+    @Test
+    fun `opening and dismissing the category picker toggles the sheet state`() = runTest {
+        val food = Category(id = 10L, name = "خوراک", iconName = "restaurant", type = TransactionType.EXPENSE)
+        val h = build(categoryList = listOf(food))
+        h.viewModel.uiState.first { it.transaction != null && it.categories.isNotEmpty() }
+
+        h.viewModel.openCategoryPicker()
+        var state = h.viewModel.uiState.first { it.isCategoryPickerOpen }
+        assertNull(state.categoryError)
+
+        h.viewModel.dismissCategoryPicker()
+        state = h.viewModel.uiState.first { !it.isCategoryPickerOpen }
+        assertNull(state.categoryError)
+    }
+
+    @Test
+    fun `notification route auto-opens the picker for an uncategorized transaction`() = runTest {
+        val food = Category(id = 10L, name = "خوراک", iconName = "restaurant", type = TransactionType.EXPENSE)
+        val h = build(categoryList = listOf(food), openCategoryPickerOnLoad = true)
+
+        val state = h.viewModel.uiState.first { it.transaction != null && it.isCategoryPickerOpen }
+        assertEquals(TransactionType.EXPENSE, state.transaction?.type)
+        assertNull(state.transaction?.categoryId)
+    }
+
+    @Test
+    fun `notification route does not open the picker for an internal transfer`() = runTest {
+        val h = build(
+            transaction = Transaction(
+                id = 20L,
+                accountId = 1L,
+                targetAccountId = 1L,
+                type = TransactionType.INTERNAL_TRANSFER,
+                amountRials = 1_000_000L,
+                timestamp = 1_700_000_000_000L,
+            ),
+            openCategoryPickerOnLoad = true,
+        )
+
+        val state = h.viewModel.uiState.first { it.transaction != null }
+        assertFalse(state.isCategoryPickerOpen)
+        h.viewModel.openCategoryPicker()
+        assertFalse(h.viewModel.uiState.value.isCategoryPickerOpen)
+    }
+
+    @Test
+    fun `a failed category save keeps the picker open with the error`() = runTest {
+        val food = Category(id = 10L, name = "خوراک", iconName = "restaurant", type = TransactionType.EXPENSE)
+        val h = build(
+            categoryList = listOf(food),
+            accountList = listOf(
+                Account(
+                    id = 1L,
+                    bankName = "بانک ملی ایران",
+                    cardNumber = "6037990000001234",
+                    balanceRials = 5_000_000L,
+                    colorHex = "#123456",
+                    isActive = false,
+                ),
+            ),
+        )
+        h.viewModel.uiState.first { it.transaction != null && it.categories.isNotEmpty() }
+        h.viewModel.openCategoryPicker()
+        h.viewModel.uiState.first { it.isCategoryPickerOpen }
+
+        h.viewModel.setCategory(10L)
+
+        val state = h.viewModel.uiState.first { it.categoryError != null }
+        assertTrue(state.isCategoryPickerOpen)
+        assertNull(state.categoryMessage)
+        assertNull(state.transaction?.categoryId)
+        assertTrue(state.categoryError!!.isNotBlank())
+    }
+
+    @Test
+    fun `custom category is created with an automatic icon and saved immediately`() = runTest {
+        val food = Category(id = 10L, name = "خوراک", iconName = "restaurant", type = TransactionType.EXPENSE)
+        val h = build(categoryList = listOf(food))
+        h.viewModel.uiState.first { it.transaction != null && it.categories.isNotEmpty() }
+        h.viewModel.openCategoryPicker()
+        h.viewModel.uiState.first { it.isCategoryPickerOpen }
+
+        h.viewModel.createCategoryAndSelect("خرید اینترنتی")
+
+        val state = h.viewModel.uiState.first { it.categoryMessage != null }
+        val created = state.categories.firstOrNull { it.name == "خرید اینترنتی" }
+        assertTrue(created != null)
+        assertEquals("shopping_cart", created!!.iconName)
+        assertEquals(TransactionType.EXPENSE, created.type)
+        assertEquals(created.id, state.transaction?.categoryId)
+        assertEquals("ثبت شد", state.categoryMessage)
+        assertFalse(state.isCategoryPickerOpen)
+        assertNull(state.categoryError)
+    }
+
+    @Test
+    fun `duplicate custom category name is rejected and the picker stays open`() = runTest {
+        val food = Category(id = 10L, name = "خوراک", iconName = "restaurant", type = TransactionType.EXPENSE)
+        val h = build(categoryList = listOf(food))
+        h.viewModel.uiState.first { it.transaction != null && it.categories.isNotEmpty() }
+        h.viewModel.openCategoryPicker()
+        h.viewModel.uiState.first { it.isCategoryPickerOpen }
+
+        h.viewModel.createCategoryAndSelect("خوراک")
+
+        val state = h.viewModel.uiState.first { it.categoryError != null }
+        assertEquals("این دسته‌بندی از قبل وجود دارد.", state.categoryError)
+        assertTrue(state.isCategoryPickerOpen)
+        assertEquals(1, state.categories.size)
+        assertNull(state.categoryMessage)
+        assertNull(state.transaction?.categoryId)
+    }
+
+    @Test
+    fun `blank custom category name is rejected without inserting`() = runTest {
+        val food = Category(id = 10L, name = "خوراک", iconName = "restaurant", type = TransactionType.EXPENSE)
+        val h = build(categoryList = listOf(food))
+        h.viewModel.uiState.first { it.transaction != null && it.categories.isNotEmpty() }
+        h.viewModel.openCategoryPicker()
+        h.viewModel.uiState.first { it.isCategoryPickerOpen }
+
+        h.viewModel.createCategoryAndSelect("   ")
+
+        val state = h.viewModel.uiState.first { it.categoryError != null }
+        assertEquals("نام دسته‌بندی را وارد کنید.", state.categoryError)
+        assertEquals(1, state.categories.size)
+        assertTrue(state.isCategoryPickerOpen)
     }
 }

@@ -16,13 +16,15 @@ Iranian bank SMS into transactions. The UI is Persian, fully RTL, uses **Vazirma
 
 - Exactly two public, read-only network capabilities, both added with explicit human approval:
   optional crypto prices from the public Nobitex API (`https://apiv2.nobitex.ir`, 0.3.0) and the
-  update check against the public GitHub Releases API
-  (`https://api.github.com/repos/AlirezaARG-space/hesabyar/releases/latest`, 1.7.0, after the
-  repository was made public). No other host, SDK or endpoint may be added without asking again.
+  GitHub updater: the update check against the public GitHub Releases API and download of the
+  public release APK asset (`app-release.apk`; debug builds use `app-debug.apk`) from that
+  release (`api.github.com` / `github.com` / `*.githubusercontent.com`, 1.7.0 check, 1.13.0
+  in-app download, after the repository was made public). No other host, SDK or endpoint may
+  be added without asking again.
 - No accounts, analytics, crash reporting, ads, telemetry, cloud sync or remote config.
 - Network requests must contain **no personal data** — only public coin symbols/quote currency
-  for prices, or a plain public-release GET with no account, device, financial or SMS data for
-  the update check (the installed version is compared locally).
+  for prices, or plain public-release GETs with no account, device, financial or SMS data for
+  the update check/download (the installed version is compared locally).
 - All price logic has an offline path: cached last-known prices, and every non-crypto feature
   works with no connectivity.
 - `android:allowBackup="false"` — the user moves data only through explicit export (Phase 3).
@@ -131,10 +133,14 @@ concrete build-time reason; the package boundaries already enforce the layers.
 7. **Persian UI is forced RTL** in `MainActivity` via `LocalLayoutDirection`. Don't rely on
    device locale for layout. The launcher label is localized by resource qualifier:
    `values/strings.xml` = `HesabYar`, `values-fa/strings.xml` = `حساب‌یار`.
-8. **Only two public network paths, both in `data/remote/`.** `INTERNET` exists solely for
-   Nobitex public price reads (`NobitexPriceDataSource`) and the GitHub Releases update check
-   (`GitHubReleaseDataSource`). No other dependency may perform network I/O; keep unit tests
-   hermetic.
+8. **Only two public network capabilities, both GitHub/Nobitex-only.** `INTERNET` exists solely
+   for Nobitex public price reads (`NobitexPriceDataSource`) and the GitHub updater
+   (`GitHubReleaseDataSource` in `data/remote/` for metadata plus `GitHubApkDownloadSource` in
+   `data/update/` for the public APK asset). No other dependency may perform network I/O; keep
+   unit tests hermetic. The updater only accepts
+   `https://github.com/AlirezaARG-space/hesabyar/releases/download/.../app-release.apk` (or
+   `app-debug.apk` on debug builds) and redirects to `github.com` /
+   `*.githubusercontent.com`.
 9. **Deleting an account cascades its transactions** (`ON DELETE CASCADE`). The UI warns first.
 10. **Room migrations matter.** v1 is the original baseline; v2 adds SMS review,
     reconciliation and crypto tables via `MIGRATION_1_2`; v3 adds `balanceAfterRials` via
@@ -143,9 +149,11 @@ concrete build-time reason; the package boundaries already enforce the layers.
     via `MIGRATION_5_6`; v7 adds `bucket_entries` via `MIGRATION_6_7`; v8 adds `debts` via
     `MIGRATION_7_8`; v9 adds `transactions.debtId`/`debtAppliedRials` and `debts.autoLinkSms`
     via `MIGRATION_8_9`; v10 rebuilds `accounts` with nullable `cardNumber` (card-less accounts)
-    via `MIGRATION_9_10`; v11 adds `accounts.accountType` (`CURRENT` default),
+    via via `MIGRATION_9_10`; v11 adds `accounts.accountType` (`CURRENT` default),
     `overdraftLimitRials` (0 default) and `overdraftRateBps` (2400 default) via
-    `MIGRATION_10_11`. For every schema change:
+    `MIGRATION_10_11`; v12 adds nullable `transactions.suggestedCategoryId` (derived category
+    guess stored from in-memory SMS wording; no SMS text persisted) via `MIGRATION_11_12` and
+    `12.json`. For every schema change:
     bump version, write a `Migration`, add/execute a migration check, commit the exported
     schema JSON (`1.json`, `2.json`, …). Never add `fallbackToDestructiveMigration()`.
 11. **Bank emblems are original, licence-safe drawings.** `BankSymbols` + `BankLogo` draw every
@@ -167,7 +175,7 @@ concrete build-time reason; the package boundaries already enforce the layers.
     `Account.overdraftLimitRials` is the agreed ceiling. **Profit/interest on overdraft is removed
     from the UI and calculations for now** (`v1.10.0`): `Account.overdraftRateBps` /
     `DEFAULT_OVERDRAFT_RATE_BPS = 2400` remain only as a hidden legacy column for DB/backup
-    compatibility (schema stays v11) and are not shown, edited or compounded; the simulator is
+    compatibility (current schema is v12; hidden legacy column) and are not shown, edited or compounded; the simulator is
     simple balance arithmetic. `OverdraftPolicy.violationMessage` is the single rule
     used by `AddTransactionUseCase`, `UpdateTransactionUseCase` and transaction deletion: an
     expense/transfer may take a `CURRENT` account to `balance >= -overdraftLimitRials`; a
@@ -189,16 +197,26 @@ concrete build-time reason; the package boundaries already enforce the layers.
     Use the edit/write tools or Python with `encoding="utf-8"` for source edits. `v1.6.1` is a
     hotfix because `OnboardingScreen.kt` was accidentally rewritten that way in 1.6.0; grep the
     repo for `Ø`/`Ù` mojibake before every release (`scan` all `.kt`/`.md`/`.xml`/`.json` files).
-15. **Update check is foreground-only and local-compare.** `RootViewModel.checkForUpdates()` runs
-    from `MainActivity.onStart()` every time the app opens/foregrounds; Settings exposes the same
-    shared `AppUpdateChecker` state and a manual «بررسی بهروزرسانی» button. The single unauthenticated
-    GET to `api.github.com/repos/AlirezaARG-space/hesabyar/releases/latest` is reduced by
-    `GitHubReleaseParser` to tag/URL (https GitHub only); `AppVersion.isNewer` compares the tag
-    with `BuildConfig.VERSION_NAME` locally (handles `v` prefix and `-debug` suffix). Nothing is
-    persisted; failures keep the app usable. When a newer version exists, a dismissible dialog
-    (after unlock/onboarding) and the Settings card open the GitHub release page in the browser
-    — no APK download/install permission is requested. The repository is public; release assets
-    must keep the `app-release.apk` name.
+15. **Update check is foreground-only and local-compare; downloading/installing is in-app.**
+    `RootViewModel.checkForUpdates()` runs from `MainActivity.onStart()` every time the app opens
+    or foregrounds; Settings exposes the same shared `AppUpdateChecker` state and a manual
+    «بررسی به‌روزرسانی» button. The single unauthenticated GET to
+    `api.github.com/repos/AlirezaARG-space/hesabyar/releases/latest` is reduced by
+    `GitHubReleaseParser` to tag/URL/release notes/APK asset URL + optional size/SHA-256 digest;
+    `AppVersion.isNewer` compares the tag with `BuildConfig.VERSION_NAME` locally (handles `v`
+    prefix and `-debug` suffix). Nothing about the update is persisted; failures keep the app
+    usable. When a newer version exists, `UpdateDialog` (after unlock/onboarding) and Settings
+    `UpdateCard` show «تازه‌ها» and a «دریافت به‌روزرسانی» action. `UpdateDownloadManager`
+    (application scope, one job at a time) streams the APK from the exact GitHub release asset
+    into `cache/updates/hesabyar-update.apk`, verifies the optional GitHub SHA-256 digest, exposes
+    progress, and supports Cancel/Retry. «نصب به‌روزرسانی» hands the file via `FileProvider` to
+    Android's package installer (`REQUEST_INSTALL_PACKAGES`; `ApkInstaller` opens the
+    unknown-sources page when needed). The system installer's confirmation is mandatory and
+    cannot be bypassed; after replacement `UpdateInstalledReceiver` tries to reopen `MainActivity`.
+    The repository is public; release assets must keep the `app-release.apk` name (and
+    `app-debug.apk` for debug builds, selected by `BuildConfig.DEBUG`). GitHub release notes are
+    written in Persian because `UpdateDialog` shows them directly under «تازه‌ها». No silent
+    install, no Play Store/other host and no new third-party dependency.
 16. **Settings is a sectionized expandable accordion, and the shell is portrait-only.**
     `SettingsScreen` renders one rounded `Surface` list of `SettingsExpandableRow` items (icon,
     title, short end-aligned summary, chevron) that are **collapsed by default**; tapping a row
@@ -237,12 +255,28 @@ concrete build-time reason; the package boundaries already enforce the layers.
     (historical sync, duplicates and queued messages never alert). Tapping uses
     `MainActivity.EXTRA_OPEN_TRANSACTION_ID`; `MainActivity` consumes the extra in
     `onCreate`/`onNewIntent` into a StateFlow and passes it to `AppNavHost(openTransactionId=…)`,
-    which navigates to TransactionDetail once after onboarding/unlock. The detail screen shows
-    `QuickCategoryCard` («می‌خوای بنویسی برای چی بوده؟» + category chips) calling
-    `TransactionDetailViewModel.setCategory`, which saves the category immediately through
+    which navigates to TransactionDetail once after onboarding/unlock. With
+    `openCategoryPicker=true` (the notification path) the detail screen auto-opens
+    `CategoryPickerSheet` for an uncategorized non-transfer transaction. The picker has search,
+    «پیشنهاد» (from `suggestedCategoryId`), «اخیراً استفاده شده» (recent DB categories), all
+    categories in a 3-column grid, and inline «دسته‌بندی جدید». `TransactionDetailViewModel`
+    calls `CategoryRepository.insert` for a custom category (auto icon from
+    `CategoryRules.suggestIconName`) and `setCategory`/`saveCategory` via
     `UpdateTransactionUseCase` preserving all other fields and only accepting a category of the
-    transaction's own type. Notification permission is requested in Settings (POST_NOTIFICATIONS
-    already declared); everything is local.
+    transaction's own type. On success the sheet closes and a Snackbar says exactly «ثبت شد»;
+    on failure the sheet stays open with `categoryError`. Internal transfers show «انتقال بین
+    حساب‌های خودت است و دسته‌بندی نمی‌خواهد.» and never open the picker. Notification permission
+    is requested in Settings (POST_NOTIFICATIONS already declared); everything is local.
+19. **Category defaults, suggestions and custom categories.** `DefaultCategories.all` keeps the
+    original 16 entries in place (so fresh-install ids stay stable) and appends the 13 defaults
+    added in 1.13.0; «خرید» stays named «خرید» (not renamed). `SeedDefaultCategoriesUseCase`
+    inserts only missing `(name, type)` defaults on start, never duplicates/overwrites existing
+    rows and does not consume autoincrement ids for existing ones. `CategoryRules` maps
+    in-memory SMS wording (`SmsTextNormalizer`) to a default category name; `IngestParsedSmsUseCase`
+    resolves it against categories of the resolved transaction type and stores only the id in
+    `transactions.suggestedCategoryId` (never raw SMS text, never auto-applied). Type-mismatched
+    and internal-transfer suggestions are null. Picker search is space/ZWNJ/Arabic-letter
+    tolerant via `CategoryRules.matchesQuery`.
 
 ### Money display decision
 
@@ -332,6 +366,7 @@ Commit it. It is the migration safety net.
 
 | 11 | Sectionized accordion Settings menu | **DONE** (`v1.11.0`; one rounded list of collapsed `SettingsExpandableRow`s - icon/title/summary/chevron - expanding one section at a time to embedded content; About + update check at bottom; no schema/data change) |
 | 12 | Notification settings section + new-transaction category alert | **DONE** (`v1.12.0`; all notification controls moved from Budgets/Debts to Settings «اعلان‌ها» with permission enable + 3 switches; live SMS transaction posts «می‌خوای بنویسی برای چی بوده؟» notification; tapping opens TransactionDetail and QuickCategoryCard saves category; no schema change) |
+| 13 | Category picker UX, expanded defaults, smart suggestions, custom categories, in-app updater | **DONE** (`v1.13.0`; picker auto-opens from notification, search + suggestion/recent/all grid, immediate save + close + «ثبت شد», 13 new defaults, custom category creation, SMS keyword category suggestions stored as id, Room v12 `suggestedCategoryId`, in-app GitHub APK download/progress/release notes/installer handoff with `REQUEST_INSTALL_PACKAGES`) |
 
 Additional module delivered with Phase 2: **Finance → digital assets** (popular coins,
 manual holdings, optional manual Rial value, wallet-connection stub). 0.3.0 adds live
@@ -583,6 +618,21 @@ consume the notification extra and open `TransactionDetailScreen`, which gained
 tests + 2 alert content/channel tests). Emulator verified the Settings notification section and
 its persisted toggle, deep-link open with a transaction id, the quick category prompt and an
 immediate category save (restored afterwards).
+`v1.13.0` upgrades that flow end-to-end. `CategoryPickerSheet` (auto-opened from the notification
+via `openCategoryPicker=true`) offers search, «پیشنهاد», «اخیراً استفاده شده», a 3-column grid and
+inline custom-category creation; selecting saves immediately, closes the sheet and shows the
+«ثبت شد» Snackbar, while a failure keeps the sheet open with an error. `DefaultCategories` keeps
+«خرید» and appends 13 defaults (خرید اینترنتی، کارت به کارت ×2، شارژ و اینترنت، قسط و وام، بیمه،
+اجاره و شارژ ساختمان، پوشاک، حیوانات خانگی، خیریه، یارانه، بازگشت وجه، پروژه و فریلنسری);
+`SeedDefaultCategoriesUseCase` inserts only missing names. `CategoryRules` + ingest set the new
+`suggestedCategoryId` (Room v12, `MIGRATION_11_12`, `12.json`) from SMS wording in memory without
+persisting text. Internal transfers show an explanatory note instead of the picker. The updater is
+now in-app: `UpdateDialog` shows «تازه‌ها» + progress + Cancel/Retry, `GitHubApkDownloadSource`
+downloads only the exact GitHub release asset with safe redirects/digest check,
+`UpdateDownloadManager` owns shared state and `ApkInstaller` hands the APK to Android's package
+installer (`FileProvider`, `REQUEST_INSTALL_PACKAGES`); `UpdateInstalledReceiver` attempts to
+reopen the app after replacement. No new third-party dependencies; new permission is the single
+explicitly requested install-packages permission.
 
 Detailed task lists and acceptance criteria: **`docs/PHASES.md`**.
 
@@ -710,7 +760,9 @@ negative SMS `مانده` values, always syncs each account balance from its lat
 shows «قابل استفاده» remaining credit on negative جاری accounts; `v1.11.0` turns Settings into an
 expandable accordion menu; `v1.12.0` moves all notification controls into Settings → «اعلان‌ها»
 and adds the «می‌خوای بنویسی برای چی بوده؟» new-transaction alert that opens the transaction
-detail with quick category selection. The Phase 4
+detail with quick category selection; `v1.13.0` adds the searchable category picker with immediate
+save/«ثبت شد», 13 new defaults, custom categories and SMS-derived suggestions (schema v12), plus
+the in-app GitHub update download/progress/installer flow. The Phase 4
 verification list below remains the manual
 acceptance checklist for a device pass. The remaining open item — linking savings-goal
 contributions to transactions — stays manual unless a human asks for it.

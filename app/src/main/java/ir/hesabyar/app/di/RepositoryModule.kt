@@ -20,6 +20,8 @@ import ir.hesabyar.app.data.repository.SmsInboxRepositoryImpl
 import ir.hesabyar.app.data.repository.TransactionRepositoryImpl
 import ir.hesabyar.app.data.sms.SmsInboxReader
 import ir.hesabyar.app.data.sms.SmsInboxSource
+import ir.hesabyar.app.data.update.ApkDownloadSource
+import ir.hesabyar.app.data.update.GitHubApkDownloadSource
 import ir.hesabyar.app.data.remote.GitHubReleaseDataSource
 import ir.hesabyar.app.domain.repository.AccountBudgetRepository
 import ir.hesabyar.app.domain.repository.AccountRepository
@@ -113,4 +115,8 @@ abstract class RepositoryModule {
     @Binds
     @Singleton
     abstract fun bindLatestReleaseSource(impl: GitHubReleaseDataSource): LatestReleaseSource
+
+    @Binds
+    @Singleton
+    abstract fun bindApkDownloadSource(impl: GitHubApkDownloadSource): ApkDownloadSource
 }

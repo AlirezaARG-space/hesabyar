@@ -1,5 +1,6 @@
 package ir.hesabyar.app.data.remote
 
+import ir.hesabyar.app.BuildConfig
 import ir.hesabyar.app.domain.update.GitHubReleaseParser
 import ir.hesabyar.app.domain.update.LatestRelease
 import ir.hesabyar.app.domain.update.LatestReleaseSource
@@ -29,7 +30,10 @@ class GitHubReleaseDataSource @Inject constructor() : LatestReleaseSource {
         withContext(Dispatchers.IO) {
             try {
                 val body = httpGet(LATEST_RELEASE_URL)
-                val release = GitHubReleaseParser.parse(body)
+                val release = GitHubReleaseParser.parse(
+                    body = body,
+                    preferDebugAsset = BuildConfig.DEBUG,
+                )
                     ?: throw UpdateCheckException("پاسخ GitHub قابل خواندن نبود.")
                 Result.success(release)
             } catch (cancelled: CancellationException) {

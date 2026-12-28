@@ -104,6 +104,69 @@ class GitHubReleaseParserTest {
     }
 
     @Test
+    fun `release notes and APK digest and size are parsed for the in-app updater`() {
+        val hex = "ab".repeat(32)
+        val json = """
+            {
+              "tag_name": "v1.13.0",
+              "html_url": "https://github.com/AlirezaARG-space/hesabyar/releases/tag/v1.13.0",
+              "body": "## تازه‌ها
+- **دسته‌بندی‌های جدید**\n- به‌روزرسانی درون‌برنامه‌ای",
+              "assets": [
+                {
+                  "name": "app-release.apk",
+                  "size": 4000000,
+                  "digest": "sha256:$hex",
+                  "browser_download_url": "https://github.com/AlirezaARG-space/hesabyar/releases/download/v1.13.0/app-release.apk"
+                }
+              ]
+            }
+        """.trimIndent()
+
+        val release = GitHubReleaseParser.parse(json)!!
+
+        assertEquals(4_000_000L, release.apkSizeBytes)
+        assertEquals(hex, release.apkSha256)
+        assertNotNull(release.releaseNotes)
+        assert(release.releaseNotes!!.contains("تازه‌ها"))
+        assert(release.releaseNotes!!.contains("• دسته‌بندی‌های جدید"))
+        assert(!release.releaseNotes!!.contains("**"))
+    }
+
+    @Test
+    fun `debug builds select the debug APK asset while release builds select the release APK`() {
+        val debug = GitHubReleaseParser.parse(sample, preferDebugAsset = true)!!
+        val release = GitHubReleaseParser.parse(sample, preferDebugAsset = false)!!
+
+        assertEquals(
+            "https://github.com/AlirezaARG-space/hesabyar/releases/download/v1.8.0/app-debug.apk",
+            debug.apkAssetUrl,
+        )
+        assertEquals(
+            "https://github.com/AlirezaARG-space/hesabyar/releases/download/v1.8.0/app-release.apk",
+            release.apkAssetUrl,
+        )
+    }
+
+    @Test
+    fun `asset URLs outside the HesabYar release downloads are rejected`() {
+        val json = """
+            {
+              "tag_name": "v1.13.0",
+              "html_url": "https://github.com/AlirezaARG-space/hesabyar/releases/tag/v1.13.0",
+              "assets": [
+                {
+                  "name": "app-release.apk",
+                  "browser_download_url": "https://github.com/other/repo/releases/download/v1.13.0/app-release.apk"
+                }
+              ]
+            }
+        """.trimIndent()
+
+        assertNull(GitHubReleaseParser.parse(json)?.apkAssetUrl)
+    }
+
+    @Test
     fun `non-array assets does not crash the parser`() {
         val json = """
             {

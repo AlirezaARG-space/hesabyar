@@ -28,6 +28,9 @@ class AppUpdateCheckerTest {
         versionName = version,
         releaseUrl = "https://github.com/AlirezaARG-space/hesabyar/releases/tag/v$version",
         apkAssetUrl = "https://github.com/AlirezaARG-space/hesabyar/releases/download/v$version/app-release.apk",
+        releaseNotes = "تازه‌ها",
+        apkSizeBytes = 3_900_000L,
+        apkSha256 = "a".repeat(64),
     )
 
     @Test
@@ -46,6 +49,9 @@ class AppUpdateCheckerTest {
             state.releaseUrl,
         )
         assertTrue(state.apkAssetUrl!!.endsWith("/app-release.apk"))
+        assertEquals("تازه‌ها", state.releaseNotes)
+        assertEquals(3_900_000L, state.apkSizeBytes)
+        assertEquals("a".repeat(64), state.apkSha256)
         assertNull(state.errorMessage)
         assertEquals(state, checker.state.value)
     }

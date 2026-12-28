@@ -9,6 +9,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import ir.hesabyar.app.BuildConfig
 import ir.hesabyar.app.data.backup.BackupJson
 import ir.hesabyar.app.data.update.AppUpdateChecker
+import ir.hesabyar.app.data.update.UpdateDownloadManager
 import ir.hesabyar.app.domain.export.CsvExporter
 import ir.hesabyar.app.domain.model.Account
 import ir.hesabyar.app.domain.model.IncomeType
@@ -23,6 +24,7 @@ import ir.hesabyar.app.domain.sms.SmsSenderIds
 import ir.hesabyar.app.domain.usecase.HistoricalSmsSyncUseCase
 import ir.hesabyar.app.domain.usecase.SaveAccountUseCase
 import ir.hesabyar.app.domain.usecase.SmsSyncSummary
+import ir.hesabyar.app.domain.update.UpdateDownloadUiState
 import ir.hesabyar.app.domain.update.UpdateUiState
 import ir.hesabyar.app.util.AmountUnit
 import ir.hesabyar.app.util.AppThemeMode
@@ -67,15 +69,33 @@ class SettingsViewModel @Inject constructor(
     private val backupRepository: BackupRepository,
     private val transactionRepository: TransactionRepository,
     private val appUpdateChecker: AppUpdateChecker,
+    private val updateDownloadManager: UpdateDownloadManager,
 ) : ViewModel() {
 
     val updateState: StateFlow<UpdateUiState> = appUpdateChecker.state
+    val updateDownloadState: StateFlow<UpdateDownloadUiState> = updateDownloadManager.state
 
     /** Manual check from the Settings «بررسی به‌روزرسانی» button. */
     fun checkForUpdates() {
         viewModelScope.launch {
             appUpdateChecker.check(BuildConfig.VERSION_NAME)
         }
+    }
+
+    fun startUpdateDownload() {
+        updateDownloadManager.startFrom(appUpdateChecker.state.value)
+    }
+
+    fun cancelUpdateDownload() {
+        updateDownloadManager.cancel()
+    }
+
+    fun retryUpdateDownload() {
+        updateDownloadManager.retry()
+    }
+
+    fun installUpdate() {
+        updateDownloadManager.installDownloaded()
     }
 
     val amountUnit: StateFlow<AmountUnit> = preferencesRepository.amountUnit

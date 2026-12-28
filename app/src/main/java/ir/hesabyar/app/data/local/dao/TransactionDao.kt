@@ -130,6 +130,18 @@ interface TransactionDao {
     @Query("SELECT * FROM transactions WHERE id = :id")
     suspend fun getById(id: Long): TransactionEntity?
 
+    /** Most recently used categories of one type, feeding the picker's "recent" section. */
+    @Query(
+        """
+        SELECT categoryId FROM transactions
+        WHERE categoryId IS NOT NULL AND type = :type
+        GROUP BY categoryId
+        ORDER BY MAX(timestamp) DESC
+        LIMIT :limit
+        """,
+    )
+    suspend fun recentCategoryIds(type: TransactionType, limit: Int): List<Long>
+
     @Query("SELECT * FROM transactions ORDER BY timestamp ASC")
     suspend fun getAll(): List<TransactionEntity>
 

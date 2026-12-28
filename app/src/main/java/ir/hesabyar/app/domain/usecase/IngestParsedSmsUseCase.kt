@@ -1,11 +1,13 @@
 package ir.hesabyar.app.domain.usecase
 
+import ir.hesabyar.app.domain.category.CategoryRules
 import ir.hesabyar.app.domain.model.ParsedTransaction
 import ir.hesabyar.app.domain.model.Reconciliation
 import ir.hesabyar.app.domain.model.Transaction
 import ir.hesabyar.app.domain.model.TransactionType
 import ir.hesabyar.app.domain.model.UnassignedSms
 import ir.hesabyar.app.domain.repository.AccountRepository
+import ir.hesabyar.app.domain.repository.CategoryRepository
 import ir.hesabyar.app.domain.repository.DebtLinkRepository
 import ir.hesabyar.app.domain.repository.PreferencesRepository
 import ir.hesabyar.app.domain.repository.ReconciliationRepository
@@ -47,6 +49,7 @@ sealed interface SmsIngestResult {
 @Singleton
 class IngestParsedSmsUseCase @Inject constructor(
     private val accountRepository: AccountRepository,
+    private val categoryRepository: CategoryRepository,
     private val transactionRepository: TransactionRepository,
     private val debtLinkRepository: DebtLinkRepository,
     private val smsInboxRepository: SmsInboxRepository,
@@ -91,6 +94,7 @@ class IngestParsedSmsUseCase @Inject constructor(
         accountId: Long,
     ): SmsIngestResult {
         val type = resolveType(parsed, accountId)
+        val suggestedCategoryId = resolveSuggestedCategoryId(parsed.rawBody, type)
         val transactionId = transactionRepository.add(
             Transaction(
                 accountId = accountId,
@@ -101,6 +105,7 @@ class IngestParsedSmsUseCase @Inject constructor(
                 rawSmsHash = parsed.hash,
                 isManual = false,
                 balanceAfterRials = parsed.balanceRials,
+                suggestedCategoryId = suggestedCategoryId,
             ),
         )
         if (transactionId == -1L) {
@@ -153,6 +158,19 @@ class IngestParsedSmsUseCase @Inject constructor(
             reconciliationQueued = false,
         )
     }
+
+    /**
+     * Guesses a category from the in-memory SMS body and resolves it to one of this type's
+     * categories. Only the id is stored; the body is never persisted, and failures never block
+     * ingestion.
+     */
+    private suspend fun resolveSuggestedCategoryId(
+        rawBody: String,
+        type: TransactionType,
+    ): Long? = runCatching {
+        val categoryName = CategoryRules.suggestCategoryName(rawBody, type) ?: return@runCatching null
+        categoryRepository.getByType(type).firstOrNull { it.name == categoryName }?.id
+    }.getOrNull()
 
     /**
      * Unsigned SMS can be ambiguous (`انتقال` is used for both directions). When the bank

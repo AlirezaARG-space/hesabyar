@@ -6,7 +6,8 @@ APKs are attached to each release.
 
 | Release | Date |
 |---|---|
-| [**v1.12.0 (latest)**](https://github.com/AlirezaARG-space/hesabyar/releases/tag/v1.12.0) | 2026-12-25 |
+| [**v1.13.0 (latest)**](https://github.com/AlirezaARG-space/hesabyar/releases/tag/v1.13.0) | 2026-12-28 |
+| [v1.12.0](https://github.com/AlirezaARG-space/hesabyar/releases/tag/v1.12.0) | 2026-12-25 |
 | [v1.11.0](https://github.com/AlirezaARG-space/hesabyar/releases/tag/v1.11.0) | 2026-12-19 |
 | [v1.10.0](https://github.com/AlirezaARG-space/hesabyar/releases/tag/v1.10.0) | 2026-12-19 |
 | [v1.9.0](https://github.com/AlirezaARG-space/hesabyar/releases/tag/v1.9.0) | 2026-12-19 |
@@ -56,6 +57,6 @@ APKs are attached to each release.
 | [v0.1.1](https://github.com/AlirezaARG-space/hesabyar/releases/tag/v0.1.1) | 2026-12-07 |
 | [v0.1.0](https://github.com/AlirezaARG-space/hesabyar/releases/tag/v0.1.0) | 2026-12-07 |
 
-Total: 49 releases.
+Total: 50 releases.
 
 See the [English README](README.md) or [Persian README](README.fa.md) for the project overview.

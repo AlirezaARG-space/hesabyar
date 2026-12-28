@@ -12,9 +12,6 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -26,11 +23,13 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import dagger.hilt.android.AndroidEntryPoint
+import ir.hesabyar.app.domain.update.UpdateDownloadStatus
 import ir.hesabyar.app.domain.update.UpdateStatus
 import ir.hesabyar.app.presentation.RootViewModel
 import ir.hesabyar.app.presentation.navigation.AppNavHost
 import ir.hesabyar.app.presentation.onboarding.OnboardingScreen
 import ir.hesabyar.app.presentation.security.LockScreen
+import ir.hesabyar.app.presentation.update.UpdateDialog
 import ir.hesabyar.app.presentation.theme.HesabYarTheme
 import ir.hesabyar.app.presentation.theme.LocalAmountUnit
 import ir.hesabyar.app.presentation.theme.LocalPrivacyMode
@@ -92,6 +91,8 @@ class MainActivity : FragmentActivity() {
             val onboardingCompleted by rootViewModel.onboardingCompleted.collectAsStateWithLifecycle()
             val isLocked by locked.collectAsStateWithLifecycle()
             val updateState by rootViewModel.updateState.collectAsStateWithLifecycle()
+            val updateDownloadState by rootViewModel.updateDownloadState
+                .collectAsStateWithLifecycle()
             val transactionToOpen by openTransactionId.collectAsStateWithLifecycle()
             // Set for the current session when the user chooses «بعداً» in the update dialog.
             var dismissedUpdateVersion by rememberSaveable { mutableStateOf<String?>(null) }
@@ -136,39 +137,30 @@ class MainActivity : FragmentActivity() {
                     }
 
                     val latestVersion = updateState.latestVersionName
-                    if (updateState.status == UpdateStatus.AVAILABLE &&
-                        latestVersion != null &&
-                        onboardingCompleted &&
+                    val downloadActive =
+                        updateDownloadState.status != UpdateDownloadStatus.IDLE
+                    val available = updateState.status == UpdateStatus.AVAILABLE &&
+                        latestVersion != null
+                    val dialogVersion = updateDownloadState.versionName ?: latestVersion
+                    if (onboardingCompleted &&
                         !(appLockEnabled && isLocked) &&
-                        dismissedUpdateVersion != latestVersion
+                        (downloadActive || (available && dismissedUpdateVersion != latestVersion))
                     ) {
-                        AlertDialog(
-                            onDismissRequest = { dismissedUpdateVersion = latestVersion },
-                            title = { Text("به‌روزرسانی موجود است") },
-                            text = {
-                                Text(
-                                    "نسخهٔ جدید حساب‌یار $latestVersion منتشر شده است " +
-                                        "(نسخهٔ فعلی شما ${updateState.currentVersionName}). " +
-                                        "برای دریافت، صفحهٔ انتشار GitHub را باز کنید.",
-                                )
+                        UpdateDialog(
+                            updateState = updateState,
+                            downloadState = updateDownloadState,
+                            onStartDownload = rootViewModel::startUpdateDownload,
+                            onCancelDownload = {
+                                dismissedUpdateVersion = dialogVersion
+                                rootViewModel.cancelUpdateDownload()
                             },
-                            confirmButton = {
-                                TextButton(
-                                    onClick = {
-                                        dismissedUpdateVersion = latestVersion
-                                        openReleasePage(updateState.releaseUrl)
-                                    },
-                                ) {
-                                    Text("دریافت نسخهٔ جدید")
-                                }
+                            onRetryDownload = rootViewModel::retryUpdateDownload,
+                            onInstall = rootViewModel::installUpdate,
+                            onDismiss = {
+                                dismissedUpdateVersion = dialogVersion
+                                rootViewModel.dismissUpdateDownload()
                             },
-                            dismissButton = {
-                                TextButton(
-                                    onClick = { dismissedUpdateVersion = latestVersion },
-                                ) {
-                                    Text("بعداً")
-                                }
-                            },
+                            onOpenRelease = { url -> openReleasePage(url) },
                         )
                     }
                 }
@@ -180,6 +172,7 @@ class MainActivity : FragmentActivity() {
         super.onStart()
         // Auto update check on every app open/foreground; one shared request at a time.
         rootViewModel.checkForUpdates()
+        rootViewModel.refreshUpdatePermissionState()
         if (!rootViewModel.appLockEnabled.value) {
             backgroundedAt = 0L
             return

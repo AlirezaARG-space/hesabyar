@@ -69,9 +69,14 @@ sealed class AppDestination(val route: String) {
         fun createRoute(accountId: Long = -1L): String = "account_form?accountId=$accountId"
     }
 
-    data object TransactionDetail : AppDestination("transaction/{transactionId}") {
+    data object TransactionDetail :
+        AppDestination("transaction/{transactionId}?openCategoryPicker={openCategoryPicker}") {
         const val ARG_TRANSACTION_ID = "transactionId"
-        fun createRoute(transactionId: Long): String = "transaction/$transactionId"
+        const val ARG_OPEN_CATEGORY_PICKER = "openCategoryPicker"
+        fun createRoute(
+            transactionId: Long,
+            openCategoryPicker: Boolean = false,
+        ): String = "transaction/$transactionId?openCategoryPicker=$openCategoryPicker"
     }
 }
 
@@ -130,7 +135,12 @@ fun AppNavHost(
     // (MainActivity only composes this after onboarding/unlock).
     LaunchedEffect(openTransactionId) {
         val id = openTransactionId?.takeIf { it > 0L } ?: return@LaunchedEffect
-        navController.navigate(AppDestination.TransactionDetail.createRoute(id)) {
+        navController.navigate(
+            AppDestination.TransactionDetail.createRoute(
+                transactionId = id,
+                openCategoryPicker = true,
+            ),
+        ) {
             launchSingleTop = true
         }
         onOpenTransactionHandled()
@@ -307,6 +317,10 @@ fun AppNavHost(
                 arguments = listOf(
                     navArgument(TransactionDetailViewModel.ARG_TRANSACTION_ID) {
                         type = NavType.LongType
+                    },
+                    navArgument(TransactionDetailViewModel.ARG_OPEN_CATEGORY_PICKER) {
+                        type = NavType.BoolType
+                        defaultValue = false
                     },
                 ),
             ) {

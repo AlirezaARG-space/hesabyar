@@ -358,3 +358,15 @@ val MIGRATION_10_11 = object : Migration(10, 11) {
         db.execSQL("ALTER TABLE `accounts` ADD COLUMN `overdraftRateBps` INTEGER NOT NULL DEFAULT 2400")
     }
 }
+
+/**
+ * v11 -> v12: derived category suggestion for a transaction imported from SMS.
+ *
+ * Only the category id guessed in memory from the SMS wording is stored; the SMS text itself
+ * is still never persisted. Existing rows start with NULL, so they behave exactly as before.
+ */
+val MIGRATION_11_12 = object : Migration(11, 12) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE `transactions` ADD COLUMN `suggestedCategoryId` INTEGER")
+    }
+}

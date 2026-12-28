@@ -937,6 +937,58 @@ screen and lets the user choose the category right there.
 
 ---
 
+## Category picker UX, smarter categories & in-app updater ✅ (v1.13.0)
+
+**Goal:** make categorizing a new SMS transaction feel finished, give the category list practical
+Iranian-life defaults with search/recent/suggestions/custom entries, and update the app from
+inside the app with a BitChord-style progress window.
+
+- [x] **Category picker sheet:** `CategoryPickerSheet` opens automatically from the notification
+      deep link (`openCategoryPicker=true`), otherwise from the detail card. It contains a search
+      field, «پیشنهاد» (SMS-derived guess), «اخیراً استفاده شده» (newest DB categories for that
+      type), all matching categories in a 3-column grid, and an inline «دسته‌بندی جدید» form.
+      Choosing saves immediately, closes the sheet, updates the detail card and shows an exact
+      «ثبت شد» Snackbar. A failed save keeps the sheet open with `categoryError`. Internal
+      transfers show «انتقال بین حساب‌های خودت است و دسته‌بندی نمی‌خواهد.» and never open the picker.
+- [x] **Expanded defaults:** kept all 16 original entries and «خرید» unchanged; appended 13 defaults:
+      خرید اینترنتی، کارت به کارت (هزینه و درآمد)، شارژ و اینترنت، قسط و وام، بیمه، اجاره و شارژ
+      ساختمان، پوشاک، حیوانات خانگی، خیریه، یارانه، بازگشت وجه، پروژه و فریلنسری.
+      `SeedDefaultCategoriesUseCase` inserts only missing `(name, type)` rows, so upgrades add
+      defaults once without duplicates, overwriting user categories or consuming ids.
+- [x] **Custom categories & icons:** `CategoryRepo.insert` + `CategoryRules.suggestIconName` pick a
+      fitting local icon automatically; `CategoryIcons` maps `swap_horiz` for کارت به کارت.
+- [x] **Smart SMS suggestions:** `CategoryRules.suggestCategoryName` matches in-memory SMS wording
+      by type; `IngestParsedSmsUseCase` stores only the resolved category id in the new
+      `transactions.suggestedCategoryId` (Room v12, `MIGRATION_11_12`, `12.json`, backup field).
+      Raw SMS text is still never persisted or logged; suggestions are never auto-applied.
+- [x] **In-app updater:** `UpdateDialog` shows «تازه‌ها» (plain-text release notes from GitHub),
+      download progress, Cancel/Retry, and install actions. `GitHubReleaseParser` now reads body,
+      asset size and optional SHA-256 digest; `GitHubApkDownloadSource` streams only the exact
+      `app-release.apk` release asset with GitHub-only redirects and digest verification into
+      app cache; `UpdateDownloadManager` owns shared state; `ApkInstaller` uses `FileProvider`
+      and Android's package installer (`REQUEST_INSTALL_PACKAGES`). `UpdateInstalledReceiver`
+      tries to reopen the app after replacement. Android's system confirmation is still required.
+- [x] **Release notes in Persian:** GitHub release notes for v1.13.0 and newer are written in
+      Persian so the in-app «تازه‌ها» section is Farsi; the formatter only strips Markdown
+      markers/links and never translates or invents text.
+- [x] **Tests:** new `CategoryRulesTest`, `SeedDefaultCategoriesUseCaseTest`,
+      `ReleaseNotesFormatterTest`, `UpdateDownloadPolicyTest`; extended detail ViewModel, ingest,
+      parser, checker and backup tests — **492 unit tests** (from 463). Lint/assemble debug and
+      release green.
+- [x] **Emulator verified:** `1.13.0-debug` over `1.12.0-debug`, schema migrated 11→12 with all
+      6105 transactions and `integrity_check=ok`; 29 categories seeded (new names/icons present);
+      notification payload `--el open_transaction_id 18222` auto-opened the picker with «پیشنهاد»
+      for خرید اینترنتی; tapping the suggestion closed the sheet, showed «ثبت شد» and wrote
+      `categoryId=33`; reopening showed «اخیراً استفاده شده» and all new categories; inline custom
+      category `TestShop` was created with an auto icon and saved; a temporary internal transfer
+      showed the category note. For the updater a temporary `1.0.0-debug` build found GitHub
+      v1.12.0, displayed «تازه‌ها» / «دریافت به‌روزرسانی», downloaded 3,853,017-byte
+      `app-release.apk` with live progress (۰٪ → ۸۹٪ → کامل), opened Android's package installer
+      with «Do you want to install an update…», and Cancel/close removed the cache file. Test DB
+      changes and version name were restored afterwards.
+
+---
+
 ## Cross-cutting gates (every phase)
 
 - [x] `./gradlew testDebugUnitTest` and `assembleDebug` green.

@@ -53,4 +53,6 @@ data class TransactionEntity(
     /** Linked debt repayment, when this expense counts toward a debt (see `Transaction`). */
     val debtId: Long? = null,
     val debtAppliedRials: Long? = null,
+    /** Derived category id suggested from the source SMS wording in memory at ingest. */
+    val suggestedCategoryId: Long? = null,
 )
