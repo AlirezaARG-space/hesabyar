@@ -117,6 +117,7 @@ class MainActivity : FragmentActivity() {
             val themePalette by rootViewModel.themePalette.collectAsStateWithLifecycle()
             val iconStyle by rootViewModel.iconStyle.collectAsStateWithLifecycle()
             val fontScale by rootViewModel.fontScale.collectAsStateWithLifecycle()
+            val fontFamily by rootViewModel.fontFamily.collectAsStateWithLifecycle()
             val appLockEnabled by rootViewModel.appLockEnabled.collectAsStateWithLifecycle()
             val onboardingCompleted by rootViewModel.onboardingCompleted.collectAsStateWithLifecycle()
             val debugLogsEnabled by rootViewModel.debugLogsEnabled.collectAsStateWithLifecycle()
@@ -126,11 +127,12 @@ class MainActivity : FragmentActivity() {
             // Set for the current session when the user chooses «بعداً» in the update dialog.
             var dismissedUpdateVersion by rememberSaveable { mutableStateOf<String?>(null) }
 
+            val highContrastTheme = themeMode == AppThemeMode.HIGH_CONTRAST
             val oledTheme = themeMode == AppThemeMode.OLED
             val darkTheme = when (themeMode) {
                 AppThemeMode.SYSTEM -> isSystemInDarkTheme()
                 AppThemeMode.LIGHT -> false
-                AppThemeMode.DARK, AppThemeMode.OLED -> true
+                AppThemeMode.DARK, AppThemeMode.OLED, AppThemeMode.HIGH_CONTRAST -> true
             }
 
             // Screenshots/recents thumbnails are blocked only while the user opted into the lock.
@@ -145,9 +147,11 @@ class MainActivity : FragmentActivity() {
             HesabYarTheme(
                 darkTheme = darkTheme,
                 oledTheme = oledTheme,
+                highContrastTheme = highContrastTheme,
                 palette = themePalette,
                 iconStyle = iconStyle,
                 fontScale = fontScale,
+                fontFamily = fontFamily,
             ) {
                 // The product is Persian-only for now; force RTL regardless of device locale.
                 CompositionLocalProvider(

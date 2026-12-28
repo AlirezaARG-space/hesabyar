@@ -41,3 +41,16 @@ enum class AppFontScale(val labelFa: String, val factor: Float) {
             entries.firstOrNull { it.name == value } ?: NORMAL
     }
 }
+
+/** Curated font family choices keeping zero extra APK bloat. */
+enum class AppFontFamily(val labelFa: String) {
+    VAZIRMATN("وزیرمتن"),
+    SYSTEM("پیش‌فرض سیستم"),
+    SERIF("کلاسیک (سریف)"),
+    ;
+
+    companion object {
+        fun fromStored(value: String?): AppFontFamily =
+            entries.firstOrNull { it.name == value } ?: VAZIRMATN
+    }
+}

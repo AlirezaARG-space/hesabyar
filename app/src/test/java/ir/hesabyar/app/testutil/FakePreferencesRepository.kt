@@ -103,6 +103,9 @@ class FakePreferencesRepository(
     private val _fontScale = MutableStateFlow(ir.hesabyar.app.util.AppFontScale.NORMAL)
     override val fontScale: StateFlow<ir.hesabyar.app.util.AppFontScale> = _fontScale.asStateFlow()
 
+    private val _fontFamily = MutableStateFlow(ir.hesabyar.app.util.AppFontFamily.VAZIRMATN)
+    override val fontFamily: StateFlow<ir.hesabyar.app.util.AppFontFamily> = _fontFamily.asStateFlow()
+
     override fun setTransactionAlertsEnabled(enabled: Boolean) {
         _transactionAlertsEnabled.value = enabled
     }
@@ -129,6 +132,10 @@ class FakePreferencesRepository(
 
     override fun setFontScale(scale: ir.hesabyar.app.util.AppFontScale) {
         _fontScale.value = scale
+    }
+
+    override fun setFontFamily(family: ir.hesabyar.app.util.AppFontFamily) {
+        _fontFamily.value = family
     }
 
     override fun setIncomeProfile(type: IncomeType?, monthlyIncomeRials: Long) {

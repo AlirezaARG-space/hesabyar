@@ -29,6 +29,7 @@ class RootViewModel @Inject constructor(
     val themePalette: StateFlow<ir.hesabyar.app.util.AppThemePalette> = preferencesRepository.themePalette
     val iconStyle: StateFlow<ir.hesabyar.app.util.AppIconStyle> = preferencesRepository.iconStyle
     val fontScale: StateFlow<ir.hesabyar.app.util.AppFontScale> = preferencesRepository.fontScale
+    val fontFamily: StateFlow<ir.hesabyar.app.util.AppFontFamily> = preferencesRepository.fontFamily
     val appLockEnabled: StateFlow<Boolean> = preferencesRepository.appLockEnabled
     val userName: StateFlow<String> = preferencesRepository.userName
     val onboardingCompleted: StateFlow<Boolean> = preferencesRepository.onboardingCompleted

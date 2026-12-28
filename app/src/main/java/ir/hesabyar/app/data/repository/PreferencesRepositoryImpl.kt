@@ -72,6 +72,11 @@ class PreferencesRepositoryImpl @Inject constructor(
     )
     override val fontScale: StateFlow<ir.hesabyar.app.util.AppFontScale> = _fontScale.asStateFlow()
 
+    private val _fontFamily = MutableStateFlow(
+        ir.hesabyar.app.util.AppFontFamily.fromStored(preferences.getString(KEY_FONT_FAMILY, null)),
+    )
+    override val fontFamily: StateFlow<ir.hesabyar.app.util.AppFontFamily> = _fontFamily.asStateFlow()
+
     private val _userName = MutableStateFlow(preferences.getString(KEY_USER_NAME, null).orEmpty())
     override val userName: StateFlow<String> = _userName.asStateFlow()
 
@@ -386,6 +391,11 @@ class PreferencesRepositoryImpl @Inject constructor(
         preferences.edit().putString(KEY_FONT_SCALE, scale.name).apply()
     }
 
+    override fun setFontFamily(family: ir.hesabyar.app.util.AppFontFamily) {
+        _fontFamily.value = family
+        preferences.edit().putString(KEY_FONT_FAMILY, family.name).apply()
+    }
+
     private companion object {
         const val KEY_AMOUNT_UNIT = "amount_unit"
         const val KEY_DETECTED_SENDERS = "detected_sms_senders"
@@ -398,6 +408,7 @@ class PreferencesRepositoryImpl @Inject constructor(
         const val KEY_THEME_PALETTE = "theme_palette"
         const val KEY_ICON_STYLE = "icon_style"
         const val KEY_FONT_SCALE = "font_scale"
+        const val KEY_FONT_FAMILY = "font_family"
         const val KEY_USER_NAME = "user_name"
         const val KEY_ONBOARDING_COMPLETED = "onboarding_completed"
         const val KEY_BUDGET_REMINDER_MONTH = "budget_reminder_notified_month"

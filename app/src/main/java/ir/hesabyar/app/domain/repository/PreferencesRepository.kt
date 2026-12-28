@@ -96,6 +96,9 @@ interface PreferencesRepository {
     /** Curated typography scale. Default: NORMAL. */
     val fontScale: StateFlow<ir.hesabyar.app.util.AppFontScale>
 
+    /** Curated font family. Default: VAZIRMATN. */
+    val fontFamily: StateFlow<ir.hesabyar.app.util.AppFontFamily>
+
     fun setTransactionAlertsEnabled(enabled: Boolean)
 
     fun setBudgetNotificationsEnabled(enabled: Boolean)
@@ -109,6 +112,8 @@ interface PreferencesRepository {
     fun setIconStyle(style: ir.hesabyar.app.util.AppIconStyle)
 
     fun setFontScale(scale: ir.hesabyar.app.util.AppFontScale)
+
+    fun setFontFamily(family: ir.hesabyar.app.util.AppFontFamily)
 
     fun setIncomeProfile(type: IncomeType?, monthlyIncomeRials: Long)
 

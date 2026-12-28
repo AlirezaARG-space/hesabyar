@@ -149,6 +149,7 @@ fun SettingsScreen(
     val themePalette by viewModel.themePalette.collectAsStateWithLifecycle()
     val iconStyle by viewModel.iconStyle.collectAsStateWithLifecycle()
     val fontScale by viewModel.fontScale.collectAsStateWithLifecycle()
+    val fontFamily by viewModel.fontFamily.collectAsStateWithLifecycle()
     val categories by viewModel.categories.collectAsStateWithLifecycle()
     var showCategoriesDialog by remember { mutableStateOf(false) }
     val incomeType by viewModel.incomeType.collectAsStateWithLifecycle()
@@ -534,6 +535,13 @@ fun SettingsScreen(
                             )
                             Spacer(Modifier.height(12.dp))
                             HorizontalDivider(color = dividerColor)
+                            Spacer(Modifier.height(10.dp))
+                            FontFamilySelector(
+                                selected = fontFamily,
+                                onSelect = viewModel::setFontFamily,
+                            )
+                            Spacer(Modifier.height(12.dp))
+                            HorizontalDivider(color = dividerColor)
                             Spacer(Modifier.height(8.dp))
                             UnitCard(
                                 selected = amountUnit,
@@ -545,7 +553,7 @@ fun SettingsScreen(
 
                     HorizontalDivider(color = dividerColor)
 
-                    // Always-visible top-level Category Manager row.
+                    // Always-visible top-level Category Manager modal row with distinct badge.
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -564,6 +572,19 @@ fun SettingsScreen(
                                 text = "${categories.size} دسته فعال • افزودن دسته جدید یا بایگانی",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        Surface(
+                            shape = RoundedCornerShape(10.dp),
+                            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)),
+                        ) {
+                            Text(
+                                text = "پنجره بازشو",
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                             )
                         }
                     }
@@ -2273,6 +2294,56 @@ private fun FontScaleSelector(
                     ) {
                         Text(
                             text = scale.labelFa,
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                            maxLines = 1,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun FontFamilySelector(
+    selected: ir.hesabyar.app.util.AppFontFamily,
+    onSelect: (ir.hesabyar.app.util.AppFontFamily) -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(
+            text = "فونت برنامه",
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.SemiBold,
+        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            ir.hesabyar.app.util.AppFontFamily.entries.forEach { family ->
+                val isSelected = family == selected
+                Surface(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clickable { onSelect(family) },
+                    shape = RoundedCornerShape(12.dp),
+                    color = if (isSelected) {
+                        MaterialTheme.colorScheme.primaryContainer
+                    } else {
+                        MaterialTheme.colorScheme.surface
+                    },
+                    border = if (isSelected) {
+                        BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary)
+                    } else {
+                        BorderStroke(1.1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.65f))
+                    },
+                ) {
+                    Box(
+                        modifier = Modifier.padding(vertical = 10.dp, horizontal = 6.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = family.labelFa,
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                             maxLines = 1,

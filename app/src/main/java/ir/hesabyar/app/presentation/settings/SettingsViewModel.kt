@@ -99,6 +99,7 @@ class SettingsViewModel @Inject constructor(
     val themePalette = preferencesRepository.themePalette
     val iconStyle = preferencesRepository.iconStyle
     val fontScale = preferencesRepository.fontScale
+    val fontFamily = preferencesRepository.fontFamily
 
     val incomeType: StateFlow<IncomeType?> = preferencesRepository.incomeType
 
@@ -219,6 +220,10 @@ class SettingsViewModel @Inject constructor(
 
     fun setFontScale(scale: ir.hesabyar.app.util.AppFontScale) {
         preferencesRepository.setFontScale(scale)
+    }
+
+    fun setFontFamily(family: ir.hesabyar.app.util.AppFontFamily) {
+        preferencesRepository.setFontFamily(family)
     }
 
     fun addCategory(name: String, type: ir.hesabyar.app.domain.model.TransactionType) {

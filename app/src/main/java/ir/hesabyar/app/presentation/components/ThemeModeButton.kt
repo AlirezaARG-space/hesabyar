@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Bedtime
 import androidx.compose.material.icons.outlined.Contrast
 import androidx.compose.material.icons.outlined.DarkMode
 import androidx.compose.material.icons.outlined.LightMode
@@ -19,7 +20,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import ir.hesabyar.app.util.AppThemeMode
 
-/** Rounded tinted button that cycles سیستم → روشن → تیره. */
+/** Rounded bordered button that cycles سیستم → روشن → تیره → OLED → کنتراست بالا. */
 @Composable
 fun ThemeModeButton(
     mode: AppThemeMode,
@@ -31,8 +32,8 @@ fun ThemeModeButton(
         color = MaterialTheme.colorScheme.surface,
         tonalElevation = 1.dp,
         border = BorderStroke(
-            1.dp,
-            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f),
+            1.4.dp,
+            MaterialTheme.colorScheme.outline.copy(alpha = 0.85f),
         ),
     ) {
         Box(modifier = Modifier.size(44.dp), contentAlignment = Alignment.Center) {
@@ -50,5 +51,6 @@ fun AppThemeMode.icon(): ImageVector = when (this) {
     AppThemeMode.SYSTEM -> Icons.Outlined.SettingsBrightness
     AppThemeMode.LIGHT -> Icons.Outlined.LightMode
     AppThemeMode.DARK -> Icons.Outlined.DarkMode
-    AppThemeMode.OLED -> Icons.Outlined.Contrast
+    AppThemeMode.OLED -> Icons.Outlined.Bedtime
+    AppThemeMode.HIGH_CONTRAST -> Icons.Outlined.Contrast
 }

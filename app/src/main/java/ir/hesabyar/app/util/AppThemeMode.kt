@@ -5,15 +5,17 @@ enum class AppThemeMode(val labelFa: String) {
     SYSTEM("سیستم"),
     LIGHT("روشن"),
     DARK("تیره"),
-    OLED("اولد"),
+    OLED("OLED"),
+    HIGH_CONTRAST("کنتراست بالا"),
     ;
 
-    /** Cycles سیستم → روشن → تیره → اولد → سیستم; used by the header icon. */
+    /** Cycles سیستم → روشن → تیره → OLED → کنتراست بالا → سیستم; used by the header icon. */
     fun next(): AppThemeMode = when (this) {
         SYSTEM -> LIGHT
         LIGHT -> DARK
         DARK -> OLED
-        OLED -> SYSTEM
+        OLED -> HIGH_CONTRAST
+        HIGH_CONTRAST -> SYSTEM
     }
 
     companion object {
