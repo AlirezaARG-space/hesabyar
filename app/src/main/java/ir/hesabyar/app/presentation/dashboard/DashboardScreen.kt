@@ -1,6 +1,7 @@
 package ir.hesabyar.app.presentation.dashboard
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -157,6 +158,7 @@ fun DashboardScreen(
                         canGoNextMonth = state.canGoNextMonth,
                         onPreviousMonth = viewModel::previousMonth,
                         onNextMonth = viewModel::nextMonth,
+                        onJumpToDate = viewModel::jumpToDate,
                         onCycleTheme = viewModel::cycleThemeMode,
                     )
                 }
@@ -270,6 +272,7 @@ private fun DashboardHeader(
     canGoNextMonth: Boolean,
     onPreviousMonth: () -> Unit,
     onNextMonth: () -> Unit,
+    onJumpToDate: (ir.hesabyar.app.util.JalaliDate) -> Unit = {},
     onCycleTheme: () -> Unit,
 ) {
     val primary = MaterialTheme.colorScheme.primary
@@ -362,19 +365,41 @@ private fun DashboardHeader(
                         modifier = Modifier.size(20.dp),
                     )
                 }
-                Icon(
-                    imageVector = Icons.Outlined.CalendarMonth,
-                    contentDescription = null,
-                    tint = primary,
-                    modifier = Modifier.size(16.dp),
-                )
-                Spacer(Modifier.width(6.dp))
-                Text(
-                    text = monthLabel,
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
+                var showMonthPicker by androidx.compose.runtime.remember {
+                    androidx.compose.runtime.mutableStateOf(false)
+                }
+                Row(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(10.dp))
+                        .clickable { showMonthPicker = true }
+                        .padding(horizontal = 8.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.CalendarMonth,
+                        contentDescription = "انتخاب سریع تاریخ",
+                        tint = primary,
+                        modifier = Modifier.size(16.dp),
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        text = monthLabel,
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                }
+                if (showMonthPicker) {
+                    ir.hesabyar.app.presentation.components.JalaliDatePickerDialog(
+                        initialDate = ir.hesabyar.app.util.JalaliDate.today(),
+                        maxDate = ir.hesabyar.app.util.JalaliDate.today(),
+                        onDismiss = { showMonthPicker = false },
+                        onConfirm = { picked ->
+                            showMonthPicker = false
+                            onJumpToDate(picked)
+                        },
+                    )
+                }
                 IconButton(onClick = onNextMonth, enabled = canGoNextMonth) {
                     Icon(
                         Icons.Outlined.ChevronLeft,

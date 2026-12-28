@@ -126,10 +126,11 @@ class MainActivity : FragmentActivity() {
             // Set for the current session when the user chooses «بعداً» in the update dialog.
             var dismissedUpdateVersion by rememberSaveable { mutableStateOf<String?>(null) }
 
+            val oledTheme = themeMode == AppThemeMode.OLED
             val darkTheme = when (themeMode) {
                 AppThemeMode.SYSTEM -> isSystemInDarkTheme()
                 AppThemeMode.LIGHT -> false
-                AppThemeMode.DARK -> true
+                AppThemeMode.DARK, AppThemeMode.OLED -> true
             }
 
             // Screenshots/recents thumbnails are blocked only while the user opted into the lock.
@@ -143,6 +144,7 @@ class MainActivity : FragmentActivity() {
 
             HesabYarTheme(
                 darkTheme = darkTheme,
+                oledTheme = oledTheme,
                 palette = themePalette,
                 iconStyle = iconStyle,
                 fontScale = fontScale,

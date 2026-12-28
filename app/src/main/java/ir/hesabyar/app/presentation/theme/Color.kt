@@ -95,6 +95,19 @@ val DarkColorScheme = darkColorScheme(
     surfaceContainerHighest = Color(0xFF263431),
 )
 
+/** Pure-black surface scheme for OLED displays (saves power and prevents burn-in). */
+val OledColorScheme = DarkColorScheme.copy(
+    background = Color(0xFF000000),
+    surface = Color(0xFF000000),
+    surfaceContainerLowest = Color(0xFF000000),
+    surfaceContainerLow = Color(0xFF060606),
+    surfaceContainer = Color(0xFF0B0B0B),
+    surfaceContainerHigh = Color(0xFF121212),
+    surfaceContainerHighest = Color(0xFF1A1A1A),
+    surfaceVariant = Color(0xFF161D1C),
+    outlineVariant = Color(0xFF263230),
+)
+
 /** Linear blend between two colours; [ratio] 0 keeps this colour, 1 returns [other]. */
 fun Color.mix(other: Color, ratio: Float): Color {
     val t = ratio.coerceIn(0f, 1f)

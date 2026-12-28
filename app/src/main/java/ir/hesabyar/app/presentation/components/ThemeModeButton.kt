@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Contrast
 import androidx.compose.material.icons.outlined.DarkMode
 import androidx.compose.material.icons.outlined.LightMode
 import androidx.compose.material.icons.outlined.SettingsBrightness
@@ -49,4 +50,5 @@ fun AppThemeMode.icon(): ImageVector = when (this) {
     AppThemeMode.SYSTEM -> Icons.Outlined.SettingsBrightness
     AppThemeMode.LIGHT -> Icons.Outlined.LightMode
     AppThemeMode.DARK -> Icons.Outlined.DarkMode
+    AppThemeMode.OLED -> Icons.Outlined.Contrast
 }

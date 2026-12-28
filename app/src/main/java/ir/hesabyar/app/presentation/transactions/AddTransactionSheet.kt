@@ -121,17 +121,19 @@ fun AddTransactionSheet(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     var showDatePicker by remember { mutableStateOf(false) }
 
-    val sheetOffsetY = remember { Animatable(900f) }
-    var sheetHeightPx by remember { mutableFloatStateOf(900f) }
+    val configuration = androidx.compose.ui.platform.LocalConfiguration.current
+    val screenHeightPx = with(density) { configuration.screenHeightDp.dp.toPx() }.coerceAtLeast(1200f)
+    val sheetOffsetY = remember { Animatable(screenHeightPx) }
+    var sheetHeightPx by remember { mutableFloatStateOf(screenHeightPx) }
     var isClosing by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
         viewModel.reset()
         sheetOffsetY.animateTo(
             targetValue = 0f,
-            animationSpec = spring(
-                dampingRatio = Spring.DampingRatioNoBouncy,
-                stiffness = Spring.StiffnessMediumLow,
+            animationSpec = tween(
+                durationMillis = 280,
+                easing = androidx.compose.animation.core.FastOutSlowInEasing,
             ),
         )
     }

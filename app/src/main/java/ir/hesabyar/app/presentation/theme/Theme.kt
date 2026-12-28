@@ -97,13 +97,18 @@ private fun applyPalette(
 @Composable
 fun HesabYarTheme(
     darkTheme: Boolean = androidx.compose.foundation.isSystemInDarkTheme(),
+    oledTheme: Boolean = false,
     palette: ir.hesabyar.app.util.AppThemePalette = ir.hesabyar.app.util.AppThemePalette.TEAL,
     iconStyle: ir.hesabyar.app.util.AppIconStyle = ir.hesabyar.app.util.AppIconStyle.ROUNDED,
     fontScale: ir.hesabyar.app.util.AppFontScale = ir.hesabyar.app.util.AppFontScale.NORMAL,
     content: @Composable () -> Unit,
 ) {
-    val baseScheme = if (darkTheme) DarkColorScheme else LightColorScheme
-    val colorScheme = applyPalette(baseScheme, palette, darkTheme)
+    val baseScheme = when {
+        oledTheme -> OledColorScheme
+        darkTheme -> DarkColorScheme
+        else -> LightColorScheme
+    }
+    val colorScheme = applyPalette(baseScheme, palette, darkTheme || oledTheme)
     val typography = buildAppTypography(fontScale.factor)
     androidx.compose.runtime.CompositionLocalProvider(LocalIconStyle provides iconStyle) {
         MaterialTheme(

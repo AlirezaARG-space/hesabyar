@@ -208,6 +208,12 @@ class DashboardViewModel @Inject constructor(
         }
     }
 
+    fun jumpToDate(date: JalaliDate) {
+        val target = date.startOfMonth()
+        val maxMonth = JalaliDate.today().startOfMonth()
+        selectedMonth.value = if (target <= maxMonth) target else maxMonth
+    }
+
     fun togglePrivacyMode() {
         preferencesRepository.setPrivacyMode(!preferencesRepository.privacyMode.value)
     }
