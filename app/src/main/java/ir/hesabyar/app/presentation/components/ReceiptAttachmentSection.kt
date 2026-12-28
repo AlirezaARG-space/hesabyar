@@ -338,6 +338,24 @@ fun ReceiptAttachmentSection(
                 }
             } else {
 
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(10.dp),
+                color = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.55f),
+                border = BorderStroke(
+                    1.dp,
+                    MaterialTheme.colorScheme.tertiary.copy(alpha = 0.65f),
+                ),
+            ) {
+                Text(
+                    text = "توجه: خواندن خودکار متن (OCR) کاملاً آفلاین است و بهترین دقت را روی اسکرین‌شات و رسیدهای دیجیتالی دارد؛ در رسیدهای کاغذی ممکن است نیاز به بررسی یا اصلاح دستی باشد.",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onTertiaryContainer,
+                    fontWeight = FontWeight.Medium,
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                )
+            }
+
             if (attachmentUri.isNullOrBlank()) {
                 FilledTonalButton(
                     onClick = { launchDocumentScanner() },
