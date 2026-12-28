@@ -24,6 +24,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -61,7 +62,9 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import ir.hesabyar.app.data.receipt.ReceiptOcrEngine
 import ir.hesabyar.app.data.receipt.ReceiptStorage
@@ -221,28 +224,34 @@ fun ReceiptAttachmentSection(
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)),
     ) {
         Column(
-            modifier = Modifier.padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            Text(
-                text = "افزودن رسید",
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.SemiBold,
-            )
-
             androidx.compose.material3.TabRow(selectedTabIndex = selectedTab) {
                 androidx.compose.material3.Tab(
                     selected = selectedTab == 0,
                     onClick = { selectedTab = 0 },
-                    modifier = Modifier.height(34.dp),
-                    text = { Text("عکس / اسکن", style = MaterialTheme.typography.labelMedium) },
-                )
+                    modifier = Modifier.height(28.dp),
+                ) {
+                    Text(
+                        text = "عکس / اسکن",
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = if (selectedTab == 0) FontWeight.SemiBold else FontWeight.Normal,
+                        maxLines = 1,
+                    )
+                }
                 androidx.compose.material3.Tab(
                     selected = selectedTab == 1,
                     onClick = { selectedTab = 1 },
-                    modifier = Modifier.height(34.dp),
-                    text = { Text("رسید متنی", style = MaterialTheme.typography.labelMedium) },
-                )
+                    modifier = Modifier.height(28.dp),
+                ) {
+                    Text(
+                        text = "رسید متنی",
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = if (selectedTab == 1) FontWeight.SemiBold else FontWeight.Normal,
+                        maxLines = 1,
+                    )
+                }
             }
 
             if (selectedTab == 1) {
@@ -343,41 +352,52 @@ fun ReceiptAttachmentSection(
                 }
             } else {
 
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(10.dp),
-                color = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.55f),
-                border = BorderStroke(
-                    1.dp,
-                    MaterialTheme.colorScheme.tertiary.copy(alpha = 0.65f),
-                ),
-            ) {
-                Text(
-                    text = "توجه: خواندن خودکار متن (OCR) کاملاً آفلاین است و بهترین دقت را روی اسکرین‌شات و رسیدهای دیجیتالی دارد؛ در رسیدهای کاغذی ممکن است نیاز به بررسی یا اصلاح دستی باشد.",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onTertiaryContainer,
-                    fontWeight = FontWeight.Medium,
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
-                )
-            }
-
             if (attachmentUri.isNullOrBlank()) {
-                FilledTonalButton(
-                    onClick = { launchDocumentScanner() },
-                    enabled = !isSavingImage,
+                Surface(
                     modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(10.dp),
+                    color = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.55f),
+                    border = BorderStroke(
+                        1.dp,
+                        MaterialTheme.colorScheme.tertiary.copy(alpha = 0.65f),
+                    ),
                 ) {
-                    Icon(
-                        Icons.Outlined.DocumentScanner,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp),
+                    Text(
+                        text = "توجه: خواندن خودکار متن (OCR) کاملاً آفلاین است و بهترین دقت را روی اسکرین‌شات و رسیدهای دیجیتالی دارد؛ در رسیدهای کاغذی ممکن است نیاز به بررسی یا اصلاح دستی باشد.",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onTertiaryContainer,
+                        fontWeight = FontWeight.Medium,
+                        lineHeight = 15.sp,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
                     )
-                    Spacer(Modifier.width(6.dp))
-                    Text("اسکن هوشمند سند (برش و صاف‌سازی خودکار)")
                 }
+
+                // Preview area placeholder; replaced by the scrollable receipt image once attached.
+                Surface(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(44.dp),
+                    shape = RoundedCornerShape(12.dp),
+                    color = MaterialTheme.colorScheme.surface.copy(alpha = 0.6f),
+                    border = BorderStroke(
+                        1.dp,
+                        MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f),
+                    ),
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Text(
+                            text = "افزودن رسید",
+                            style = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.Medium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
                     OutlinedButton(
                         onClick = {
@@ -392,15 +412,68 @@ fun ReceiptAttachmentSection(
                             }
                         },
                         enabled = !isSavingImage,
-                        modifier = Modifier.weight(1f),
+                        shape = RoundedCornerShape(12.dp),
+                        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 4.dp),
+                        modifier = Modifier
+                            .weight(0.9f)
+                            .height(52.dp),
                     ) {
-                        Icon(
-                            Icons.Outlined.CameraAlt,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp),
-                        )
-                        Spacer(Modifier.width(6.dp))
-                        Text("دوربین")
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center,
+                        ) {
+                            Icon(
+                                Icons.Outlined.CameraAlt,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp),
+                            )
+                            Text(
+                                text = "دوربین",
+                                style = MaterialTheme.typography.labelSmall,
+                                maxLines = 1,
+                            )
+                        }
+                    }
+                    FilledTonalButton(
+                        onClick = { launchDocumentScanner() },
+                        enabled = !isSavingImage,
+                        shape = RoundedCornerShape(12.dp),
+                        contentPadding = PaddingValues(horizontal = 6.dp, vertical = 4.dp),
+                        modifier = Modifier
+                            .weight(1.7f)
+                            .height(52.dp),
+                    ) {
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center,
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.Center,
+                            ) {
+                                Icon(
+                                    Icons.Outlined.DocumentScanner,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(15.dp),
+                                )
+                                Spacer(Modifier.width(4.dp))
+                                Text(
+                                    text = "اسکن سند هوشمند",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.SemiBold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                            Text(
+                                text = "برش و صاف خودکار",
+                                fontSize = 9.sp,
+                                lineHeight = 11.sp,
+                                color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.78f),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
                     }
                     OutlinedButton(
                         onClick = {
@@ -409,15 +482,27 @@ fun ReceiptAttachmentSection(
                             )
                         },
                         enabled = !isSavingImage,
-                        modifier = Modifier.weight(1f),
+                        shape = RoundedCornerShape(12.dp),
+                        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 4.dp),
+                        modifier = Modifier
+                            .weight(0.9f)
+                            .height(52.dp),
                     ) {
-                        Icon(
-                            Icons.Outlined.Image,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp),
-                        )
-                        Spacer(Modifier.width(6.dp))
-                        Text("گالری")
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center,
+                        ) {
+                            Icon(
+                                Icons.Outlined.Image,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp),
+                            )
+                            Text(
+                                text = "گالری",
+                                style = MaterialTheme.typography.labelSmall,
+                                maxLines = 1,
+                            )
+                        }
                     }
                 }
             } else {
@@ -425,7 +510,7 @@ fun ReceiptAttachmentSection(
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(104.dp)
+                            .height(96.dp)
                             .clip(RoundedCornerShape(12.dp))
                             .verticalScroll(rememberScrollState()),
                     ) {
@@ -450,7 +535,7 @@ fun ReceiptAttachmentSection(
                 }
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     FilledTonalButton(
@@ -483,24 +568,30 @@ fun ReceiptAttachmentSection(
                             }
                         },
                         enabled = !isScanning,
-                        modifier = Modifier.weight(1f),
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(36.dp),
                     ) {
                         if (isScanning) {
                             CircularProgressIndicator(
-                                modifier = Modifier.size(16.dp),
+                                modifier = Modifier.size(15.dp),
                                 strokeWidth = 2.dp,
                             )
                         } else {
                             Icon(
                                 Icons.Outlined.DocumentScanner,
                                 contentDescription = null,
-                                modifier = Modifier.size(18.dp),
+                                modifier = Modifier.size(16.dp),
                             )
                         }
                         Spacer(Modifier.width(6.dp))
-                        Text(if (isScanning) "در حال اسکن…" else "خواندن با OCR")
+                        Text(
+                            text = if (isScanning) "در حال اسکن…" else "خواندن با OCR",
+                            style = MaterialTheme.typography.labelMedium,
+                        )
                     }
-                    TextButton(
+                    androidx.compose.material3.IconButton(
                         onClick = {
                             ReceiptStorage.deleteStaged(context, attachmentUri)
                             onAttachmentChange(null)
@@ -508,6 +599,7 @@ fun ReceiptAttachmentSection(
                             statusMessage = null
                         },
                         enabled = !isScanning,
+                        modifier = Modifier.size(34.dp),
                     ) {
                         Icon(
                             Icons.Outlined.DeleteOutline,
