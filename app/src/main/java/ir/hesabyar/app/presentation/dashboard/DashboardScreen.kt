@@ -133,9 +133,13 @@ fun DashboardScreen(
                 .fillMaxSize()
                 .padding(padding)
                 .background(
-                    Brush.verticalGradient(
-                        colors = listOf(primary.copy(alpha = 0.10f), background, background),
-                    ),
+                    if (background == Color.Black) {
+                        Brush.verticalGradient(colors = listOf(Color.Black, Color.Black))
+                    } else {
+                        Brush.verticalGradient(
+                            colors = listOf(primary.copy(alpha = 0.10f), background, background),
+                        )
+                    },
                 ),
         ) {
             androidx.compose.foundation.layout.Box(

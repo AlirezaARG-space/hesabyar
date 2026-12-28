@@ -135,6 +135,15 @@ class MainActivity : FragmentActivity() {
                 AppThemeMode.DARK, AppThemeMode.OLED, AppThemeMode.HIGH_CONTRAST -> true
             }
 
+            LaunchedEffect(oledTheme, highContrastTheme, darkTheme) {
+                val bgColor = when {
+                    oledTheme || highContrastTheme -> android.graphics.Color.BLACK
+                    darkTheme -> android.graphics.Color.parseColor("#090F0E")
+                    else -> android.graphics.Color.parseColor("#F1F5F3")
+                }
+                window.decorView.setBackgroundColor(bgColor)
+            }
+
             // Screenshots/recents thumbnails are blocked only while the user opted into the lock.
             LaunchedEffect(appLockEnabled) {
                 if (appLockEnabled) {
