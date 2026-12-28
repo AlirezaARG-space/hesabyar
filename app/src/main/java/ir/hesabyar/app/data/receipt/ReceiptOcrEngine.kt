@@ -92,33 +92,55 @@ object ReceiptOcrEngine {
                         tess.setImage(padded)
                         val mainText = tess.utF8Text.orEmpty().trim()
 
-                        val parts = mutableListOf<String>()
-                        if (mainText.isNotEmpty()) parts.add(mainText)
+                        val combined = buildString {
+                            if (mainText.isNotEmpty()) append(mainText)
 
-                        // Fallback for faded / scattered / noisy paper receipts
-                        if (mainText.length < SPARSE_THRESHOLD_CHARS) {
-                            boosted = addWhiteBorder(boostContrast(gray), PADDING_PX)
-                            tess.pageSegMode = TessBaseAPI.PageSegMode.PSM_SPARSE_TEXT
-                            tess.setImage(boosted)
-                            val fallbackText = tess.utF8Text.orEmpty().trim()
-                            if (fallbackText.isNotEmpty() && fallbackText != mainText) {
-                                parts.add(fallbackText)
-                                AppLogStore.info(TAG, "Sparse fallback recovered ${fallbackText.length} chars")
+                            // Pass 2: focused Persian single-block pass catches `مبلغ به حروف`
+                            // (e.g. «یکصد و پنجاه و دو هزار تومان») and dates that fas+eng splits.
+                            val preliminary = ReceiptOcrParser.parse(mainText)
+                            if (preliminary.amountRials == null || preliminary.date == null) {
+                                tess.init(dataPath, LANG_AMOUNT, TessBaseAPI.OEM_LSTM_ONLY)
+                                tess.pageSegMode = TessBaseAPI.PageSegMode.PSM_SINGLE_BLOCK
+                                tess.setImage(padded)
+                                val fasText = tess.utF8Text.orEmpty().trim()
+                                if (fasText.isNotEmpty() && fasText != mainText) {
+                                    if (isNotEmpty()) append('\n')
+                                    append(fasText)
+                                    AppLogStore.info(TAG, "Focused fas pass recovered ${fasText.length} chars")
+                                }
+                            }
+
+                            // Pass 3: sparse contrast-boosted fallback for faded/noisy paper receipts.
+                            if (mainText.length < SPARSE_THRESHOLD_CHARS) {
+                                boosted = addWhiteBorder(boostContrast(gray), PADDING_PX)
+                                tess.init(dataPath, LANGS_MAIN, TessBaseAPI.OEM_LSTM_ONLY)
+                                tess.pageSegMode = TessBaseAPI.PageSegMode.PSM_SPARSE_TEXT
+                                tess.setImage(boosted)
+                                val fallbackText = tess.utF8Text.orEmpty().trim()
+                                if (fallbackText.isNotEmpty() && fallbackText != mainText) {
+                                    if (isNotEmpty()) append('\n')
+                                    append(fallbackText)
+                                    AppLogStore.info(TAG, "Sparse fallback recovered ${fallbackText.length} chars")
+                                }
+                            }
+
+                            // Pass 4: inverted dark horizontal amount bar common on Iranian POS slips.
+                            if (darkBar != null) {
+                                tess.init(dataPath, LANG_AMOUNT, TessBaseAPI.OEM_LSTM_ONLY)
+                                tess.setVariable("load_system_dawg", "0")
+                                tess.setVariable("load_freq_dawg", "0")
+                                tess.setVariable("tessedit_char_whitelist", "0123456789۰۱۲۳۴۵۶۷۸۹,،")
+                                tess.pageSegMode = TessBaseAPI.PageSegMode.PSM_SINGLE_LINE
+                                tess.setImage(darkBar)
+                                val barText = tess.utF8Text.orEmpty().trim()
+                                if (barText.isNotEmpty()) {
+                                    if (isNotEmpty()) append('\n')
+                                    append("مبلغ: ").append(barText)
+                                    AppLogStore.info(TAG, "Dark bar pass: $barText")
+                                }
                             }
                         }
 
-                        if (darkBar != null) {
-                            tess.init(dataPath, LANG_AMOUNT, TessBaseAPI.OEM_LSTM_ONLY)
-                            tess.pageSegMode = TessBaseAPI.PageSegMode.PSM_SINGLE_LINE
-                            tess.setImage(darkBar)
-                            val barText = tess.utF8Text.orEmpty().trim()
-                            if (barText.isNotEmpty()) {
-                                parts.add("مبلغ: $barText")
-                                AppLogStore.info(TAG, "Dark bar pass: $barText")
-                            }
-                        }
-
-                        val combined = parts.joinToString("\n")
                         val parsed = ReceiptOcrParser.parse(combined)
                         val elapsedMs = SystemClock.elapsedRealtime() - startedAt
                         AppLogStore.info(
