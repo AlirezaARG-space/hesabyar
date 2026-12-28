@@ -275,41 +275,44 @@ fun AddTransactionSheet(
                         )
                     }
 
-                    // Content area: pure vertical scroll, never triggers sheet dismissal.
+                    // Frozen top section: compact close button + receipt preview stays visible while scrolling form fields.
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
+                            .padding(horizontal = 20.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.End,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            IconButton(
+                                onClick = { requestClose() },
+                                modifier = Modifier.size(32.dp),
+                            ) {
+                                Icon(Icons.Outlined.Close, contentDescription = "بستن")
+                            }
+                        }
+                        ir.hesabyar.app.presentation.components.ReceiptAttachmentSection(
+                            attachmentUri = state.attachmentUri,
+                            onAttachmentChange = viewModel::onAttachmentChange,
+                            onOcrResult = viewModel::applyOcrResult,
+                        )
+                    }
+
+                    Spacer(Modifier.height(8.dp))
+
+                    // Scrollable form area: pure vertical scroll, never triggers sheet dismissal.
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f, fill = false)
                             .verticalScroll(rememberScrollState())
                             .navigationBarsPadding()
                             .padding(start = 20.dp, end = 20.dp, bottom = 20.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                IconTile(
-                    icon = Icons.AutoMirrored.Outlined.ReceiptLong,
-                    accent = AppAccents.Teal,
-                    size = 40.dp,
-                )
-                Spacer(Modifier.width(10.dp))
-                Text(
-                    text = "ثبت تراکنش جدید",
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.weight(1f),
-                )
-                IconButton(onClick = { requestClose() }) {
-                    Icon(Icons.Outlined.Close, contentDescription = "بستن")
-                }
-            }
-
-            ir.hesabyar.app.presentation.components.ReceiptAttachmentSection(
-                attachmentUri = state.attachmentUri,
-                onAttachmentChange = viewModel::onAttachmentChange,
-                onOcrResult = viewModel::applyOcrResult,
-            )
 
             Row(
                 modifier = Modifier

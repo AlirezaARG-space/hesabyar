@@ -185,7 +185,9 @@ class AddTransactionViewModel @Inject constructor(
     }
 
     fun onTrackingCodeChange(value: String) {
-        val normalized = PersianDigits.normalize(value).filter { it.isLetterOrDigit() }.take(32)
+        val normalized = PersianDigits.normalize(value)
+            .filter { it.isLetterOrDigit() || it in ".-/_" }
+            .take(32)
         _uiState.update { it.copy(trackingCode = normalized) }
     }
 
@@ -251,6 +253,7 @@ class AddTransactionViewModel @Inject constructor(
                         error("ذخیره تصویر رسید در Pictures/HesabYar ناموفق بود.")
                     }
                     ir.hesabyar.app.data.debug.AppLogStore.info("Receipt", "Committed on save: $committed")
+                    _uiState.update { it.copy(attachmentUri = committed) }
                     committed
                 } else {
                     state.attachmentUri

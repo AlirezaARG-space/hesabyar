@@ -1,5 +1,8 @@
 package ir.hesabyar.app.presentation.components
 
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+
 import android.Manifest
 import android.app.Activity
 import android.content.Intent
@@ -222,7 +225,7 @@ fun ReceiptAttachmentSection(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Text(
-                text = "پیوست رسید (اختیاری)",
+                text = "افزودن رسید",
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.SemiBold,
             )
@@ -417,25 +420,31 @@ fun ReceiptAttachmentSection(
                 }
             } else {
                 thumbnail?.let { bmp ->
-                    Image(
-                        bitmap = bmp.asImageBitmap(),
-                        contentDescription = "پیش‌نمایش رسید",
-                        contentScale = ContentScale.Crop,
+                    Box(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(140.dp)
                             .clip(RoundedCornerShape(12.dp))
-                            .clickable {
-                                runCatching {
-                                    context.startActivity(
-                                        Intent(Intent.ACTION_VIEW).apply {
-                                            setDataAndType(Uri.parse(attachmentUri), "image/*")
-                                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                                        },
-                                    )
-                                }
-                            },
-                    )
+                            .verticalScroll(rememberScrollState()),
+                    ) {
+                        Image(
+                            bitmap = bmp.asImageBitmap(),
+                            contentDescription = "پیش‌نمایش رسید (قابل اسکرول)",
+                            contentScale = ContentScale.FillWidth,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    runCatching {
+                                        context.startActivity(
+                                            Intent(Intent.ACTION_VIEW).apply {
+                                                setDataAndType(Uri.parse(attachmentUri), "image/*")
+                                                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                            },
+                                        )
+                                    }
+                                },
+                        )
+                    }
                 }
                 Row(
                     modifier = Modifier.fillMaxWidth(),
