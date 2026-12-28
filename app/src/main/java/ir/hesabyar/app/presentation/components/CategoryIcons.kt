@@ -3,6 +3,8 @@ package ir.hesabyar.app.presentation.components
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AccountBalance
 import androidx.compose.material.icons.outlined.AccountBalanceWallet
+import androidx.compose.material.icons.outlined.ArrowDownward
+import androidx.compose.material.icons.outlined.ArrowUpward
 import androidx.compose.material.icons.outlined.Bolt
 import androidx.compose.material.icons.outlined.Build
 import androidx.compose.material.icons.outlined.CardGiftcard
@@ -177,7 +179,10 @@ object CategoryIcons {
     }
 }
 
-/** Tinted rounded icon badge for a category, coloured by its icon name. */
+/**
+ * Fixed transaction-type badge distinguishing Expense (red), Income (emerald), and Transfer (blue).
+ * Category icons/logos are intentionally ignored so categories only affect reporting and filtering.
+ */
 @Composable
 fun CategoryBadge(
     iconName: String?,
@@ -186,9 +191,19 @@ fun CategoryBadge(
     size: Dp = 44.dp,
     contentDescription: String? = null,
 ) {
+    val icon = when (type) {
+        TransactionType.INCOME -> Icons.Outlined.ArrowDownward
+        TransactionType.INTERNAL_TRANSFER -> Icons.Outlined.SwapHoriz
+        TransactionType.EXPENSE, null -> Icons.Outlined.ArrowUpward
+    }
+    val accent = when (type) {
+        TransactionType.INCOME -> AppAccents.Emerald
+        TransactionType.INTERNAL_TRANSFER -> AppAccents.Blue
+        TransactionType.EXPENSE, null -> androidx.compose.material3.MaterialTheme.colorScheme.error
+    }
     IconTile(
-        icon = CategoryIcons.iconFor(iconName, type),
-        accent = CategoryIcons.colorFor(iconName, type),
+        icon = icon,
+        accent = accent,
         size = size,
         contentDescription = contentDescription,
         modifier = modifier,

@@ -48,6 +48,7 @@ data class TransactionDetailUiState(
     val attachmentUri: String? = null,
     val date: JalaliDate = JalaliDate.today(),
     val note: String = "",
+    val trackingCode: String = "",
     val amountUnit: AmountUnit = AmountUnit.TOMAN,
     val isSaving: Boolean = false,
     val error: String? = null,
@@ -194,6 +195,7 @@ class TransactionDetailViewModel @Inject constructor(
                         description = transaction.description.orEmpty(),
                         targetAccountId = transaction.targetAccountId,
                         attachmentUri = transaction.attachmentUri,
+                        trackingCode = transaction.trackingCode,
                     ),
                 )
                 _uiState.update {
@@ -235,6 +237,7 @@ class TransactionDetailViewModel @Inject constructor(
                 attachmentUri = transaction.attachmentUri,
                 date = JalaliDate.fromEpochMillis(transaction.timestamp),
                 note = transaction.description.orEmpty(),
+                trackingCode = transaction.trackingCode.orEmpty(),
                 error = null,
             )
         }
@@ -305,10 +308,18 @@ class TransactionDetailViewModel @Inject constructor(
             } else {
                 state.note
             }
+            val newTrackingCode = if (state.trackingCode.isBlank() && !result.trackingCode.isNullOrBlank()) {
+                PersianDigits.normalize(result.trackingCode)
+                    .filter { it.isLetterOrDigit() || it == '-' || it == '_' || it == '.' || it == '/' }
+                    .take(40)
+            } else {
+                state.trackingCode
+            }
             state.copy(
                 amountInput = newAmount,
                 date = newDate,
                 note = newNote,
+                trackingCode = newTrackingCode,
                 error = null,
             )
         }
@@ -320,6 +331,13 @@ class TransactionDetailViewModel @Inject constructor(
 
     fun onNoteChange(value: String) {
         _uiState.update { it.copy(note = value.take(120)) }
+    }
+
+    fun onTrackingCodeChange(value: String) {
+        val normalized = PersianDigits.normalize(value)
+            .filter { it.isLetterOrDigit() || it == '-' || it == '_' || it == '.' || it == '/' }
+            .take(40)
+        _uiState.update { it.copy(trackingCode = normalized, error = null) }
     }
 
     fun save(context: android.content.Context? = null) {
@@ -334,6 +352,10 @@ class TransactionDetailViewModel @Inject constructor(
         }
         if (state.isTransfer && state.targetAccountId == null) {
             _uiState.update { it.copy(error = "حساب مقصد را انتخاب کنید.") }
+            return
+        }
+        if (state.isTransfer && state.targetAccountId == accountId) {
+            _uiState.update { it.copy(error = "حساب مبدأ و مقصد نمی‌توانند یکسان باشند.") }
             return
         }
         val amountRials = MoneyFormatter.parseToRials(state.amountInput, state.amountUnit)
@@ -366,6 +388,7 @@ class TransactionDetailViewModel @Inject constructor(
                         description = state.note,
                         targetAccountId = if (state.isTransfer) state.targetAccountId else null,
                         attachmentUri = finalAttachmentUri,
+                        trackingCode = state.trackingCode.ifBlank { null },
                     ),
                 )
                 _uiState.update { it.copy(isSaving = false, isEditing = false, attachmentUri = finalAttachmentUri) }
