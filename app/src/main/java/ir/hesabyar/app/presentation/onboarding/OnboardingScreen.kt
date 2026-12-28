@@ -133,6 +133,14 @@ fun OnboardingScreen(
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 24.dp, vertical = 20.dp),
         ) {
+            if (state.step != OnboardingStep.READY) {
+                LinearProgressIndicator(
+                    progress = { state.progress },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Spacer(Modifier.height(12.dp))
+            }
+
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.End,
@@ -142,14 +150,7 @@ fun OnboardingScreen(
                     onClick = { viewModel.setThemeMode(themeMode.next()) },
                 )
             }
-
-            if (state.step != OnboardingStep.READY) {
-                LinearProgressIndicator(
-                    progress = { state.progress },
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                Spacer(Modifier.height(24.dp))
-            }
+            Spacer(Modifier.height(12.dp))
 
             when (state.step) {
                 OnboardingStep.NAME -> NameStep(

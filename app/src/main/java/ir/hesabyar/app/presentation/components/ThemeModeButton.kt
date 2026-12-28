@@ -37,12 +37,30 @@ fun ThemeModeButton(
         ),
     ) {
         Box(modifier = Modifier.size(44.dp), contentAlignment = Alignment.Center) {
-            Icon(
-                imageVector = mode.icon(),
-                contentDescription = "ظاهر برنامه: ${mode.labelFa}",
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(22.dp),
-            )
+            when (mode) {
+                AppThemeMode.OLED -> androidx.compose.material3.Text(
+                    text = "OLED",
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold,
+                    color = MaterialTheme.colorScheme.primary,
+                    maxLines = 1,
+                    softWrap = false,
+                )
+                AppThemeMode.HIGH_CONTRAST -> androidx.compose.material3.Text(
+                    text = "HC",
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold,
+                    color = MaterialTheme.colorScheme.primary,
+                    maxLines = 1,
+                    softWrap = false,
+                )
+                else -> Icon(
+                    imageVector = mode.icon(),
+                    contentDescription = "ظاهر برنامه: ${mode.labelFa}",
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(22.dp),
+                )
+            }
         }
     }
 }

@@ -1624,12 +1624,22 @@ private fun ThemeCard(
             }
         }
         Spacer(Modifier.height(10.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            AppThemeMode.entries.forEach { mode ->
+        androidx.compose.foundation.lazy.LazyRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            items(AppThemeMode.entries.size) { index ->
+                val mode = AppThemeMode.entries[index]
                 FilterChip(
                     selected = selected == mode,
                     onClick = { onSelect(mode) },
-                    label = { Text(mode.labelFa) },
+                    label = {
+                        Text(
+                            text = mode.labelFa,
+                            maxLines = 1,
+                            softWrap = false,
+                        )
+                    },
                     leadingIcon = {
                         Icon(
                             imageVector = mode.icon(),
