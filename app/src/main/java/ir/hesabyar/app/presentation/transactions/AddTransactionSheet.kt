@@ -1,5 +1,7 @@
 package ir.hesabyar.app.presentation.transactions
 
+import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
+
 import ir.hesabyar.app.presentation.theme.appTextFieldColors
 import ir.hesabyar.app.presentation.components.maskedCardOrAccount
 import androidx.compose.foundation.BorderStroke
@@ -275,7 +277,7 @@ fun AddTransactionSheet(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 IconTile(
-                    icon = Icons.Outlined.ReceiptLong,
+                    icon = Icons.AutoMirrored.Outlined.ReceiptLong,
                     accent = AppAccents.Teal,
                     size = 40.dp,
                 )

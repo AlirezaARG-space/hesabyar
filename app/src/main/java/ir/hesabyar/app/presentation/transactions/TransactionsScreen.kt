@@ -1,5 +1,7 @@
 package ir.hesabyar.app.presentation.transactions
 
+import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
+
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Search
 
@@ -88,7 +90,7 @@ fun TransactionsScreen(
         topBar = {
             AppTopBar(
                 title = "تراکنش‌ها",
-                icon = Icons.Outlined.ReceiptLong,
+                icon = Icons.AutoMirrored.Outlined.ReceiptLong,
                 iconAccent = AppAccents.Violet,
             )
         },
@@ -348,7 +350,7 @@ fun TransactionsScreen(
             if (state.sections.isEmpty() && !state.isLoading) {
                 item {
                     EmptyState(
-                        icon = Icons.Outlined.ReceiptLong,
+                        icon = Icons.AutoMirrored.Outlined.ReceiptLong,
                         title = "تراکنشی پیدا نشد",
                         subtitle = "با دکمه + اولین درآمد یا هزینه خود را ثبت کنید.",
                     )

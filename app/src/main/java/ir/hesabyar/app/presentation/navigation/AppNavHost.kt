@@ -1,5 +1,8 @@
 package ir.hesabyar.app.presentation.navigation
 
+import androidx.compose.material.icons.automirrored.filled.ReceiptLong
+import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
+
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.only
@@ -84,7 +87,7 @@ private data class BottomNavItem(
 
 private val bottomNavItems = listOf(
     BottomNavItem(AppDestination.Dashboard, "داشبورد", Icons.Outlined.Home, Icons.Filled.Home),
-    BottomNavItem(AppDestination.Transactions, "تراکنش‌ها", Icons.Outlined.ReceiptLong, Icons.Filled.ReceiptLong),
+    BottomNavItem(AppDestination.Transactions, "تراکنش‌ها", Icons.AutoMirrored.Outlined.ReceiptLong, Icons.AutoMirrored.Filled.ReceiptLong),
     BottomNavItem(AppDestination.Accounts, "حساب‌ها", Icons.Outlined.CreditCard, Icons.Filled.CreditCard),
     BottomNavItem(
         AppDestination.Finance,

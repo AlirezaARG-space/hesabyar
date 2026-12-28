@@ -567,7 +567,10 @@ private fun WalletEditorDialog(
                             ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded)
                         },
                         modifier = Modifier
-                            .menuAnchor()
+                            .menuAnchor(
+                                type = androidx.compose.material3.MenuAnchorType.PrimaryNotEditable,
+                                enabled = true,
+                            )
                             .fillMaxWidth(),
                     )
                     ExposedDropdownMenu(

@@ -1,5 +1,7 @@
 package ir.hesabyar.app.presentation.dashboard
 
+import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.Canvas
@@ -233,7 +235,7 @@ fun DashboardScreen(
             item {
                 SectionHeader(
                     title = "تراکنش‌های اخیر",
-                    icon = Icons.Outlined.ReceiptLong,
+                    icon = Icons.AutoMirrored.Outlined.ReceiptLong,
                     iconAccent = AppAccents.Violet,
                     actionText = "مشاهده همه",
                     onAction = onNavigateToTransactions,
@@ -243,7 +245,7 @@ fun DashboardScreen(
             if (state.recentTransactions.isEmpty()) {
                 item {
                     EmptyState(
-                        icon = Icons.Outlined.ReceiptLong,
+                        icon = Icons.AutoMirrored.Outlined.ReceiptLong,
                         title = "هنوز تراکنشی ثبت نشده",
                         subtitle = "با دکمه «ثبت تراکنش» اولین درآمد یا هزینه خود را ثبت کنید.",
                         actionText = "ثبت تراکنش",
