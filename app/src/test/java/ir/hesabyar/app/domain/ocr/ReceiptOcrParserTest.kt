@@ -75,4 +75,32 @@ class ReceiptOcrParserTest {
         assertEquals(JalaliDate(1405, 10, 5), result.date)
         assertEquals("001241505456", result.trackingCode)
     }
+
+    @Test
+    fun `parses Persian month-name date and time from BluBank dark receipt`() {
+        val raw = """
+            زمان ۱۵:۰۱ پنجشنبه، ۳ دی ۱۴۰۵
+            انتقال دهنده محسن صمدی نژاد
+            روش انتقال کارت به کارت
+        """.trimIndent()
+
+        val result = ReceiptOcrParser.parse(raw)
+
+        assertEquals(JalaliDate(1405, 10, 3), result.date)
+        assertEquals("15:01", result.time)
+    }
+
+    @Test
+    fun `parses Persian written-words amount when digits are unreadable`() {
+        val raw = """
+            مبلغ ۰ یبال
+            مبلغ به حروف یکصد و پنجاه و دو هزار تومان
+            تاریخ انتقال ۱۴۰۵/۱۰/۰۵
+        """.trimIndent()
+
+        val result = ReceiptOcrParser.parse(raw)
+
+        assertEquals(1_520_000L, result.amountRials)
+        assertEquals(JalaliDate(1405, 10, 5), result.date)
+    }
 }

@@ -86,8 +86,49 @@ object ReceiptOcrParser {
             val unit = match.groupValues[2]
             toRials(raw, unit)
         }.filter { it >= MIN_RECEIPT_RIALS }.toList()
+        currencyMatches.maxOrNull()?.let { return it }
 
-        return currencyMatches.maxOrNull()
+        // 3. Fall back to Persian written-words amounts (e.g. «یکصد و پنجاه و دو هزار تومان»).
+        for (line in lines) {
+            extractPersianWordAmountRials(line)?.let { return it }
+        }
+        return null
+    }
+
+    private fun extractPersianWordAmountRials(line: String): Long? {
+        val isToman = line.contains("تومان") || line.contains("تومن")
+        val isRial = line.contains("ریال")
+        if (!isToman && !isRial) return null
+        val words = line
+            .replace("تومان", " ")
+            .replace("تومن", " ")
+            .replace("ریال", " ")
+            .replace("مبلغ به حروف", " ")
+            .replace("به حروف", " ")
+            .replace("مبلغ", " ")
+            .split(Regex("""\s+"""))
+            .filter { it.isNotBlank() && it != "و" }
+
+        var total = 0L
+        var current = 0L
+        var matchedAny = false
+        for (word in words) {
+            val valNum = PERSIAN_NUMBER_WORDS[word]
+            if (valNum != null) {
+                current += valNum
+                matchedAny = true
+            } else {
+                val mult = PERSIAN_MULTIPLIERS[word]
+                if (mult != null && matchedAny) {
+                    total += (if (current == 0L) 1L else current) * mult
+                    current = 0L
+                }
+            }
+        }
+        total += current
+        if (!matchedAny || total <= 0L) return null
+        val rials = if (isToman) safeMul10(total) else total
+        return rials?.takeIf { it >= MIN_RECEIPT_RIALS }
     }
 
     private fun extractLineAmountRials(line: String): Long? {
@@ -118,6 +159,16 @@ object ReceiptOcrParser {
             val month = match.groupValues[2].toIntOrNull() ?: return@let
             val day = match.groupValues[3].toIntOrNull() ?: return@let
             if (month in 1..12 && day in 1..JalaliCalendar.daysInMonth(year, month)) {
+                return JalaliDate(year, month, day)
+            }
+        }
+        // Persian month-name dates common in BluBank & digital transfer receipts (e.g. `۳ دی ۱۴۰۵`).
+        JALALI_MONTH_NAME_DATE.find(text)?.let { match ->
+            val day = match.groupValues[1].toIntOrNull() ?: return@let
+            val monthName = match.groupValues[2]
+            val month = PERSIAN_MONTHS[monthName] ?: return@let
+            val year = match.groupValues[3].toIntOrNull() ?: return@let
+            if (day in 1..JalaliCalendar.daysInMonth(year, month)) {
                 return JalaliDate(year, month, day)
             }
         }
@@ -209,4 +260,29 @@ object ReceiptOcrParser {
         RegexOption.IGNORE_CASE,
     )
     private val POS_WORD = Regex("""\bpos\b""")
+    private val JALALI_MONTH_NAME_DATE = Regex(
+        """(?<!\d)(\d{1,2})\s*(فروردین|اردیبهشت|خرداد|تیر|مرداد|شهریور|مهر|آبان|آذر|دی|بهمن|اسفند)\s*(14\d{2})(?!\d)""",
+    )
+    private val PERSIAN_MONTHS = mapOf(
+        "فروردین" to 1, "اردیبهشت" to 2, "خرداد" to 3,
+        "تیر" to 4, "مرداد" to 5, "شهریور" to 6,
+        "مهر" to 7, "آبان" to 8, "آذر" to 9,
+        "دی" to 10, "بهمن" to 11, "اسفند" to 12,
+    )
+    private val PERSIAN_NUMBER_WORDS = mapOf(
+        "یک" to 1L, "دو" to 2L, "سه" to 3L, "چهار" to 4L, "پنج" to 5L,
+        "شش" to 6L, "شیش" to 6L, "هفت" to 7L, "هشت" to 8L, "نه" to 9L,
+        "ده" to 10L, "یازده" to 11L, "دوازده" to 12L, "سیزده" to 13L, "چهارده" to 14L,
+        "پانزده" to 15L, "شانزده" to 16L, "هفده" to 17L, "هجده" to 18L, "نوزده" to 19L,
+        "بیست" to 20L, "سی" to 30L, "چهل" to 40L, "پنجاه" to 50L,
+        "شصت" to 60L, "هفتاد" to 70L, "هشتاد" to 80L, "نود" to 90L,
+        "صد" to 100L, "یکصد" to 100L, "دویست" to 200L, "سیصد" to 300L,
+        "چهارصد" to 400L, "پانصد" to 500L, "ششصد" to 600L, "هفتصد" to 700L,
+        "هشتصد" to 800L, "نهصد" to 900L,
+    )
+    private val PERSIAN_MULTIPLIERS = mapOf(
+        "هزار" to 1_000L,
+        "میلیون" to 1_000_000L,
+        "میلیارد" to 1_000_000_000L,
+    )
 }

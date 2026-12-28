@@ -40,6 +40,8 @@ object ReceiptOcrEngine {
     private const val LANG_AMOUNT = "fas"
     private const val PADDING_PX = 24
     private const val MAX_IMAGE_SIDE = 1800
+    private const val MIN_TARGET_WIDTH = 900
+    private const val DARK_MODE_LUMINANCE_THRESHOLD = 115
     private const val SPARSE_THRESHOLD_CHARS = 25
     private val MODEL_FILES = listOf("fas.traineddata", "eng.traineddata")
     private val mutex = Mutex()
@@ -57,9 +59,29 @@ object ReceiptOcrEngine {
                     ) ?: error("تصویر رسید خوانده نشد.")
 
                     AppLogStore.info(TAG, "Start ${source.width}x${source.height} uri=$imageUri")
-                    val gray = toGrayscale(source)
+                    val rawGray = toGrayscale(source)
+                    val meanLum = estimateMeanLuminance(rawGray)
+                    val isDarkMode = meanLum < DARK_MODE_LUMINANCE_THRESHOLD
+                    val oriented = if (isDarkMode) {
+                        AppLogStore.info(TAG, "Dark mode detected (lum=$meanLum), inverting")
+                        invertBitmap(rawGray)
+                    } else {
+                        rawGray
+                    }
+                    val gray = if (oriented.width < MIN_TARGET_WIDTH) {
+                        val s = Bitmap.createScaledBitmap(
+                            oriented,
+                            oriented.width * 2,
+                            oriented.height * 2,
+                            true,
+                        )
+                        if (s !== oriented && oriented !== rawGray) oriented.recycle()
+                        s
+                    } else {
+                        oriented
+                    }
                     val padded = addWhiteBorder(gray, PADDING_PX)
-                    val darkBar = extractInvertedDarkBar(gray)
+                    val darkBar = if (!isDarkMode) extractInvertedDarkBar(gray) else null
                     var boosted: Bitmap? = null
 
                     val tess = TessBaseAPI()
@@ -101,7 +123,7 @@ object ReceiptOcrEngine {
                         val elapsedMs = SystemClock.elapsedRealtime() - startedAt
                         AppLogStore.info(
                             TAG,
-                            "Done in ${elapsedMs}ms | chars=${parsed.rawText.length} | " +
+                            "Done in ${elapsedMs}ms | dark=$isDarkMode | chars=${parsed.rawText.length} | " +
                                 "amount=${parsed.amountRials} | date=${parsed.date} | " +
                                 "track=${parsed.trackingCode}",
                         )
@@ -111,7 +133,9 @@ object ReceiptOcrEngine {
                         boosted?.recycle()
                         darkBar?.recycle()
                         if (padded !== gray) padded.recycle()
-                        if (gray !== source) gray.recycle()
+                        if (gray !== oriented && gray !== rawGray) gray.recycle()
+                        if (oriented !== rawGray) oriented.recycle()
+                        if (rawGray !== source) rawGray.recycle()
                         source.recycle()
                     }
                 }
@@ -164,6 +188,45 @@ object ReceiptOcrEngine {
         )
         val paint = Paint().apply {
             colorFilter = ColorMatrixColorFilter(matrix)
+            isFilterBitmap = true
+        }
+        canvas.drawBitmap(gray, 0f, 0f, paint)
+        return out
+    }
+
+    /** Samples a grid across [gray] to detect dark-mode screenshots without scanning every pixel. */
+    private fun estimateMeanLuminance(gray: Bitmap): Int {
+        val stepX = (gray.width / 24).coerceAtLeast(1)
+        val stepY = (gray.height / 24).coerceAtLeast(1)
+        var sum = 0L
+        var count = 0
+        var y = 0
+        while (y < gray.height) {
+            var x = 0
+            while (x < gray.width) {
+                sum += Color.red(gray.getPixel(x, y))
+                count++
+                x += stepX
+            }
+            y += stepY
+        }
+        return if (count > 0) (sum / count).toInt() else 255
+    }
+
+    /** Inverts white-on-dark screenshots to black-on-white for Tesseract LSTM accuracy. */
+    private fun invertBitmap(gray: Bitmap): Bitmap {
+        val out = Bitmap.createBitmap(gray.width, gray.height, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(out)
+        val invertMatrix = ColorMatrix(
+            floatArrayOf(
+                -1f, 0f, 0f, 0f, 255f,
+                0f, -1f, 0f, 0f, 255f,
+                0f, 0f, -1f, 0f, 255f,
+                0f, 0f, 0f, 1f, 0f,
+            ),
+        )
+        val paint = Paint().apply {
+            colorFilter = ColorMatrixColorFilter(invertMatrix)
             isFilterBitmap = true
         }
         canvas.drawBitmap(gray, 0f, 0f, paint)
