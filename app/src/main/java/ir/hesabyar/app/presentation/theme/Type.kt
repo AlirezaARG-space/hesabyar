@@ -29,20 +29,22 @@ private fun vazir(
     letterSpacing = letterSpacing.sp,
 )
 
-val AppTypography = Typography(
-    displayLarge = vazir(FontWeight.Bold, 52, 60),
-    displayMedium = vazir(FontWeight.Bold, 42, 50),
-    displaySmall = vazir(FontWeight.Bold, 34, 42),
-    headlineLarge = vazir(FontWeight.SemiBold, 30, 38),
-    headlineMedium = vazir(FontWeight.SemiBold, 26, 34),
-    headlineSmall = vazir(FontWeight.SemiBold, 23, 30),
-    titleLarge = vazir(FontWeight.SemiBold, 20, 28),
-    titleMedium = vazir(FontWeight.Medium, 16, 24),
-    titleSmall = vazir(FontWeight.Medium, 14, 21),
-    bodyLarge = vazir(FontWeight.Normal, 16, 26),
-    bodyMedium = vazir(FontWeight.Normal, 14, 24),
-    bodySmall = vazir(FontWeight.Normal, 12, 19),
-    labelLarge = vazir(FontWeight.Medium, 14, 20),
-    labelMedium = vazir(FontWeight.Medium, 12, 16),
-    labelSmall = vazir(FontWeight.Medium, 11, 16),
+fun buildAppTypography(scale: Float = 1f): Typography = Typography(
+    displayLarge = vazir(FontWeight.Bold, (52 * scale).toInt(), (60 * scale).toInt()),
+    displayMedium = vazir(FontWeight.Bold, (42 * scale).toInt(), (50 * scale).toInt()),
+    displaySmall = vazir(FontWeight.Bold, (34 * scale).toInt(), (42 * scale).toInt()),
+    headlineLarge = vazir(FontWeight.SemiBold, (30 * scale).toInt(), (38 * scale).toInt()),
+    headlineMedium = vazir(FontWeight.SemiBold, (26 * scale).toInt(), (34 * scale).toInt()),
+    headlineSmall = vazir(FontWeight.SemiBold, (23 * scale).toInt(), (30 * scale).toInt()),
+    titleLarge = vazir(FontWeight.SemiBold, (20 * scale).toInt(), (28 * scale).toInt()),
+    titleMedium = vazir(FontWeight.Medium, (16 * scale).toInt(), (24 * scale).toInt()),
+    titleSmall = vazir(FontWeight.Medium, (14 * scale).toInt(), (21 * scale).toInt()),
+    bodyLarge = vazir(FontWeight.Normal, (16 * scale).toInt(), (26 * scale).toInt()),
+    bodyMedium = vazir(FontWeight.Normal, (14 * scale).toInt(), (24 * scale).toInt()),
+    bodySmall = vazir(FontWeight.Normal, (12 * scale).toInt(), (19 * scale).toInt()),
+    labelLarge = vazir(FontWeight.Medium, (14 * scale).toInt(), (20 * scale).toInt()),
+    labelMedium = vazir(FontWeight.Medium, (12 * scale).toInt(), (16 * scale).toInt()),
+    labelSmall = vazir(FontWeight.Medium, (11 * scale).toInt(), (16 * scale).toInt()),
 )
+
+val AppTypography = buildAppTypography(1f)

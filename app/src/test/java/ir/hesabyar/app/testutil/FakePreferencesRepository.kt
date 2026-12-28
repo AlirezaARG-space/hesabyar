@@ -94,6 +94,15 @@ class FakePreferencesRepository(
     private val _debugLogsEnabled = MutableStateFlow(false)
     override val debugLogsEnabled: StateFlow<Boolean> = _debugLogsEnabled.asStateFlow()
 
+    private val _themePalette = MutableStateFlow(ir.hesabyar.app.util.AppThemePalette.TEAL)
+    override val themePalette: StateFlow<ir.hesabyar.app.util.AppThemePalette> = _themePalette.asStateFlow()
+
+    private val _iconStyle = MutableStateFlow(ir.hesabyar.app.util.AppIconStyle.ROUNDED)
+    override val iconStyle: StateFlow<ir.hesabyar.app.util.AppIconStyle> = _iconStyle.asStateFlow()
+
+    private val _fontScale = MutableStateFlow(ir.hesabyar.app.util.AppFontScale.NORMAL)
+    override val fontScale: StateFlow<ir.hesabyar.app.util.AppFontScale> = _fontScale.asStateFlow()
+
     override fun setTransactionAlertsEnabled(enabled: Boolean) {
         _transactionAlertsEnabled.value = enabled
     }
@@ -108,6 +117,18 @@ class FakePreferencesRepository(
 
     override fun setDebugLogsEnabled(enabled: Boolean) {
         _debugLogsEnabled.value = enabled
+    }
+
+    override fun setThemePalette(palette: ir.hesabyar.app.util.AppThemePalette) {
+        _themePalette.value = palette
+    }
+
+    override fun setIconStyle(style: ir.hesabyar.app.util.AppIconStyle) {
+        _iconStyle.value = style
+    }
+
+    override fun setFontScale(scale: ir.hesabyar.app.util.AppFontScale) {
+        _fontScale.value = scale
     }
 
     override fun setIncomeProfile(type: IncomeType?, monthlyIncomeRials: Long) {

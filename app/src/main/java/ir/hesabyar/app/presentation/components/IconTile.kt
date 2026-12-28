@@ -35,10 +35,11 @@ fun IconTile(
     val tone = accentTone(accent)
     val container = containerColor ?: tone.container
     val content = contentColor ?: tone.content
+    val iconStyle = ir.hesabyar.app.presentation.theme.LocalIconStyle.current
     Box(
         modifier = modifier
             .size(size)
-            .clip(RoundedCornerShape(size * 0.32f))
+            .clip(RoundedCornerShape(size * iconStyle.cornerFraction))
             .background(
                 Brush.linearGradient(
                     listOf(container, container.mix(content, 0.08f)),

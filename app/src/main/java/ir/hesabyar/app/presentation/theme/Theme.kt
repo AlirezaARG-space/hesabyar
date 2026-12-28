@@ -56,16 +56,61 @@ fun accentTone(accent: Color): AccentTone {
     )
 }
 
+val LocalIconStyle = androidx.compose.runtime.staticCompositionLocalOf {
+    ir.hesabyar.app.util.AppIconStyle.ROUNDED
+}
+
+private fun applyPalette(
+    base: androidx.compose.material3.ColorScheme,
+    palette: ir.hesabyar.app.util.AppThemePalette,
+    darkTheme: Boolean,
+): androidx.compose.material3.ColorScheme {
+    if (palette == ir.hesabyar.app.util.AppThemePalette.TEAL) return base
+    val accent = Color(palette.previewHex)
+    return if (darkTheme) {
+        val primary = accent.mix(Color.White, 0.42f)
+        val container = accent.mix(Color.Black, 0.45f)
+        base.copy(
+            primary = primary,
+            onPrimary = accent.mix(Color.Black, 0.72f),
+            primaryContainer = container,
+            onPrimaryContainer = accent.mix(Color.White, 0.75f),
+            secondary = accent.mix(Color.White, 0.55f).copy(alpha = 0.9f),
+            secondaryContainer = accent.mix(Color.Black, 0.58f),
+            inversePrimary = accent,
+        )
+    } else {
+        val primary = accent.mix(Color.Black, 0.12f)
+        val container = accent.mix(Color.White, 0.80f)
+        base.copy(
+            primary = primary,
+            onPrimary = Color.White,
+            primaryContainer = container,
+            onPrimaryContainer = accent.mix(Color.Black, 0.65f),
+            secondary = accent.mix(Color.Black, 0.25f),
+            secondaryContainer = accent.mix(Color.White, 0.86f),
+            inversePrimary = accent.mix(Color.White, 0.42f),
+        )
+    }
+}
+
 @Composable
 fun HesabYarTheme(
     darkTheme: Boolean = androidx.compose.foundation.isSystemInDarkTheme(),
+    palette: ir.hesabyar.app.util.AppThemePalette = ir.hesabyar.app.util.AppThemePalette.TEAL,
+    iconStyle: ir.hesabyar.app.util.AppIconStyle = ir.hesabyar.app.util.AppIconStyle.ROUNDED,
+    fontScale: ir.hesabyar.app.util.AppFontScale = ir.hesabyar.app.util.AppFontScale.NORMAL,
     content: @Composable () -> Unit,
 ) {
-    val colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme
-    MaterialTheme(
-        colorScheme = colorScheme,
-        typography = AppTypography,
-        shapes = AppShapes,
-        content = content,
-    )
+    val baseScheme = if (darkTheme) DarkColorScheme else LightColorScheme
+    val colorScheme = applyPalette(baseScheme, palette, darkTheme)
+    val typography = buildAppTypography(fontScale.factor)
+    androidx.compose.runtime.CompositionLocalProvider(LocalIconStyle provides iconStyle) {
+        MaterialTheme(
+            colorScheme = colorScheme,
+            typography = typography,
+            shapes = AppShapes,
+            content = content,
+        )
+    }
 }

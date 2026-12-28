@@ -26,6 +26,9 @@ class RootViewModel @Inject constructor(
     val amountUnit: StateFlow<AmountUnit> = preferencesRepository.amountUnit
     val privacyMode: StateFlow<Boolean> = preferencesRepository.privacyMode
     val themeMode: StateFlow<AppThemeMode> = preferencesRepository.themeMode
+    val themePalette: StateFlow<ir.hesabyar.app.util.AppThemePalette> = preferencesRepository.themePalette
+    val iconStyle: StateFlow<ir.hesabyar.app.util.AppIconStyle> = preferencesRepository.iconStyle
+    val fontScale: StateFlow<ir.hesabyar.app.util.AppFontScale> = preferencesRepository.fontScale
     val appLockEnabled: StateFlow<Boolean> = preferencesRepository.appLockEnabled
     val userName: StateFlow<String> = preferencesRepository.userName
     val onboardingCompleted: StateFlow<Boolean> = preferencesRepository.onboardingCompleted

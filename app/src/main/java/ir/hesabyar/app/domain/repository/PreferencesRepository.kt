@@ -87,6 +87,15 @@ interface PreferencesRepository {
     /** Shows a floating in-app log viewer button for troubleshooting. Default off. */
     val debugLogsEnabled: StateFlow<Boolean>
 
+    /** Curated brand color palette. Default: TEAL. */
+    val themePalette: StateFlow<ir.hesabyar.app.util.AppThemePalette>
+
+    /** Curated icon tile shape style. Default: ROUNDED. */
+    val iconStyle: StateFlow<ir.hesabyar.app.util.AppIconStyle>
+
+    /** Curated typography scale. Default: NORMAL. */
+    val fontScale: StateFlow<ir.hesabyar.app.util.AppFontScale>
+
     fun setTransactionAlertsEnabled(enabled: Boolean)
 
     fun setBudgetNotificationsEnabled(enabled: Boolean)
@@ -94,6 +103,12 @@ interface PreferencesRepository {
     fun setDebtNotificationsEnabled(enabled: Boolean)
 
     fun setDebugLogsEnabled(enabled: Boolean)
+
+    fun setThemePalette(palette: ir.hesabyar.app.util.AppThemePalette)
+
+    fun setIconStyle(style: ir.hesabyar.app.util.AppIconStyle)
+
+    fun setFontScale(scale: ir.hesabyar.app.util.AppFontScale)
 
     fun setIncomeProfile(type: IncomeType?, monthlyIncomeRials: Long)
 

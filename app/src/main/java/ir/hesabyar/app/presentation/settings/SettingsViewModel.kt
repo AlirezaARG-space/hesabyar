@@ -91,6 +91,9 @@ class SettingsViewModel @Inject constructor(
     val privacyMode: StateFlow<Boolean> = preferencesRepository.privacyMode
 
     val themeMode = preferencesRepository.themeMode
+    val themePalette = preferencesRepository.themePalette
+    val iconStyle = preferencesRepository.iconStyle
+    val fontScale = preferencesRepository.fontScale
 
     val incomeType: StateFlow<IncomeType?> = preferencesRepository.incomeType
 
@@ -199,6 +202,18 @@ class SettingsViewModel @Inject constructor(
 
     fun setThemeMode(mode: AppThemeMode) {
         preferencesRepository.setThemeMode(mode)
+    }
+
+    fun setThemePalette(palette: ir.hesabyar.app.util.AppThemePalette) {
+        preferencesRepository.setThemePalette(palette)
+    }
+
+    fun setIconStyle(style: ir.hesabyar.app.util.AppIconStyle) {
+        preferencesRepository.setIconStyle(style)
+    }
+
+    fun setFontScale(scale: ir.hesabyar.app.util.AppFontScale) {
+        preferencesRepository.setFontScale(scale)
     }
 
     /** Writes a JSON snapshot of all financial tables through the SAF stream. */

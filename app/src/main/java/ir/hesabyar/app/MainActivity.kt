@@ -114,6 +114,9 @@ class MainActivity : FragmentActivity() {
             val amountUnit by rootViewModel.amountUnit.collectAsStateWithLifecycle()
             val privacyMode by rootViewModel.privacyMode.collectAsStateWithLifecycle()
             val themeMode by rootViewModel.themeMode.collectAsStateWithLifecycle()
+            val themePalette by rootViewModel.themePalette.collectAsStateWithLifecycle()
+            val iconStyle by rootViewModel.iconStyle.collectAsStateWithLifecycle()
+            val fontScale by rootViewModel.fontScale.collectAsStateWithLifecycle()
             val appLockEnabled by rootViewModel.appLockEnabled.collectAsStateWithLifecycle()
             val onboardingCompleted by rootViewModel.onboardingCompleted.collectAsStateWithLifecycle()
             val debugLogsEnabled by rootViewModel.debugLogsEnabled.collectAsStateWithLifecycle()
@@ -138,7 +141,12 @@ class MainActivity : FragmentActivity() {
                 }
             }
 
-            HesabYarTheme(darkTheme = darkTheme) {
+            HesabYarTheme(
+                darkTheme = darkTheme,
+                palette = themePalette,
+                iconStyle = iconStyle,
+                fontScale = fontScale,
+            ) {
                 // The product is Persian-only for now; force RTL regardless of device locale.
                 CompositionLocalProvider(
                     LocalLayoutDirection provides LayoutDirection.Rtl,

@@ -57,6 +57,21 @@ class PreferencesRepositoryImpl @Inject constructor(
     )
     override val themeMode: StateFlow<AppThemeMode> = _themeMode.asStateFlow()
 
+    private val _themePalette = MutableStateFlow(
+        ir.hesabyar.app.util.AppThemePalette.fromStored(preferences.getString(KEY_THEME_PALETTE, null)),
+    )
+    override val themePalette: StateFlow<ir.hesabyar.app.util.AppThemePalette> = _themePalette.asStateFlow()
+
+    private val _iconStyle = MutableStateFlow(
+        ir.hesabyar.app.util.AppIconStyle.fromStored(preferences.getString(KEY_ICON_STYLE, null)),
+    )
+    override val iconStyle: StateFlow<ir.hesabyar.app.util.AppIconStyle> = _iconStyle.asStateFlow()
+
+    private val _fontScale = MutableStateFlow(
+        ir.hesabyar.app.util.AppFontScale.fromStored(preferences.getString(KEY_FONT_SCALE, null)),
+    )
+    override val fontScale: StateFlow<ir.hesabyar.app.util.AppFontScale> = _fontScale.asStateFlow()
+
     private val _userName = MutableStateFlow(preferences.getString(KEY_USER_NAME, null).orEmpty())
     override val userName: StateFlow<String> = _userName.asStateFlow()
 
@@ -356,6 +371,21 @@ class PreferencesRepositoryImpl @Inject constructor(
         return runCatching { AmountUnit.valueOf(stored) }.getOrDefault(AmountUnit.TOMAN)
     }
 
+    override fun setThemePalette(palette: ir.hesabyar.app.util.AppThemePalette) {
+        _themePalette.value = palette
+        preferences.edit().putString(KEY_THEME_PALETTE, palette.name).apply()
+    }
+
+    override fun setIconStyle(style: ir.hesabyar.app.util.AppIconStyle) {
+        _iconStyle.value = style
+        preferences.edit().putString(KEY_ICON_STYLE, style.name).apply()
+    }
+
+    override fun setFontScale(scale: ir.hesabyar.app.util.AppFontScale) {
+        _fontScale.value = scale
+        preferences.edit().putString(KEY_FONT_SCALE, scale.name).apply()
+    }
+
     private companion object {
         const val KEY_AMOUNT_UNIT = "amount_unit"
         const val KEY_DETECTED_SENDERS = "detected_sms_senders"
@@ -365,6 +395,9 @@ class PreferencesRepositoryImpl @Inject constructor(
         const val KEY_BIOMETRIC_UNLOCK = "app_lock_biometric"
         const val KEY_PRIVACY_MODE = "privacy_mode"
         const val KEY_THEME_MODE = "theme_mode"
+        const val KEY_THEME_PALETTE = "theme_palette"
+        const val KEY_ICON_STYLE = "icon_style"
+        const val KEY_FONT_SCALE = "font_scale"
         const val KEY_USER_NAME = "user_name"
         const val KEY_ONBOARDING_COMPLETED = "onboarding_completed"
         const val KEY_BUDGET_REMINDER_MONTH = "budget_reminder_notified_month"

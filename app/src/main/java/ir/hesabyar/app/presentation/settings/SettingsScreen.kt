@@ -146,6 +146,9 @@ fun SettingsScreen(
     val patternUnlockEnabled by viewModel.patternUnlockEnabled.collectAsStateWithLifecycle()
     val privacyMode by viewModel.privacyMode.collectAsStateWithLifecycle()
     val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
+    val themePalette by viewModel.themePalette.collectAsStateWithLifecycle()
+    val iconStyle by viewModel.iconStyle.collectAsStateWithLifecycle()
+    val fontScale by viewModel.fontScale.collectAsStateWithLifecycle()
     val incomeType by viewModel.incomeType.collectAsStateWithLifecycle()
     val monthlyIncomeRials by viewModel.monthlyIncomeRials.collectAsStateWithLifecycle()
     val transactionAlertsEnabled by viewModel.transactionAlertsEnabled.collectAsStateWithLifecycle()
@@ -505,6 +508,27 @@ fun SettingsScreen(
                                 selected = themeMode,
                                 onSelect = viewModel::setThemeMode,
                                 embedded = true,
+                            )
+                            Spacer(Modifier.height(12.dp))
+                            HorizontalDivider(color = dividerColor)
+                            Spacer(Modifier.height(10.dp))
+                            ThemePaletteSelector(
+                                selected = themePalette,
+                                onSelect = viewModel::setThemePalette,
+                            )
+                            Spacer(Modifier.height(12.dp))
+                            HorizontalDivider(color = dividerColor)
+                            Spacer(Modifier.height(10.dp))
+                            IconStyleSelector(
+                                selected = iconStyle,
+                                onSelect = viewModel::setIconStyle,
+                            )
+                            Spacer(Modifier.height(12.dp))
+                            HorizontalDivider(color = dividerColor)
+                            Spacer(Modifier.height(10.dp))
+                            FontScaleSelector(
+                                selected = fontScale,
+                                onSelect = viewModel::setFontScale,
                             )
                             Spacer(Modifier.height(12.dp))
                             HorizontalDivider(color = dividerColor)
@@ -2059,3 +2083,168 @@ private fun Context.openAppSettings() {
     ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     startActivity(intent)
 }
+
+@Composable
+private fun ThemePaletteSelector(
+    selected: ir.hesabyar.app.util.AppThemePalette,
+    onSelect: (ir.hesabyar.app.util.AppThemePalette) -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(
+            text = "تم رنگی برنامه",
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.SemiBold,
+        )
+        androidx.compose.foundation.lazy.LazyRow(
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            items(ir.hesabyar.app.util.AppThemePalette.entries.size) { index ->
+                val palette = ir.hesabyar.app.util.AppThemePalette.entries[index]
+                val isSelected = palette == selected
+                val swatchColor = androidx.compose.ui.graphics.Color(palette.previewHex)
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = if (isSelected) {
+                        swatchColor.copy(alpha = 0.14f)
+                    } else {
+                        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
+                    },
+                    border = if (isSelected) {
+                        BorderStroke(1.5.dp, swatchColor)
+                    } else {
+                        BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f))
+                    },
+                    modifier = Modifier.clickable { onSelect(palette) },
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(16.dp)
+                                .clip(androidx.compose.foundation.shape.CircleShape)
+                                .background(swatchColor),
+                        )
+                        Text(
+                            text = palette.labelFa,
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun IconStyleSelector(
+    selected: ir.hesabyar.app.util.AppIconStyle,
+    onSelect: (ir.hesabyar.app.util.AppIconStyle) -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(
+            text = "سبک آیکون‌ها",
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.SemiBold,
+        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            ir.hesabyar.app.util.AppIconStyle.entries.forEach { style ->
+                val isSelected = style == selected
+                Surface(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clickable { onSelect(style) },
+                    shape = RoundedCornerShape(12.dp),
+                    color = if (isSelected) {
+                        MaterialTheme.colorScheme.primaryContainer
+                    } else {
+                        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
+                    },
+                    border = if (isSelected) {
+                        BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary)
+                    } else {
+                        BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f))
+                    },
+                ) {
+                    Column(
+                        modifier = Modifier.padding(vertical = 10.dp, horizontal = 6.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(24.dp)
+                                .clip(RoundedCornerShape(24.dp * style.cornerFraction))
+                                .background(MaterialTheme.colorScheme.primary.copy(alpha = if (isSelected) 1f else 0.45f)),
+                        )
+                        Text(
+                            text = style.labelFa,
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                            maxLines = 1,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun FontScaleSelector(
+    selected: ir.hesabyar.app.util.AppFontScale,
+    onSelect: (ir.hesabyar.app.util.AppFontScale) -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(
+            text = "اندازه فونت",
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.SemiBold,
+        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            ir.hesabyar.app.util.AppFontScale.entries.forEach { scale ->
+                val isSelected = scale == selected
+                Surface(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clickable { onSelect(scale) },
+                    shape = RoundedCornerShape(12.dp),
+                    color = if (isSelected) {
+                        MaterialTheme.colorScheme.primaryContainer
+                    } else {
+                        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
+                    },
+                    border = if (isSelected) {
+                        BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary)
+                    } else {
+                        BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f))
+                    },
+                ) {
+                    Box(
+                        modifier = Modifier.padding(vertical = 10.dp, horizontal = 6.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = scale.labelFa,
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                            maxLines = 1,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
