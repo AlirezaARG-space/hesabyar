@@ -234,12 +234,14 @@ fun ReceiptAttachmentSection(
                 androidx.compose.material3.Tab(
                     selected = selectedTab == 0,
                     onClick = { selectedTab = 0 },
-                    text = { Text("عکس / اسکن") },
+                    modifier = Modifier.height(34.dp),
+                    text = { Text("عکس / اسکن", style = MaterialTheme.typography.labelMedium) },
                 )
                 androidx.compose.material3.Tab(
                     selected = selectedTab == 1,
                     onClick = { selectedTab = 1 },
-                    text = { Text("رسید متنی") },
+                    modifier = Modifier.height(34.dp),
+                    text = { Text("رسید متنی", style = MaterialTheme.typography.labelMedium) },
                 )
             }
 

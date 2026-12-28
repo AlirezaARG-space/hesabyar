@@ -187,6 +187,10 @@ fun AddTransactionSheet(
             modifier = Modifier
                 .fillMaxSize()
                 .background(Color.Black.copy(alpha = if (isVisible) scrimAlpha else 0f))
+                .windowInsetsPadding(
+                    WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
+                )
+                .imePadding()
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
@@ -208,10 +212,6 @@ fun AddTransactionSheet(
                 Surface(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .windowInsetsPadding(
-                        WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
-                    )
-                    .imePadding()
                     .onSizeChanged { size ->
                         if (size.height > 0) {
                             sheetHeightPx = size.height.toFloat()
@@ -284,9 +284,14 @@ fun AddTransactionSheet(
                     ) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.End,
+                            horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
+                            Text(
+                                text = "افزودن تراکنش",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
+                            )
                             IconButton(
                                 onClick = { requestClose() },
                                 modifier = Modifier.size(32.dp),
