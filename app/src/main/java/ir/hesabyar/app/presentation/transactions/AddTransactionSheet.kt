@@ -183,6 +183,10 @@ fun AddTransactionSheet(
             dismissOnClickOutside = false,
         ),
     ) {
+        val dialogWindow = (androidx.compose.ui.platform.LocalView.current.parent as? androidx.compose.ui.window.DialogWindowProvider)?.window
+        androidx.compose.runtime.SideEffect {
+            dialogWindow?.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING)
+        }
         Box(
             modifier = Modifier
                 .fillMaxSize()

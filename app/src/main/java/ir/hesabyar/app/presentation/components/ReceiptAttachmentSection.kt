@@ -425,7 +425,7 @@ fun ReceiptAttachmentSection(
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(140.dp)
+                            .height(104.dp)
                             .clip(RoundedCornerShape(12.dp))
                             .verticalScroll(rememberScrollState()),
                     ) {
