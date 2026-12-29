@@ -1,6 +1,7 @@
 package ir.hesabyar.app.presentation.transactions
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
@@ -10,6 +11,10 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -104,6 +109,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlin.math.roundToInt
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.launch
 import ir.hesabyar.app.domain.model.Category
 import ir.hesabyar.app.domain.model.TransactionType
@@ -144,6 +150,9 @@ fun TransactionsScreen(
     val drawerWidthDp = 286.dp
     val drawerWidthPx = with(density) { drawerWidthDp.toPx() }
     val drawerProgress = remember { Animatable(if (showAdvancedDrawer) 1f else 0f) }
+    var isDraggingDrawer by remember { mutableStateOf(false) }
+    var dragStartedOpen by remember { mutableStateOf(showAdvancedDrawer) }
+    var tabAnchorPx by remember { mutableFloatStateOf(if (showAdvancedDrawer) drawerWidthPx else 0f) }
     var rootTopPx by remember { mutableFloatStateOf(0f) }
     var flagTopPx by remember { mutableFloatStateOf(with(density) { 126.dp.toPx() }) }
     val isListScrolled by remember {
@@ -151,49 +160,77 @@ fun TransactionsScreen(
             listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 40
         }
     }
+    val isDrawerVisible by remember {
+        derivedStateOf { drawerProgress.value > 0.001f }
+    }
+    val showTabText by remember {
+        derivedStateOf {
+            val p = drawerProgress.value
+            when {
+                isDraggingDrawer && !dragStartedOpen -> p <= 0.10f
+                isDraggingDrawer && dragStartedOpen -> p < 0.90f
+                showAdvancedDrawer -> false
+                else -> !isListScrolled
+            }
+        }
+    }
 
     val openDrawer: () -> Unit = {
         showAdvancedDrawer = true
+        isDraggingDrawer = false
         scope.launch {
             drawerProgress.animateTo(
                 targetValue = 1f,
-                animationSpec = spring(dampingRatio = 0.80f, stiffness = Spring.StiffnessMediumLow)
+                animationSpec = spring(dampingRatio = 0.86f, stiffness = 360f)
             )
+            if (!isDraggingDrawer) tabAnchorPx = drawerWidthPx
         }
     }
     val closeDrawer: () -> Unit = {
         showAdvancedDrawer = false
+        isDraggingDrawer = false
         scope.launch {
             drawerProgress.animateTo(
                 targetValue = 0f,
-                animationSpec = tween(durationMillis = 210, easing = FastOutSlowInEasing)
+                animationSpec = spring(dampingRatio = 0.92f, stiffness = 420f)
             )
+            if (!isDraggingDrawer) tabAnchorPx = 0f
         }
     }
+    val startDrawerDrag: () -> Unit = {
+        isDraggingDrawer = true
+        dragStartedOpen = showAdvancedDrawer
+    }
     val settleDrawer: (Float) -> Unit = { velocityPx ->
+        val p = drawerProgress.value
         val shouldOpen = when {
-            velocityPx > 450f -> true
-            velocityPx < -450f -> false
-            else -> drawerProgress.value >= 0.42f
+            velocityPx > 250f -> true
+            velocityPx < -250f -> false
+            dragStartedOpen -> p > 0.80f
+            else -> p >= 0.22f
         }
         showAdvancedDrawer = shouldOpen
+        isDraggingDrawer = false
         scope.launch {
             val target = if (shouldOpen) 1f else 0f
-            val normalizedVel = (velocityPx / drawerWidthPx).coerceIn(-6f, 6f)
+            val normalizedVel = (velocityPx / drawerWidthPx).coerceIn(-8f, 8f)
             drawerProgress.animateTo(
                 targetValue = target,
                 initialVelocity = normalizedVel,
-                animationSpec = if (shouldOpen) {
-                    spring(dampingRatio = 0.80f, stiffness = Spring.StiffnessMediumLow)
-                } else {
-                    tween(durationMillis = 210, easing = FastOutSlowInEasing)
-                }
+                animationSpec = spring(
+                    dampingRatio = if (shouldOpen) 0.86f else 0.92f,
+                    stiffness = if (shouldOpen) 360f else 420f
+                )
             )
+            if (!isDraggingDrawer) {
+                tabAnchorPx = if (shouldOpen) drawerWidthPx else 0f
+            }
         }
     }
     val dragDrawerBy: (Float) -> Unit = { deltaPx ->
-        scope.launch {
-            drawerProgress.snapTo((drawerProgress.value + deltaPx / drawerWidthPx).coerceIn(0f, 1f))
+        val next = (drawerProgress.value + deltaPx / drawerWidthPx).coerceIn(0f, 1f)
+        scope.launch(start = CoroutineStart.UNDISPATCHED) {
+            drawerProgress.snapTo(next)
         }
     }
 
@@ -577,7 +614,7 @@ fun TransactionsScreen(
         }
 
         // Full-screen backdrop scrim above Scaffold (dims both TopAppBar and FAB).
-        if (drawerProgress.value > 0.001f) {
+        if (isDrawerVisible) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
@@ -586,7 +623,10 @@ fun TransactionsScreen(
                     .pointerInput(drawerWidthPx) {
                         val velocityTracker = VelocityTracker()
                         detectHorizontalDragGestures(
-                            onDragStart = { velocityTracker.resetTracking() },
+                            onDragStart = {
+                                startDrawerDrag()
+                                velocityTracker.resetTracking()
+                            },
                             onDragCancel = { settleDrawer(0f) },
                             onDragEnd = { settleDrawer(velocityTracker.calculateVelocity().x) },
                             onHorizontalDrag = { change, dragAmount ->
@@ -605,7 +645,7 @@ fun TransactionsScreen(
         }
 
         // Full-height pull-out sidebar sliding smoothly from the physical LEFT edge above TopAppBar and FAB.
-        if (drawerProgress.value > 0.001f) {
+        if (isDrawerVisible) {
             Box(
                 modifier = Modifier
                     .align(AbsoluteAlignment.TopLeft)
@@ -614,7 +654,10 @@ fun TransactionsScreen(
                     .pointerInput(drawerWidthPx) {
                         val velocityTracker = VelocityTracker()
                         detectHorizontalDragGestures(
-                            onDragStart = { velocityTracker.resetTracking() },
+                            onDragStart = {
+                                startDrawerDrag()
+                                velocityTracker.resetTracking()
+                            },
                             onDragEnd = { settleDrawer(velocityTracker.calculateVelocity().x) },
                             onDragCancel = { settleDrawer(0f) },
                             onHorizontalDrag = { change, dragAmount ->
@@ -642,38 +685,44 @@ fun TransactionsScreen(
             }
         }
 
-        // Physical LEFT-edge flag handle: stationary gesture host avoids translation feedback jitter.
-        if (drawerProgress.value < 0.72f) {
-            val isCompactFlag = isListScrolled && drawerProgress.value < 0.05f
-            Box(
-                modifier = Modifier
-                    .align(AbsoluteAlignment.TopLeft)
-                    .offset { IntOffset(0, flagTopPx.roundToInt()) }
-                    .pointerInput(drawerWidthPx) {
-                        val velocityTracker = VelocityTracker()
-                        detectHorizontalDragGestures(
-                            onDragStart = { velocityTracker.resetTracking() },
-                            onDragEnd = { settleDrawer(velocityTracker.calculateVelocity().x) },
-                            onDragCancel = { settleDrawer(0f) },
-                            onHorizontalDrag = { change, dragAmount ->
-                                change.consume()
-                                velocityTracker.addPosition(change.uptimeMillis, change.position)
-                                dragDrawerBy(dragAmount)
-                            }
-                        )
-                    }
-            ) {
-                AdvancedFilterFlagTab(
-                    activeCount = state.selectedCategoryIds.size,
-                    isPureBlack = isPureBlack,
-                    compact = isCompactFlag,
-                    onOpen = openDrawer,
-                    modifier = Modifier.graphicsLayer {
-                        translationX = drawerProgress.value * drawerWidthPx
-                        alpha = (1f - drawerProgress.value * 1.38f).coerceIn(0f, 1f)
-                    }
-                )
-            }
+        // Always-mounted attached pull-tab glued to the drawer's physical RIGHT edge.
+        // Its gesture host stays stationary at tabAnchorPx throughout each drag so touch tracking
+        // never jitters or cancels mid-swipe, then repositions seamlessly when settled.
+        Box(
+            modifier = Modifier
+                .align(AbsoluteAlignment.TopLeft)
+                .offset { IntOffset(tabAnchorPx.roundToInt(), (flagTopPx - with(density) { 8.dp.toPx() }).roundToInt()) }
+                .pointerInput(drawerWidthPx) {
+                    val velocityTracker = VelocityTracker()
+                    detectHorizontalDragGestures(
+                        onDragStart = {
+                            startDrawerDrag()
+                            velocityTracker.resetTracking()
+                        },
+                        onDragEnd = { settleDrawer(velocityTracker.calculateVelocity().x) },
+                        onDragCancel = { settleDrawer(0f) },
+                        onHorizontalDrag = { change, dragAmount ->
+                            change.consume()
+                            velocityTracker.addPosition(change.uptimeMillis, change.position)
+                            dragDrawerBy(dragAmount)
+                        }
+                    )
+                }
+                .padding(vertical = 8.dp)
+        ) {
+            AdvancedFilterFlagTab(
+                activeCount = state.selectedCategoryIds.size,
+                isPureBlack = isPureBlack,
+                showLabel = showTabText,
+                chevronProgress = { drawerProgress.value },
+                onToggle = {
+                    if (showAdvancedDrawer) closeDrawer() else openDrawer()
+                },
+                modifier = Modifier.graphicsLayer {
+                    val p = drawerProgress.value
+                    translationX = (p * drawerWidthPx - tabAnchorPx) - if (p > 0.01f) 1.5.dp.toPx() else 0f
+                }
+            )
         }
     }
 
@@ -693,8 +742,9 @@ fun TransactionsScreen(
 private fun AdvancedFilterFlagTab(
     activeCount: Int,
     isPureBlack: Boolean,
-    compact: Boolean,
-    onOpen: () -> Unit,
+    showLabel: Boolean,
+    chevronProgress: () -> Float,
+    onToggle: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val primary = MaterialTheme.colorScheme.primary
@@ -720,54 +770,65 @@ private fun AdvancedFilterFlagTab(
     val pulse = rememberInfiniteTransition(label = "drawer_flag_pulse")
     val nudgePx by pulse.animateFloat(
         initialValue = 0f,
-        targetValue = 3f,
+        targetValue = 2.5f,
         animationSpec = infiniteRepeatable(
             animation = tween(durationMillis = 850, easing = FastOutSlowInEasing),
             repeatMode = RepeatMode.Reverse
         ),
         label = "drawer_flag_nudge"
     )
-    // Never mirrored in RTL: flat against the physical LEFT bezel, rounded on the RIGHT pull edge.
+    // Never mirrored in RTL: flat against the physical LEFT bezel/drawer edge, rounded on RIGHT.
     val tabShape = AbsoluteRoundedCornerShape(topRight = 16.dp, bottomRight = 16.dp)
 
     Surface(
         modifier = modifier
             .clip(tabShape)
-            .clickable(onClick = onOpen),
+            .clickable(onClick = onToggle),
         shape = tabShape,
         color = containerColor,
-        shadowElevation = if (isPureBlack) 0.dp else 5.dp,
+        shadowElevation = if (isPureBlack) 0.dp else 6.dp,
         border = when {
             hasActive -> BorderStroke(if (isPureBlack) 1.6.dp else 1.2.dp, primary)
             modalStroke != null -> modalStroke
             else -> BorderStroke(1.dp, borderColor)
         }
     ) {
-        // LTR inside the pill guarantees the grab handle and chevron stay on the physical RIGHT edge.
+        // LTR inside the pill keeps the icon, expanding label, rotating chevron, and bar ordered cleanly.
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
             Row(
                 modifier = Modifier
-                    .height(38.dp)
-                    .padding(start = if (compact) 7.dp else 9.dp, end = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(if (compact) 3.dp else 4.dp)
+                    .height(40.dp)
+                    .padding(start = 10.dp, end = 7.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
                 Icon(
                     imageVector = Icons.Outlined.Tune,
                     contentDescription = "فیلتر پیشرفته",
                     tint = if (hasActive) primary else contentColor,
-                    modifier = Modifier.size(13.dp)
+                    modifier = Modifier.size(16.dp)
                 )
-                if (!compact) {
+                AnimatedVisibility(
+                    visible = showLabel,
+                    enter = expandHorizontally(
+                        expandFrom = Alignment.Start,
+                        animationSpec = tween(durationMillis = 200, easing = FastOutSlowInEasing)
+                    ) + fadeIn(animationSpec = tween(durationMillis = 160)),
+                    exit = shrinkHorizontally(
+                        shrinkTowards = Alignment.Start,
+                        animationSpec = tween(durationMillis = 160, easing = FastOutSlowInEasing)
+                    ) + fadeOut(animationSpec = tween(durationMillis = 110))
+                ) {
                     Text(
                         text = "فیلتر پیشرفته",
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.SemiBold,
                         color = contentColor,
-                        maxLines = 1
+                        maxLines = 1,
+                        modifier = Modifier.padding(start = 6.dp, end = 2.dp)
                     )
                 }
                 if (hasActive) {
+                    Spacer(Modifier.width(4.dp))
                     Box(
                         modifier = Modifier
                             .size(18.dp)
@@ -783,14 +844,21 @@ private fun AdvancedFilterFlagTab(
                         )
                     }
                 }
+                Spacer(Modifier.width(3.dp))
                 Icon(
                     imageVector = Icons.Outlined.ChevronRight,
                     contentDescription = null,
-                    tint = if (hasActive) primary else contentColor.copy(alpha = 0.78f),
+                    tint = if (hasActive) primary else contentColor.copy(alpha = 0.85f),
                     modifier = Modifier
-                        .size(13.dp)
-                        .graphicsLayer { translationX = nudgePx }
+                        .size(14.dp)
+                        .graphicsLayer {
+                            val p = chevronProgress()
+                            rotationZ = p * 180f
+                            // Nudge right when closed, left when open.
+                            translationX = if (p < 0.5f) nudgePx else -nudgePx
+                        }
                 )
+                Spacer(Modifier.width(3.dp))
                 Box(
                     modifier = Modifier
                         .width(2.5.dp)
