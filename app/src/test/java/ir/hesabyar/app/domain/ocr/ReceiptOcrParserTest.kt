@@ -73,7 +73,7 @@ class ReceiptOcrParserTest {
 
         assertEquals(570_000L, result.amountRials)
         assertEquals(JalaliDate(1405, 10, 5), result.date)
-        assertEquals("001241505456", result.trackingCode)
+        assertEquals("001241505456/20", result.trackingCode)
     }
 
     @Test
@@ -124,5 +124,48 @@ class ReceiptOcrParserTest {
         assertEquals("10:07", result.time)
         assertEquals("826703992568", result.trackingCode)
         assertEquals("علی صمدی نژاد", result.merchantName)
+    }
+
+    @Test
+    fun `parses BluBank spaced masked card and transfer amount label`() {
+        val raw = """
+            مبلغ انتقال 1,300,000 ریال
+            سپرده: 6219 86** **** 2350
+            کد پیگیری: 826703992568.1
+        """.trimIndent()
+
+        val result = ReceiptOcrParser.parse(raw)
+
+        assertEquals(1_300_000L, result.amountRials)
+        assertEquals("621986******2350", result.cardMasked)
+        assertEquals("826703992568.1", result.trackingCode)
+    }
+
+    @Test
+    fun `prefers context-labeled time over phone status-bar clock`() {
+        val raw = """
+            03:01
+            انتقال موفق
+            زمان: 15:01 پنجشنبه، 3 دی 1405
+            مبلغ انتقال: 1,300,000 ریال
+        """.trimIndent()
+
+        val result = ReceiptOcrParser.parse(raw)
+
+        assertEquals("15:01", result.time)
+        assertEquals(JalaliDate(1405, 10, 3), result.date)
+    }
+
+    @Test
+    fun `prefers full HH MM SS timestamp over short status-bar clock`() {
+        val raw = """
+            03:01
+            1405/10/03
+            15:01:42
+        """.trimIndent()
+
+        val result = ReceiptOcrParser.parse(raw)
+
+        assertEquals("15:01:42", result.time)
     }
 }

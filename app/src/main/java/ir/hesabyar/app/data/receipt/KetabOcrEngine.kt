@@ -111,22 +111,37 @@ object KetabOcrEngine {
         return matches.maxByOrNull { it.filter { c -> c.isDigit() }.toLongOrNull() ?: 0L }
     }
 
+    /** Recognizes a single pre-detected, already-oriented (dark-on-light) text crop. */
+    fun recognizeCrop(context: Context, crop: Bitmap): String = runCatching {
+        ensureLoaded(context)
+        val s = session ?: return ""
+        val e = env ?: return ""
+        val alpha = alphabet
+        if (alpha.isEmpty()) return ""
+        runLineInference(e, s, alpha, crop, allowAutoInvert = false).first
+    }.onFailure { err ->
+        AppLogStore.error(TAG, "Ketab crop OCR failed", err)
+    }.getOrDefault("")
+
     private fun runLineInference(
         env: OrtEnvironment,
         session: OrtSession,
         alpha: List<String>,
-        crop: Bitmap
+        crop: Bitmap,
+        allowAutoInvert: Boolean = true
     ): Pair<String, String> {
         val cw = crop.width
         val ch = crop.height
         val raw = toGrayArray(crop)
 
-        // Invert if dark background
-        var sum = 0L
-        for (v in raw) sum += v
-        val mean = sum.toDouble() / max(1, raw.size)
-        if (mean < 127.0) {
-            for (i in raw.indices) raw[i] = 255 - raw[i]
+        // Invert if dark background (only for legacy un-oriented full-width bands).
+        if (allowAutoInvert) {
+            var sum = 0L
+            for (v in raw) sum += v
+            val mean = sum.toDouble() / max(1, raw.size)
+            if (mean < 127.0) {
+                for (i in raw.indices) raw[i] = 255 - raw[i]
+            }
         }
 
         // 2-98 percentile contrast stretch
@@ -314,7 +329,11 @@ object KetabOcrEngine {
             alphabet = Gson().fromJson(alphaFile.readText(), listType)
             val ortEnv = OrtEnvironment.getEnvironment()
             env = ortEnv
-            session = ortEnv.createSession(modelFile.absolutePath, OrtSession.SessionOptions())
+            val options = OrtSession.SessionOptions().apply {
+                setIntraOpNumThreads(Runtime.getRuntime().availableProcessors().coerceIn(1, 4))
+                setOptimizationLevel(OrtSession.SessionOptions.OptLevel.ALL_OPT)
+            }
+            session = ortEnv.createSession(modelFile.absolutePath, options)
             AppLogStore.info(TAG, "Loaded ketab-ocr v10.onnx (alphabet=${alphabet.size})")
         }
     }

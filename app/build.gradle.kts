@@ -123,7 +123,6 @@ dependencies {
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.material)
     implementation(libs.gson)
-    implementation(libs.tesseract4android)
     implementation(libs.mlkit.document.scanner)
     implementation(libs.onnxruntime.android)
 

@@ -198,28 +198,43 @@ object ReceiptOcrParser {
     }
 
     private fun extractTime(text: String): String? {
-        val match = TIME_PATTERN.find(text) ?: return null
+        // Prefer full HH:MM:SS timestamps (rarely appear in phone status bars).
+        TIME_FULL_PATTERN.find(text)?.let { match ->
+            val hh = match.groupValues[1].toIntOrNull()
+            val mm = match.groupValues[2].toIntOrNull()
+            val ss = match.groupValues[3].toIntOrNull()
+            if (hh != null && mm != null && ss != null && hh in 0..23 && mm in 0..59 && ss in 0..59) {
+                return "%02d:%02d:%02d".format(hh, mm, ss)
+            }
+        }
+        // Next prefer HH:MM on lines carrying date/time labels to skip phone status-bar clocks.
+        for (line in text.lines()) {
+            if (!TIME_CONTEXT_LABEL.containsMatchIn(line)) continue
+            TIME_SHORT_PATTERN.find(line)?.let { match ->
+                val hh = match.groupValues[1].toIntOrNull()
+                val mm = match.groupValues[2].toIntOrNull()
+                if (hh != null && mm != null && hh in 0..23 && mm in 0..59) {
+                    return "%02d:%02d".format(hh, mm)
+                }
+            }
+        }
+        val match = TIME_SHORT_PATTERN.find(text) ?: return null
         val hh = match.groupValues[1].toIntOrNull() ?: return null
         val mm = match.groupValues[2].toIntOrNull() ?: return null
-        val ss = match.groupValues[3].takeIf { it.isNotEmpty() }?.toIntOrNull()
         if (hh !in 0..23 || mm !in 0..59) return null
-        if (ss != null && ss !in 0..59) return null
-        return if (ss != null) {
-            "%02d:%02d:%02d".format(hh, mm, ss)
-        } else {
-            "%02d:%02d".format(hh, mm)
-        }
+        return "%02d:%02d".format(hh, mm)
     }
 
     private fun extractTrackingCode(text: String): String? {
         val match = TRACKING_CODE.find(text) ?: return null
-        return match.groupValues[1].filter { it.isDigit() }.takeIf { it.length >= 4 }
+        val raw = match.groupValues[1].trim()
+        return raw.takeIf { it.count { ch -> ch.isDigit() } >= 4 }
     }
 
     private fun extractReferenceCode(text: String, trackingCode: String?): String? {
         val match = REFERENCE_CODE.find(text) ?: return null
-        val digits = match.groupValues[1].filter { it.isDigit() }.takeIf { it.length >= 4 }
-        return digits?.takeIf { it != trackingCode }
+        val raw = match.groupValues[1].trim()
+        return raw.takeIf { it.count { ch -> ch.isDigit() } >= 4 && it != trackingCode }
     }
 
     private fun extractCardMasked(text: String): String? {
@@ -246,23 +261,27 @@ object ReceiptOcrParser {
     private const val MIN_RECEIPT_RIALS = 1_000L
 
     private val AMOUNT_LABEL = Regex(
-        """(مبلغ قابل پرداخت|قابل پرداخت|مبلغ کل|جمع کل|مبلغ تراکنش|مبلغ|وبلف|فپلغ|هبلغ|فتلغ|مبلع|ابلف|جمع|total|amount)""",
+        """(مبلغ قابل پرداخت|قابل پرداخت|مبلغ کل|جمع کل|مبلغ تراکنش|مبلغ انتقال|مبلغ|وبلف|فپلغ|هبلغ|فتلغ|مبلع|ابلف|جمع|total|amount)""",
         RegexOption.IGNORE_CASE
     )
     private val CURRENCY_AMOUNT = Regex("""(\d[\d,.\s]{0,18}\d|\d)\s*(ریال|تومان|تومن)""")
     private val BARE_NUMBER = Regex("""\d{1,3}(?:,\d{3})+|\d{4,12}""")
     private val JALALI_DATE_4 = Regex("""(14\d{2})[/\-](\d{1,2})[/\-](\d{1,2})""")
     private val JALALI_DATE_2 = Regex("""(?<!\d)(0\d|1\d)[/\-](\d{1,2})[/\-](\d{1,2})(?!\d)""")
-    private val TIME_PATTERN = Regex("""(?<!\d)([01]?\d|2[0-3]):([0-5]\d)(?::([0-5]\d))?(?!\d)""")
+    private val TIME_FULL_PATTERN = Regex("""(?<!\d)([01]?\d|2[0-3]):([0-5]\d):([0-5]\d)(?!\d)""")
+    private val TIME_SHORT_PATTERN = Regex("""(?<!\d)([01]?\d|2[0-3]):([0-5]\d)(?!\d)""")
+    private val TIME_CONTEXT_LABEL = Regex(
+        """(زمان|تاریخ|ساعت|پایانه|فروردین|اردیبهشت|خرداد|تیر|مرداد|شهریور|مهر|آبان|آذر|دی|بهمن|اسفند|14\d{2})"""
+    )
     private val TRACKING_CODE = Regex(
-        """(?:کد پیگیری|شماره پیگیری|پیگیری\s*/\s*مرجع|پیگیری|رهگیری|شماره مرجع|مرجع|rrn)\s*[:\-]?\s*(\d{4,20})""",
+        """(?:کد پیگیری|شماره پیگیری|پیگیری\s*/\s*مرجع|پیگیری|رهگیری|شماره مرجع|مرجع|rrn)\s*[:\-]?\s*(\d{4,20}(?:[/.\-]\d{1,6})?)""",
         RegexOption.IGNORE_CASE
     )
     private val REFERENCE_CODE = Regex(
-        """(?:شماره مرجع|کد مرجع|مرجع|rrn|ref)\s*[:\-]?\s*(\d{4,20})""",
+        """(?:شماره مرجع|کد مرجع|مرجع|rrn|ref)\s*[:\-]?\s*(\d{4,20}(?:[/.\-]\d{1,6})?)""",
         RegexOption.IGNORE_CASE
     )
-    private val MASKED_CARD = Regex("""\b\d{4,6}[\s\-]?[*xX#•]{2,6}[\s\-]?[*xX#•]{0,4}[\s\-]?\d{4}\b""")
+    private val MASKED_CARD = Regex("""\b\d{4}\s?\d{0,2}[\s\-]?[*xX#•]{2,6}[\s\-]?[*xX#•]{0,4}[\s\-]?\d{4}\b""")
     private val TERMINAL_ID = Regex(
         """(?:شماره پایانه|کد پایانه|پایانه|ترمینال|terminal)\s*[:\-]?\s*(\d{5,12})""",
         RegexOption.IGNORE_CASE

@@ -1,0 +1,15 @@
+Khatkhan
+Copyright 2026 Reza Roustaei
+
+This product includes a model fine-tuned from PaddleOCR's PP-OCRv5 mobile text recognition model and uses the PP-OCRv6 small text detection model
+(https://github.com/PaddlePaddle/PaddleOCR), Copyright PaddlePaddle Authors, licensed under the Apache License 2.0.
+
+Training text includes material from Persian Wikipedia (CC BY-SA 4.0); the text is used to generate training images
+and is not redistributed with the model. Fonts used for training are listed with their licences in FONTS.md.
+
+The word list and word counts shipped beside the model (lexicon.txt.gz, words.tsv.gz) are made from Persian Wikipedia
+text and are under CC BY-SA 4.0.
+
+The typefaces Vazirmatn (Copyright 2015 The Vazirmatn Project Authors, https://github.com/rastikerdar/vazirmatn) and Noto Naskh
+Arabic (Copyright 2022 The Noto Project Authors, https://github.com/notofonts/arabic) come with the model files, for the typed PDF, and are
+under the SIL Open Font License 1.1, whose text stands beside them. The letters of the logo are outlines of Vazirmatn.
