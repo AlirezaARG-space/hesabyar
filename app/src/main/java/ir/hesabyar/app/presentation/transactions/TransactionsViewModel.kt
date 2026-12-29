@@ -5,9 +5,11 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import ir.hesabyar.app.domain.analytics.AnalyticsCalculator
 import ir.hesabyar.app.domain.model.Account
+import ir.hesabyar.app.domain.model.Category
 import ir.hesabyar.app.domain.model.Transaction
 import ir.hesabyar.app.domain.model.TransactionType
 import ir.hesabyar.app.domain.repository.AccountRepository
+import ir.hesabyar.app.domain.repository.CategoryRepository
 import ir.hesabyar.app.domain.repository.PreferencesRepository
 import ir.hesabyar.app.domain.repository.TransactionRepository
 import ir.hesabyar.app.presentation.components.cardLabel
@@ -21,7 +23,6 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 
 enum class TransactionFilter(val label: String) {
@@ -60,19 +61,23 @@ data class TransactionsUiState(
     val balanceCaption: String = "موجودی کل",
     val searchQuery: String = "",
     val onlyWithReceipt: Boolean = false,
-    val onlyWithTrackingCode: Boolean = false
+    val onlyWithTrackingCode: Boolean = false,
+    val categories: List<Category> = emptyList(),
+    val selectedCategoryIds: Set<Long> = emptySet()
 )
 
 private data class ExtraFilters(
     val query: String = "",
     val onlyWithReceipt: Boolean = false,
-    val onlyWithTrackingCode: Boolean = false
+    val onlyWithTrackingCode: Boolean = false,
+    val selectedCategoryIds: Set<Long> = emptySet()
 )
 
 @HiltViewModel
 class TransactionsViewModel @Inject constructor(
     transactionRepository: TransactionRepository,
     accountRepository: AccountRepository,
+    categoryRepository: CategoryRepository,
     preferencesRepository: PreferencesRepository
 ) : ViewModel() {
 
@@ -98,13 +103,18 @@ class TransactionsViewModel @Inject constructor(
         Window(scope, month, id, extra)
     }
 
+    private val prefsWithCategories = combine(
+        preferencesRepository.amountUnit,
+        categoryRepository.observeAll().distinctUntilChanged()
+    ) { amountUnit, categories -> amountUnit to categories }
+
     val uiState: StateFlow<TransactionsUiState> = combine(
         transactionRepository.observeAll().distinctUntilChanged(),
         accountRepository.observeAccounts().distinctUntilChanged(),
         filter,
         window,
-        preferencesRepository.amountUnit
-    ) { transactions, accounts, selectedFilter, current, amountUnit ->
+        prefsWithCategories
+    ) { transactions, accounts, selectedFilter, current, (amountUnit, categories) ->
         val range = current.range()
         val scoped = if (range == null) {
             transactions
@@ -115,6 +125,7 @@ class TransactionsViewModel @Inject constructor(
             scoped.filter { it.accountId == id || it.targetAccountId == id }
         } ?: scoped
         val normalizedQuery = PersianDigits.normalize(current.extra.query).trim().lowercase()
+        val selectedCats = current.extra.selectedCategoryIds
         val filtered = cardScoped.filter { tx ->
             val matchesType = when (selectedFilter) {
                 TransactionFilter.ALL -> true
@@ -122,6 +133,7 @@ class TransactionsViewModel @Inject constructor(
                 TransactionFilter.EXPENSE -> tx.type == TransactionType.EXPENSE
             }
             if (!matchesType) return@filter false
+            if (selectedCats.isNotEmpty() && tx.categoryId !in selectedCats) return@filter false
             if (current.extra.onlyWithReceipt && tx.attachmentUri.isNullOrBlank()) return@filter false
             if (current.extra.onlyWithTrackingCode && tx.trackingCode.isNullOrBlank()) return@filter false
             if (normalizedQuery.isNotEmpty()) {
@@ -167,7 +179,9 @@ class TransactionsViewModel @Inject constructor(
             balanceCaption = current.balanceCaption(selectedAccount?.cardLabel()),
             searchQuery = current.extra.query,
             onlyWithReceipt = current.extra.onlyWithReceipt,
-            onlyWithTrackingCode = current.extra.onlyWithTrackingCode
+            onlyWithTrackingCode = current.extra.onlyWithTrackingCode,
+            categories = categories,
+            selectedCategoryIds = selectedCats
         )
     }.stateIn(
         scope = viewModelScope,
@@ -193,6 +207,16 @@ class TransactionsViewModel @Inject constructor(
         extraFilters.value = extraFilters.value.copy(
             onlyWithTrackingCode = !extraFilters.value.onlyWithTrackingCode
         )
+    }
+
+    fun toggleCategoryFilter(categoryId: Long) {
+        val current = extraFilters.value.selectedCategoryIds
+        val updated = if (categoryId in current) current - categoryId else current + categoryId
+        extraFilters.value = extraFilters.value.copy(selectedCategoryIds = updated)
+    }
+
+    fun clearCategoryFilters() {
+        extraFilters.value = extraFilters.value.copy(selectedCategoryIds = emptySet())
     }
 
     fun clearExtraFilters() {

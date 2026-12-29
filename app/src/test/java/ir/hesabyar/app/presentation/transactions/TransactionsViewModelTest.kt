@@ -1,9 +1,11 @@
 package ir.hesabyar.app.presentation.transactions
 
 import ir.hesabyar.app.domain.model.Account
+import ir.hesabyar.app.domain.model.Category
 import ir.hesabyar.app.domain.model.Transaction
 import ir.hesabyar.app.domain.model.TransactionType
 import ir.hesabyar.app.testutil.FakeAccountRepository
+import ir.hesabyar.app.testutil.FakeCategoryRepository
 import ir.hesabyar.app.testutil.FakePreferencesRepository
 import ir.hesabyar.app.testutil.FakeTransactionRepository
 import ir.hesabyar.app.util.JalaliDate
@@ -70,9 +72,16 @@ class TransactionsViewModelTest {
         accounts: FakeAccountRepository = FakeAccountRepository(
             listOf(account(1L, "بانک ملی ایران", "1234")),
         ),
+        categories: FakeCategoryRepository = FakeCategoryRepository(
+            listOf(
+                Category(id = 10L, name = "خوراک", iconName = "food", type = TransactionType.EXPENSE),
+                Category(id = 20L, name = "حمل و نقل", iconName = "car", type = TransactionType.EXPENSE),
+            ),
+        ),
     ) = TransactionsViewModel(
         transactionRepository = repository,
         accountRepository = accounts,
+        categoryRepository = categories,
         preferencesRepository = FakePreferencesRepository(),
     )
 
@@ -170,5 +179,28 @@ class TransactionsViewModelTest {
 
         assertEquals(2, state.totalCount)
         assertTrue(state.selectedAccountLabel == null)
+    }
+
+    @Test
+    fun `category filter narrows transactions and clears cleanly`() = runTest {
+        val viewModel = createViewModel(
+            repository(
+                expense(1L, currentMonthTimestamp, 1_000_000L).copy(categoryId = 10L),
+                expense(1L, currentMonthTimestamp + 1000L, 2_000_000L).copy(categoryId = 20L),
+                income(1L, currentMonthTimestamp + 2000L, 3_000_000L).copy(categoryId = null),
+            ),
+        )
+
+        viewModel.toggleCategoryFilter(10L)
+        val single = viewModel.uiState.first { it.selectedCategoryIds == setOf(10L) && !it.isLoading }
+        assertEquals(1, single.totalCount)
+
+        viewModel.toggleCategoryFilter(20L)
+        val both = viewModel.uiState.first { it.selectedCategoryIds == setOf(10L, 20L) && !it.isLoading }
+        assertEquals(2, both.totalCount)
+
+        viewModel.clearCategoryFilters()
+        val cleared = viewModel.uiState.first { it.selectedCategoryIds.isEmpty() && !it.isLoading }
+        assertEquals(3, cleared.totalCount)
     }
 }

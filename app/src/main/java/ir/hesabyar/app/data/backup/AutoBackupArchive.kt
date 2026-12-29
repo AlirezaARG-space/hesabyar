@@ -148,48 +148,72 @@ object AutoBackupArchive {
      */
     suspend fun exportAllReceiptsToUri(context: Context, snapshot: BackupData, targetUri: Uri): Int =
         withContext(Dispatchers.IO) {
-            val packedReceipts = linkedMapOf<String, ByteArray>()
-            val rewrittenTransactions = snapshot.transactions.map { tx ->
-                val rawUri = tx.attachmentUri
-                if (!rawUri.isNullOrBlank()) {
-                    val rawReceipt = readReceiptBytesLossless(context, rawUri)
-                    if (rawReceipt != null && rawReceipt.first.isNotEmpty()) {
-                        val (bytes, ext) = rawReceipt
-                        val entryName = "$RECEIPTS_DIR/tx_${tx.id}.$ext"
-                        packedReceipts[entryName] = bytes
-                        tx.copy(attachmentUri = entryName)
-                    } else {
-                        tx
-                    }
-                } else {
-                    tx
-                }
-            }
-
+            val (rewrittenSnapshot, packedReceipts) = packAllReceipts(context, snapshot)
             if (packedReceipts.isEmpty()) {
                 runCatching { context.contentResolver.delete(targetUri, null, null) }
                 throw BackupFormatException("هیچ عکس رسیدی برای پشتیبان‌گیری وجود ندارد.")
             }
+            writeArchiveToUri(context, rewrittenSnapshot, packedReceipts, targetUri, "manual_receipts.zip.building")
+            packedReceipts.size
+        }
 
-            val tempDir = File(context.cacheDir, "auto_backup_tmp").apply { mkdirs() }
-            val tempFile = File(tempDir, "manual_receipts.zip.building")
-            if (tempFile.exists()) tempFile.delete()
+    /**
+     * Writes a lossless `.zip` containing ALL database tables (`backup.json`, DEFLATE-9 + SHA-256)
+     * and ALL receipt photos across every month (`STORED` + CRC32). Succeeds even with zero photos.
+     */
+    suspend fun exportFullBackupToUri(context: Context, snapshot: BackupData, targetUri: Uri): Pair<Int, Int> =
+        withContext(Dispatchers.IO) {
+            val (rewrittenSnapshot, packedReceipts) = packAllReceipts(context, snapshot)
+            writeArchiveToUri(context, rewrittenSnapshot, packedReceipts, targetUri, "manual_full.zip.building")
+            val recordCount = snapshot.accounts.size + snapshot.categories.size +
+                snapshot.transactions.size + snapshot.savingsGoals.size +
+                snapshot.accountBudgets.size + snapshot.bucketEntries.size + snapshot.debts.size
+            recordCount to packedReceipts.size
+        }
 
-            try {
-                val jsonPayload = BackupJson.encode(snapshot.copy(transactions = rewrittenTransactions))
-                    .toByteArray(Charsets.UTF_8)
-                writeAndVerifyZip(tempFile, jsonPayload, packedReceipts)
-
-                context.contentResolver.openOutputStream(targetUri)?.use { out ->
-                    FileInputStream(tempFile).use { input ->
-                        input.copyTo(out)
-                    }
-                } ?: throw BackupFormatException("باز کردن فایل خروجی برای ذخیره عکس‌ها ناموفق بود.")
-                packedReceipts.size
-            } finally {
-                runCatching { if (tempFile.exists()) tempFile.delete() }
+    private fun packAllReceipts(context: Context, snapshot: BackupData): Pair<BackupData, Map<String, ByteArray>> {
+        val packedReceipts = linkedMapOf<String, ByteArray>()
+        val rewrittenTransactions = snapshot.transactions.map { tx ->
+            val rawUri = tx.attachmentUri
+            if (!rawUri.isNullOrBlank()) {
+                val rawReceipt = readReceiptBytesLossless(context, rawUri)
+                if (rawReceipt != null && rawReceipt.first.isNotEmpty()) {
+                    val (bytes, ext) = rawReceipt
+                    val entryName = "$RECEIPTS_DIR/tx_${tx.id}.$ext"
+                    packedReceipts[entryName] = bytes
+                    tx.copy(attachmentUri = entryName)
+                } else {
+                    tx
+                }
+            } else {
+                tx
             }
         }
+        return snapshot.copy(transactions = rewrittenTransactions) to packedReceipts
+    }
+
+    private fun writeArchiveToUri(
+        context: Context,
+        snapshot: BackupData,
+        packedReceipts: Map<String, ByteArray>,
+        targetUri: Uri,
+        tempName: String
+    ) {
+        val tempDir = File(context.cacheDir, "auto_backup_tmp").apply { mkdirs() }
+        val tempFile = File(tempDir, tempName)
+        if (tempFile.exists()) tempFile.delete()
+        try {
+            val jsonPayload = BackupJson.encode(snapshot).toByteArray(Charsets.UTF_8)
+            writeAndVerifyZip(tempFile, jsonPayload, packedReceipts)
+            context.contentResolver.openOutputStream(targetUri)?.use { out ->
+                FileInputStream(tempFile).use { input ->
+                    input.copyTo(out)
+                }
+            } ?: throw BackupFormatException("باز کردن فایل خروجی پشتیبان ناموفق بود.")
+        } finally {
+            runCatching { if (tempFile.exists()) tempFile.delete() }
+        }
+    }
 
     private fun writeAndVerifyZip(tempFile: File, jsonPayload: ByteArray, packedReceipts: Map<String, ByteArray>) {
         ZipOutputStream(FileOutputStream(tempFile)).use { zos ->

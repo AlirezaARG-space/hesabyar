@@ -299,6 +299,22 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
+    /** Writes a combined lossless `.zip` archive containing all database tables and receipt photos. */
+    fun exportFullBackup(uri: Uri) {
+        runBackupTask {
+            val snapshot = backupRepository.export()
+            val (records, photos) = ir.hesabyar.app.data.backup.AutoBackupArchive.exportFullBackupToUri(
+                context = context,
+                snapshot = snapshot,
+                targetUri = uri
+            )
+            BackupUiState(
+                message = "پشتیبان کامل ذخیره شد: ${PersianDigits.toPersian(records)} رکورد و " +
+                    "${PersianDigits.toPersian(photos)} عکس"
+            )
+        }
+    }
+
     private val _pendingRestore = MutableStateFlow<Pair<Uri, Boolean>?>(null)
     val pendingRestore: StateFlow<Pair<Uri, Boolean>?> = _pendingRestore.asStateFlow()
 

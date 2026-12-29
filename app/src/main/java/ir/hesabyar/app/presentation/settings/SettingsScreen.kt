@@ -44,7 +44,6 @@ import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material.icons.outlined.NotificationsNone
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.Payments
-import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.material.icons.outlined.Restore
 import androidx.compose.material.icons.outlined.Security
 import androidx.compose.material.icons.outlined.Settings
@@ -72,6 +71,9 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
@@ -202,6 +204,9 @@ fun SettingsScreen(onNavigateToSmsReview: () -> Unit, viewModel: SettingsViewMod
     val createReceiptsBackupLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("application/zip")
     ) { uri -> uri?.let(viewModel::exportReceiptsBackup) }
+    val createFullBackupLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("application/zip")
+    ) { uri -> uri?.let(viewModel::exportFullBackup) }
     val openBackupLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
     ) { uri -> uri?.let(viewModel::onRestoreFileSelected) }
@@ -478,6 +483,10 @@ fun SettingsScreen(onNavigateToSmsReview: () -> Unit, viewModel: SettingsViewMod
                                     val stamp = AutoBackupArchive.timestampStamp()
                                     createReceiptsBackupLauncher.launch("hesabyar-receipts-$stamp.zip")
                                 },
+                                onCreateFullBackup = {
+                                    val stamp = AutoBackupArchive.timestampStamp()
+                                    createFullBackupLauncher.launch("hesabyar-full-$stamp.zip")
+                                },
                                 onRestore = {
                                     openBackupLauncher.launch(
                                         arrayOf("application/json", "application/zip", "text/plain", "*/*")
@@ -486,6 +495,11 @@ fun SettingsScreen(onNavigateToSmsReview: () -> Unit, viewModel: SettingsViewMod
                                 onRestoreReceipts = {
                                     openReceiptsRestoreLauncher.launch(
                                         arrayOf("application/zip", "*/*")
+                                    )
+                                },
+                                onRestoreFull = {
+                                    openBackupLauncher.launch(
+                                        arrayOf("application/zip", "application/json", "*/*")
                                     )
                                 },
                                 onExportCsv = {
@@ -2189,6 +2203,7 @@ private enum class UnlockMethod(val labelFa: String, val biometric: Boolean, val
     BIOMETRIC_AND_PATTERN("رمز + اثر انگشت/چهره + الگو", biometric = true, pattern = true)
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun BackupCard(
     isWorking: Boolean,
@@ -2197,8 +2212,10 @@ private fun BackupCard(
     onToggleAutoBackup: (Boolean) -> Unit,
     onCreateBackup: () -> Unit,
     onCreateReceiptsBackup: () -> Unit,
+    onCreateFullBackup: () -> Unit,
     onRestore: () -> Unit,
     onRestoreReceipts: () -> Unit,
+    onRestoreFull: () -> Unit,
     onExportCsv: () -> Unit,
     embedded: Boolean = false
 ) {
@@ -2285,7 +2302,7 @@ private fun BackupCard(
 
         if (isWorking) {
             LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(8.dp))
         }
 
         Text(
@@ -2296,156 +2313,134 @@ private fun BackupCard(
         )
         Spacer(Modifier.height(6.dp))
 
-        // Row 1 (RTL): پشتیبان‌گیری عکس | پشتیبان‌گیری دیتا
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            BackupActionTile(
-                title = "پشتیبان‌گیری عکس",
-                subtitle = "ZIP بدون افت",
-                icon = Icons.Outlined.PhotoLibrary,
-                accent = AppAccents.Violet,
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            // Row 1 (RTL): پشتیبان‌گیری عکس | پشتیبان‌گیری دیتا
+            BackupSplitRow(
+                firstLabel = "پشتیبان‌گیری عکس",
+                secondLabel = "پشتیبان‌گیری دیتا",
                 enabled = !isWorking,
-                onClick = onCreateReceiptsBackup,
-                modifier = Modifier.weight(1f)
+                onFirstClick = onCreateReceiptsBackup,
+                onSecondClick = onCreateBackup
             )
-            BackupActionTile(
-                title = "پشتیبان‌گیری دیتا",
-                subtitle = "فایل JSON",
-                icon = Icons.Outlined.Backup,
-                accent = MaterialTheme.colorScheme.primary,
+            // Row 2 (RTL): بازیابی عکس | بازیابی دیتا
+            BackupSplitRow(
+                firstLabel = "بازیابی عکس",
+                secondLabel = "بازیابی دیتا",
                 enabled = !isWorking,
-                onClick = onCreateBackup,
-                modifier = Modifier.weight(1f)
+                onFirstClick = onRestoreReceipts,
+                onSecondClick = onRestore
             )
+            // Row 3 (RTL): پشتیبان‌گیری عکس/دیتا | بازیابی عکس/دیتا
+            BackupSplitRow(
+                firstLabel = "پشتیبان‌گیری عکس/دیتا",
+                secondLabel = "بازیابی عکس/دیتا",
+                enabled = !isWorking,
+                onFirstClick = onCreateFullBackup,
+                onSecondClick = onRestoreFull
+            )
+            OutlinedButton(
+                onClick = onExportCsv,
+                enabled = !isWorking,
+                shape = RoundedCornerShape(50),
+                border = BorderStroke(
+                    width = if (MaterialTheme.colorScheme.background == Color.Black) 1.3.dp else 1.dp,
+                    color = MaterialTheme.colorScheme.outline
+                ),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(40.dp)
+            ) {
+                Text(
+                    text = "خروجی CSV تراکنش‌ها (Excel)",
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
         }
-        Spacer(Modifier.height(8.dp))
-
-        // Row 2 (RTL): بازیابی عکس | بازیابی دیتا
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            BackupActionTile(
-                title = "بازیابی عکس",
-                subtitle = "فقط تصاویر",
-                icon = Icons.Outlined.Restore,
-                accent = AppAccents.Sky,
-                enabled = !isWorking,
-                onClick = onRestoreReceipts,
-                modifier = Modifier.weight(1f)
-            )
-            BackupActionTile(
-                title = "بازیابی دیتا",
-                subtitle = "JSON / ZIP",
-                icon = Icons.Outlined.Restore,
-                accent = AppAccents.Emerald,
-                enabled = !isWorking,
-                onClick = onRestore,
-                modifier = Modifier.weight(1f)
-            )
-        }
-        Spacer(Modifier.height(8.dp))
-
-        OutlinedButton(
-            onClick = onExportCsv,
-            enabled = !isWorking,
-            shape = RoundedCornerShape(12.dp),
-            border = BorderStroke(
-                width = if (MaterialTheme.colorScheme.background == Color.Black) 1.3.dp else 1.dp,
-                color = MaterialTheme.colorScheme.outline
-            ),
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(42.dp)
-        ) {
-            Icon(
-                Icons.Outlined.FileDownload,
-                contentDescription = null,
-                modifier = Modifier.size(18.dp)
-            )
-            Spacer(Modifier.width(6.dp))
-            Text(
-                text = "خروجی CSV تراکنش‌ها (Excel)",
-                style = MaterialTheme.typography.labelLarge,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(6.dp))
         Text(
-            text = "پشتیبان دیتا شامل حساب‌ها، تراکنش‌ها، دسته‌بندی‌ها، قلک‌ها، بودجه‌ها، بدهی‌ها و " +
-                "تحلیل ۵۰/۳۰/۲۰ است. پشتیبان عکس، تصاویر رسیدها را با کیفیت اصلی (ZIP) ذخیره می‌کند.",
-            style = MaterialTheme.typography.bodySmall,
+            text = "دیتا: فایل JSON • عکس: ZIP بدون افت • ترکیبی: کل دیتا + همه عکس‌ها در یک فایل ZIP",
+            style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun BackupActionTile(
-    title: String,
-    subtitle: String,
-    icon: ImageVector,
-    accent: Color,
+private fun BackupSplitRow(
+    firstLabel: String,
+    secondLabel: String,
     enabled: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    onFirstClick: () -> Unit,
+    onSecondClick: () -> Unit
 ) {
     val isPureBlack = MaterialTheme.colorScheme.background == Color.Black
-    val borderColor = if (isPureBlack) {
-        MaterialTheme.colorScheme.outline
-    } else {
-        accent.copy(alpha = 0.42f)
-    }
-    val containerColor = if (isPureBlack) {
-        Color.Black
-    } else {
-        accent.copy(alpha = 0.08f)
-    }
-    Surface(
-        modifier = modifier
-            .clip(RoundedCornerShape(12.dp))
-            .clickable(enabled = enabled, onClick = onClick),
-        shape = RoundedCornerShape(12.dp),
-        color = containerColor,
-        border = BorderStroke(if (isPureBlack) 1.3.dp else 1.dp, borderColor)
+    val colors = SegmentedButtonDefaults.colors(
+        inactiveContainerColor = if (isPureBlack) Color.Black else MaterialTheme.colorScheme.surface,
+        inactiveContentColor = MaterialTheme.colorScheme.onSurface,
+        inactiveBorderColor = MaterialTheme.colorScheme.outline,
+        disabledInactiveContainerColor = if (isPureBlack) Color.Black else MaterialTheme.colorScheme.surface,
+        disabledInactiveContentColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.42f),
+        disabledInactiveBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.42f)
+    )
+    SingleChoiceSegmentedButtonRow(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(40.dp)
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 8.dp, vertical = 10.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(4.dp)
-        ) {
-            IconTile(
-                icon = icon,
-                accent = accent,
-                size = 28.dp
-            )
-            Text(
-                text = title,
-                style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.SemiBold,
+        SegmentedButton(
+            selected = false,
+            onClick = onFirstClick,
+            enabled = enabled,
+            shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
+            border = SegmentedButtonDefaults.borderStroke(
                 color = if (enabled) {
-                    MaterialTheme.colorScheme.onSurface
+                    MaterialTheme.colorScheme.outline
                 } else {
-                    MaterialTheme.colorScheme.onSurface.copy(alpha = 0.45f)
+                    MaterialTheme.colorScheme.outline.copy(alpha = 0.42f)
                 },
-                textAlign = TextAlign.Center,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            Text(
-                text = subtitle,
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
+                width = if (isPureBlack) 1.3.dp else 1.dp
+            ),
+            colors = colors,
+            icon = {},
+            label = {
+                Text(
+                    text = firstLabel,
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.Medium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        )
+        SegmentedButton(
+            selected = false,
+            onClick = onSecondClick,
+            enabled = enabled,
+            shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
+            border = SegmentedButtonDefaults.borderStroke(
+                color = if (enabled) {
+                    MaterialTheme.colorScheme.outline
+                } else {
+                    MaterialTheme.colorScheme.outline.copy(alpha = 0.42f)
+                },
+                width = if (isPureBlack) 1.3.dp else 1.dp
+            ),
+            colors = colors,
+            icon = {},
+            label = {
+                Text(
+                    text = secondLabel,
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.Medium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        )
     }
 }
 
