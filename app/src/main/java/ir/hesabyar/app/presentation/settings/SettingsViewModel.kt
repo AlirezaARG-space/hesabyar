@@ -279,7 +279,22 @@ class SettingsViewModel @Inject constructor(
                 snapshot.transactions.size + snapshot.savingsGoals.size +
                 snapshot.accountBudgets.size + snapshot.bucketEntries.size + snapshot.debts.size
             BackupUiState(
-                message = "پشتیبان با ${PersianDigits.toPersian(count)} رکورد ذخیره شد."
+                message = "پشتیبان دیتا با ${PersianDigits.toPersian(count)} رکورد ذخیره شد."
+            )
+        }
+    }
+
+    /** Writes a lossless `.zip` archive of all receipt images across all months through SAF. */
+    fun exportReceiptsBackup(uri: Uri) {
+        runBackupTask {
+            val snapshot = backupRepository.export()
+            val count = ir.hesabyar.app.data.backup.AutoBackupArchive.exportAllReceiptsToUri(
+                context = context,
+                snapshot = snapshot,
+                targetUri = uri
+            )
+            BackupUiState(
+                message = "پشتیبان عکس رسیدها با ${PersianDigits.toPersian(count)} تصویر ذخیره شد."
             )
         }
     }

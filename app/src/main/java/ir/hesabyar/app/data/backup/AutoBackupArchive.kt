@@ -81,39 +81,7 @@ object AutoBackupArchive {
             val jsonPayload = BackupJson.encode(snapshot.copy(transactions = rewrittenTransactions))
                 .toByteArray(Charsets.UTF_8)
 
-            ZipOutputStream(FileOutputStream(tempFile)).use { zos ->
-                zos.setLevel(Deflater.BEST_COMPRESSION)
-
-                // 1. Complete database JSON at DEFLATE level 9 (lossless, typically ~85-92% reduction).
-                val jsonEntry = ZipEntry(JSON_ENTRY).apply {
-                    method = ZipEntry.DEFLATED
-                }
-                zos.putNextEntry(jsonEntry)
-                zos.write(jsonPayload)
-                zos.closeEntry()
-
-                // 2. Original receipt bytes stored losslessly without downscaling or re-compression.
-                packedReceipts.forEach { (entryPath, bytes) ->
-                    val crc = CRC32().apply { update(bytes) }.value
-                    val receiptEntry = ZipEntry(entryPath).apply {
-                        method = ZipEntry.STORED
-                        size = bytes.size.toLong()
-                        compressedSize = bytes.size.toLong()
-                        this.crc = crc
-                    }
-                    zos.putNextEntry(receiptEntry)
-                    zos.write(bytes)
-                    zos.closeEntry()
-                }
-            }
-
-            // Integrity self-check before touching any previous backup file.
-            ZipFile(tempFile).use { zip ->
-                val entry = zip.getEntry(JSON_ENTRY)
-                    ?: error("فایل پشتیبان ساخته شده ناقص است.")
-                val verifiedJson = zip.getInputStream(entry).bufferedReader(Charsets.UTF_8).use { it.readText() }
-                BackupJson.decode(verifiedJson)
-            }
+            writeAndVerifyZip(tempFile, jsonPayload, packedReceipts)
 
             BuiltArchive(
                 file = tempFile,
@@ -122,6 +90,92 @@ object AutoBackupArchive {
                 sizeBytes = tempFile.length()
             )
         }
+
+    /**
+     * Writes a lossless `.zip` archive containing EVERY transaction's receipt photo across all
+     * months (`STORED` + CRC32, original bytes preserved) plus a DEFLATE-9 `backup.json` index so
+     * [restoreReceiptsOnlyFromUri] can match photos accurately even after reinstalling the app.
+     */
+    suspend fun exportAllReceiptsToUri(context: Context, snapshot: BackupData, targetUri: Uri): Int =
+        withContext(Dispatchers.IO) {
+            val packedReceipts = linkedMapOf<String, ByteArray>()
+            val rewrittenTransactions = snapshot.transactions.map { tx ->
+                val rawUri = tx.attachmentUri
+                if (!rawUri.isNullOrBlank()) {
+                    val rawReceipt = readReceiptBytesLossless(context, rawUri)
+                    if (rawReceipt != null && rawReceipt.first.isNotEmpty()) {
+                        val (bytes, ext) = rawReceipt
+                        val entryName = "$RECEIPTS_DIR/tx_${tx.id}.$ext"
+                        packedReceipts[entryName] = bytes
+                        tx.copy(attachmentUri = entryName)
+                    } else {
+                        tx
+                    }
+                } else {
+                    tx
+                }
+            }
+
+            if (packedReceipts.isEmpty()) {
+                runCatching { context.contentResolver.delete(targetUri, null, null) }
+                throw BackupFormatException("هیچ عکس رسیدی برای پشتیبان‌گیری وجود ندارد.")
+            }
+
+            val tempDir = File(context.cacheDir, "auto_backup_tmp").apply { mkdirs() }
+            val tempFile = File(tempDir, "manual_receipts.zip.building")
+            if (tempFile.exists()) tempFile.delete()
+
+            try {
+                val jsonPayload = BackupJson.encode(snapshot.copy(transactions = rewrittenTransactions))
+                    .toByteArray(Charsets.UTF_8)
+                writeAndVerifyZip(tempFile, jsonPayload, packedReceipts)
+
+                context.contentResolver.openOutputStream(targetUri)?.use { out ->
+                    FileInputStream(tempFile).use { input ->
+                        input.copyTo(out)
+                    }
+                } ?: throw BackupFormatException("باز کردن فایل خروجی برای ذخیره عکس‌ها ناموفق بود.")
+                packedReceipts.size
+            } finally {
+                runCatching { if (tempFile.exists()) tempFile.delete() }
+            }
+        }
+
+    private fun writeAndVerifyZip(tempFile: File, jsonPayload: ByteArray, packedReceipts: Map<String, ByteArray>) {
+        ZipOutputStream(FileOutputStream(tempFile)).use { zos ->
+            zos.setLevel(Deflater.BEST_COMPRESSION)
+
+            // 1. Complete database JSON at DEFLATE level 9 (lossless, typically ~85-92% reduction).
+            val jsonEntry = ZipEntry(JSON_ENTRY).apply {
+                method = ZipEntry.DEFLATED
+            }
+            zos.putNextEntry(jsonEntry)
+            zos.write(jsonPayload)
+            zos.closeEntry()
+
+            // 2. Original receipt bytes stored losslessly without downscaling or re-compression.
+            packedReceipts.forEach { (entryPath, bytes) ->
+                val crc = CRC32().apply { update(bytes) }.value
+                val receiptEntry = ZipEntry(entryPath).apply {
+                    method = ZipEntry.STORED
+                    size = bytes.size.toLong()
+                    compressedSize = bytes.size.toLong()
+                    this.crc = crc
+                }
+                zos.putNextEntry(receiptEntry)
+                zos.write(bytes)
+                zos.closeEntry()
+            }
+        }
+
+        // Integrity self-check before touching any previous backup file or SAF target.
+        ZipFile(tempFile).use { zip ->
+            val entry = zip.getEntry(JSON_ENTRY)
+                ?: error("فایل پشتیبان ساخته شده ناقص است.")
+            val verifiedJson = zip.getInputStream(entry).bufferedReader(Charsets.UTF_8).use { it.readText() }
+            BackupJson.decode(verifiedJson)
+        }
+    }
 
     /**
      * Atomically writes [archive] to `Download/HesabYarBackups/` so the previous backup for the

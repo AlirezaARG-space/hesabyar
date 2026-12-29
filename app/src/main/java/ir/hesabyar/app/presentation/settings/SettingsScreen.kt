@@ -44,6 +44,7 @@ import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material.icons.outlined.NotificationsNone
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.Payments
+import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.material.icons.outlined.Restore
 import androidx.compose.material.icons.outlined.Security
 import androidx.compose.material.icons.outlined.Settings
@@ -198,9 +199,15 @@ fun SettingsScreen(onNavigateToSmsReview: () -> Unit, viewModel: SettingsViewMod
     val createBackupLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("application/json")
     ) { uri -> uri?.let(viewModel::exportBackup) }
+    val createReceiptsBackupLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("application/zip")
+    ) { uri -> uri?.let(viewModel::exportReceiptsBackup) }
     val openBackupLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
     ) { uri -> uri?.let(viewModel::onRestoreFileSelected) }
+    val openReceiptsRestoreLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri -> uri?.let(viewModel::restoreReceiptsOnly) }
     val createCsvLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("text/csv")
     ) { uri -> uri?.let(viewModel::exportCsv) }
@@ -464,11 +471,19 @@ fun SettingsScreen(onNavigateToSmsReview: () -> Unit, viewModel: SettingsViewMod
                                     }
                                 },
                                 onCreateBackup = {
-                                    createBackupLauncher.launch("hesabyar-backup-$todayStamp.json")
+                                    createBackupLauncher.launch("hesabyar-data-$todayStamp.json")
+                                },
+                                onCreateReceiptsBackup = {
+                                    createReceiptsBackupLauncher.launch("hesabyar-receipts-$todayStamp.zip")
                                 },
                                 onRestore = {
                                     openBackupLauncher.launch(
-                                        arrayOf("application/zip", "application/json", "text/plain", "*/*")
+                                        arrayOf("application/json", "application/zip", "text/plain", "*/*")
+                                    )
+                                },
+                                onRestoreReceipts = {
+                                    openReceiptsRestoreLauncher.launch(
+                                        arrayOf("application/zip", "*/*")
                                     )
                                 },
                                 onExportCsv = {
@@ -1037,9 +1052,8 @@ private fun AutoBackupRequirementsDialog(onDismiss: () -> Unit, onConfirmEnable:
                 RequirementChecklistItem(
                     title = "معافیت بهینه‌سازی باتری",
                     subtitle = if (status.isXiaomiFamily) {
-                        "در لیست باتری برای حساب‌یار گزینه «Don't optimize» را بزنید. " +
-                            "در گوشی‌های شیائومی/HyperOS در اطلاعات برنامه بخش Battery را هم روی " +
-                            "«No restrictions» بگذارید."
+                        "در تنظیمات باتری، حالت بدون محدودیت («Don't optimize» / «No restrictions») " +
+                            "را برای حساب‌یار انتخاب کنید."
                     } else {
                         "برای جلوگیری از توقف در حالت صرفه‌جویی باتری، بهینه‌سازی باتری را برای " +
                             "حساب‌یار خاموش (Unrestricted) کنید."
@@ -1069,7 +1083,7 @@ private fun AutoBackupRequirementsDialog(onDismiss: () -> Unit, onConfirmEnable:
                     }
                 )
 
-                // 3. Xiaomi/Redmi/POCO autostart (best-effort launch + manual confirmation).
+                // 3. OEM autostart (best-effort launch + manual confirmation).
                 if (status.isXiaomiFamily) {
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
@@ -1103,7 +1117,7 @@ private fun AutoBackupRequirementsDialog(onDismiss: () -> Unit, onConfirmEnable:
                                     modifier = Modifier.size(18.dp)
                                 )
                                 Text(
-                                    text = "شروع خودکار پس‌زمینه (شیائومی / HyperOS)",
+                                    text = "شروع خودکار پس‌زمینه (Autostart)",
                                     style = MaterialTheme.typography.labelLarge,
                                     fontWeight = FontWeight.SemiBold,
                                     modifier = Modifier.weight(1f)
@@ -1170,13 +1184,13 @@ private fun AutoBackupRequirementsDialog(onDismiss: () -> Unit, onConfirmEnable:
                             )
                         }
                         Text(
-                            text = "به دلیل محدودیت‌های اندروید و مدیریت باتری سازندگان گوشی " +
-                                "(مانند HyperOS/MIUI)، بستن اجباری برنامه (Force stop)، " +
+                            text = "به دلیل محدودیت‌های سیستم‌عامل و مدیریت باتری سازنده گوشی، " +
+                                "بستن اجباری برنامه (Force stop)، " +
                                 "برنامه‌های پاک‌ساز/بهینه‌ساز، تغییر تنظیمات توسط سیستم‌عامل یا " +
                                 "باز نکردن طولانی‌مدت برنامه ممکن است باعث تأخیر یا اجرا نشدن " +
                                 "پشتیبان‌گیری خودکار شود. حساب‌یار تضمینی برای اجرای ۱۰۰٪ در زمان دقیق " +
                                 "ندارد و مسئولیتی در قبال اجرا نشدن پشتیبان خودکار ندارد؛ " +
-                                "پشتیبان‌گیری دستی JSON همیشه در دسترس است.",
+                                "پشتیبان‌گیری دستی همیشه در دسترس است.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -2179,7 +2193,9 @@ private fun BackupCard(
     autoBackupStatus: String?,
     onToggleAutoBackup: (Boolean) -> Unit,
     onCreateBackup: () -> Unit,
+    onCreateReceiptsBackup: () -> Unit,
     onRestore: () -> Unit,
+    onRestoreReceipts: () -> Unit,
     onExportCsv: () -> Unit,
     embedded: Boolean = false
 ) {
@@ -2255,7 +2271,7 @@ private fun BackupCard(
                 if (autoBackupEnabled) {
                     Text(
                         text = "اجرا در پس‌زمینه وابسته به تنظیمات باتری سیستم‌عامل است و " +
-                            "تضمین ۱۰۰٪ ندارد؛ بکاپ دستی JSON همیشه توصیه می‌شود.",
+                            "تضمین ۱۰۰٪ ندارد؛ بکاپ دستی همیشه توصیه می‌شود.",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -2266,50 +2282,167 @@ private fun BackupCard(
 
         if (isWorking) {
             LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(10.dp))
         }
 
-        Button(
-            onClick = onCreateBackup,
-            enabled = !isWorking,
-            modifier = Modifier.fillMaxWidth()
+        Text(
+            text = "پشتیبان‌گیری و بازیابی دستی",
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Spacer(Modifier.height(6.dp))
+
+        // Row 1 (RTL): پشتیبان‌گیری عکس | پشتیبان‌گیری دیتا
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Icon(Icons.Outlined.Backup, contentDescription = null, modifier = Modifier.size(18.dp))
-            Spacer(Modifier.width(8.dp))
-            Text("ساخت فایل پشتیبان JSON")
+            BackupActionTile(
+                title = "پشتیبان‌گیری عکس",
+                subtitle = "ZIP بدون افت",
+                icon = Icons.Outlined.PhotoLibrary,
+                accent = AppAccents.Violet,
+                enabled = !isWorking,
+                onClick = onCreateReceiptsBackup,
+                modifier = Modifier.weight(1f)
+            )
+            BackupActionTile(
+                title = "پشتیبان‌گیری دیتا",
+                subtitle = "فایل JSON",
+                icon = Icons.Outlined.Backup,
+                accent = MaterialTheme.colorScheme.primary,
+                enabled = !isWorking,
+                onClick = onCreateBackup,
+                modifier = Modifier.weight(1f)
+            )
         }
         Spacer(Modifier.height(8.dp))
-        OutlinedButton(
-            onClick = onRestore,
-            enabled = !isWorking,
-            modifier = Modifier.fillMaxWidth()
+
+        // Row 2 (RTL): بازیابی عکس | بازیابی دیتا
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Icon(Icons.Outlined.Restore, contentDescription = null, modifier = Modifier.size(18.dp))
-            Spacer(Modifier.width(8.dp))
-            Text("بازیابی از فایل پشتیبان (JSON / ZIP)")
+            BackupActionTile(
+                title = "بازیابی عکس",
+                subtitle = "فقط تصاویر",
+                icon = Icons.Outlined.Restore,
+                accent = AppAccents.Sky,
+                enabled = !isWorking,
+                onClick = onRestoreReceipts,
+                modifier = Modifier.weight(1f)
+            )
+            BackupActionTile(
+                title = "بازیابی دیتا",
+                subtitle = "JSON / ZIP",
+                icon = Icons.Outlined.Restore,
+                accent = AppAccents.Emerald,
+                enabled = !isWorking,
+                onClick = onRestore,
+                modifier = Modifier.weight(1f)
+            )
         }
         Spacer(Modifier.height(8.dp))
+
         OutlinedButton(
             onClick = onExportCsv,
             enabled = !isWorking,
-            modifier = Modifier.fillMaxWidth()
+            shape = RoundedCornerShape(12.dp),
+            border = BorderStroke(
+                width = if (MaterialTheme.colorScheme.background == Color.Black) 1.3.dp else 1.dp,
+                color = MaterialTheme.colorScheme.outline
+            ),
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(42.dp)
         ) {
             Icon(
                 Icons.Outlined.FileDownload,
                 contentDescription = null,
                 modifier = Modifier.size(18.dp)
             )
-            Spacer(Modifier.width(8.dp))
-            Text("خروجی CSV تراکنش‌ها (Excel)")
+            Spacer(Modifier.width(6.dp))
+            Text(
+                text = "خروجی CSV تراکنش‌ها (Excel)",
+                style = MaterialTheme.typography.labelLarge,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
         }
         Spacer(Modifier.height(8.dp))
         Text(
-            text = "پشتیبان شامل حساب‌ها، تراکنش‌ها، دسته‌بندی‌ها، قلک‌ها، بودجه‌ها، بدهی‌ها و " +
-                "مبالغ تحلیل ۵۰/۳۰/۲۰ است. فایل ZIP خودکار عکس‌های رسید همان ماه را هم نگهداری می‌کند " +
-                "و فایل CSV با UTF-8 و BOM برای Excel ساخته می‌شود.",
+            text = "پشتیبان دیتا شامل حساب‌ها، تراکنش‌ها، دسته‌بندی‌ها، قلک‌ها، بودجه‌ها، بدهی‌ها و " +
+                "تحلیل ۵۰/۳۰/۲۰ است. پشتیبان عکس، تصاویر رسیدها را با کیفیت اصلی (ZIP) ذخیره می‌کند.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
+    }
+}
+
+@Composable
+private fun BackupActionTile(
+    title: String,
+    subtitle: String,
+    icon: ImageVector,
+    accent: Color,
+    enabled: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val isPureBlack = MaterialTheme.colorScheme.background == Color.Black
+    val borderColor = if (isPureBlack) {
+        MaterialTheme.colorScheme.outline
+    } else {
+        accent.copy(alpha = 0.42f)
+    }
+    val containerColor = if (isPureBlack) {
+        Color.Black
+    } else {
+        accent.copy(alpha = 0.08f)
+    }
+    Surface(
+        modifier = modifier
+            .clip(RoundedCornerShape(12.dp))
+            .clickable(enabled = enabled, onClick = onClick),
+        shape = RoundedCornerShape(12.dp),
+        color = containerColor,
+        border = BorderStroke(if (isPureBlack) 1.3.dp else 1.dp, borderColor)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 8.dp, vertical = 10.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            IconTile(
+                icon = icon,
+                accent = accent,
+                size = 28.dp
+            )
+            Text(
+                text = title,
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = if (enabled) {
+                    MaterialTheme.colorScheme.onSurface
+                } else {
+                    MaterialTheme.colorScheme.onSurface.copy(alpha = 0.45f)
+                },
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
     }
 }
 
