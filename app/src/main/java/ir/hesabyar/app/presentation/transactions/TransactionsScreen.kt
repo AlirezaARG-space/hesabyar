@@ -33,7 +33,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -691,7 +691,7 @@ fun TransactionsScreen(
         Box(
             modifier = Modifier
                 .align(AbsoluteAlignment.TopLeft)
-                .offset { IntOffset(tabAnchorPx.roundToInt(), (flagTopPx - with(density) { 8.dp.toPx() }).roundToInt()) }
+                .absoluteOffset { IntOffset(tabAnchorPx.roundToInt(), (flagTopPx - with(density) { 8.dp.toPx() }).roundToInt()) }
                 .pointerInput(drawerWidthPx) {
                     val velocityTracker = VelocityTracker()
                     detectHorizontalDragGestures(
