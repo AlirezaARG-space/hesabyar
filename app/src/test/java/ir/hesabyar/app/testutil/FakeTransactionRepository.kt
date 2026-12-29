@@ -75,5 +75,20 @@ class FakeTransactionRepository : TransactionRepository {
         return updated
     }
 
+    override suspend fun setAttachmentUri(transactionId: Long, attachmentUri: String?): Int {
+        var updated = 0
+        state.update { list ->
+            list.map {
+                if (it.id == transactionId) {
+                    updated++
+                    it.copy(attachmentUri = attachmentUri)
+                } else {
+                    it
+                }
+            }
+        }
+        return updated
+    }
+
     override suspend fun count(): Int = state.value.size
 }

@@ -163,10 +163,10 @@ fun SettingsScreen(
     val backupState by viewModel.backupState.collectAsStateWithLifecycle()
     val autoBackupEnabled by viewModel.autoBackupEnabled.collectAsStateWithLifecycle()
     val autoBackupStatus by viewModel.autoBackupStatus.collectAsStateWithLifecycle()
+    val pendingRestore by viewModel.pendingRestore.collectAsStateWithLifecycle()
 
     val snackbarHostState = remember { SnackbarHostState() }
     var senderToAttach by remember { mutableStateOf<String?>(null) }
-    var confirmRestore by remember { mutableStateOf(false) }
     var showLockSetup by remember { mutableStateOf(false) }
     var showDisableLock by remember { mutableStateOf(false) }
     var showChangePassword by remember { mutableStateOf(false) }
@@ -198,7 +198,7 @@ fun SettingsScreen(
     ) { uri -> uri?.let(viewModel::exportBackup) }
     val openBackupLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument(),
-    ) { uri -> uri?.let(viewModel::restoreBackup) }
+    ) { uri -> uri?.let(viewModel::onRestoreFileSelected) }
     val createCsvLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("text/csv"),
     ) { uri -> uri?.let(viewModel::exportCsv) }
@@ -467,7 +467,9 @@ fun SettingsScreen(
                                 onCreateBackup = {
                                     createBackupLauncher.launch("hesabyar-backup-$todayStamp.json")
                                 },
-                                onRestore = { confirmRestore = true },
+                                onRestore = {
+                                    openBackupLauncher.launch(arrayOf("application/zip", "application/json", "text/plain", "*/*"))
+                                },
                                 onExportCsv = {
                                     createCsvLauncher.launch("hesabyar-transactions-$todayStamp.csv")
                                 },
@@ -879,29 +881,57 @@ fun SettingsScreen(
         )
     }
 
-    if (confirmRestore) {
-        AlertDialog(
-            onDismissRequest = { confirmRestore = false },
-            title = { Text("بازیابی پشتیبان") },
-            text = {
-                Text(
-                    "همهٔ حساب‌ها، تراکنش‌ها، دسته‌بندی‌ها، قلک‌ها، بودجه‌ها و بدهی‌ها با محتوای " +
-                        "فایل انتخابی جایگزین می‌شوند. این کار قابل بازگشت نیست؛ ابتدا از " +
-                        "داده‌های فعلی پشتیبان بگیرید.",
-                )
-            },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        confirmRestore = false
-                        openBackupLauncher.launch(arrayOf("application/json", "text/plain", "*/*"))
-                    },
-                ) { Text("انتخاب فایل") }
-            },
-            dismissButton = {
-                TextButton(onClick = { confirmRestore = false }) { Text("انصراف") }
-            },
-        )
+    pendingRestore?.let { (uri, isZip) ->
+        if (isZip) {
+            AlertDialog(
+                onDismissRequest = viewModel::dismissPendingRestore,
+                title = { Text("انتخاب نوع بازیابی آرشیو ZIP") },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text(
+                            "می‌خواهید کل دیتابیس را با این آرشیو جایگزین کنید، یا فقط عکس‌های رسید همین ماه را بدون دست زدن به اطلاعات فعلی اضافه کنید؟",
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                        Button(
+                            onClick = { viewModel.restoreReceiptsOnly(uri) },
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Text("فقط بازیابی عکس‌های رسید")
+                        }
+                        OutlinedButton(
+                            onClick = { viewModel.restoreBackup(uri) },
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Text("بازیابی کامل (جایگزینی کل دیتابیس)")
+                        }
+                    }
+                },
+                confirmButton = {},
+                dismissButton = {
+                    TextButton(onClick = viewModel::dismissPendingRestore) { Text("انصراف") }
+                },
+            )
+        } else {
+            AlertDialog(
+                onDismissRequest = viewModel::dismissPendingRestore,
+                title = { Text("بازیابی پشتیبان JSON") },
+                text = {
+                    Text(
+                        "همهٔ حساب‌ها، تراکنش‌ها، دسته‌بندی‌ها، قلک‌ها، بودجه‌ها و بدهی‌ها با محتوای " +
+                            "فایل انتخابی جایگزین می‌شوند. این کار قابل بازگشت نیست؛ ابتدا از " +
+                            "داده‌های فعلی پشتیبان بگیرید.",
+                    )
+                },
+                confirmButton = {
+                    TextButton(onClick = { viewModel.restoreBackup(uri) }) {
+                        Text("بازیابی کامل")
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = viewModel::dismissPendingRestore) { Text("انصراف") }
+                },
+            )
+        }
     }
 }
 

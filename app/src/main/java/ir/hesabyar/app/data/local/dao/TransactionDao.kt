@@ -203,6 +203,10 @@ interface TransactionDao {
     )
     suspend fun clearAllDebtLinks()
 
+    /** Updates only a transaction's receipt photo URI without touching balances or links. */
+    @Query("UPDATE transactions SET attachmentUri = :attachmentUri WHERE id = :transactionId")
+    suspend fun setAttachmentUri(transactionId: Long, attachmentUri: String?): Int
+
     @Query("DELETE FROM transactions")
     suspend fun deleteAll()
 

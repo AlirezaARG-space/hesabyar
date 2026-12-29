@@ -224,10 +224,19 @@ object AutoBackupArchive {
             }.getOrNull()
         }
 
+    data class ReceiptsRestoreSummary(
+        val restored: Int,
+        val skipped: Int,
+    )
+
+    /** True when [uri] points to a valid ZIP archive (checked by PK\x03\x04 magic bytes). */
+    suspend fun isZipUri(context: Context, uri: Uri): Boolean =
+        withContext(Dispatchers.IO) { hasZipMagic(context, uri) }
+
     /**
      * Restores a backup from either a legacy plain `.json` file or a compressed `.zip` archive.
      * Extracted receipts are placed safely in private `filesDir/receipts/` (Zip Slip protected)
-     * and transaction `attachmentUri` references are rewritten to `FileProvider` URIs.
+     * with deterministic names so restoring the same archive twice never creates duplicate files.
      */
     suspend fun restoreFromUri(context: Context, uri: Uri): BackupData =
         withContext(Dispatchers.IO) {
@@ -239,47 +248,7 @@ object AutoBackupArchive {
                 return@withContext BackupJson.decode(json)
             }
 
-            var jsonText: String? = null
-            val extractedReceipts = mutableMapOf<String, String>()
-            val privateDir = File(context.filesDir, PRIVATE_RECEIPTS_DIR).apply { mkdirs() }
-            val privateCanonical = privateDir.canonicalPath + File.separator
-            val authority = "${context.packageName}.fileprovider"
-
-            context.contentResolver.openInputStream(uri)?.use { raw ->
-                ZipInputStream(raw.buffered()).use { zis ->
-                    var entry = zis.nextEntry
-                    while (entry != null) {
-                        val name = entry.name
-                        if (!entry.isDirectory) {
-                            when {
-                                name == JSON_ENTRY -> {
-                                    jsonText = readBoundedBytes(zis, MAX_JSON_BYTES).toString(Charsets.UTF_8)
-                                }
-                                name.startsWith("$RECEIPTS_DIR/") && !name.contains("..") -> {
-                                    val fileName = name.substringAfterLast('/')
-                                    if (fileName.isNotBlank() && !fileName.contains(File.separatorChar)) {
-                                        val destFile = File(privateDir, "restored_${System.currentTimeMillis()}_$fileName")
-                                        if (destFile.canonicalPath.startsWith(privateCanonical)) {
-                                            val bytes = readBoundedBytes(zis, MAX_RECEIPT_BYTES)
-                                            FileOutputStream(destFile).use { it.write(bytes) }
-                                            extractedReceipts[name] = FileProvider.getUriForFile(
-                                                context,
-                                                authority,
-                                                destFile,
-                                            ).toString()
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                        zis.closeEntry()
-                        entry = zis.nextEntry
-                    }
-                }
-            } ?: throw BackupFormatException("فایل پشتیبان باز نشد.")
-
-            val rawJson = jsonText ?: throw BackupFormatException("فایل backup.json داخل آرشیو پیدا نشد.")
-            val decoded = BackupJson.decode(rawJson)
+            val (decoded, extractedReceipts) = readZipArchive(context, uri, filterEntries = null)
             if (extractedReceipts.isEmpty()) return@withContext decoded
 
             val rewrittenTransactions = decoded.transactions.map { tx ->
@@ -288,6 +257,133 @@ object AutoBackupArchive {
             }
             decoded.copy(transactions = rewrittenTransactions)
         }
+
+    /**
+     * Extracts ONLY receipt photos from a monthly `.zip` archive and attaches them to matching
+     * existing transactions without touching accounts, balances, categories, or newer transactions.
+     */
+    suspend fun restoreReceiptsOnlyFromUri(
+        context: Context,
+        uri: Uri,
+        existingTransactions: List<ir.hesabyar.app.domain.model.Transaction>,
+        onAttach: suspend (transactionId: Long, attachmentUri: String) -> Unit,
+    ): ReceiptsRestoreSummary = withContext(Dispatchers.IO) {
+        if (!hasZipMagic(context, uri)) {
+            throw BackupFormatException("برای بازیابی فقط عکس‌ها، یک فایل آرشیو ZIP انتخاب کنید.")
+        }
+
+        // First read only backup.json to match receipts safely against current DB rows.
+        val rawJson = readJsonEntryOnly(context, uri)
+        val decoded = BackupJson.decode(rawJson)
+
+        val existingByHash = existingTransactions
+            .filter { !it.rawSmsHash.isNullOrBlank() }
+            .associateBy { it.rawSmsHash!! }
+        val existingById = existingTransactions.associateBy { it.id }
+
+        val targetByEntry = linkedMapOf<String, Long>()
+        var skipped = 0
+        for (backupTx in decoded.transactions) {
+            val entryPath = backupTx.attachmentUri ?: continue
+            if (!entryPath.startsWith("$RECEIPTS_DIR/")) continue
+
+            val matched = backupTx.rawSmsHash?.takeIf { it.isNotBlank() }?.let { existingByHash[it] }
+                ?: existingById[backupTx.id]?.takeIf {
+                    it.amountRials == backupTx.amountRials && it.timestamp == backupTx.timestamp
+                }
+
+            if (matched != null) {
+                targetByEntry[entryPath] = matched.id
+            } else {
+                skipped++
+            }
+        }
+
+        if (targetByEntry.isEmpty()) {
+            return@withContext ReceiptsRestoreSummary(restored = 0, skipped = skipped)
+        }
+
+        val (_, extractedReceipts) = readZipArchive(context, uri, filterEntries = targetByEntry.keys)
+        var restored = 0
+        for ((entryPath, txId) in targetByEntry) {
+            val newUri = extractedReceipts[entryPath]
+            if (newUri != null) {
+                onAttach(txId, newUri)
+                restored++
+            } else {
+                skipped++
+            }
+        }
+        ReceiptsRestoreSummary(restored = restored, skipped = skipped)
+    }
+
+    private fun readJsonEntryOnly(context: Context, uri: Uri): String {
+        context.contentResolver.openInputStream(uri)?.use { raw ->
+            ZipInputStream(raw.buffered()).use { zis ->
+                var entry = zis.nextEntry
+                while (entry != null) {
+                    if (!entry.isDirectory && entry.name == JSON_ENTRY) {
+                        return readBoundedBytes(zis, MAX_JSON_BYTES).toString(Charsets.UTF_8)
+                    }
+                    zis.closeEntry()
+                    entry = zis.nextEntry
+                }
+            }
+        } ?: throw BackupFormatException("فایل پشتیبان باز نشد.")
+        throw BackupFormatException("فایل backup.json داخل آرشیو پیدا نشد.")
+    }
+
+    private fun readZipArchive(
+        context: Context,
+        uri: Uri,
+        filterEntries: Set<String>?,
+    ): Pair<BackupData, Map<String, String>> {
+        var jsonText: String? = null
+        val extractedReceipts = mutableMapOf<String, String>()
+        val privateDir = File(context.filesDir, PRIVATE_RECEIPTS_DIR).apply { mkdirs() }
+        val privateCanonical = privateDir.canonicalPath + File.separator
+        val authority = "${context.packageName}.fileprovider"
+
+        context.contentResolver.openInputStream(uri)?.use { raw ->
+            ZipInputStream(raw.buffered()).use { zis ->
+                var entry = zis.nextEntry
+                while (entry != null) {
+                    val name = entry.name
+                    if (!entry.isDirectory) {
+                        when {
+                            name == JSON_ENTRY -> {
+                                jsonText = readBoundedBytes(zis, MAX_JSON_BYTES).toString(Charsets.UTF_8)
+                            }
+                            name.startsWith("$RECEIPTS_DIR/") &&
+                                !name.contains("..") &&
+                                (filterEntries == null || name in filterEntries) -> {
+                                val fileName = name.substringAfterLast('/')
+                                if (fileName.isNotBlank() && !fileName.contains(File.separatorChar)) {
+                                    // Deterministic filename avoids duplicate files on repeated restores.
+                                    val destFile = File(privateDir, "restored_$fileName")
+                                    if (destFile.canonicalPath.startsWith(privateCanonical)) {
+                                        val bytes = readBoundedBytes(zis, MAX_RECEIPT_BYTES)
+                                        FileOutputStream(destFile).use { it.write(bytes) }
+                                        extractedReceipts[name] = FileProvider.getUriForFile(
+                                            context,
+                                            authority,
+                                            destFile,
+                                        ).toString()
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    zis.closeEntry()
+                    entry = zis.nextEntry
+                }
+            }
+        } ?: throw BackupFormatException("فایل پشتیبان باز نشد.")
+
+        val rawJson = jsonText ?: throw BackupFormatException("فایل backup.json داخل آرشیو پیدا نشد.")
+        val decoded = BackupJson.decode(rawJson)
+        return decoded to extractedReceipts
+    }
 
     private suspend fun encodeReceiptToWebp(context: Context, uriString: String): ByteArray? {
         val bitmap = ReceiptStorage.loadBitmap(context, uriString, maxSide = MAX_ARCHIVE_RECEIPT_SIDE)

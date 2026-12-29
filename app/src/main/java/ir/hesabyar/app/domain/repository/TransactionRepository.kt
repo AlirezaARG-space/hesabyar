@@ -30,5 +30,8 @@ interface TransactionRepository {
      */
     suspend fun setBalanceAfterForHash(hash: String, balanceRials: Long): Int
 
+    /** Updates only the receipt attachment URI of a transaction without affecting balances. */
+    suspend fun setAttachmentUri(transactionId: Long, attachmentUri: String?): Int
+
     suspend fun count(): Int
 }

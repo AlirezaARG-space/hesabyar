@@ -283,8 +283,23 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
+    private val _pendingRestore = MutableStateFlow<Pair<Uri, Boolean>?>(null)
+    val pendingRestore: StateFlow<Pair<Uri, Boolean>?> = _pendingRestore.asStateFlow()
+
+    fun onRestoreFileSelected(uri: Uri) {
+        viewModelScope.launch {
+            val isZip = ir.hesabyar.app.data.backup.AutoBackupArchive.isZipUri(context, uri)
+            _pendingRestore.value = uri to isZip
+        }
+    }
+
+    fun dismissPendingRestore() {
+        _pendingRestore.value = null
+    }
+
     /** Replaces local data with the selected `.json` or compressed `.zip` backup (including private receipts). */
     fun restoreBackup(uri: Uri) {
+        _pendingRestore.value = null
         runBackupTask {
             val data = ir.hesabyar.app.data.backup.AutoBackupArchive.restoreFromUri(context, uri)
             val summary = backupRepository.restore(data)
@@ -295,6 +310,30 @@ class SettingsViewModel @Inject constructor(
             }
             BackupUiState(
                 message = "بازیابی کامل شد: ${PersianDigits.toPersian(summary.total)} رکورد$skipped",
+            )
+        }
+    }
+
+    /** Extracts only receipt photos from an older monthly `.zip` archive onto matching existing transactions. */
+    fun restoreReceiptsOnly(uri: Uri) {
+        _pendingRestore.value = null
+        runBackupTask {
+            val existing = transactionRepository.getAll()
+            val summary = ir.hesabyar.app.data.backup.AutoBackupArchive.restoreReceiptsOnlyFromUri(
+                context = context,
+                uri = uri,
+                existingTransactions = existing,
+                onAttach = { txId, attachmentUri ->
+                    transactionRepository.setAttachmentUri(txId, attachmentUri)
+                },
+            )
+            val skipped = if (summary.skipped > 0) {
+                " (${PersianDigits.toPersian(summary.skipped)} مورد بدون تراکنش منطبق رد شد)"
+            } else {
+                ""
+            }
+            BackupUiState(
+                message = "بازیابی عکس رسیدها انجام شد: ${PersianDigits.toPersian(summary.restored)} تصویر$skipped",
             )
         }
     }
