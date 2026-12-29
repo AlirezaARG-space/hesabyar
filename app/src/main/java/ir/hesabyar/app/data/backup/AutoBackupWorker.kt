@@ -49,7 +49,7 @@ class AutoBackupWorker(context: Context, params: WorkerParameters) : CoroutineWo
         var built: AutoBackupArchive.BuiltArchive? = null
         return try {
             val snapshot = backupRepository.export()
-            built = AutoBackupArchive.buildMonthlyZip(applicationContext, snapshot, monthKey)
+            built = AutoBackupArchive.buildMonthlyZip(applicationContext, snapshot, monthKey, today)
             val savedUri = AutoBackupArchive.saveToDownloadsAtomic(applicationContext, built)
                 ?: return Result.retry()
 

@@ -47,15 +47,64 @@ object AutoBackupArchive {
 
     fun monthKeyFor(date: JalaliDate): String = String.format(Locale.US, "%04d-%02d", date.year, date.month)
 
-    fun archiveFileName(monthKey: String): String = "hesabyar_auto_$monthKey.zip"
+    /** Filesystem-safe local Jalali timestamp (`YYYY-MM-DD_HH-mm-ss`, ASCII digits). */
+    fun timestampStamp(date: JalaliDate = JalaliDate.today(), nowMillis: Long = System.currentTimeMillis()): String {
+        val cal = java.util.Calendar.getInstance().apply { timeInMillis = nowMillis }
+        return String.format(
+            Locale.US,
+            "%04d-%02d-%02d_%02d-%02d-%02d",
+            date.year,
+            date.month,
+            date.day,
+            cal.get(java.util.Calendar.HOUR_OF_DAY),
+            cal.get(java.util.Calendar.MINUTE),
+            cal.get(java.util.Calendar.SECOND)
+        )
+    }
 
-    data class BuiltArchive(val file: File, val fileName: String, val receiptCount: Int, val sizeBytes: Long)
+    fun archiveFileName(
+        monthKey: String,
+        date: JalaliDate = JalaliDate.today(),
+        nowMillis: Long = System.currentTimeMillis()
+    ): String {
+        val cal = java.util.Calendar.getInstance().apply { timeInMillis = nowMillis }
+        return String.format(
+            Locale.US,
+            "hesabyar_auto_%s-%02d_%02d-%02d-%02d.zip",
+            monthKey,
+            date.day,
+            cal.get(java.util.Calendar.HOUR_OF_DAY),
+            cal.get(java.util.Calendar.MINUTE),
+            cal.get(java.util.Calendar.SECOND)
+        )
+    }
+
+    /** Matches both legacy `hesabyar_auto_YYYY-MM.zip` and timestamped `YYYY-MM-DD_HH-mm-ss.zip` files. */
+    fun isSameMonthArchive(displayName: String, monthKey: String): Boolean {
+        val prefix = "hesabyar_auto_$monthKey"
+        return displayName == "$prefix.zip" ||
+            displayName.startsWith("$prefix-") ||
+            displayName.startsWith("$prefix.")
+    }
+
+    data class BuiltArchive(
+        val file: File,
+        val fileName: String,
+        val monthKey: String,
+        val receiptCount: Int,
+        val sizeBytes: Long
+    )
 
     /** Creates and self-verifies a monthly `.zip` archive in app cache. */
-    suspend fun buildMonthlyZip(context: Context, snapshot: BackupData, monthKey: String): BuiltArchive =
+    suspend fun buildMonthlyZip(
+        context: Context,
+        snapshot: BackupData,
+        monthKey: String,
+        date: JalaliDate = JalaliDate.today()
+    ): BuiltArchive =
         withContext(Dispatchers.IO) {
             val tempDir = File(context.cacheDir, "auto_backup_tmp").apply { mkdirs() }
-            val fileName = archiveFileName(monthKey)
+            val fileName = archiveFileName(monthKey, date)
             val tempFile = File(tempDir, "$fileName.building")
             if (tempFile.exists()) tempFile.delete()
 
@@ -86,6 +135,7 @@ object AutoBackupArchive {
             BuiltArchive(
                 file = tempFile,
                 fileName = fileName,
+                monthKey = monthKey,
                 receiptCount = packedReceipts.size,
                 sizeBytes = tempFile.length()
             )
@@ -190,17 +240,22 @@ object AutoBackupArchive {
                 val tempName = "${archive.fileName}.tmp"
 
                 // Remember existing files for the same month without deleting them yet.
+                val monthPrefix = "hesabyar_auto_${archive.monthKey}"
                 val existingUris = mutableListOf<Uri>()
                 resolver.query(
                     collection,
                     arrayOf(MediaStore.Downloads._ID, MediaStore.Downloads.DISPLAY_NAME),
-                    "${MediaStore.Downloads.RELATIVE_PATH} LIKE ? AND (${MediaStore.Downloads.DISPLAY_NAME} = ? OR ${MediaStore.Downloads.DISPLAY_NAME} = ?)",
-                    arrayOf("$relPath%", archive.fileName, tempName),
+                    "${MediaStore.Downloads.RELATIVE_PATH} LIKE ? AND ${MediaStore.Downloads.DISPLAY_NAME} LIKE ?",
+                    arrayOf("$relPath%", "$monthPrefix%"),
                     null
                 )?.use { cursor ->
                     val idIdx = cursor.getColumnIndexOrThrow(MediaStore.Downloads._ID)
+                    val nameIdx = cursor.getColumnIndexOrThrow(MediaStore.Downloads.DISPLAY_NAME)
                     while (cursor.moveToNext()) {
-                        existingUris += ContentUris.withAppendedId(collection, cursor.getLong(idIdx))
+                        val existingName = cursor.getString(nameIdx).orEmpty()
+                        if (isSameMonthArchive(existingName, archive.monthKey)) {
+                            existingUris += ContentUris.withAppendedId(collection, cursor.getLong(idIdx))
+                        }
                     }
                 }
 
@@ -227,14 +282,14 @@ object AutoBackupArchive {
                     throw err
                 }
 
-                // 2. Delete previous archive for this month ONLY after new file is committed.
+                // 2. Delete previous archive(s) for this month ONLY after new file is committed.
                 existingUris.forEach { oldUri ->
                     if (oldUri != target) {
                         runCatching { resolver.delete(oldUri, null, null) }
                     }
                 }
 
-                // 3. Rename new finalized archive to the canonical monthly name.
+                // 3. Rename new finalized archive to the canonical timestamped name.
                 val renameValues = ContentValues().apply {
                     put(MediaStore.Downloads.DISPLAY_NAME, archive.fileName)
                 }
@@ -261,6 +316,11 @@ object AutoBackupArchive {
                 if (!tempDest.renameTo(finalDest)) {
                     tempDest.copyTo(finalDest, overwrite = true)
                     tempDest.delete()
+                }
+                dir.listFiles()?.forEach { candidate ->
+                    if (candidate != finalDest && isSameMonthArchive(candidate.name, archive.monthKey)) {
+                        runCatching { candidate.delete() }
+                    }
                 }
                 Uri.fromFile(finalDest)
             }

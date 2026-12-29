@@ -102,6 +102,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ir.hesabyar.app.BuildConfig
+import ir.hesabyar.app.data.backup.AutoBackupArchive
 import ir.hesabyar.app.data.backup.AutoBackupRequirements
 import ir.hesabyar.app.data.notification.AppNotifications
 import ir.hesabyar.app.domain.credit.OverdraftPolicy
@@ -195,7 +196,6 @@ fun SettingsScreen(onNavigateToSmsReview: () -> Unit, viewModel: SettingsViewMod
         BiometricAuthenticator.isBiometricAvailable(context)
     }
     val deviceSecure = remember(context) { BiometricAuthenticator.isDeviceSecure(context) }
-    val todayStamp = remember { JalaliDate.today().formatNumericLatin().replace('/', '-') }
     val createBackupLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("application/json")
     ) { uri -> uri?.let(viewModel::exportBackup) }
@@ -471,10 +471,12 @@ fun SettingsScreen(onNavigateToSmsReview: () -> Unit, viewModel: SettingsViewMod
                                     }
                                 },
                                 onCreateBackup = {
-                                    createBackupLauncher.launch("hesabyar-data-$todayStamp.json")
+                                    val stamp = AutoBackupArchive.timestampStamp()
+                                    createBackupLauncher.launch("hesabyar-data-$stamp.json")
                                 },
                                 onCreateReceiptsBackup = {
-                                    createReceiptsBackupLauncher.launch("hesabyar-receipts-$todayStamp.zip")
+                                    val stamp = AutoBackupArchive.timestampStamp()
+                                    createReceiptsBackupLauncher.launch("hesabyar-receipts-$stamp.zip")
                                 },
                                 onRestore = {
                                     openBackupLauncher.launch(
@@ -487,7 +489,8 @@ fun SettingsScreen(onNavigateToSmsReview: () -> Unit, viewModel: SettingsViewMod
                                     )
                                 },
                                 onExportCsv = {
-                                    createCsvLauncher.launch("hesabyar-transactions-$todayStamp.csv")
+                                    val stamp = AutoBackupArchive.timestampStamp()
+                                    createCsvLauncher.launch("hesabyar-transactions-$stamp.csv")
                                 },
                                 embedded = true
                             )
