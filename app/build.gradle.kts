@@ -66,6 +66,8 @@ android {
             )
             if (hasReleaseKeystore) {
                 signingConfig = signingConfigs.getByName("release")
+            } else if (project.findProperty("signReleaseWithDebug") == "true") {
+                signingConfig = signingConfigs.getByName("debug")
             }
         }
     }
@@ -85,6 +87,10 @@ android {
     }
 
     packaging {
+        jniLibs {
+            // Compress libonnxruntime.so inside the APK zip to save ~10-11 MB of download size.
+            useLegacyPackaging = true
+        }
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
         }
