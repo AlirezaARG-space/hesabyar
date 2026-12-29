@@ -1,16 +1,20 @@
 package ir.hesabyar.app.presentation.transactions
 
-import androidx.compose.animation.AnimatedVisibility
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,17 +23,22 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.AbsoluteRoundedCornerShape
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -63,10 +72,14 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.AbsoluteAlignment
@@ -75,13 +88,23 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.util.VelocityTracker
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlin.math.roundToInt
+import kotlinx.coroutines.launch
 import ir.hesabyar.app.domain.model.Category
 import ir.hesabyar.app.domain.model.TransactionType
 import ir.hesabyar.app.presentation.components.AppTopBar
@@ -112,42 +135,126 @@ fun TransactionsScreen(
     val background = MaterialTheme.colorScheme.background
     val primary = MaterialTheme.colorScheme.primary
     val isPureBlack = background == Color.Black
+    val scope = rememberCoroutineScope()
+    val density = LocalDensity.current
+    val listState = rememberLazyListState()
+    val drawerWidthDp = 286.dp
+    val drawerWidthPx = with(density) { drawerWidthDp.toPx() }
+    val drawerProgress = remember { Animatable(if (showAdvancedDrawer) 1f else 0f) }
+    var rootTopPx by remember { mutableFloatStateOf(0f) }
+    var flagTopPx by remember { mutableFloatStateOf(with(density) { 126.dp.toPx() }) }
+    val isListScrolled by remember {
+        derivedStateOf {
+            listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 40
+        }
+    }
 
-    Scaffold(
-        containerColor = background,
-        topBar = {
-            AppTopBar(
-                title = "تراکنش‌ها",
-                icon = Icons.AutoMirrored.Outlined.ReceiptLong,
-                iconAccent = AppAccents.Violet
-            )
-        },
-        floatingActionButton = {
-            ExtendedFloatingActionButton(
-                onClick = { showAddTransaction = true },
-                icon = { Icon(Icons.Outlined.Add, contentDescription = null) },
-                text = { Text("ثبت تراکنش", fontWeight = FontWeight.SemiBold) }
+    val openDrawer: () -> Unit = {
+        showAdvancedDrawer = true
+        scope.launch {
+            drawerProgress.animateTo(
+                targetValue = 1f,
+                animationSpec = spring(dampingRatio = 0.80f, stiffness = Spring.StiffnessMediumLow)
             )
         }
-    ) { padding ->
-        Box(
+    }
+    val closeDrawer: () -> Unit = {
+        showAdvancedDrawer = false
+        scope.launch {
+            drawerProgress.animateTo(
+                targetValue = 0f,
+                animationSpec = tween(durationMillis = 210, easing = FastOutSlowInEasing)
+            )
+        }
+    }
+    val settleDrawer: (Float) -> Unit = { velocityPx ->
+        val shouldOpen = when {
+            velocityPx > 450f -> true
+            velocityPx < -450f -> false
+            else -> drawerProgress.value >= 0.42f
+        }
+        showAdvancedDrawer = shouldOpen
+        scope.launch {
+            val target = if (shouldOpen) 1f else 0f
+            val normalizedVel = (velocityPx / drawerWidthPx).coerceIn(-6f, 6f)
+            drawerProgress.animateTo(
+                targetValue = target,
+                initialVelocity = normalizedVel,
+                animationSpec = if (shouldOpen) {
+                    spring(dampingRatio = 0.80f, stiffness = Spring.StiffnessMediumLow)
+                } else {
+                    tween(durationMillis = 210, easing = FastOutSlowInEasing)
+                }
+            )
+        }
+    }
+    val dragDrawerBy: (Float) -> Unit = { deltaPx ->
+        scope.launch {
+            drawerProgress.snapTo((drawerProgress.value + deltaPx / drawerWidthPx).coerceIn(0f, 1f))
+        }
+    }
+
+    BackHandler(enabled = showAdvancedDrawer) {
+        closeDrawer()
+    }
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .onGloballyPositioned { rootTopPx = it.positionInRoot().y }
+    ) {
+        Scaffold(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(padding)
-                .background(
-                    if (isPureBlack) {
-                        Brush.verticalGradient(colors = listOf(Color.Black, Color.Black))
-                    } else {
-                        Brush.verticalGradient(
-                            colors = listOf(primary.copy(alpha = 0.07f), background)
-                        )
+                .graphicsLayer {
+                    val p = drawerProgress.value
+                    translationX = p * 26.dp.toPx()
+                    val scale = 1f - (p * 0.024f)
+                    scaleX = scale
+                    scaleY = scale
+                },
+            containerColor = background,
+            contentWindowInsets = WindowInsets(0, 0, 0, 0),
+            topBar = {
+                AppTopBar(
+                    title = "تراکنش‌ها",
+                    icon = Icons.AutoMirrored.Outlined.ReceiptLong,
+                    iconAccent = AppAccents.Violet
+                )
+            },
+            floatingActionButton = {
+                ExtendedFloatingActionButton(
+                    onClick = { showAddTransaction = true },
+                    icon = { Icon(Icons.Outlined.Add, contentDescription = null) },
+                    text = { Text("ثبت تراکنش", fontWeight = FontWeight.SemiBold) },
+                    modifier = Modifier.graphicsLayer {
+                        val a = (1f - drawerProgress.value * 2.2f).coerceIn(0f, 1f)
+                        alpha = a
+                        scaleX = 0.86f + 0.14f * a
+                        scaleY = 0.86f + 0.14f * a
                     }
                 )
-        ) {
-            LazyColumn(
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 100.dp)
+            }
+        ) { padding ->
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(padding)
+                    .background(
+                        if (isPureBlack) {
+                            Brush.verticalGradient(colors = listOf(Color.Black, Color.Black))
+                        } else {
+                            Brush.verticalGradient(
+                                colors = listOf(primary.copy(alpha = 0.07f), background)
+                            )
+                        }
+                    )
             ) {
+                LazyColumn(
+                    state = listState,
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 104.dp)
+                ) {
                 // Date badge shaped like Dashboard's header badge (prev/next only; no date picker).
                 item {
                     Surface(
@@ -223,7 +330,15 @@ fun TransactionsScreen(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(top = 10.dp, end = 108.dp),
+                            .padding(top = 6.dp, end = 122.dp)
+                            .onGloballyPositioned { coords ->
+                                val tabHeightPx = with(density) { 38.dp.toPx() }
+                                val centeredY = coords.positionInRoot().y - rootTopPx +
+                                    (coords.size.height - tabHeightPx) / 2f
+                                if (centeredY > 0f && !isListScrolled) {
+                                    flagTopPx = centeredY
+                                }
+                            },
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         TransactionScope.entries.forEach { scope ->
@@ -247,7 +362,7 @@ fun TransactionsScreen(
                     LazyRow(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(top = 6.dp),
+                            .padding(top = 2.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         contentPadding = PaddingValues(horizontal = 2.dp)
                     ) {
@@ -377,7 +492,7 @@ fun TransactionsScreen(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(top = 10.dp),
+                            .padding(top = 6.dp),
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         SummaryCard(
@@ -403,7 +518,7 @@ fun TransactionsScreen(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(top = 10.dp, bottom = 2.dp),
+                            .padding(top = 4.dp, bottom = 0.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
@@ -436,7 +551,8 @@ fun TransactionsScreen(
                         EmptyState(
                             icon = Icons.AutoMirrored.Outlined.ReceiptLong,
                             title = "تراکنشی پیدا نشد",
-                            subtitle = "با دکمه + یا تغییر فیلترها تراکنش‌ها را ببینید."
+                            subtitle = "با دکمه + یا تغییر فیلترها تراکنش‌ها را ببینید.",
+                            modifier = Modifier.padding(top = 0.dp, bottom = 68.dp)
                         )
                     }
                 } else {
@@ -454,45 +570,57 @@ fun TransactionsScreen(
                     }
                 }
             }
-
-            // Physical LEFT-edge flag handle right below the date badge (tap or drag right to open).
-            if (!showAdvancedDrawer) {
-                AdvancedFilterFlagTab(
-                    activeCount = state.selectedCategoryIds.size,
-                    isPureBlack = isPureBlack,
-                    onOpen = { showAdvancedDrawer = true },
-                    modifier = Modifier
-                        .align(AbsoluteAlignment.TopLeft)
-                        .padding(top = 60.dp)
-                )
             }
+        }
 
-            // Animated backdrop scrim.
-            AnimatedVisibility(
-                visible = showAdvancedDrawer,
-                enter = fadeIn(tween(200)),
-                exit = fadeOut(tween(180))
-            ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(Color.Black.copy(alpha = if (isPureBlack) 0.72f else 0.48f))
-                        .clickable { showAdvancedDrawer = false }
-                )
-            }
+        // Full-screen backdrop scrim above Scaffold (dims both TopAppBar and FAB).
+        if (drawerProgress.value > 0.001f) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .graphicsLayer { alpha = drawerProgress.value }
+                    .background(Color.Black.copy(alpha = if (isPureBlack) 0.72f else 0.50f))
+                    .pointerInput(drawerWidthPx) {
+                        val velocityTracker = VelocityTracker()
+                        detectHorizontalDragGestures(
+                            onDragStart = { velocityTracker.resetTracking() },
+                            onDragCancel = { settleDrawer(0f) },
+                            onDragEnd = { settleDrawer(velocityTracker.calculateVelocity().x) },
+                            onHorizontalDrag = { change, dragAmount ->
+                                change.consume()
+                                velocityTracker.addPosition(change.uptimeMillis, change.position)
+                                dragDrawerBy(dragAmount)
+                            }
+                        )
+                    }
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        onClick = closeDrawer
+                    )
+            )
+        }
 
-            // Animated pull-out sidebar sliding from the physical LEFT edge.
-            AnimatedVisibility(
-                visible = showAdvancedDrawer,
-                enter = slideInHorizontally(
-                    animationSpec = tween(240, easing = FastOutSlowInEasing),
-                    initialOffsetX = { -it }
-                ) + fadeIn(tween(180)),
-                exit = slideOutHorizontally(
-                    animationSpec = tween(200, easing = FastOutSlowInEasing),
-                    targetOffsetX = { -it }
-                ) + fadeOut(tween(150)),
-                modifier = Modifier.align(AbsoluteAlignment.TopLeft)
+        // Full-height pull-out sidebar sliding smoothly from the physical LEFT edge above TopAppBar and FAB.
+        if (drawerProgress.value > 0.001f) {
+            Box(
+                modifier = Modifier
+                    .align(AbsoluteAlignment.TopLeft)
+                    .width(drawerWidthDp)
+                    .fillMaxHeight()
+                    .pointerInput(drawerWidthPx) {
+                        val velocityTracker = VelocityTracker()
+                        detectHorizontalDragGestures(
+                            onDragStart = { velocityTracker.resetTracking() },
+                            onDragEnd = { settleDrawer(velocityTracker.calculateVelocity().x) },
+                            onDragCancel = { settleDrawer(0f) },
+                            onHorizontalDrag = { change, dragAmount ->
+                                change.consume()
+                                velocityTracker.addPosition(change.uptimeMillis, change.position)
+                                dragDrawerBy(dragAmount)
+                            }
+                        )
+                    }
             ) {
                 AdvancedCategoryFilterDrawer(
                     categories = state.categories,
@@ -501,7 +629,46 @@ fun TransactionsScreen(
                     isPureBlack = isPureBlack,
                     onToggleCategory = viewModel::toggleCategoryFilter,
                     onClearCategories = viewModel::clearCategoryFilters,
-                    onClose = { showAdvancedDrawer = false }
+                    onClose = closeDrawer,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .graphicsLayer {
+                            translationX = -drawerWidthPx * (1f - drawerProgress.value)
+                        }
+                )
+            }
+        }
+
+        // Physical LEFT-edge flag handle: stationary gesture host avoids translation feedback jitter.
+        if (drawerProgress.value < 0.72f) {
+            val isCompactFlag = isListScrolled && drawerProgress.value < 0.05f
+            Box(
+                modifier = Modifier
+                    .align(AbsoluteAlignment.TopLeft)
+                    .offset { IntOffset(0, flagTopPx.roundToInt()) }
+                    .pointerInput(drawerWidthPx) {
+                        val velocityTracker = VelocityTracker()
+                        detectHorizontalDragGestures(
+                            onDragStart = { velocityTracker.resetTracking() },
+                            onDragEnd = { settleDrawer(velocityTracker.calculateVelocity().x) },
+                            onDragCancel = { settleDrawer(0f) },
+                            onHorizontalDrag = { change, dragAmount ->
+                                change.consume()
+                                velocityTracker.addPosition(change.uptimeMillis, change.position)
+                                dragDrawerBy(dragAmount)
+                            }
+                        )
+                    }
+            ) {
+                AdvancedFilterFlagTab(
+                    activeCount = state.selectedCategoryIds.size,
+                    isPureBlack = isPureBlack,
+                    compact = isCompactFlag,
+                    onOpen = openDrawer,
+                    modifier = Modifier.graphicsLayer {
+                        translationX = drawerProgress.value * drawerWidthPx
+                        alpha = (1f - drawerProgress.value * 1.38f).coerceIn(0f, 1f)
+                    }
                 )
             }
         }
@@ -523,16 +690,16 @@ fun TransactionsScreen(
 private fun AdvancedFilterFlagTab(
     activeCount: Int,
     isPureBlack: Boolean,
+    compact: Boolean,
     onOpen: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    var dragAccumulated by remember { mutableFloatStateOf(0f) }
     val primary = MaterialTheme.colorScheme.primary
     val hasActive = activeCount > 0
     val borderColor = when {
         hasActive -> primary
         isPureBlack -> MaterialTheme.colorScheme.outline
-        else -> primary.copy(alpha = 0.55f)
+        else -> primary.copy(alpha = 0.6f)
     }
     val containerColor = when {
         hasActive && isPureBlack -> primary.copy(alpha = 0.22f)
@@ -545,73 +712,84 @@ private fun AdvancedFilterFlagTab(
     } else {
         MaterialTheme.colorScheme.onSurface
     }
+    val pulse = rememberInfiniteTransition(label = "drawer_flag_pulse")
+    val nudgePx by pulse.animateFloat(
+        initialValue = 0f,
+        targetValue = 3f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 850, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "drawer_flag_nudge"
+    )
+    // Never mirrored in RTL: flat against the physical LEFT bezel, rounded on the RIGHT pull edge.
+    val tabShape = AbsoluteRoundedCornerShape(topRight = 16.dp, bottomRight = 16.dp)
 
     Surface(
         modifier = modifier
-            .clip(RoundedCornerShape(topEnd = 16.dp, bottomEnd = 16.dp))
-            .clickable(onClick = onOpen)
-            .pointerInput(Unit) {
-                detectHorizontalDragGestures(
-                    onDragStart = { dragAccumulated = 0f },
-                    onDragEnd = { dragAccumulated = 0f },
-                    onDragCancel = { dragAccumulated = 0f },
-                    onHorizontalDrag = { _, dragAmount ->
-                        dragAccumulated += dragAmount
-                        if (dragAccumulated > 40f) {
-                            dragAccumulated = 0f
-                            onOpen()
-                        }
-                    }
-                )
-            },
-        shape = RoundedCornerShape(topEnd = 16.dp, bottomEnd = 16.dp),
+            .clip(tabShape)
+            .clickable(onClick = onOpen),
+        shape = tabShape,
         color = containerColor,
-        shadowElevation = if (isPureBlack) 0.dp else 4.dp,
+        shadowElevation = if (isPureBlack) 0.dp else 5.dp,
         border = BorderStroke(if (isPureBlack || hasActive) 1.4.dp else 1.dp, borderColor)
     ) {
-        Row(
-            modifier = Modifier
-                .height(38.dp)
-                .padding(start = 8.dp, end = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(5.dp)
-        ) {
-            Icon(
-                imageVector = Icons.Outlined.Tune,
-                contentDescription = "فیلتر پیشرفته",
-                tint = if (hasActive) primary else contentColor,
-                modifier = Modifier.size(14.dp)
-            )
-            Text(
-                text = "فیلتر پیشرفته",
-                style = MaterialTheme.typography.labelSmall,
-                fontWeight = FontWeight.SemiBold,
-                color = contentColor,
-                maxLines = 1
-            )
-            if (hasActive) {
-                Box(
-                    modifier = Modifier
-                        .size(18.dp)
-                        .clip(CircleShape)
-                        .background(primary),
-                    contentAlignment = Alignment.Center
-                ) {
+        // LTR inside the pill guarantees the grab handle and chevron stay on the physical RIGHT edge.
+        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+            Row(
+                modifier = Modifier
+                    .height(38.dp)
+                    .padding(start = if (compact) 7.dp else 9.dp, end = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(if (compact) 3.dp else 4.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.Tune,
+                    contentDescription = "فیلتر پیشرفته",
+                    tint = if (hasActive) primary else contentColor,
+                    modifier = Modifier.size(13.dp)
+                )
+                if (!compact) {
                     Text(
-                        text = PersianDigits.toPersian(activeCount),
+                        text = "فیلتر پیشرفته",
                         style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onPrimary
+                        fontWeight = FontWeight.SemiBold,
+                        color = contentColor,
+                        maxLines = 1
                     )
                 }
+                if (hasActive) {
+                    Box(
+                        modifier = Modifier
+                            .size(18.dp)
+                            .clip(CircleShape)
+                            .background(primary),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = PersianDigits.toPersian(activeCount),
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onPrimary
+                        )
+                    }
+                }
+                Icon(
+                    imageVector = Icons.Outlined.ChevronRight,
+                    contentDescription = null,
+                    tint = if (hasActive) primary else contentColor.copy(alpha = 0.78f),
+                    modifier = Modifier
+                        .size(13.dp)
+                        .graphicsLayer { translationX = nudgePx }
+                )
+                Box(
+                    modifier = Modifier
+                        .width(2.5.dp)
+                        .height(16.dp)
+                        .clip(RoundedCornerShape(50))
+                        .background(borderColor.copy(alpha = 0.9f))
+                )
             }
-            Box(
-                modifier = Modifier
-                    .width(2.5.dp)
-                    .height(16.dp)
-                    .clip(RoundedCornerShape(50))
-                    .background(borderColor.copy(alpha = 0.85f))
-            )
         }
     }
 }
@@ -625,10 +803,10 @@ private fun AdvancedCategoryFilterDrawer(
     isPureBlack: Boolean,
     onToggleCategory: (Long) -> Unit,
     onClearCategories: () -> Unit,
-    onClose: () -> Unit
+    onClose: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     var categoryQuery by rememberSaveable { mutableStateOf("") }
-    var dragAccumulated by remember { mutableFloatStateOf(0f) }
 
     val normalized = PersianDigits.normalize(categoryQuery).trim().lowercase()
     val visibleCategories = remember(categories, normalized) {
@@ -650,28 +828,13 @@ private fun AdvancedCategoryFilterDrawer(
         }
     }
 
-    val drawerShape = RoundedCornerShape(topEnd = 20.dp, bottomEnd = 20.dp)
+    // Never mirrored in RTL: flat against the physical LEFT bezel, rounded on the RIGHT inner edge.
+    val drawerShape = AbsoluteRoundedCornerShape(topRight = 22.dp, bottomRight = 22.dp)
     Surface(
-        modifier = Modifier
-            .width(282.dp)
-            .fillMaxHeight()
-            .pointerInput(Unit) {
-                detectHorizontalDragGestures(
-                    onDragStart = { dragAccumulated = 0f },
-                    onDragEnd = { dragAccumulated = 0f },
-                    onDragCancel = { dragAccumulated = 0f },
-                    onHorizontalDrag = { _, dragAmount ->
-                        dragAccumulated += dragAmount
-                        if (dragAccumulated < -56f) {
-                            dragAccumulated = 0f
-                            onClose()
-                        }
-                    }
-                )
-            },
+        modifier = modifier,
         shape = drawerShape,
         color = if (isPureBlack) Color.Black else MaterialTheme.colorScheme.surface,
-        shadowElevation = if (isPureBlack) 0.dp else 12.dp,
+        shadowElevation = if (isPureBlack) 0.dp else 14.dp,
         border = BorderStroke(
             width = if (isPureBlack) 1.4.dp else 1.dp,
             color = if (isPureBlack) {
@@ -681,7 +844,7 @@ private fun AdvancedCategoryFilterDrawer(
             }
         )
     ) {
-        Column(modifier = Modifier.fillMaxSize()) {
+        Column(modifier = Modifier.fillMaxSize().statusBarsPadding()) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
