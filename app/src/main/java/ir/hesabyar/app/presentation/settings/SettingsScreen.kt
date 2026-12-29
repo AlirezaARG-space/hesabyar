@@ -32,6 +32,7 @@ import androidx.compose.material.icons.outlined.AccountBalanceWallet
 import androidx.compose.material.icons.outlined.Backup
 import androidx.compose.material.icons.outlined.BugReport
 import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.ChevronLeft
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.ExpandMore
@@ -49,9 +50,11 @@ import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Sms
 import androidx.compose.material.icons.outlined.Sync
 import androidx.compose.material.icons.outlined.SystemUpdate
+import androidx.compose.material.icons.outlined.WarningAmber
 import androidx.compose.material.icons.outlined.Work
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -98,6 +101,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ir.hesabyar.app.BuildConfig
+import ir.hesabyar.app.data.backup.AutoBackupRequirements
 import ir.hesabyar.app.data.notification.AppNotifications
 import ir.hesabyar.app.domain.credit.OverdraftPolicy
 import ir.hesabyar.app.domain.model.Account
@@ -150,6 +154,7 @@ fun SettingsScreen(onNavigateToSmsReview: () -> Unit, viewModel: SettingsViewMod
     val categories by viewModel.categories.collectAsStateWithLifecycle()
     val archivedCategories by viewModel.archivedCategories.collectAsStateWithLifecycle()
     var showCategoriesDialog by remember { mutableStateOf(false) }
+    var showAutoBackupSetupDialog by rememberSaveable { mutableStateOf(false) }
     val incomeType by viewModel.incomeType.collectAsStateWithLifecycle()
     val monthlyIncomeRials by viewModel.monthlyIncomeRials.collectAsStateWithLifecycle()
     val transactionAlertsEnabled by viewModel.transactionAlertsEnabled.collectAsStateWithLifecycle()
@@ -452,18 +457,10 @@ fun SettingsScreen(onNavigateToSmsReview: () -> Unit, viewModel: SettingsViewMod
                                 autoBackupEnabled = autoBackupEnabled,
                                 autoBackupStatus = autoBackupStatus,
                                 onToggleAutoBackup = { enabled ->
-                                    if (enabled &&
-                                        android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.Q &&
-                                        androidx.core.content.ContextCompat.checkSelfPermission(
-                                            context,
-                                            android.Manifest.permission.WRITE_EXTERNAL_STORAGE
-                                        ) != android.content.pm.PackageManager.PERMISSION_GRANTED
-                                    ) {
-                                        autoBackupPermissionLauncher.launch(
-                                            android.Manifest.permission.WRITE_EXTERNAL_STORAGE
-                                        )
+                                    if (enabled) {
+                                        showAutoBackupSetupDialog = true
                                     } else {
-                                        viewModel.setAutoBackupEnabled(enabled)
+                                        viewModel.setAutoBackupEnabled(false)
                                     }
                                 },
                                 onCreateBackup = {
@@ -939,6 +936,348 @@ fun SettingsScreen(onNavigateToSmsReview: () -> Unit, viewModel: SettingsViewMod
                     TextButton(onClick = viewModel::dismissPendingRestore) { Text("انصراف") }
                 }
             )
+        }
+    }
+
+    if (showAutoBackupSetupDialog) {
+        AutoBackupRequirementsDialog(
+            onDismiss = { showAutoBackupSetupDialog = false },
+            onConfirmEnable = {
+                showAutoBackupSetupDialog = false
+                if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.Q &&
+                    androidx.core.content.ContextCompat.checkSelfPermission(
+                        context,
+                        Manifest.permission.WRITE_EXTERNAL_STORAGE
+                    ) != android.content.pm.PackageManager.PERMISSION_GRANTED
+                ) {
+                    autoBackupPermissionLauncher.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
+                } else {
+                    viewModel.setAutoBackupEnabled(true)
+                }
+            }
+        )
+    }
+}
+
+@Composable
+private fun AutoBackupRequirementsDialog(onDismiss: () -> Unit, onConfirmEnable: () -> Unit) {
+    val context = LocalContext.current
+    var status by remember { mutableStateOf(AutoBackupRequirements.Status()) }
+    var xiaomiAutostartConfirmed by rememberSaveable { mutableStateOf(false) }
+    var disclaimerAccepted by rememberSaveable { mutableStateOf(false) }
+
+    val settingsLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.StartActivityForResult()
+    ) {
+        AutoBackupRequirements.readStatus(context) { status = it }
+    }
+
+    LaunchedEffect(context) {
+        AutoBackupRequirements.readStatus(context) { status = it }
+    }
+    LifecycleResumeEffect(context) {
+        AutoBackupRequirements.readStatus(context) { status = it }
+        onPauseOrDispose { }
+    }
+
+    val canEnable = status.canEnable(
+        xiaomiAutostartConfirmed = xiaomiAutostartConfirmed,
+        disclaimerAccepted = disclaimerAccepted
+    )
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Text(
+                text = "پیش‌نیازهای پشتیبان‌گیری خودکار",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold
+            )
+        },
+        text = {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Text(
+                    text = "این تنظیمات فقط برای فعال‌سازی پشتیبان‌گیری خودکار لازم هستند " +
+                        "و هیچ تأثیری روی سایر بخش‌های برنامه ندارند.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+
+                // 1. Unused app hibernation / auto-revoke (verified via official AndroidX API).
+                RequirementChecklistItem(
+                    title = "خاموش کردن توقف فعالیت در زمان عدم استفاده",
+                    subtitle = if (status.unusedRestrictionsSupported) {
+                        "در صفحه اطلاعات برنامه گزینه «Pause app activity if unused» را خاموش کنید " +
+                            "تا پس از چند ماه بی‌استفاده‌ای، سیستم کارهای پس‌زمینه را متوقف نکند."
+                    } else {
+                        "این محدودیت روی نسخه فعلی اندروید گوشی شما پشتیبانی نمی‌شود."
+                    },
+                    satisfied = status.unusedRestrictionsDisabled,
+                    actionLabel = if (status.unusedRestrictionsSupported && !status.unusedRestrictionsDisabled) {
+                        "باز کردن تنظیمات"
+                    } else {
+                        null
+                    },
+                    onAction = {
+                        runCatching {
+                            settingsLauncher.launch(AutoBackupRequirements.unusedAppRestrictionsIntent(context))
+                        }.onFailure {
+                            AutoBackupRequirements.openIntentSafely(
+                                context,
+                                AutoBackupRequirements.appDetailsIntent(context)
+                            )
+                        }
+                    }
+                )
+
+                // 2. Battery optimization exemption (verified via PowerManager).
+                RequirementChecklistItem(
+                    title = "معافیت بهینه‌سازی باتری",
+                    subtitle = if (status.isXiaomiFamily) {
+                        "در لیست باتری برای حساب‌یار گزینه «Don't optimize» را بزنید. " +
+                            "در گوشی‌های شیائومی/HyperOS در اطلاعات برنامه بخش Battery را هم روی " +
+                            "«No restrictions» بگذارید."
+                    } else {
+                        "برای جلوگیری از توقف در حالت صرفه‌جویی باتری، بهینه‌سازی باتری را برای " +
+                            "حساب‌یار خاموش (Unrestricted) کنید."
+                    },
+                    satisfied = status.ignoringBatteryOptimizations,
+                    actionLabel = if (!status.ignoringBatteryOptimizations) "تنظیمات باتری" else null,
+                    onAction = {
+                        runCatching {
+                            settingsLauncher.launch(AutoBackupRequirements.batteryOptimizationListIntent())
+                        }.onFailure {
+                            AutoBackupRequirements.openIntentSafely(
+                                context,
+                                AutoBackupRequirements.appDetailsIntent(context)
+                            )
+                        }
+                    },
+                    secondaryActionLabel = if (status.isXiaomiFamily) "اطلاعات برنامه (No restrictions)" else null,
+                    onSecondaryAction = if (status.isXiaomiFamily) {
+                        {
+                            AutoBackupRequirements.openIntentSafely(
+                                context,
+                                AutoBackupRequirements.appDetailsIntent(context)
+                            )
+                        }
+                    } else {
+                        null
+                    }
+                )
+
+                // 3. Xiaomi/Redmi/POCO autostart (best-effort launch + manual confirmation).
+                if (status.isXiaomiFamily) {
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp),
+                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+                        border = BorderStroke(
+                            1.dp,
+                            if (xiaomiAutostartConfirmed) {
+                                AppAccents.Emerald.copy(alpha = 0.7f)
+                            } else {
+                                MaterialTheme.colorScheme.outlineVariant
+                            }
+                        )
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(10.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Icon(
+                                    imageVector = if (xiaomiAutostartConfirmed) {
+                                        Icons.Outlined.CheckCircle
+                                    } else {
+                                        Icons.Outlined.WarningAmber
+                                    },
+                                    contentDescription = null,
+                                    tint = if (xiaomiAutostartConfirmed) AppAccents.Emerald else AppAccents.Amber,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Text(
+                                    text = "شروع خودکار پس‌زمینه (شیائومی / HyperOS)",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontWeight = FontWeight.SemiBold,
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
+                            Text(
+                                text = "اندروید اجازه خواندن خودکار این گزینه را نمی‌دهد. " +
+                                    "وارد صفحه Autostart شوید و حساب‌یار را روشن کنید.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            OutlinedButton(
+                                onClick = { AutoBackupRequirements.openXiaomiAutostartSettings(context) },
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text("باز کردن تنظیمات Autostart")
+                            }
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .clickable { xiaomiAutostartConfirmed = !xiaomiAutostartConfirmed },
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Checkbox(
+                                    checked = xiaomiAutostartConfirmed,
+                                    onCheckedChange = { xiaomiAutostartConfirmed = it }
+                                )
+                                Text(
+                                    text = "گزینه Background autostart را روشن کردم",
+                                    style = MaterialTheme.typography.bodySmall
+                                )
+                            }
+                        }
+                    }
+                }
+
+                // Mandatory disclaimer box + acceptance checkbox.
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(12.dp),
+                    color = AppAccents.Amber.copy(alpha = 0.12f),
+                    border = BorderStroke(1.dp, AppAccents.Amber.copy(alpha = 0.65f))
+                ) {
+                    Column(
+                        modifier = Modifier.padding(10.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.Info,
+                                contentDescription = null,
+                                tint = AppAccents.Amber,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Text(
+                                text = "سلب مسئولیت محدودیت‌های سیستم‌عامل",
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                        }
+                        Text(
+                            text = "به دلیل محدودیت‌های اندروید و مدیریت باتری سازندگان گوشی " +
+                                "(مانند HyperOS/MIUI)، بستن اجباری برنامه (Force stop)، " +
+                                "برنامه‌های پاک‌ساز/بهینه‌ساز، تغییر تنظیمات توسط سیستم‌عامل یا " +
+                                "باز نکردن طولانی‌مدت برنامه ممکن است باعث تأخیر یا اجرا نشدن " +
+                                "پشتیبان‌گیری خودکار شود. حساب‌یار تضمینی برای اجرای ۱۰۰٪ در زمان دقیق " +
+                                "ندارد و مسئولیتی در قبال اجرا نشدن پشتیبان خودکار ندارد؛ " +
+                                "پشتیبان‌گیری دستی JSON همیشه در دسترس است.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(8.dp))
+                                .clickable { disclaimerAccepted = !disclaimerAccepted },
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Checkbox(
+                                checked = disclaimerAccepted,
+                                onCheckedChange = { disclaimerAccepted = it }
+                            )
+                            Text(
+                                text = "محدودیت‌ها و سلب مسئولیت را خواندم و می‌پذیرم",
+                                style = MaterialTheme.typography.bodySmall,
+                                fontWeight = FontWeight.Medium
+                            )
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = onConfirmEnable,
+                enabled = canEnable
+            ) {
+                Text("فعال‌سازی")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("انصراف")
+            }
+        }
+    )
+}
+
+@Composable
+private fun RequirementChecklistItem(
+    title: String,
+    subtitle: String,
+    satisfied: Boolean,
+    actionLabel: String?,
+    onAction: () -> Unit,
+    secondaryActionLabel: String? = null,
+    onSecondaryAction: (() -> Unit)? = null
+) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(12.dp),
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+        border = BorderStroke(
+            1.dp,
+            if (satisfied) AppAccents.Emerald.copy(alpha = 0.7f) else MaterialTheme.colorScheme.outlineVariant
+        )
+    ) {
+        Column(
+            modifier = Modifier.padding(10.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Icon(
+                    imageVector = if (satisfied) Icons.Outlined.CheckCircle else Icons.Outlined.WarningAmber,
+                    contentDescription = null,
+                    tint = if (satisfied) AppAccents.Emerald else AppAccents.Amber,
+                    modifier = Modifier.size(18.dp)
+                )
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            if (actionLabel != null) {
+                OutlinedButton(
+                    onClick = onAction,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(actionLabel)
+                }
+            }
+            if (secondaryActionLabel != null && onSecondaryAction != null) {
+                TextButton(
+                    onClick = onSecondaryAction,
+                    modifier = Modifier.align(Alignment.End)
+                ) {
+                    Text(secondaryActionLabel, style = MaterialTheme.typography.labelMedium)
+                }
+            }
         }
     }
 }
@@ -1911,6 +2250,14 @@ private fun BackupCard(
                         text = autoBackupStatus,
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.primary
+                    )
+                }
+                if (autoBackupEnabled) {
+                    Text(
+                        text = "اجرا در پس‌زمینه وابسته به تنظیمات باتری سیستم‌عامل است و " +
+                            "تضمین ۱۰۰٪ ندارد؛ بکاپ دستی JSON همیشه توصیه می‌شود.",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
