@@ -53,6 +53,7 @@ import androidx.compose.material.icons.outlined.SystemUpdate
 import androidx.compose.material.icons.outlined.WarningAmber
 import androidx.compose.material.icons.outlined.Work
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.AlertDialogDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
@@ -126,6 +127,7 @@ import ir.hesabyar.app.presentation.security.PasswordPromptDialog
 import ir.hesabyar.app.presentation.security.PatternSetupDialog
 import ir.hesabyar.app.presentation.security.findFragmentActivity
 import ir.hesabyar.app.presentation.theme.AppAccents
+import ir.hesabyar.app.presentation.theme.modalBorder
 import ir.hesabyar.app.presentation.theme.appTextFieldColors
 import ir.hesabyar.app.presentation.theme.privateMoney
 import ir.hesabyar.app.util.AmountUnit
@@ -870,6 +872,7 @@ fun SettingsScreen(onNavigateToSmsReview: () -> Unit, viewModel: SettingsViewMod
     val pendingSender = senderToAttach
     if (pendingSender != null) {
         AlertDialog(
+            modifier = Modifier.modalBorder(AlertDialogDefaults.shape),
             onDismissRequest = { senderToAttach = null },
             title = { Text("افزودن شناسهٔ فرستنده") },
             text = {
@@ -921,6 +924,7 @@ fun SettingsScreen(onNavigateToSmsReview: () -> Unit, viewModel: SettingsViewMod
     pendingRestore?.let { (uri, isZip) ->
         if (isZip) {
             AlertDialog(
+                modifier = Modifier.modalBorder(AlertDialogDefaults.shape),
                 onDismissRequest = viewModel::dismissPendingRestore,
                 title = { Text("انتخاب نوع بازیابی آرشیو ZIP") },
                 text = {
@@ -950,6 +954,7 @@ fun SettingsScreen(onNavigateToSmsReview: () -> Unit, viewModel: SettingsViewMod
             )
         } else {
             AlertDialog(
+                modifier = Modifier.modalBorder(AlertDialogDefaults.shape),
                 onDismissRequest = viewModel::dismissPendingRestore,
                 title = { Text("بازیابی پشتیبان JSON") },
                 text = {
@@ -1018,6 +1023,7 @@ private fun AutoBackupRequirementsDialog(onDismiss: () -> Unit, onConfirmEnable:
     )
 
     AlertDialog(
+        modifier = Modifier.modalBorder(AlertDialogDefaults.shape),
         onDismissRequest = onDismiss,
         title = {
             Text(
@@ -1768,6 +1774,7 @@ private fun IncomeProfileDialog(
     val valid = type != null && parsed != null && parsed > 0L
 
     AlertDialog(
+        modifier = Modifier.modalBorder(AlertDialogDefaults.shape),
         onDismissRequest = onDismiss,
         title = { Text("شغل و درآمد ماهانه") },
         text = {
@@ -2980,6 +2987,7 @@ private fun ManageCategoriesDialog(
     var sortAscending by remember { mutableStateOf(true) }
 
     AlertDialog(
+        modifier = Modifier.modalBorder(AlertDialogDefaults.shape),
         onDismissRequest = onDismiss,
         title = { Text("مدیریت دسته‌بندی‌ها") },
         text = {

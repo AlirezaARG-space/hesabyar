@@ -1,12 +1,16 @@
 package ir.hesabyar.app.presentation.theme
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.dp
 
@@ -39,6 +43,50 @@ val transferColor: Color
 /** True when the active theme is dark; used to tune soft accent containers. */
 @Composable
 fun isDarkAppTheme(): Boolean = MaterialTheme.colorScheme.background.luminance() < 0.5f
+
+/** True when a pure-black theme (OLED or High Contrast) is active. */
+@Composable
+fun isPureBlackTheme(): Boolean = MaterialTheme.colorScheme.background == Color.Black
+
+/** True when the High Contrast theme is active (pure black with pure white outlines). */
+@Composable
+fun isHighContrastTheme(): Boolean =
+    MaterialTheme.colorScheme.background == Color.Black &&
+        MaterialTheme.colorScheme.outline == Color.White
+
+/**
+ * Elevated surface background for modals, dialogs, bottom sheets, and sliding drawers so they
+ * remain unmistakably distinct from pure-black OLED and High Contrast screen backgrounds.
+ */
+@Composable
+fun modalSurfaceColor(): Color = when {
+    isHighContrastTheme() -> Color(0xFF1A1A1A)
+    isPureBlackTheme() -> Color(0xFF131918)
+    else -> MaterialTheme.colorScheme.surface
+}
+
+/** Crisp outer border for modals, sheets, and drawers on OLED/HC (`null` on Light/Dark). */
+@Composable
+fun modalBorderStroke(): BorderStroke? = when {
+    isHighContrastTheme() -> BorderStroke(1.6.dp, Color.White)
+    isPureBlackTheme() -> BorderStroke(1.2.dp, Color(0xFF8BA09B))
+    else -> null
+}
+
+/** Clear interior divider colour for modals and drawers across all themes. */
+@Composable
+fun modalDividerColor(): Color = when {
+    isHighContrastTheme() -> Color.White.copy(alpha = 0.45f)
+    isPureBlackTheme() -> MaterialTheme.colorScheme.outline.copy(alpha = 0.6f)
+    else -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
+}
+
+/** Applies [modalBorderStroke] to a modal container when OLED or High Contrast is active. */
+@Composable
+fun Modifier.modalBorder(shape: Shape): Modifier {
+    val stroke = modalBorderStroke() ?: return this
+    return this.border(stroke, shape)
+}
 
 /** A soft container + readable foreground pair derived from one brand accent. */
 data class AccentTone(val container: Color, val content: Color)

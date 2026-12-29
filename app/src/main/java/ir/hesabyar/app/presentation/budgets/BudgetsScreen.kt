@@ -21,6 +21,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.DonutLarge
 import androidx.compose.material.icons.outlined.Savings
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.AlertDialogDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -56,6 +57,7 @@ import ir.hesabyar.app.presentation.components.BankLogo
 import ir.hesabyar.app.presentation.components.BudgetProgressBar
 import ir.hesabyar.app.presentation.components.SectionHeader
 import ir.hesabyar.app.presentation.theme.AppAccents
+import ir.hesabyar.app.presentation.theme.modalBorder
 import ir.hesabyar.app.presentation.theme.appTextFieldColors
 import ir.hesabyar.app.presentation.theme.privateDigits
 import ir.hesabyar.app.presentation.theme.privateMoney
@@ -497,6 +499,7 @@ private fun BudgetEditDialog(
     val invalid = input.isNotBlank() && (parsed == null || parsed <= 0L)
 
     AlertDialog(
+        modifier = Modifier.modalBorder(AlertDialogDefaults.shape),
         onDismissRequest = onDismiss,
         title = {
             Text("بودجه حساب ${PersianDigits.toPersian(target.lastFour)}")

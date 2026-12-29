@@ -59,6 +59,8 @@ import ir.hesabyar.app.presentation.theme.AppAccents
 import ir.hesabyar.app.presentation.theme.LocalAmountUnit
 import ir.hesabyar.app.presentation.theme.accentTone
 import ir.hesabyar.app.presentation.theme.appTextFieldColors
+import ir.hesabyar.app.presentation.theme.isPureBlackTheme
+import ir.hesabyar.app.presentation.theme.modalSurfaceColor
 import ir.hesabyar.app.presentation.theme.privateMoney
 import ir.hesabyar.app.util.AmountUnit
 import ir.hesabyar.app.util.MoneyFormatter
@@ -329,7 +331,8 @@ fun OverdraftSimulatorSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = MaterialTheme.colorScheme.surface
+        containerColor = modalSurfaceColor(),
+        tonalElevation = if (isPureBlackTheme()) 0.dp else 2.dp
     ) {
         Column(
             modifier = Modifier

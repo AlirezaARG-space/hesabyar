@@ -33,6 +33,7 @@ import androidx.compose.material.icons.outlined.ReceiptLong
 import androidx.compose.material.icons.outlined.SwapHoriz
 import androidx.compose.material.icons.outlined.Sync
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.AlertDialogDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenuItem
@@ -84,6 +85,7 @@ import ir.hesabyar.app.presentation.components.JalaliDatePickerDialog
 import ir.hesabyar.app.presentation.components.cardLabel
 import ir.hesabyar.app.presentation.components.maskedCardOrAccount
 import ir.hesabyar.app.presentation.theme.AppAccents
+import ir.hesabyar.app.presentation.theme.modalBorder
 import ir.hesabyar.app.presentation.theme.LocalAmountUnit
 import ir.hesabyar.app.presentation.theme.accentTone
 import ir.hesabyar.app.presentation.theme.appTextFieldColors
@@ -270,6 +272,7 @@ fun TransactionDetailScreen(onBack: () -> Unit, viewModel: TransactionDetailView
     if (confirmDelete) {
         val deleteContext = androidx.compose.ui.platform.LocalContext.current
         AlertDialog(
+            modifier = Modifier.modalBorder(AlertDialogDefaults.shape),
             onDismissRequest = { confirmDelete = false },
             title = { Text("حذف تراکنش") },
             text = {
@@ -579,6 +582,7 @@ private fun LinkedDebtCard(transaction: Transaction, debts: List<Debt>, onPick: 
 private fun DebtPickerDialog(debts: List<Debt>, changing: Boolean, onDismiss: () -> Unit, onSelect: (Long) -> Unit) {
     val unit = LocalAmountUnit.current
     AlertDialog(
+        modifier = Modifier.modalBorder(AlertDialogDefaults.shape),
         onDismissRequest = onDismiss,
         title = { Text(if (changing) "تغییر بدهی" else "وصل به بدهی") },
         text = {

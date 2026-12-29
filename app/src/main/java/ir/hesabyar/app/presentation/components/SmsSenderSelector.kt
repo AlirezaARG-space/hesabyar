@@ -62,6 +62,8 @@ import ir.hesabyar.app.domain.sms.BankSmsSenders
 import ir.hesabyar.app.domain.sms.SmsSenderIds
 import ir.hesabyar.app.presentation.theme.AppAccents
 import ir.hesabyar.app.presentation.theme.appTextFieldColors
+import ir.hesabyar.app.presentation.theme.isPureBlackTheme
+import ir.hesabyar.app.presentation.theme.modalSurfaceColor
 import ir.hesabyar.app.util.BidiText
 import ir.hesabyar.app.util.PersianDigits
 import ir.hesabyar.app.util.hasSmsPermissions
@@ -269,7 +271,8 @@ fun SmsSenderSelector(
         ModalBottomSheet(
             onDismissRequest = { showPicker = false },
             sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-            containerColor = MaterialTheme.colorScheme.surface
+            containerColor = modalSurfaceColor(),
+            tonalElevation = if (isPureBlackTheme()) 0.dp else 2.dp
         ) {
             Column(
                 modifier = Modifier

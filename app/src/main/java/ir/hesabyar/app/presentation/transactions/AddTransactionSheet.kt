@@ -101,6 +101,9 @@ import ir.hesabyar.app.presentation.components.maskedCardOrAccount
 import ir.hesabyar.app.presentation.theme.AppAccents
 import ir.hesabyar.app.presentation.theme.accentTone
 import ir.hesabyar.app.presentation.theme.appTextFieldColors
+import ir.hesabyar.app.presentation.theme.isPureBlackTheme
+import ir.hesabyar.app.presentation.theme.modalBorderStroke
+import ir.hesabyar.app.presentation.theme.modalSurfaceColor
 import ir.hesabyar.app.presentation.theme.privateMoney
 import ir.hesabyar.app.util.BidiText
 import ir.hesabyar.app.util.CardFormatter
@@ -222,8 +225,9 @@ fun AddTransactionSheet(
                         }
                         .offset { IntOffset(0, sheetOffsetY.value.roundToInt().coerceAtLeast(0)) },
                     shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
-                    color = MaterialTheme.colorScheme.surface,
-                    tonalElevation = 2.dp
+                    color = modalSurfaceColor(),
+                    border = modalBorderStroke(),
+                    tonalElevation = if (isPureBlackTheme()) 0.dp else 2.dp
                 ) {
                     Column(modifier = Modifier.fillMaxWidth()) {
                         // Top drag handle: ONLY this area drags/closes the sheet with 1:1 physics.

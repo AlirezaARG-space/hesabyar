@@ -24,6 +24,7 @@ import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Insights
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.AlertDialogDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -61,6 +62,7 @@ import ir.hesabyar.app.domain.model.SpendingBucket
 import ir.hesabyar.app.presentation.components.AppTopBar
 import ir.hesabyar.app.presentation.components.SectionHeader
 import ir.hesabyar.app.presentation.theme.AppAccents
+import ir.hesabyar.app.presentation.theme.modalBorder
 import ir.hesabyar.app.presentation.theme.appTextFieldColors
 import ir.hesabyar.app.presentation.theme.bucketColor
 import ir.hesabyar.app.presentation.theme.privateMoney
@@ -479,6 +481,7 @@ private fun AddBucketAmountDialog(
     LaunchedEffect(Unit) { focusRequester.requestFocus() }
 
     AlertDialog(
+        modifier = Modifier.modalBorder(AlertDialogDefaults.shape),
         onDismissRequest = onDismiss,
         title = { Text("افزودن مبلغ به $bucketLabel") },
         text = {

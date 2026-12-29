@@ -118,6 +118,9 @@ import ir.hesabyar.app.presentation.theme.AppAccents
 import ir.hesabyar.app.presentation.theme.appTextFieldColors
 import ir.hesabyar.app.presentation.theme.expenseColor
 import ir.hesabyar.app.presentation.theme.incomeColor
+import ir.hesabyar.app.presentation.theme.modalBorderStroke
+import ir.hesabyar.app.presentation.theme.modalDividerColor
+import ir.hesabyar.app.presentation.theme.modalSurfaceColor
 import ir.hesabyar.app.presentation.theme.privateMoney
 import ir.hesabyar.app.util.AmountUnit
 import ir.hesabyar.app.util.PersianDigits
@@ -696,15 +699,17 @@ private fun AdvancedFilterFlagTab(
 ) {
     val primary = MaterialTheme.colorScheme.primary
     val hasActive = activeCount > 0
+    val modalBg = modalSurfaceColor()
+    val modalStroke = modalBorderStroke()
     val borderColor = when {
         hasActive -> primary
-        isPureBlack -> MaterialTheme.colorScheme.outline
+        modalStroke != null && isPureBlack -> MaterialTheme.colorScheme.outline
         else -> primary.copy(alpha = 0.6f)
     }
     val containerColor = when {
         hasActive && isPureBlack -> primary.copy(alpha = 0.22f)
         hasActive -> MaterialTheme.colorScheme.primaryContainer
-        isPureBlack -> Color.Black
+        isPureBlack -> modalBg
         else -> MaterialTheme.colorScheme.surface
     }
     val contentColor = if (hasActive && !isPureBlack) {
@@ -732,7 +737,11 @@ private fun AdvancedFilterFlagTab(
         shape = tabShape,
         color = containerColor,
         shadowElevation = if (isPureBlack) 0.dp else 5.dp,
-        border = BorderStroke(if (isPureBlack || hasActive) 1.4.dp else 1.dp, borderColor)
+        border = when {
+            hasActive -> BorderStroke(if (isPureBlack) 1.6.dp else 1.2.dp, primary)
+            modalStroke != null -> modalStroke
+            else -> BorderStroke(1.dp, borderColor)
+        }
     ) {
         // LTR inside the pill guarantees the grab handle and chevron stay on the physical RIGHT edge.
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
@@ -830,19 +839,15 @@ private fun AdvancedCategoryFilterDrawer(
 
     // Never mirrored in RTL: flat against the physical LEFT bezel, rounded on the RIGHT inner edge.
     val drawerShape = AbsoluteRoundedCornerShape(topRight = 22.dp, bottomRight = 22.dp)
+    val drawerBorder = modalBorderStroke()
+        ?: BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+    val dividerColor = modalDividerColor()
     Surface(
         modifier = modifier,
         shape = drawerShape,
-        color = if (isPureBlack) Color.Black else MaterialTheme.colorScheme.surface,
+        color = modalSurfaceColor(),
         shadowElevation = if (isPureBlack) 0.dp else 14.dp,
-        border = BorderStroke(
-            width = if (isPureBlack) 1.4.dp else 1.dp,
-            color = if (isPureBlack) {
-                MaterialTheme.colorScheme.outline
-            } else {
-                MaterialTheme.colorScheme.outlineVariant
-            }
-        )
+        border = drawerBorder
     ) {
         Column(modifier = Modifier.fillMaxSize().statusBarsPadding()) {
             Row(
@@ -887,13 +892,7 @@ private fun AdvancedCategoryFilterDrawer(
                     )
                 }
             }
-            HorizontalDivider(
-                color = if (isPureBlack) {
-                    MaterialTheme.colorScheme.outline.copy(alpha = 0.65f)
-                } else {
-                    MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
-                }
-            )
+            HorizontalDivider(color = dividerColor)
 
             Column(
                 modifier = Modifier
@@ -983,13 +982,7 @@ private fun AdvancedCategoryFilterDrawer(
                 }
             }
 
-            HorizontalDivider(
-                color = if (isPureBlack) {
-                    MaterialTheme.colorScheme.outline.copy(alpha = 0.65f)
-                } else {
-                    MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
-                }
-            )
+            HorizontalDivider(color = dividerColor)
             Column(
                 modifier = Modifier
                     .fillMaxWidth()

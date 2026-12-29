@@ -27,6 +27,7 @@ import androidx.compose.material.icons.outlined.CreditCard
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Payments
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.AlertDialogDefaults
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -74,6 +75,7 @@ import ir.hesabyar.app.presentation.components.OverdraftFields
 import ir.hesabyar.app.presentation.components.OverdraftSimulatorSheet
 import ir.hesabyar.app.presentation.components.SmsSenderSelector
 import ir.hesabyar.app.presentation.theme.AppAccents
+import ir.hesabyar.app.presentation.theme.modalBorder
 import ir.hesabyar.app.presentation.theme.appTextFieldColors
 import ir.hesabyar.app.util.CardNumberVisualTransformation
 import ir.hesabyar.app.util.MoneyFormatter
@@ -441,6 +443,7 @@ fun AccountFormScreen(onBack: () -> Unit, viewModel: AccountFormViewModel = hilt
 
     if (showDeleteConfirmation) {
         AlertDialog(
+            modifier = Modifier.modalBorder(AlertDialogDefaults.shape),
             onDismissRequest = { showDeleteConfirmation = false },
             title = { Text("حذف حساب") },
             text = {

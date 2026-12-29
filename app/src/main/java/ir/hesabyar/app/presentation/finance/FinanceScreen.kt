@@ -28,6 +28,7 @@ import androidx.compose.material.icons.outlined.Link
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Wifi
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.AlertDialogDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenuItem
@@ -73,6 +74,7 @@ import ir.hesabyar.app.presentation.components.AppTopBar
 import ir.hesabyar.app.presentation.components.EmptyState
 import ir.hesabyar.app.presentation.components.SectionHeader
 import ir.hesabyar.app.presentation.theme.AppAccents
+import ir.hesabyar.app.presentation.theme.modalBorder
 import ir.hesabyar.app.presentation.theme.LocalAmountUnit
 import ir.hesabyar.app.presentation.theme.appTextFieldColors
 import ir.hesabyar.app.presentation.theme.mix
@@ -352,6 +354,7 @@ fun FinanceScreen(viewModel: FinanceViewModel = hiltViewModel()) {
     val toDelete = deleteTarget
     if (toDelete != null) {
         AlertDialog(
+            modifier = Modifier.modalBorder(AlertDialogDefaults.shape),
             onDismissRequest = { deleteTarget = null },
             title = { Text("حذف کیف پول") },
             text = { Text("کیف پول «${toDelete.label}» حذف شود؟ این کار قابل بازگشت نیست.") },
@@ -544,6 +547,7 @@ private fun WalletEditorDialog(
     val selectedAsset = assets.firstOrNull { it.id == selectedAssetId } ?: assets.firstOrNull()
 
     AlertDialog(
+        modifier = Modifier.modalBorder(AlertDialogDefaults.shape),
         onDismissRequest = onDismiss,
         title = { Text(if (wallet == null) "افزودن کیف پول" else "ویرایش کیف پول") },
         text = {

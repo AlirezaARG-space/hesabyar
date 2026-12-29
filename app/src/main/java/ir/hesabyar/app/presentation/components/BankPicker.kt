@@ -17,6 +17,7 @@ import androidx.compose.material.icons.outlined.ArrowDropDown
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.AlertDialogDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -31,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import ir.hesabyar.app.domain.bank.IranianBanks
 import ir.hesabyar.app.domain.model.BankInfo
 import ir.hesabyar.app.presentation.theme.AppAccents
+import ir.hesabyar.app.presentation.theme.modalBorder
 
 /**
  * Tappable bank chooser used on the add/edit account form. Card-less accounts cannot rely on
@@ -126,6 +128,7 @@ fun BankPickerField(
 @Composable
 fun BankPickerDialog(selectedBankName: String?, onDismiss: () -> Unit, onSelect: (BankInfo) -> Unit) {
     AlertDialog(
+        modifier = Modifier.modalBorder(AlertDialogDefaults.shape),
         onDismissRequest = onDismiss,
         title = {
             Text(

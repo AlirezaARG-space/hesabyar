@@ -66,6 +66,8 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ir.hesabyar.app.data.debug.AppLogLevel
 import ir.hesabyar.app.data.debug.AppLogStore
+import ir.hesabyar.app.presentation.theme.isPureBlackTheme
+import ir.hesabyar.app.presentation.theme.modalSurfaceColor
 
 /**
  * Floating top-corner debug trigger and multi-tab bottom sheet showing app/tech metadata
@@ -134,7 +136,9 @@ private fun AppLogSheet(onDismiss: () -> Unit) {
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        sheetState = sheetState
+        sheetState = sheetState,
+        containerColor = modalSurfaceColor(),
+        tonalElevation = if (isPureBlackTheme()) 0.dp else 2.dp
     ) {
         Column(
             modifier = Modifier

@@ -103,11 +103,11 @@ val OledColorScheme = DarkColorScheme.copy(
     surfaceContainerLowest = Color(0xFF000000),
     surfaceContainerLow = Color(0xFF000000),
     surfaceContainer = Color(0xFF000000),
-    surfaceContainerHigh = Color(0xFF050505),
-    surfaceContainerHighest = Color(0xFF0A0A0A),
-    surfaceVariant = Color(0xFF050505),
+    surfaceContainerHigh = Color(0xFF131918),
+    surfaceContainerHighest = Color(0xFF1C2422),
+    surfaceVariant = Color(0xFF0A0F0E),
     outline = Color(0xFF9FB0AC),
-    outlineVariant = Color(0xFF3E4D4A)
+    outlineVariant = Color(0xFF435450)
 )
 
 /** High-contrast accessibility scheme: pure black background, crisp white text and bright yellow accents. */
@@ -125,15 +125,15 @@ val HighContrastColorScheme = DarkColorScheme.copy(
     surface = Color(0xFF000000),
     onSurface = Color(0xFFFFFFFF),
     surfaceTint = Color.Transparent,
-    surfaceVariant = Color(0xFF0A0A0A),
+    surfaceVariant = Color(0xFF101010),
     onSurfaceVariant = Color(0xFFEAEAEA),
     surfaceContainerLowest = Color(0xFF000000),
     surfaceContainerLow = Color(0xFF000000),
     surfaceContainer = Color(0xFF000000),
-    surfaceContainerHigh = Color(0xFF0A0A0A),
-    surfaceContainerHighest = Color(0xFF141414),
+    surfaceContainerHigh = Color(0xFF1A1A1A),
+    surfaceContainerHighest = Color(0xFF242424),
     outline = Color(0xFFFFFFFF),
-    outlineVariant = Color(0xFFBDBDBD),
+    outlineVariant = Color(0xFFD0D0D0),
     error = Color(0xFFFF5252),
     onError = Color(0xFF000000)
 )

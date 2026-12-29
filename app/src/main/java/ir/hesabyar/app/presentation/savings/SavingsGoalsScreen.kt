@@ -23,6 +23,7 @@ import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Savings
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.AlertDialogDefaults
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -61,6 +62,7 @@ import ir.hesabyar.app.presentation.components.EmptyState
 import ir.hesabyar.app.presentation.components.JalaliDatePickerDialog
 import ir.hesabyar.app.presentation.components.SectionHeader
 import ir.hesabyar.app.presentation.theme.AppAccents
+import ir.hesabyar.app.presentation.theme.modalBorder
 import ir.hesabyar.app.presentation.theme.appTextFieldColors
 import ir.hesabyar.app.presentation.theme.privateDigits
 import ir.hesabyar.app.presentation.theme.privateMoney
@@ -189,6 +191,7 @@ fun SavingsGoalsScreen(onBack: () -> Unit, viewModel: SavingsGoalsViewModel = hi
 
     deleting?.let { row ->
         AlertDialog(
+            modifier = Modifier.modalBorder(AlertDialogDefaults.shape),
             onDismissRequest = { deleting = null },
             title = { Text("حذف قلک") },
             text = { Text("قلک «${row.title}» حذف شود؟ این کار قابل بازگشت نیست.") },
@@ -517,6 +520,7 @@ private fun GoalEditDialog(
         !targetInvalid && !currentInvalid
 
     AlertDialog(
+        modifier = Modifier.modalBorder(AlertDialogDefaults.shape),
         onDismissRequest = onDismiss,
         title = {
             Text(if (target.id == 0L) "ساخت قلک" else "ویرایش قلک")

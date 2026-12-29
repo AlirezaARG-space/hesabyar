@@ -27,6 +27,7 @@ import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Payments
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.AlertDialogDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -75,6 +76,7 @@ import ir.hesabyar.app.presentation.components.JalaliDatePickerDialog
 import ir.hesabyar.app.presentation.components.SectionHeader
 import ir.hesabyar.app.presentation.components.maskedCardOrAccount
 import ir.hesabyar.app.presentation.theme.AppAccents
+import ir.hesabyar.app.presentation.theme.modalBorder
 import ir.hesabyar.app.presentation.theme.appTextFieldColors
 import ir.hesabyar.app.presentation.theme.privateDigits
 import ir.hesabyar.app.presentation.theme.privateMoney
@@ -249,6 +251,7 @@ fun DebtsScreen(onBack: () -> Unit, viewModel: DebtsViewModel = hiltViewModel())
 
     deleting?.let { row ->
         AlertDialog(
+            modifier = Modifier.modalBorder(AlertDialogDefaults.shape),
             onDismissRequest = { deleting = null },
             title = { Text("حذف بدهی") },
             text = { Text("بدهی «${row.title}» حذف شود؟ این کار قابل بازگشت نیست.") },
@@ -567,6 +570,7 @@ private fun DebtPaymentDialog(row: DebtRow, unit: AmountUnit, onDismiss: () -> U
     val overRemaining = parsed != null && parsed > row.remainingRials
 
     AlertDialog(
+        modifier = Modifier.modalBorder(AlertDialogDefaults.shape),
         onDismissRequest = onDismiss,
         title = { Text("ثبت پرداخت") },
         text = {
@@ -698,6 +702,7 @@ private fun DebtEditDialog(
         parsedPaid != null && !missingDueDate
 
     AlertDialog(
+        modifier = Modifier.modalBorder(AlertDialogDefaults.shape),
         onDismissRequest = onDismiss,
         title = { Text(if (target.id == 0L) "ثبت بدهی جدید" else "ویرایش بدهی") },
         text = {

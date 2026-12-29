@@ -44,6 +44,9 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import ir.hesabyar.app.domain.security.LockSecretHasher
 import ir.hesabyar.app.presentation.theme.appTextFieldColors
+import ir.hesabyar.app.presentation.theme.isPureBlackTheme
+import ir.hesabyar.app.presentation.theme.modalBorderStroke
+import ir.hesabyar.app.presentation.theme.modalSurfaceColor
 
 /**
  * First-time setup for the app lock. The password is mandatory; fingerprint and pattern are
@@ -335,8 +338,9 @@ fun PasswordPromptDialog(
     Dialog(onDismissRequest = onDismiss) {
         Surface(
             shape = MaterialTheme.shapes.large,
-            color = MaterialTheme.colorScheme.surface,
-            tonalElevation = 4.dp
+            color = modalSurfaceColor(),
+            border = modalBorderStroke(),
+            tonalElevation = if (isPureBlackTheme()) 0.dp else 4.dp
         ) {
             Column(modifier = Modifier.padding(20.dp)) {
                 Text(
@@ -420,8 +424,9 @@ fun PatternSetupDialog(onDismiss: () -> Unit, onSubmit: (List<Int>) -> Unit) {
     Dialog(onDismissRequest = onDismiss) {
         Surface(
             shape = MaterialTheme.shapes.large,
-            color = MaterialTheme.colorScheme.surface,
-            tonalElevation = 4.dp
+            color = modalSurfaceColor(),
+            border = modalBorderStroke(),
+            tonalElevation = if (isPureBlackTheme()) 0.dp else 4.dp
         ) {
             Column(modifier = Modifier.padding(20.dp)) {
                 Text(
@@ -511,8 +516,9 @@ fun NewPasswordDialog(onDismiss: () -> Unit, onSubmit: (String) -> Unit) {
     Dialog(onDismissRequest = onDismiss) {
         Surface(
             shape = MaterialTheme.shapes.large,
-            color = MaterialTheme.colorScheme.surface,
-            tonalElevation = 4.dp
+            color = modalSurfaceColor(),
+            border = modalBorderStroke(),
+            tonalElevation = if (isPureBlackTheme()) 0.dp else 4.dp
         ) {
             Column(modifier = Modifier.padding(20.dp)) {
                 Text(
