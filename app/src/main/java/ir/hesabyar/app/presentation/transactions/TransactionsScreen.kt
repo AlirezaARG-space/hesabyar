@@ -100,23 +100,31 @@ fun TransactionsScreen(
             )
         }
     ) { padding ->
+        val isPureBlack = background == Color.Black
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
                 .background(
-                    Brush.verticalGradient(
-                        colors = listOf(primary.copy(alpha = 0.07f), background)
-                    )
+                    if (isPureBlack) {
+                        Brush.verticalGradient(colors = listOf(Color.Black, Color.Black))
+                    } else {
+                        Brush.verticalGradient(
+                            colors = listOf(primary.copy(alpha = 0.07f), background)
+                        )
+                    }
                 ),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 100.dp)
         ) {
             item {
                 Surface(
                     shape = RoundedCornerShape(50),
-                    color = MaterialTheme.colorScheme.surface,
-                    tonalElevation = 1.dp,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                    color = if (isPureBlack) Color.Black else MaterialTheme.colorScheme.surface,
+                    tonalElevation = if (isPureBlack) 0.dp else 1.dp,
+                    border = BorderStroke(
+                        width = if (isPureBlack) 1.5.dp else 1.25.dp,
+                        color = MaterialTheme.colorScheme.outline
+                    )
                 ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),

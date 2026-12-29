@@ -48,6 +48,7 @@ import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -166,11 +167,24 @@ fun DashboardScreen(
                 )
             }
 
+            HorizontalDivider(
+                thickness = if (background == Color.Black) 1.dp else 0.75.dp,
+                color = if (background == Color.Black) {
+                    if (MaterialTheme.colorScheme.outline == Color.White) {
+                        Color.White
+                    } else {
+                        Color.White.copy(alpha = 0.72f)
+                    }
+                } else {
+                    MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
+                }
+            )
+
             LazyColumn(
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f),
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 100.dp),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 100.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
                 item {
