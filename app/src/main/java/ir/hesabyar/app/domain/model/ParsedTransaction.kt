@@ -27,5 +27,5 @@ data class ParsedTransaction(
      * True when the direction came from an explicit trailing `+`/`-`. Unsigned messages
      * can be cross-checked against the bank's reported balance during ingest.
      */
-    val signProvided: Boolean = false,
+    val signProvided: Boolean = false
 )

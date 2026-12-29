@@ -17,15 +17,15 @@ import ir.hesabyar.app.util.AmountUnit
 import ir.hesabyar.app.util.JalaliDate
 import ir.hesabyar.app.util.MoneyFormatter
 import ir.hesabyar.app.util.PersianDigits
+import java.time.LocalTime
+import java.time.ZoneId
+import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import java.time.LocalTime
-import java.time.ZoneId
-import javax.inject.Inject
 
 data class AddTransactionUiState(
     val type: TransactionType = TransactionType.EXPENSE,
@@ -41,7 +41,7 @@ data class AddTransactionUiState(
     val note: String = "",
     val isSaving: Boolean = false,
     val error: String? = null,
-    val amountUnit: AmountUnit = AmountUnit.TOMAN,
+    val amountUnit: AmountUnit = AmountUnit.TOMAN
 ) {
     val isTransfer: Boolean get() = type == TransactionType.INTERNAL_TRANSFER
 
@@ -67,7 +67,7 @@ class AddTransactionViewModel @Inject constructor(
     accountRepository: AccountRepository,
     categoryRepository: CategoryRepository,
     preferencesRepository: PreferencesRepository,
-    private val addTransaction: AddTransactionUseCase,
+    private val addTransaction: AddTransactionUseCase
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(AddTransactionUiState())
@@ -95,11 +95,10 @@ class AddTransactionViewModel @Inject constructor(
                     val target = state.targetAccountId
                         ?.takeIf { id -> active.any { it.id == id } && id != selected }
                         ?: active.firstOrNull { it.id != selected }?.id
-                    val selectedAccount = accounts.firstOrNull { it.id == selected }
                     state.copy(
                         accounts = accounts,
                         selectedAccountId = selected,
-                        targetAccountId = target,
+                        targetAccountId = target
                     )
                 }
             }
@@ -126,7 +125,7 @@ class AddTransactionViewModel @Inject constructor(
                 date = JalaliDate.today(),
                 note = "",
                 isSaving = false,
-                error = null,
+                error = null
             )
         }
     }
@@ -159,7 +158,7 @@ class AddTransactionViewModel @Inject constructor(
             state.copy(
                 selectedAccountId = accountId,
                 targetAccountId = target,
-                error = null,
+                error = null
             )
         }
     }
@@ -171,7 +170,7 @@ class AddTransactionViewModel @Inject constructor(
     fun onCategorySelected(categoryId: Long) {
         _uiState.update { state ->
             state.copy(
-                selectedCategoryId = if (state.selectedCategoryId == categoryId) null else categoryId,
+                selectedCategoryId = if (state.selectedCategoryId == categoryId) null else categoryId
             )
         }
     }
@@ -219,7 +218,7 @@ class AddTransactionViewModel @Inject constructor(
                 date = newDate,
                 trackingCode = newTracking,
                 note = newNote,
-                error = null,
+                error = null
             )
         }
     }
@@ -280,8 +279,8 @@ class AddTransactionViewModel @Inject constructor(
                         description = state.note,
                         targetAccountId = if (state.isTransfer) state.targetAccountId else null,
                         attachmentUri = finalAttachmentUri,
-                        trackingCode = state.trackingCode,
-                    ),
+                        trackingCode = state.trackingCode
+                    )
                 )
                 sessionCommittedUri = null
                 _uiState.update { it.copy(isSaving = false, attachmentUri = finalAttachmentUri) }
@@ -293,7 +292,7 @@ class AddTransactionViewModel @Inject constructor(
                 _uiState.update {
                     it.copy(
                         isSaving = false,
-                        error = throwable.message ?: "ثبت تراکنش ناموفق بود.",
+                        error = throwable.message ?: "ثبت تراکنش ناموفق بود."
                     )
                 }
             }

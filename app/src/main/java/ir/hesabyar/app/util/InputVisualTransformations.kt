@@ -24,20 +24,16 @@ private fun originalToTransformedOffset(formatted: String, originalOffset: Int):
 private fun transformedToOriginalOffset(formatted: String, transformedOffset: Int): Int =
     formatted.take(transformedOffset.coerceIn(0, formatted.length)).count { it.isDigit() }
 
-private class DigitGroupingTransformation(
-    private val format: (String) -> String,
-) : VisualTransformation {
+private class DigitGroupingTransformation(private val format: (String) -> String) : VisualTransformation {
     override fun filter(text: AnnotatedString): TransformedText {
         val raw = text.text.filter { it.isDigit() }
         // Persian digits are bidi-neutral; without isolation the RTL layout flips
         // groups around separators ("۶۰۳۷ - ۹۹۱۲" -> "۹۹۱۲ - ۶۰۳۷").
         val formatted = BidiText.isolate(format(raw))
         val mapping = object : OffsetMapping {
-            override fun originalToTransformed(offset: Int): Int =
-                originalToTransformedOffset(formatted, offset)
+            override fun originalToTransformed(offset: Int): Int = originalToTransformedOffset(formatted, offset)
 
-            override fun transformedToOriginal(offset: Int): Int =
-                transformedToOriginalOffset(formatted, offset)
+            override fun transformedToOriginal(offset: Int): Int = transformedToOriginalOffset(formatted, offset)
         }
         return TransformedText(AnnotatedString(formatted), mapping)
     }

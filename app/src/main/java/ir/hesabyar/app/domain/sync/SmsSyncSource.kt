@@ -1,11 +1,11 @@
 package ir.hesabyar.app.domain.sync
 
 import ir.hesabyar.app.domain.model.ParsedTransaction
+import javax.inject.Inject
+import javax.inject.Singleton
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
-import javax.inject.Inject
-import javax.inject.Singleton
 
 /**
  * In-process bridge between the Android SMS receiver and the sync pipeline.

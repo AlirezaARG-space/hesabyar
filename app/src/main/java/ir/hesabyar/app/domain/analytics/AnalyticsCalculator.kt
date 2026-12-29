@@ -13,16 +13,11 @@ data class CategorySlice(
     val name: String,
     val amountRials: Long,
     /** Share of [totalRials] in basis points (10000 = 100%). */
-    val shareBasisPoints: Int,
+    val shareBasisPoints: Int
 )
 
 /** Income/expense totals for one Jalali month. */
-data class MonthSeries(
-    val month: JalaliDate,
-    val label: String,
-    val incomeRials: Long,
-    val expenseRials: Long,
-)
+data class MonthSeries(val month: JalaliDate, val label: String, val incomeRials: Long, val expenseRials: Long)
 
 /**
  * Pure analytics used by the dashboard; no Android dependency so it stays unit-testable.
@@ -45,18 +40,14 @@ object AnalyticsCalculator {
                 CategorySlice(
                     name = name,
                     amountRials = amount,
-                    shareBasisPoints = ((amount.toDouble() / total) * 10_000.0).roundToInt(),
+                    shareBasisPoints = ((amount.toDouble() / total) * 10_000.0).roundToInt()
                 )
             }
             .sortedByDescending { it.amountRials }
     }
 
     /** The last [months] Jalali months ending at [endMonth], oldest first. */
-    fun monthlySeries(
-        transactions: List<Transaction>,
-        endMonth: JalaliDate,
-        months: Int = 6,
-    ): List<MonthSeries> {
+    fun monthlySeries(transactions: List<Transaction>, endMonth: JalaliDate, months: Int = 6): List<MonthSeries> {
         check(months > 0) { "months must be positive" }
         return (months - 1 downTo 0).map { offset ->
             val month = shiftMonth(endMonth, -offset)
@@ -80,7 +71,7 @@ object AnalyticsCalculator {
                 month = month,
                 label = JalaliCalendar.MONTH_NAMES[month.month - 1],
                 incomeRials = income,
-                expenseRials = expense,
+                expenseRials = expense
             )
         }
     }
@@ -96,25 +87,19 @@ object AnalyticsCalculator {
      * older months. Internal transfers move money between two of the user's accounts, so
      * they cancel out in the total.
      */
-    fun endOfMonthBalance(
-        accounts: List<Account>,
-        transactions: List<Transaction>,
-        month: JalaliDate,
-    ): Long = balanceAt(
-        accounts = accounts,
-        transactions = transactions,
-        endMillis = JalaliCalendar.monthRange(month).last,
-    )
+    fun endOfMonthBalance(accounts: List<Account>, transactions: List<Transaction>, month: JalaliDate): Long =
+        balanceAt(
+            accounts = accounts,
+            transactions = transactions,
+            endMillis = JalaliCalendar.monthRange(month).last
+        )
 
     /** Same as [endOfMonthBalance] but for any instant (e.g. the end of a Jalali year). */
-    fun balanceAt(
-        accounts: List<Account>,
-        transactions: List<Transaction>,
-        endMillis: Long,
-    ): Long = accounts.asSequence()
-        .filter { it.isActive }
-        .mapNotNull { accountBalanceAt(it, transactions, endMillis) }
-        .sumOf { it }
+    fun balanceAt(accounts: List<Account>, transactions: List<Transaction>, endMillis: Long): Long =
+        accounts.asSequence()
+            .filter { it.isActive }
+            .mapNotNull { accountBalanceAt(it, transactions, endMillis) }
+            .sumOf { it }
 
     /**
      * Balance of one card at [endMillis].
@@ -122,11 +107,7 @@ object AnalyticsCalculator {
      * Returns null when the card had no activity at or before that instant, which lets
      * callers treat it as not existing yet and leave it out of historical totals.
      */
-    fun accountBalanceAt(
-        account: Account,
-        transactions: List<Transaction>,
-        endMillis: Long,
-    ): Long? {
+    fun accountBalanceAt(account: Account, transactions: List<Transaction>, endMillis: Long): Long? {
         // A reported balance always belongs to the row's own account, never to the
         // destination of a transfer, so only `accountId` rows can anchor the balance.
         val anchor = transactions.asSequence()
@@ -143,7 +124,7 @@ object AnalyticsCalculator {
                 accountId = account.id,
                 fromExclusiveTimestamp = anchor.timestamp,
                 fromExclusiveId = anchor.id,
-                toInclusiveTimestamp = endMillis,
+                toInclusiveTimestamp = endMillis
             )
         }
 
@@ -157,7 +138,7 @@ object AnalyticsCalculator {
             accountId = account.id,
             fromExclusiveTimestamp = endMillis,
             fromExclusiveId = Long.MAX_VALUE,
-            toInclusiveTimestamp = Long.MAX_VALUE,
+            toInclusiveTimestamp = Long.MAX_VALUE
         )
         return account.balanceRials - laterNet
     }
@@ -170,12 +151,14 @@ object AnalyticsCalculator {
         accountId: Long,
         fromExclusiveTimestamp: Long,
         fromExclusiveId: Long,
-        toInclusiveTimestamp: Long,
+        toInclusiveTimestamp: Long
     ): Long = transactions.asSequence()
         .filter {
             it.timestamp <= toInclusiveTimestamp &&
-                (it.timestamp > fromExclusiveTimestamp ||
-                    (it.timestamp == fromExclusiveTimestamp && it.id > fromExclusiveId))
+                (
+                    it.timestamp > fromExclusiveTimestamp ||
+                        (it.timestamp == fromExclusiveTimestamp && it.id > fromExclusiveId)
+                    )
         }
         .flatMap { BalanceDeltas.forTransaction(it).asSequence() }
         .filter { it.accountId == accountId }

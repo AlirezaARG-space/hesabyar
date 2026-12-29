@@ -13,28 +13,28 @@ import ir.hesabyar.app.domain.model.TransactionType
             entity = AccountEntity::class,
             parentColumns = ["id"],
             childColumns = ["accountId"],
-            onDelete = ForeignKey.CASCADE,
+            onDelete = ForeignKey.CASCADE
         ),
         ForeignKey(
             entity = AccountEntity::class,
             parentColumns = ["id"],
             childColumns = ["targetAccountId"],
-            onDelete = ForeignKey.SET_NULL,
+            onDelete = ForeignKey.SET_NULL
         ),
         ForeignKey(
             entity = CategoryEntity::class,
             parentColumns = ["id"],
             childColumns = ["categoryId"],
-            onDelete = ForeignKey.SET_NULL,
-        ),
+            onDelete = ForeignKey.SET_NULL
+        )
     ],
     indices = [
         Index("accountId"),
         Index("targetAccountId"),
         Index("categoryId"),
         Index("timestamp"),
-        Index(value = ["rawSmsHash"], unique = true),
-    ],
+        Index(value = ["rawSmsHash"], unique = true)
+    ]
 )
 data class TransactionEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0L,
@@ -56,5 +56,5 @@ data class TransactionEntity(
     /** Optional receipt photo content URI in `Pictures/HesabYar/` (v13). */
     val attachmentUri: String? = null,
     /** Optional ASCII-digit tracking/reference code (`شماره پیگیری` / `مرجع`, v15). */
-    val trackingCode: String? = null,
+    val trackingCode: String? = null
 )

@@ -9,5 +9,5 @@ data class BankInfo(
     val shortNameFa: String,
     val nameEn: String,
     val colorHex: String,
-    val bins: List<String>,
+    val bins: List<String>
 )

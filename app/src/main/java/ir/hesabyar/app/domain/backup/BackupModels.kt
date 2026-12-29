@@ -17,7 +17,7 @@ data class BackupData(
     val savingsGoals: List<BackupSavingsGoal> = emptyList(),
     val accountBudgets: List<BackupAccountBudget> = emptyList(),
     val bucketEntries: List<BackupBucketEntry> = emptyList(),
-    val debts: List<BackupDebt> = emptyList(),
+    val debts: List<BackupDebt> = emptyList()
 ) {
     companion object {
         /** Bump only when an older app can no longer read the new shape. */
@@ -47,16 +47,11 @@ data class BackupAccount(
     /** Overdraft ceiling in Rials for current accounts. */
     val overdraftLimitRials: Long = 0L,
     /** Annual overdraft rate in basis points (2400 = 24.00%). */
-    val overdraftRateBps: Int = 2400,
+    val overdraftRateBps: Int = 2400
 )
 
 /** One account's budget for one Jalali month. */
-data class BackupAccountBudget(
-    val accountId: Long,
-    val year: Int,
-    val month: Int,
-    val budgetRials: Long,
-)
+data class BackupAccountBudget(val accountId: Long, val year: Int, val month: Int, val budgetRials: Long)
 
 data class BackupCategory(
     val id: Long,
@@ -64,7 +59,7 @@ data class BackupCategory(
     val iconName: String,
     val type: String,
     val monthlyBudgetRials: Long? = null,
-    val isArchived: Boolean = false,
+    val isArchived: Boolean = false
 )
 
 /** One manual 50/30/20 amount for a Jalali month and bucket. */
@@ -74,7 +69,7 @@ data class BackupBucketEntry(
     val month: Int,
     val bucket: String,
     val amountRials: Long,
-    val createdAt: Long,
+    val createdAt: Long
 )
 
 data class BackupTransaction(
@@ -96,7 +91,7 @@ data class BackupTransaction(
     /** Optional receipt photo content URI in `Pictures/HesabYar/` (v13). */
     val attachmentUri: String? = null,
     /** Optional ASCII-digit tracking/reference code (v15). */
-    val trackingCode: String? = null,
+    val trackingCode: String? = null
 )
 
 /** One debt the user owes. [kind] is `BANK` or `PERSONAL`; continuous debts have no due date. */
@@ -111,7 +106,7 @@ data class BackupDebt(
     val isContinuous: Boolean = false,
     val dueTimestamp: Long? = null,
     val createdAt: Long = 0L,
-    val autoLinkSms: Boolean = false,
+    val autoLinkSms: Boolean = false
 )
 
 data class BackupSavingsGoal(
@@ -119,7 +114,7 @@ data class BackupSavingsGoal(
     val title: String,
     val targetAmountRials: Long,
     val currentAmountRials: Long,
-    val deadlineTimestamp: Long? = null,
+    val deadlineTimestamp: Long? = null
 )
 
 data class BackupSummary(
@@ -130,7 +125,7 @@ data class BackupSummary(
     val skippedTransactions: Int,
     val accountBudgets: Int = 0,
     val bucketEntries: Int = 0,
-    val debts: Int = 0,
+    val debts: Int = 0
 ) {
     val total: Int
         get() = accounts + categories + transactions + savingsGoals + accountBudgets +

@@ -1,7 +1,5 @@
 package ir.hesabyar.app.presentation.accounts
 
-import ir.hesabyar.app.presentation.components.maskedCardOrAccount
-import ir.hesabyar.app.domain.credit.OverdraftPolicy
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -49,13 +47,15 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import ir.hesabyar.app.domain.credit.OverdraftPolicy
 import ir.hesabyar.app.domain.model.Account
 import ir.hesabyar.app.domain.model.AccountType
-import ir.hesabyar.app.presentation.components.accent
 import ir.hesabyar.app.presentation.components.AppTopBar
 import ir.hesabyar.app.presentation.components.BankLogo
 import ir.hesabyar.app.presentation.components.EmptyState
 import ir.hesabyar.app.presentation.components.IconTile
+import ir.hesabyar.app.presentation.components.accent
+import ir.hesabyar.app.presentation.components.maskedCardOrAccount
 import ir.hesabyar.app.presentation.theme.AppAccents
 import ir.hesabyar.app.presentation.theme.LocalAmountUnit
 import ir.hesabyar.app.presentation.theme.privateDigits
@@ -70,7 +70,7 @@ import kotlinx.coroutines.launch
 fun AccountsScreen(
     onAddAccount: () -> Unit,
     onEditAccount: (Long) -> Unit,
-    viewModel: AccountsViewModel = hiltViewModel(),
+    viewModel: AccountsViewModel = hiltViewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -84,7 +84,7 @@ fun AccountsScreen(
             AppTopBar(
                 title = "حساب‌های من",
                 icon = Icons.Outlined.CreditCard,
-                iconAccent = AppAccents.Blue,
+                iconAccent = AppAccents.Blue
             )
         },
         snackbarHost = { SnackbarHost(snackbarHostState) },
@@ -96,22 +96,22 @@ fun AccountsScreen(
                     } else {
                         scope.launch {
                             snackbarHostState.showSnackbar(
-                                "حداکثر ${PersianDigits.toPersian(state.limit)} حساب پشتیبانی می‌شود.",
+                                "حداکثر ${PersianDigits.toPersian(state.limit)} حساب پشتیبانی می‌شود."
                             )
                         }
                     }
                 },
                 icon = { Icon(Icons.Outlined.Add, contentDescription = null) },
-                text = { Text("افزودن حساب", fontWeight = FontWeight.SemiBold) },
+                text = { Text("افزودن حساب", fontWeight = FontWeight.SemiBold) }
             )
-        },
+        }
     ) { padding ->
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 100.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             item {
                 AccountsSummaryCard(
@@ -119,7 +119,7 @@ fun AccountsScreen(
                     activeCount = activeAccounts.size,
                     totalCount = state.accounts.size,
                     limit = state.limit,
-                    unit = state.amountUnit,
+                    unit = state.amountUnit
                 )
             }
 
@@ -129,23 +129,25 @@ fun AccountsScreen(
                         .fillMaxWidth()
                         .padding(top = 6.dp, bottom = 2.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
                         text = "حساب‌های بانکی شما",
                         style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold,
+                        fontWeight = FontWeight.SemiBold
                     )
                     Surface(
                         shape = RoundedCornerShape(50),
-                        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f),
+                        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f)
                     ) {
                         Text(
-                            text = "${PersianDigits.toPersian(state.accounts.size)} از ${PersianDigits.toPersian(state.limit)}",
+                            text = "${PersianDigits.toPersian(
+                                state.accounts.size
+                            )} از ${PersianDigits.toPersian(state.limit)}",
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.onPrimaryContainer,
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                         )
                     }
                 }
@@ -158,14 +160,14 @@ fun AccountsScreen(
                         title = "هنوز حسابی اضافه نکرده‌اید",
                         subtitle = "شماره کارت را وارد کنید؛ نام بانک و رنگ کارت خودکار تشخیص داده می‌شود.",
                         actionText = "افزودن حساب",
-                        onAction = onAddAccount,
+                        onAction = onAddAccount
                     )
                 }
             } else {
                 items(state.accounts, key = { it.id }) { account ->
                     AccountListRow(
                         account = account,
-                        onClick = { onEditAccount(account.id) },
+                        onClick = { onEditAccount(account.id) }
                     )
                 }
             }
@@ -173,10 +175,12 @@ fun AccountsScreen(
             if (!state.canAddAccount) {
                 item {
                     Text(
-                        text = "به سقف ${PersianDigits.toPersian(state.limit)} حساب رسیده‌اید. برای افزودن حساب جدید، ابتدا یکی از حساب‌ها را حذف کنید.",
+                        text = "به سقف ${PersianDigits.toPersian(
+                            state.limit
+                        )} حساب رسیده‌اید. برای افزودن حساب جدید، ابتدا یکی از حساب‌ها را حذف کنید.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(vertical = 8.dp),
+                        modifier = Modifier.padding(vertical = 8.dp)
                     )
                 }
             }
@@ -190,62 +194,62 @@ private fun AccountsSummaryCard(
     activeCount: Int,
     totalCount: Int,
     limit: Int,
-    unit: ir.hesabyar.app.util.AmountUnit,
+    unit: ir.hesabyar.app.util.AmountUnit
 ) {
     val gradient = remember {
         Brush.linearGradient(
             colors = listOf(Color(0xFF2874E8), Color(0xFF1E4FB8), Color(0xFF152E7A)),
             start = Offset.Zero,
-            end = Offset(1000f, 600f),
+            end = Offset(1000f, 600f)
         )
     }
     Box(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(28.dp))
-            .background(gradient),
+            .background(gradient)
     ) {
         Canvas(modifier = Modifier.matchParentSize()) {
             drawCircle(
                 color = Color.White.copy(alpha = 0.08f),
                 radius = size.height * 1.1f,
-                center = Offset(size.width * 0.95f, size.height * 0.05f),
+                center = Offset(size.width * 0.95f, size.height * 0.05f)
             )
             drawCircle(
                 color = Color.White.copy(alpha = 0.06f),
                 radius = size.height * 0.65f,
-                center = Offset(size.width * 0.06f, size.height * 1.05f),
+                center = Offset(size.width * 0.06f, size.height * 1.05f)
             )
         }
         Column(modifier = Modifier.padding(18.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
+                verticalAlignment = Alignment.CenterVertically
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     IconTile(
                         icon = Icons.Outlined.AccountBalanceWallet,
                         size = 36.dp,
                         containerColor = Color.White.copy(alpha = 0.18f),
-                        contentColor = Color.White,
+                        contentColor = Color.White
                     )
                     Spacer(Modifier.width(10.dp))
                     Text(
                         text = "موجودی کل حساب‌های فعال",
                         style = MaterialTheme.typography.labelLarge,
-                        color = Color.White.copy(alpha = 0.82f),
+                        color = Color.White.copy(alpha = 0.82f)
                     )
                 }
                 Surface(
                     shape = RoundedCornerShape(50),
-                    color = Color.White.copy(alpha = 0.16f),
+                    color = Color.White.copy(alpha = 0.16f)
                 ) {
                     Text(
                         text = "${PersianDigits.toPersian(totalCount)} از ${PersianDigits.toPersian(limit)} حساب",
                         style = MaterialTheme.typography.labelSmall,
                         color = Color.White,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                     )
                 }
             }
@@ -256,23 +260,20 @@ private fun AccountsSummaryCard(
                 fontWeight = FontWeight.Bold,
                 color = Color.White,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+                overflow = TextOverflow.Ellipsis
             )
             Spacer(Modifier.height(4.dp))
             Text(
                 text = "${PersianDigits.toPersian(activeCount)} حساب فعال داری",
                 style = MaterialTheme.typography.labelSmall,
-                color = Color.White.copy(alpha = 0.75f),
+                color = Color.White.copy(alpha = 0.75f)
             )
         }
     }
 }
 
 @Composable
-private fun AccountListRow(
-    account: Account,
-    onClick: () -> Unit,
-) {
+private fun AccountListRow(account: Account, onClick: () -> Unit) {
     val amountUnit = LocalAmountUnit.current
 
     Surface(
@@ -281,16 +282,16 @@ private fun AccountListRow(
         shape = MaterialTheme.shapes.large,
         color = MaterialTheme.colorScheme.surface,
         tonalElevation = 1.dp,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.42f)),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.42f))
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 14.dp, vertical = 14.dp),
-            verticalAlignment = Alignment.CenterVertically,
+            verticalAlignment = Alignment.CenterVertically
         ) {
             BankLogo(
                 bankName = account.bankName,
                 colorHex = account.colorHex,
-                size = 50.dp,
+                size = 50.dp
             )
             Spacer(Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
@@ -301,19 +302,19 @@ private fun AccountListRow(
                         fontWeight = FontWeight.SemiBold,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f, fill = false),
+                        modifier = Modifier.weight(1f, fill = false)
                     )
                     if (!account.isActive) {
                         Spacer(Modifier.width(6.dp))
                         Surface(
                             shape = RoundedCornerShape(50),
-                            color = MaterialTheme.colorScheme.surfaceVariant,
+                            color = MaterialTheme.colorScheme.surfaceVariant
                         ) {
                             Text(
                                 text = "غیرفعال",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp),
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp)
                             )
                         }
                     }
@@ -322,14 +323,14 @@ private fun AccountListRow(
                 Text(
                     text = BidiText.isolate(account.maskedCardOrAccount()),
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 if (account.cardNumber.isNotBlank()) {
                     account.accountNumber?.takeIf { it.isNotBlank() }?.let { number ->
                         Text(
                             text = "شماره حساب: ${PersianDigits.toPersian(number.takeLast(5))}",
                             style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }
@@ -337,14 +338,14 @@ private fun AccountListRow(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Surface(
                         shape = RoundedCornerShape(50),
-                        color = account.accountType.accent().copy(alpha = 0.14f),
+                        color = account.accountType.accent().copy(alpha = 0.14f)
                     ) {
                         Text(
                             text = account.accountType.labelFa,
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.SemiBold,
                             color = account.accountType.accent(),
-                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 1.dp),
+                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 1.dp)
                         )
                     }
                 }
@@ -357,18 +358,18 @@ private fun AccountListRow(
                                 amountUnit.labelFa
                             } از سقف ${privateDigits(account.overdraftLimitRials, amountUnit)}",
                             style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.error,
+                            color = MaterialTheme.colorScheme.error
                         )
                         Text(
                             text = "قابل استفاده: ${
                                 privateDigits(
                                     OverdraftPolicy.availableCreditRials(account),
-                                    amountUnit,
+                                    amountUnit
                                 )
                             } ${amountUnit.labelFa}",
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.primary,
+                            color = MaterialTheme.colorScheme.primary
                         )
                     } else {
                         Text(
@@ -376,7 +377,7 @@ private fun AccountListRow(
                                 amountUnit.labelFa
                             }",
                             style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }
@@ -391,7 +392,7 @@ private fun AccountListRow(
                         MaterialTheme.colorScheme.error
                     } else {
                         MaterialTheme.colorScheme.onSurface
-                    },
+                    }
                 )
                 Text(
                     text = if (account.balanceRials < 0L) "بدهی (${amountUnit.labelFa})" else amountUnit.labelFa,
@@ -400,7 +401,7 @@ private fun AccountListRow(
                         MaterialTheme.colorScheme.error
                     } else {
                         MaterialTheme.colorScheme.onSurfaceVariant
-                    },
+                    }
                 )
             }
             Spacer(Modifier.width(6.dp))
@@ -408,7 +409,7 @@ private fun AccountListRow(
                 imageVector = Icons.Outlined.ChevronLeft,
                 contentDescription = "ویرایش",
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(20.dp),
+                modifier = Modifier.size(20.dp)
             )
         }
     }

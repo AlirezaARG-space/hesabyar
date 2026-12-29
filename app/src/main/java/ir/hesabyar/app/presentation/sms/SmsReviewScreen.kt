@@ -1,7 +1,5 @@
 package ir.hesabyar.app.presentation.sms
 
-import ir.hesabyar.app.presentation.theme.AppAccents
-import ir.hesabyar.app.presentation.components.AppTopBar
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -46,8 +44,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ir.hesabyar.app.domain.model.Account
 import ir.hesabyar.app.domain.model.Reconciliation
 import ir.hesabyar.app.domain.model.UnassignedSms
+import ir.hesabyar.app.presentation.components.AppTopBar
 import ir.hesabyar.app.presentation.components.EmptyState
 import ir.hesabyar.app.presentation.components.SectionHeader
+import ir.hesabyar.app.presentation.theme.AppAccents
 import ir.hesabyar.app.presentation.theme.LocalAmountUnit
 import ir.hesabyar.app.presentation.theme.privateMoney
 import ir.hesabyar.app.util.JalaliDate
@@ -56,10 +56,7 @@ import kotlinx.coroutines.flow.collectLatest
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SmsReviewScreen(
-    onBack: () -> Unit,
-    viewModel: SmsReviewViewModel = hiltViewModel(),
-) {
+fun SmsReviewScreen(onBack: () -> Unit, viewModel: SmsReviewViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val unit = LocalAmountUnit.current
@@ -77,10 +74,10 @@ fun SmsReviewScreen(
                 title = "بررسی پیامک‌ها",
                 icon = Icons.Outlined.MarkEmailRead,
                 iconAccent = AppAccents.Cyan,
-                onBack = onBack,
+                onBack = onBack
             )
         },
-        snackbarHost = { SnackbarHost(snackbarHostState) },
+        snackbarHost = { SnackbarHost(snackbarHostState) }
     ) { padding ->
         if (!state.isLoading && state.inbox.isEmpty() && state.reconciliations.isEmpty()) {
             EmptyState(
@@ -89,7 +86,7 @@ fun SmsReviewScreen(
                 subtitle = "پیامک مبهم یا مغایرت موجودی در انتظار بررسی وجود ندارد.",
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(padding),
+                    .padding(padding)
             )
         } else {
             LazyColumn(
@@ -97,7 +94,7 @@ fun SmsReviewScreen(
                     .fillMaxSize()
                     .padding(padding),
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 if (state.inbox.isNotEmpty()) {
                     item { SectionHeader(title = "پیامک‌های بدون حساب") }
@@ -106,7 +103,7 @@ fun SmsReviewScreen(
                             sms = sms,
                             accounts = state.accounts,
                             unit = unit,
-                            onAssign = viewModel::assign,
+                            onAssign = viewModel::assign
                         )
                     }
                 }
@@ -119,7 +116,7 @@ fun SmsReviewScreen(
                             accounts = state.accounts,
                             unit = unit,
                             onApply = viewModel::applyReconciliation,
-                            onDismiss = viewModel::dismissReconciliation,
+                            onDismiss = viewModel::dismissReconciliation
                         )
                     }
                 }
@@ -133,7 +130,7 @@ private fun InboxCard(
     sms: UnassignedSms,
     accounts: List<Account>,
     unit: ir.hesabyar.app.util.AmountUnit,
-    onAssign: (Long, Long) -> Unit,
+    onAssign: (Long, Long) -> Unit
 ) {
     var selectedAccountId by rememberSaveable(sms.id) {
         mutableStateOf(accounts.firstOrNull()?.id)
@@ -143,13 +140,13 @@ private fun InboxCard(
         modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
         color = MaterialTheme.colorScheme.surface,
-        tonalElevation = 1.dp,
+        tonalElevation = 1.dp
     ) {
         Column(modifier = Modifier.padding(14.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
+                verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
                     text = if (sms.type.isIncome) "واریز" else "برداشت",
@@ -158,12 +155,12 @@ private fun InboxCard(
                         MaterialTheme.colorScheme.primary
                     } else {
                         MaterialTheme.colorScheme.error
-                    },
+                    }
                 )
                 Text(
                     text = privateMoney(sms.amountRials, unit),
                     style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
+                    fontWeight = FontWeight.Bold
                 )
             }
             Spacer(Modifier.height(4.dp))
@@ -171,48 +168,48 @@ private fun InboxCard(
                 text = "${sms.bankName ?: "بانک نامشخص"} · ${sms.sender}" +
                     (sms.lastFour?.let { " · ••$it" } ?: ""),
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Text(
                 text = JalaliDate.fromEpochMillis(sms.timestamp).formatNumeric(),
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Spacer(Modifier.height(6.dp))
             Text(
                 text = sms.reason,
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.error,
+                color = MaterialTheme.colorScheme.error
             )
             Text(
                 text = sms.bodyPreview,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 3,
+                maxLines = 3
             )
             Spacer(Modifier.height(10.dp))
             Text(
                 text = "ثبت در حساب:",
-                style = MaterialTheme.typography.labelMedium,
+                style = MaterialTheme.typography.labelMedium
             )
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 accounts.forEach { account ->
                     FilterChip(
                         selected = selectedAccountId == account.id,
                         onClick = { selectedAccountId = account.id },
-                        label = { Text("${account.bankName} ••${account.lastFourDigits}") },
+                        label = { Text("${account.bankName} ••${account.lastFourDigits}") }
                     )
                 }
             }
             Spacer(Modifier.height(8.dp))
             Button(
                 onClick = { selectedAccountId?.let { onAssign(sms.id, it) } },
-                enabled = selectedAccountId != null,
+                enabled = selectedAccountId != null
             ) {
                 Text("ثبت تراکنش")
             }
@@ -226,35 +223,35 @@ private fun ReconciliationCard(
     accounts: List<Account>,
     unit: ir.hesabyar.app.util.AmountUnit,
     onApply: (Long) -> Unit,
-    onDismiss: (Long) -> Unit,
+    onDismiss: (Long) -> Unit
 ) {
     val account = accounts.firstOrNull { it.id == item.accountId }
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
         color = MaterialTheme.colorScheme.surface,
-        tonalElevation = 1.dp,
+        tonalElevation = 1.dp
     ) {
         Column(modifier = Modifier.padding(14.dp)) {
             Text(
                 text = account?.let { "${it.bankName} ••${it.lastFourDigits}" } ?: "حساب",
                 style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.SemiBold,
+                fontWeight = FontWeight.SemiBold
             )
             Spacer(Modifier.height(6.dp))
             Text(
                 text = "موجودی فعلی: ${privateMoney(item.currentBalanceRials, unit)}",
-                style = MaterialTheme.typography.bodySmall,
+                style = MaterialTheme.typography.bodySmall
             )
             Text(
                 text = "موجودی گزارش بانک: ${privateMoney(item.parsedBalanceRials, unit)}",
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.primary,
+                color = MaterialTheme.colorScheme.primary
             )
             Text(
                 text = "زمان: ${JalaliDate.fromEpochMillis(item.observedAt).formatNumeric()}",
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Spacer(Modifier.height(10.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

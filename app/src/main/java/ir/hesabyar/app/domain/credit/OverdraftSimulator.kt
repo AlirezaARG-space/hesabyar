@@ -6,7 +6,7 @@ data class OverdraftSimulationInput(
     val overdraftLimitRials: Long,
     val incomeRials: Long,
     val spendingBeforeIncomeRials: Long,
-    val daysUntilIncome: Int,
+    val daysUntilIncome: Int
 )
 
 /** Summary of the simulated days; nothing is persisted or applied to the ledger. */
@@ -16,7 +16,7 @@ data class OverdraftSimulationResult(
     val finalBalanceRials: Long,
     val exceedsLimit: Boolean,
     val daysInOverdraft: Int,
-    val incomeCoversDebt: Boolean,
+    val incomeCoversDebt: Boolean
 )
 
 /**
@@ -61,7 +61,7 @@ object OverdraftSimulator {
             finalBalanceRials = balance,
             exceedsLimit = exceeds,
             daysInOverdraft = daysInOverdraft,
-            incomeCoversDebt = balance >= 0L,
+            incomeCoversDebt = balance >= 0L
         )
     }
 }

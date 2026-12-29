@@ -6,5 +6,5 @@ data class Category(
     val iconName: String,
     val type: TransactionType,
     val monthlyBudgetRials: Long? = null,
-    val isArchived: Boolean = false,
+    val isArchived: Boolean = false
 )

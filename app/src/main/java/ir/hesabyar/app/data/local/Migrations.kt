@@ -28,10 +28,10 @@ val MIGRATION_1_2 = object : Migration(1, 2) {
                 `reason` TEXT NOT NULL,
                 `bodyPreview` TEXT NOT NULL
             )
-            """.trimIndent(),
+            """.trimIndent()
         )
         db.execSQL(
-            "CREATE UNIQUE INDEX IF NOT EXISTS `index_sms_inbox_hash` ON `sms_inbox` (`hash`)",
+            "CREATE UNIQUE INDEX IF NOT EXISTS `index_sms_inbox_hash` ON `sms_inbox` (`hash`)"
         )
 
         db.execSQL(
@@ -48,15 +48,15 @@ val MIGRATION_1_2 = object : Migration(1, 2) {
                 FOREIGN KEY(`accountId`) REFERENCES `accounts`(`id`)
                     ON UPDATE NO ACTION ON DELETE CASCADE
             )
-            """.trimIndent(),
+            """.trimIndent()
         )
         db.execSQL(
             "CREATE INDEX IF NOT EXISTS `index_reconciliations_accountId` " +
-                "ON `reconciliations` (`accountId`)",
+                "ON `reconciliations` (`accountId`)"
         )
         db.execSQL(
             "CREATE INDEX IF NOT EXISTS `index_reconciliations_transactionId` " +
-                "ON `reconciliations` (`transactionId`)",
+                "ON `reconciliations` (`transactionId`)"
         )
 
         db.execSQL(
@@ -70,11 +70,11 @@ val MIGRATION_1_2 = object : Migration(1, 2) {
                 `sortOrder` INTEGER NOT NULL,
                 `isPopular` INTEGER NOT NULL
             )
-            """.trimIndent(),
+            """.trimIndent()
         )
         db.execSQL(
             "CREATE UNIQUE INDEX IF NOT EXISTS `index_crypto_assets_symbol` " +
-                "ON `crypto_assets` (`symbol`)",
+                "ON `crypto_assets` (`symbol`)"
         )
 
         db.execSQL(
@@ -91,11 +91,11 @@ val MIGRATION_1_2 = object : Migration(1, 2) {
                 FOREIGN KEY(`assetId`) REFERENCES `crypto_assets`(`id`)
                     ON UPDATE NO ACTION ON DELETE CASCADE
             )
-            """.trimIndent(),
+            """.trimIndent()
         )
         db.execSQL(
             "CREATE INDEX IF NOT EXISTS `index_crypto_wallets_assetId` " +
-                "ON `crypto_wallets` (`assetId`)",
+                "ON `crypto_wallets` (`assetId`)"
         )
 
         // The savings goal table was declared in v2 but missed by the first migration.
@@ -108,7 +108,7 @@ val MIGRATION_1_2 = object : Migration(1, 2) {
                 `currentAmountRials` INTEGER NOT NULL,
                 `deadlineTimestamp` INTEGER
             )
-            """.trimIndent(),
+            """.trimIndent()
         )
     }
 }
@@ -160,11 +160,11 @@ val MIGRATION_4_5 = object : Migration(4, 5) {
                 FOREIGN KEY(`accountId`) REFERENCES `accounts`(`id`)
                     ON UPDATE NO ACTION ON DELETE CASCADE
             )
-            """.trimIndent(),
+            """.trimIndent()
         )
         db.execSQL(
             "CREATE UNIQUE INDEX IF NOT EXISTS `index_account_budgets_accountId_year_month` " +
-                "ON `account_budgets` (`accountId`, `year`, `month`)",
+                "ON `account_budgets` (`accountId`, `year`, `month`)"
         )
 
         val today = ir.hesabyar.app.util.JalaliCalendar.today()
@@ -172,7 +172,7 @@ val MIGRATION_4_5 = object : Migration(4, 5) {
             "INSERT INTO `account_budgets` (`accountId`, `year`, `month`, `budgetRials`) " +
                 "SELECT `id`, ?, ?, `monthlyBudgetRials` FROM `accounts` " +
                 "WHERE `monthlyBudgetRials` IS NOT NULL AND `monthlyBudgetRials` > 0",
-            arrayOf(today.year, today.month),
+            arrayOf(today.year, today.month)
         )
     }
 }
@@ -194,17 +194,17 @@ val MIGRATION_5_6 = object : Migration(5, 6) {
         db.execSQL(
             "UPDATE `categories` SET `spendingBucket` = 'NEEDS' " +
                 "WHERE `type` = 'EXPENSE' " +
-                "AND `name` IN ('خوراک', 'حمل‌ونقل', 'قبوض', 'سلامت', 'آموزش')",
+                "AND `name` IN ('خوراک', 'حمل‌ونقل', 'قبوض', 'سلامت', 'آموزش')"
         )
         db.execSQL(
             "UPDATE `categories` SET `spendingBucket` = 'WANTS' " +
                 "WHERE `type` = 'EXPENSE' " +
-                "AND `name` IN ('خرید', 'سرگرمی', 'سفر', 'هدیه')",
+                "AND `name` IN ('خرید', 'سرگرمی', 'سفر', 'هدیه')"
         )
         db.execSQL(
             "UPDATE `categories` SET `spendingBucket` = 'SAVINGS' " +
                 "WHERE `type` = 'EXPENSE' " +
-                "AND `name` IN ('پس‌انداز', 'پس‌انداز و بدهی')",
+                "AND `name` IN ('پس‌انداز', 'پس‌انداز و بدهی')"
         )
         db.execSQL(
             "INSERT INTO `categories` " +
@@ -212,7 +212,7 @@ val MIGRATION_5_6 = object : Migration(5, 6) {
                 "SELECT 'پس‌انداز', 'savings', 'EXPENSE', NULL, 'SAVINGS' " +
                 "WHERE NOT EXISTS (" +
                 "SELECT 1 FROM `categories` WHERE `name` = 'پس‌انداز' AND `type` = 'EXPENSE'" +
-                ")",
+                ")"
         )
     }
 }
@@ -237,11 +237,11 @@ val MIGRATION_6_7 = object : Migration(6, 7) {
                 `amountRials` INTEGER NOT NULL,
                 `createdAt` INTEGER NOT NULL
             )
-            """.trimIndent(),
+            """.trimIndent()
         )
         db.execSQL(
             "CREATE INDEX IF NOT EXISTS `index_bucket_entries_year_month` " +
-                "ON `bucket_entries` (`year`, `month`)",
+                "ON `bucket_entries` (`year`, `month`)"
         )
     }
 }
@@ -271,10 +271,10 @@ val MIGRATION_7_8 = object : Migration(7, 8) {
                 FOREIGN KEY(`accountId`) REFERENCES `accounts`(`id`)
                     ON UPDATE NO ACTION ON DELETE SET NULL
             )
-            """.trimIndent(),
+            """.trimIndent()
         )
         db.execSQL(
-            "CREATE INDEX IF NOT EXISTS `index_debts_accountId` ON `debts` (`accountId`)",
+            "CREATE INDEX IF NOT EXISTS `index_debts_accountId` ON `debts` (`accountId`)"
         )
     }
 }
@@ -293,11 +293,11 @@ val MIGRATION_8_9 = object : Migration(8, 9) {
         db.execSQL("ALTER TABLE `transactions` ADD COLUMN `debtId` INTEGER")
         db.execSQL("ALTER TABLE `transactions` ADD COLUMN `debtAppliedRials` INTEGER")
         db.execSQL(
-            "ALTER TABLE `debts` ADD COLUMN `autoLinkSms` INTEGER NOT NULL DEFAULT 0",
+            "ALTER TABLE `debts` ADD COLUMN `autoLinkSms` INTEGER NOT NULL DEFAULT 0"
         )
         db.execSQL(
             "UPDATE `debts` SET `autoLinkSms` = 1 " +
-                "WHERE `kind` = 'BANK' AND `accountId` IS NOT NULL",
+                "WHERE `kind` = 'BANK' AND `accountId` IS NOT NULL"
         )
     }
 }
@@ -327,18 +327,18 @@ val MIGRATION_9_10 = object : Migration(9, 10) {
                 `monthlyBudgetRials` INTEGER,
                 `budgetTag` TEXT
             )
-            """.trimIndent(),
+            """.trimIndent()
         )
         db.execSQL(
             "INSERT INTO `accounts_new` (`id`, `bankName`, `cardNumber`, `accountNumber`, `iban`, " +
                 "`balanceRials`, `smsSenderId`, `colorHex`, `isActive`, `monthlyBudgetRials`, `budgetTag`) " +
                 "SELECT `id`, `bankName`, `cardNumber`, `accountNumber`, `iban`, `balanceRials`, " +
-                "`smsSenderId`, `colorHex`, `isActive`, `monthlyBudgetRials`, `budgetTag` FROM `accounts`",
+                "`smsSenderId`, `colorHex`, `isActive`, `monthlyBudgetRials`, `budgetTag` FROM `accounts`"
         )
         db.execSQL("DROP TABLE `accounts`")
         db.execSQL("ALTER TABLE `accounts_new` RENAME TO `accounts`")
         db.execSQL(
-            "CREATE UNIQUE INDEX IF NOT EXISTS `index_accounts_cardNumber` ON `accounts` (`cardNumber`)",
+            "CREATE UNIQUE INDEX IF NOT EXISTS `index_accounts_cardNumber` ON `accounts` (`cardNumber`)"
         )
     }
 }
@@ -378,18 +378,18 @@ val MIGRATION_11_12 = object : Migration(11, 12) {
                 `isDefault` INTEGER NOT NULL,
                 `sortOrder` INTEGER NOT NULL
             )
-            """.trimIndent(),
+            """.trimIndent()
         )
         db.execSQL(
             "CREATE UNIQUE INDEX IF NOT EXISTS `index_payment_methods_name` " +
-                "ON `payment_methods` (`name`)",
+                "ON `payment_methods` (`name`)"
         )
         db.execSQL(
             "INSERT OR IGNORE INTO `payment_methods` (`name`, `iconName`, `isDefault`, `sortOrder`) " +
                 "VALUES ('نقد', 'cash', 1, 0), " +
                 "('کارت‌به‌کارت', 'card_to_card', 1, 1), " +
                 "('کارتخوان', 'pos', 1, 2), " +
-                "('انتقال بانکی', 'bank_transfer', 1, 3)",
+                "('انتقال بانکی', 'bank_transfer', 1, 3)"
         )
 
         db.execSQL(
@@ -418,7 +418,7 @@ val MIGRATION_11_12 = object : Migration(11, 12) {
                 FOREIGN KEY(`paymentMethodId`) REFERENCES `payment_methods`(`id`)
                     ON UPDATE NO ACTION ON DELETE SET NULL
             )
-            """.trimIndent(),
+            """.trimIndent()
         )
         db.execSQL(
             "INSERT INTO `transactions_new` (`id`, `accountId`, `targetAccountId`, `type`, " +
@@ -426,27 +426,27 @@ val MIGRATION_11_12 = object : Migration(11, 12) {
                 "`balanceAfterRials`, `debtId`, `debtAppliedRials`, `paymentMethodId`) " +
                 "SELECT `id`, `accountId`, `targetAccountId`, `type`, `amountRials`, `categoryId`, " +
                 "`timestamp`, `description`, `rawSmsHash`, `isManual`, `balanceAfterRials`, " +
-                "`debtId`, `debtAppliedRials`, NULL FROM `transactions`",
+                "`debtId`, `debtAppliedRials`, NULL FROM `transactions`"
         )
         db.execSQL("DROP TABLE `transactions`")
         db.execSQL("ALTER TABLE `transactions_new` RENAME TO `transactions`")
         db.execSQL(
-            "CREATE INDEX IF NOT EXISTS `index_transactions_accountId` ON `transactions` (`accountId`)",
+            "CREATE INDEX IF NOT EXISTS `index_transactions_accountId` ON `transactions` (`accountId`)"
         )
         db.execSQL(
-            "CREATE INDEX IF NOT EXISTS `index_transactions_targetAccountId` ON `transactions` (`targetAccountId`)",
+            "CREATE INDEX IF NOT EXISTS `index_transactions_targetAccountId` ON `transactions` (`targetAccountId`)"
         )
         db.execSQL(
-            "CREATE INDEX IF NOT EXISTS `index_transactions_categoryId` ON `transactions` (`categoryId`)",
+            "CREATE INDEX IF NOT EXISTS `index_transactions_categoryId` ON `transactions` (`categoryId`)"
         )
         db.execSQL(
-            "CREATE INDEX IF NOT EXISTS `index_transactions_paymentMethodId` ON `transactions` (`paymentMethodId`)",
+            "CREATE INDEX IF NOT EXISTS `index_transactions_paymentMethodId` ON `transactions` (`paymentMethodId`)"
         )
         db.execSQL(
-            "CREATE INDEX IF NOT EXISTS `index_transactions_timestamp` ON `transactions` (`timestamp`)",
+            "CREATE INDEX IF NOT EXISTS `index_transactions_timestamp` ON `transactions` (`timestamp`)"
         )
         db.execSQL(
-            "CREATE UNIQUE INDEX IF NOT EXISTS `index_transactions_rawSmsHash` ON `transactions` (`rawSmsHash`)",
+            "CREATE UNIQUE INDEX IF NOT EXISTS `index_transactions_rawSmsHash` ON `transactions` (`rawSmsHash`)"
         )
     }
 }
@@ -491,7 +491,7 @@ val MIGRATION_13_14 = object : Migration(13, 14) {
                 FOREIGN KEY(`categoryId`) REFERENCES `categories`(`id`)
                     ON UPDATE NO ACTION ON DELETE SET NULL
             )
-            """.trimIndent(),
+            """.trimIndent()
         )
         db.execSQL(
             "INSERT INTO `transactions_new` (`id`, `accountId`, `targetAccountId`, `type`, " +
@@ -499,24 +499,24 @@ val MIGRATION_13_14 = object : Migration(13, 14) {
                 "`balanceAfterRials`, `debtId`, `debtAppliedRials`, `attachmentUri`) " +
                 "SELECT `id`, `accountId`, `targetAccountId`, `type`, `amountRials`, `categoryId`, " +
                 "`timestamp`, `description`, `rawSmsHash`, `isManual`, `balanceAfterRials`, " +
-                "`debtId`, `debtAppliedRials`, `attachmentUri` FROM `transactions`",
+                "`debtId`, `debtAppliedRials`, `attachmentUri` FROM `transactions`"
         )
         db.execSQL("DROP TABLE `transactions`")
         db.execSQL("ALTER TABLE `transactions_new` RENAME TO `transactions`")
         db.execSQL(
-            "CREATE INDEX IF NOT EXISTS `index_transactions_accountId` ON `transactions` (`accountId`)",
+            "CREATE INDEX IF NOT EXISTS `index_transactions_accountId` ON `transactions` (`accountId`)"
         )
         db.execSQL(
-            "CREATE INDEX IF NOT EXISTS `index_transactions_targetAccountId` ON `transactions` (`targetAccountId`)",
+            "CREATE INDEX IF NOT EXISTS `index_transactions_targetAccountId` ON `transactions` (`targetAccountId`)"
         )
         db.execSQL(
-            "CREATE INDEX IF NOT EXISTS `index_transactions_categoryId` ON `transactions` (`categoryId`)",
+            "CREATE INDEX IF NOT EXISTS `index_transactions_categoryId` ON `transactions` (`categoryId`)"
         )
         db.execSQL(
-            "CREATE INDEX IF NOT EXISTS `index_transactions_timestamp` ON `transactions` (`timestamp`)",
+            "CREATE INDEX IF NOT EXISTS `index_transactions_timestamp` ON `transactions` (`timestamp`)"
         )
         db.execSQL(
-            "CREATE UNIQUE INDEX IF NOT EXISTS `index_transactions_rawSmsHash` ON `transactions` (`rawSmsHash`)",
+            "CREATE UNIQUE INDEX IF NOT EXISTS `index_transactions_rawSmsHash` ON `transactions` (`rawSmsHash`)"
         )
         db.execSQL("DROP TABLE IF EXISTS `payment_methods`")
     }

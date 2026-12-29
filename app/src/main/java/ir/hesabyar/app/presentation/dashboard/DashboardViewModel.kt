@@ -31,13 +31,13 @@ import ir.hesabyar.app.util.AmountUnit
 import ir.hesabyar.app.util.AppThemeMode
 import ir.hesabyar.app.util.JalaliCalendar
 import ir.hesabyar.app.util.JalaliDate
+import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
-import javax.inject.Inject
 
 data class DashboardUiState(
     val isLoading: Boolean = true,
@@ -62,7 +62,7 @@ data class DashboardUiState(
     val amountUnit: AmountUnit = AmountUnit.TOMAN,
     val privacyMode: Boolean = false,
     val themeMode: AppThemeMode = AppThemeMode.SYSTEM,
-    val userName: String = "",
+    val userName: String = ""
 ) {
     val hasExpenses: Boolean get() = monthlyExpenseRials > 0L
     val activeAccountCount: Int get() = accounts.count { it.isActive }
@@ -77,7 +77,7 @@ class DashboardViewModel @Inject constructor(
     savingsGoalRepository: SavingsGoalRepository,
     debtRepository: DebtRepository,
     bucketEntryRepository: BucketEntryRepository,
-    private val preferencesRepository: PreferencesRepository,
+    private val preferencesRepository: PreferencesRepository
 ) : ViewModel() {
 
     private val selectedMonth = MutableStateFlow(JalaliDate.today())
@@ -88,7 +88,7 @@ class DashboardViewModel @Inject constructor(
         val accountId: Long?,
         val savingsGoals: List<SavingsGoal>,
         val bucketEntries: List<BucketEntry>,
-        val debts: List<Debt>,
+        val debts: List<Debt>
     )
 
     private val monthWindow = combine(
@@ -98,7 +98,7 @@ class DashboardViewModel @Inject constructor(
         selectedMonth.flatMapLatest { month ->
             bucketEntryRepository.observeForMonth(month.year, month.month)
         },
-        debtRepository.observeAll(),
+        debtRepository.observeAll()
     ) { month, id, goals, entries, debts ->
         MonthWindow(month, id, goals, entries, debts)
     }
@@ -107,14 +107,14 @@ class DashboardViewModel @Inject constructor(
         val amountUnit: AmountUnit,
         val privacyMode: Boolean,
         val userName: String,
-        val themeMode: AppThemeMode,
+        val themeMode: AppThemeMode
     )
 
     private val displayPrefs = combine(
         preferencesRepository.amountUnit,
         preferencesRepository.privacyMode,
         preferencesRepository.userName,
-        preferencesRepository.themeMode,
+        preferencesRepository.themeMode
     ) { amountUnit, privacyMode, userName, themeMode ->
         DisplayPrefs(amountUnit, privacyMode, userName, themeMode)
     }
@@ -124,7 +124,7 @@ class DashboardViewModel @Inject constructor(
         transactionRepository.observeAll(),
         budgetRepository.observeAll(),
         monthWindow,
-        displayPrefs,
+        displayPrefs
     ) { accounts, allTransactions, budgets, window, prefs ->
         val range = JalaliCalendar.monthRange(window.month)
         val today = JalaliDate.today()
@@ -139,11 +139,14 @@ class DashboardViewModel @Inject constructor(
         val allMonthTransactions = allTransactions.filter { it.timestamp in range }
         val balanceRials = when {
             selectedAccount != null && isCurrentMonth -> selectedAccount.balanceRials
+
             selectedAccount != null ->
                 AnalyticsCalculator.accountBalanceAt(selectedAccount, allTransactions, range.last) ?: 0L
+
             !isCurrentMonth ->
                 // Past months show the balance at the end of that month, not today's total.
                 AnalyticsCalculator.endOfMonthBalance(accounts, allTransactions, window.month)
+
             else -> accounts.filter { it.isActive }.sumOf { it.balanceRials }
         }
         val monthLabel = window.month.formatMonthYear()
@@ -174,14 +177,14 @@ class DashboardViewModel @Inject constructor(
                 monthTransactions = monthTransactions,
                 recordedByBucket = window.bucketEntries
                     .groupBy { it.bucket }
-                    .mapValues { (_, rows) -> rows.sumOf { it.amountRials } },
+                    .mapValues { (_, rows) -> rows.sumOf { it.amountRials } }
             ).splits,
             monthSeries = AnalyticsCalculator.monthlySeries(scopedTransactions, window.month),
             budgetSummary = AccountBudgetCalculator.summarize(
                 accounts = selectedAccount?.let { listOf(it) } ?: accounts,
                 budgets = budgets,
                 transactions = allMonthTransactions,
-                month = window.month,
+                month = window.month
             ),
             savingsSummary = SavingsGoalCalculator.summarize(window.savingsGoals),
             debtSummary = DebtCalculator.summarize(window.debts, today),
@@ -189,12 +192,12 @@ class DashboardViewModel @Inject constructor(
             amountUnit = prefs.amountUnit,
             privacyMode = prefs.privacyMode,
             themeMode = prefs.themeMode,
-            userName = prefs.userName,
+            userName = prefs.userName
         )
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.Eagerly,
-        initialValue = DashboardUiState(),
+        initialValue = DashboardUiState()
     )
 
     fun previousMonth() {

@@ -17,7 +17,7 @@ val chartPalette = listOf(
     Color(0xFF43A047),
     Color(0xFF00838F),
     Color(0xFF8E24AA),
-    Color(0xFF6D4C41),
+    Color(0xFF6D4C41)
 )
 
 fun chartColor(index: Int): Color = chartPalette[index % chartPalette.size]

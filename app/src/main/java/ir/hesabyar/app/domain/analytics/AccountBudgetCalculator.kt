@@ -21,7 +21,7 @@ data class AccountBudgetStatus(
     val colorHex: String,
     val tag: String?,
     val budgetRials: Long,
-    val spentRials: Long,
+    val spentRials: Long
 ) {
     val remainingRials: Long get() = budgetRials - spentRials
     val isOverBudget: Boolean get() = spentRials > budgetRials
@@ -39,7 +39,7 @@ data class AccountBudgetStatus(
 data class AccountBudgetSummary(
     val rows: List<AccountBudgetStatus> = emptyList(),
     val totalBudgetRials: Long = 0L,
-    val totalSpentRials: Long = 0L,
+    val totalSpentRials: Long = 0L
 ) {
     val hasBudgets: Boolean get() = rows.isNotEmpty()
     val remainingRials: Long get() = totalBudgetRials - totalSpentRials
@@ -65,10 +65,7 @@ data class AccountBudgetSummary(
 object AccountBudgetCalculator {
 
     /** Expense totals per account id for [month]; accounts with no spending are absent. */
-    fun spentByAccount(
-        transactions: List<Transaction>,
-        month: JalaliDate,
-    ): Map<Long, Long> {
+    fun spentByAccount(transactions: List<Transaction>, month: JalaliDate): Map<Long, Long> {
         val range = JalaliCalendar.monthRange(month)
         return transactions.asSequence()
             .filter { it.type == TransactionType.EXPENSE && it.timestamp in range }
@@ -84,7 +81,7 @@ object AccountBudgetCalculator {
         accounts: List<Account>,
         budgets: List<AccountBudget>,
         transactions: List<Transaction>,
-        month: JalaliDate,
+        month: JalaliDate
     ): AccountBudgetSummary {
         val spent = spentByAccount(transactions, month)
         val limits = budgets.asSequence()
@@ -102,20 +99,20 @@ object AccountBudgetCalculator {
                     colorHex = account.colorHex,
                     tag = account.budgetTag,
                     budgetRials = budget,
-                    spentRials = spent[account.id] ?: 0L,
+                    spentRials = spent[account.id] ?: 0L
                 )
             }
             .sortedWith(
                 compareByDescending<AccountBudgetStatus> { it.usedPercent }
                     .thenBy { it.bankName }
-                    .thenBy { it.lastFour },
+                    .thenBy { it.lastFour }
             )
             .toList()
 
         return AccountBudgetSummary(
             rows = rows,
             totalBudgetRials = rows.sumOf { it.budgetRials },
-            totalSpentRials = rows.sumOf { it.spentRials },
+            totalSpentRials = rows.sumOf { it.spentRials }
         )
     }
 }

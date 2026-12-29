@@ -17,45 +17,36 @@ const val DEFAULT_OVERDRAFT_RATE_BPS = 2400
  * - [CASH] («نقد / صندوق»): physical cash or cashbox; needs only a name, balance and colour.
  *   No card number, account suffix, IBAN or SMS sender ID is required, and it cannot go negative.
  */
-enum class AccountType(
-    val labelFa: String,
-    val descriptionFa: String,
-) {
+enum class AccountType(val labelFa: String, val descriptionFa: String) {
     CURRENT(
         labelFa = "جاری",
-        descriptionFa = "چک و کارهای روزمره؛ با سقف اضافه برداشت (اعتبار)",
+        descriptionFa = "چک و کارهای روزمره؛ با سقف اضافه برداشت (اعتبار)"
     ),
     SHORT_TERM(
         labelFa = "کوتاه‌مدت",
-        descriptionFa = "سپردهٔ کوتاه‌مدت با سود؛ برداشت بیش از موجودی ممکن نیست",
+        descriptionFa = "سپردهٔ کوتاه‌مدت با سود؛ برداشت بیش از موجودی ممکن نیست"
     ),
     QARZ_AL_HASANEH(
         labelFa = "قرض‌الحسنه",
-        descriptionFa = "بدون سود و بدون اضافه برداشت؛ برداشت بیش از موجودی ممکن نیست",
+        descriptionFa = "بدون سود و بدون اضافه برداشت؛ برداشت بیش از موجودی ممکن نیست"
     ),
     CASH(
         labelFa = "نقد / صندوق",
-        descriptionFa = "پول نقد یا صندوق دخل؛ بدون کارت و پیامک بانکی و همیشه نامنفی",
-    ),
+        descriptionFa = "پول نقد یا صندوق دخل؛ بدون کارت و پیامک بانکی و همیشه نامنفی"
+    )
 }
 
 /** How the user earns money; asked at onboarding to suggest an overdraft ceiling. */
-enum class IncomeType(
-    val labelFa: String,
-    val descriptionFa: String,
-) {
+enum class IncomeType(val labelFa: String, val descriptionFa: String) {
     FIXED_SALARY(
         labelFa = "کارمند / حقوق ثابت",
-        descriptionFa = "حقوق ماهانهٔ ثابت و مشخص (کارمند یا بازنشسته)",
+        descriptionFa = "حقوق ماهانهٔ ثابت و مشخص (کارمند یا بازنشسته)"
     ),
     FLEXIBLE(
         labelFa = "آزادکار / درآمد متغیر",
-        descriptionFa = "آزادکار، پروژه‌ای یا درآمد ماهانهٔ متغیر",
-    ),
+        descriptionFa = "آزادکار، پروژه‌ای یا درآمد ماهانهٔ متغیر"
+    )
 }
 
 /** Stored locally in preferences; never leaves the device. */
-data class IncomeProfile(
-    val incomeType: IncomeType,
-    val monthlyIncomeRials: Long,
-)
+data class IncomeProfile(val incomeType: IncomeType, val monthlyIncomeRials: Long)

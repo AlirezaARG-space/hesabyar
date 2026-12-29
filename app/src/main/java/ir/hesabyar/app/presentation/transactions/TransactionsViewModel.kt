@@ -15,6 +15,7 @@ import ir.hesabyar.app.util.AmountUnit
 import ir.hesabyar.app.util.JalaliCalendar
 import ir.hesabyar.app.util.JalaliDate
 import ir.hesabyar.app.util.PersianDigits
+import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -22,25 +23,21 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
-import javax.inject.Inject
 
 enum class TransactionFilter(val label: String) {
     ALL("همه"),
     INCOME("درآمد"),
-    EXPENSE("هزینه"),
+    EXPENSE("هزینه")
 }
 
 /** How wide a time window the transactions list covers. */
 enum class TransactionScope(val label: String) {
     MONTH("ماه"),
     YEAR("سال"),
-    ALL("همه"),
+    ALL("همه")
 }
 
-data class TransactionSection(
-    val title: String,
-    val transactions: List<Transaction>,
-)
+data class TransactionSection(val title: String, val transactions: List<Transaction>)
 
 data class TransactionsUiState(
     val filter: TransactionFilter = TransactionFilter.ALL,
@@ -63,20 +60,20 @@ data class TransactionsUiState(
     val balanceCaption: String = "موجودی کل",
     val searchQuery: String = "",
     val onlyWithReceipt: Boolean = false,
-    val onlyWithTrackingCode: Boolean = false,
+    val onlyWithTrackingCode: Boolean = false
 )
 
 private data class ExtraFilters(
     val query: String = "",
     val onlyWithReceipt: Boolean = false,
-    val onlyWithTrackingCode: Boolean = false,
+    val onlyWithTrackingCode: Boolean = false
 )
 
 @HiltViewModel
 class TransactionsViewModel @Inject constructor(
     transactionRepository: TransactionRepository,
     accountRepository: AccountRepository,
-    preferencesRepository: PreferencesRepository,
+    preferencesRepository: PreferencesRepository
 ) : ViewModel() {
 
     private val filter = MutableStateFlow(TransactionFilter.ALL)
@@ -89,14 +86,14 @@ class TransactionsViewModel @Inject constructor(
         val scope: TransactionScope,
         val month: JalaliDate,
         val accountId: Long?,
-        val extra: ExtraFilters,
+        val extra: ExtraFilters
     )
 
     private val window = combine(
         scope,
         selectedMonth,
         selectedAccountId,
-        extraFilters,
+        extraFilters
     ) { scope, month, id, extra ->
         Window(scope, month, id, extra)
     }
@@ -106,7 +103,7 @@ class TransactionsViewModel @Inject constructor(
         accountRepository.observeAccounts().distinctUntilChanged(),
         filter,
         window,
-        preferencesRepository.amountUnit,
+        preferencesRepository.amountUnit
     ) { transactions, accounts, selectedFilter, current, amountUnit ->
         val range = current.range()
         val scoped = if (range == null) {
@@ -170,12 +167,12 @@ class TransactionsViewModel @Inject constructor(
             balanceCaption = current.balanceCaption(selectedAccount?.cardLabel()),
             searchQuery = current.extra.query,
             onlyWithReceipt = current.extra.onlyWithReceipt,
-            onlyWithTrackingCode = current.extra.onlyWithTrackingCode,
+            onlyWithTrackingCode = current.extra.onlyWithTrackingCode
         )
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
-        initialValue = TransactionsUiState(periodLabel = JalaliDate.today().formatMonthYear()),
+        initialValue = TransactionsUiState(periodLabel = JalaliDate.today().formatMonthYear())
     )
 
     fun setFilter(value: TransactionFilter) {
@@ -188,13 +185,13 @@ class TransactionsViewModel @Inject constructor(
 
     fun toggleOnlyWithReceipt() {
         extraFilters.value = extraFilters.value.copy(
-            onlyWithReceipt = !extraFilters.value.onlyWithReceipt,
+            onlyWithReceipt = !extraFilters.value.onlyWithReceipt
         )
     }
 
     fun toggleOnlyWithTrackingCode() {
         extraFilters.value = extraFilters.value.copy(
-            onlyWithTrackingCode = !extraFilters.value.onlyWithTrackingCode,
+            onlyWithTrackingCode = !extraFilters.value.onlyWithTrackingCode
         )
     }
 
@@ -233,8 +230,13 @@ class TransactionsViewModel @Inject constructor(
 
     private fun Window.range(): LongRange? = when (scope) {
         TransactionScope.MONTH -> JalaliCalendar.monthRange(month)
-        TransactionScope.YEAR -> JalaliDate(month.year, 1, 1).startOfDayMillis()..
-            JalaliDate(month.year, 12, JalaliCalendar.daysInMonth(month.year, 12)).endOfDayMillis()
+
+        TransactionScope.YEAR -> JalaliDate(
+            month.year,
+            1,
+            1
+        ).startOfDayMillis()..JalaliDate(month.year, 12, JalaliCalendar.daysInMonth(month.year, 12)).endOfDayMillis()
+
         TransactionScope.ALL -> null
     }
 
@@ -250,11 +252,7 @@ class TransactionsViewModel @Inject constructor(
         TransactionScope.ALL -> false
     }
 
-    private fun Window.balance(
-        accounts: List<Account>,
-        transactions: List<Transaction>,
-        range: LongRange?,
-    ): Long {
+    private fun Window.balance(accounts: List<Account>, transactions: List<Transaction>, range: LongRange?): Long {
         val account = accountId?.let { id -> accounts.firstOrNull { it.id == id } }
         if (account != null) {
             return if (range == null) {
@@ -272,11 +270,13 @@ class TransactionsViewModel @Inject constructor(
 
     private fun Window.balanceCaption(accountLabel: String?): String = when (scope) {
         TransactionScope.ALL -> if (accountLabel != null) "موجودی «$accountLabel»" else "موجودی کل فعلی"
+
         TransactionScope.MONTH -> if (accountLabel != null) {
             "موجودی «$accountLabel» پایان ${month.formatMonthYear()}"
         } else {
             "موجودی کل پایان ${month.formatMonthYear()}"
         }
+
         TransactionScope.YEAR -> if (accountLabel != null) {
             "موجودی «$accountLabel» پایان سال ${PersianDigits.toPersian(month.year)}"
         } else {

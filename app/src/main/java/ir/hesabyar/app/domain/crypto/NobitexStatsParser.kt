@@ -7,7 +7,7 @@ import kotlin.math.abs
 data class NobitexStat(
     val latest: BigDecimal,
     /** Percent change over the last day, or null when the exchange does not report enough data. */
-    val dayChangePercent: Double?,
+    val dayChangePercent: Double?
 )
 
 /**
@@ -44,8 +44,7 @@ object NobitexStatsParser {
         return out
     }
 
-    private fun decimal(raw: String?): BigDecimal? =
-        raw?.replace(",", "")?.toBigDecimalOrNull()
+    private fun decimal(raw: String?): BigDecimal? = raw?.replace(",", "")?.toBigDecimalOrNull()
 
     private fun percentFromOpen(latest: BigDecimal, dayOpen: BigDecimal?): Double? {
         if (dayOpen == null || dayOpen <= BigDecimal.ZERO) return null
@@ -59,7 +58,7 @@ object NobitexStatsParser {
 
     private val STAT_BLOCK = Regex(
         "\"([A-Za-z0-9]+)-(rls|usdt)\"\\s*:\\s*\\{([^}]*)\\}",
-        RegexOption.IGNORE_CASE,
+        RegexOption.IGNORE_CASE
     )
     private val LATEST = Regex("\"latest\"\\s*:\\s*\"?([0-9][0-9,]*(?:\\.[0-9]+)?)\"?")
     private val DAY_OPEN = Regex("\"dayOpen\"\\s*:\\s*\"?([0-9][0-9,]*(?:\\.[0-9]+)?)\"?")

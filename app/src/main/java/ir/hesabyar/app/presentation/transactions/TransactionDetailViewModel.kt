@@ -24,15 +24,15 @@ import ir.hesabyar.app.util.AmountUnit
 import ir.hesabyar.app.util.JalaliDate
 import ir.hesabyar.app.util.MoneyFormatter
 import ir.hesabyar.app.util.PersianDigits
+import java.time.LocalTime
+import java.time.ZoneId
+import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import java.time.LocalTime
-import java.time.ZoneId
-import javax.inject.Inject
 
 data class TransactionDetailUiState(
     val isLoading: Boolean = true,
@@ -57,7 +57,7 @@ data class TransactionDetailUiState(
     /** Transient feedback from linking/unlinking this expense to a debt. */
     val linkMessage: String? = null,
     /** Transient feedback after choosing a category directly on the detail screen. */
-    val categoryMessage: String? = null,
+    val categoryMessage: String? = null
 ) {
     val isTransfer: Boolean get() = type == TransactionType.INTERNAL_TRANSFER
     val linkedDebt: Debt?
@@ -82,7 +82,7 @@ class TransactionDetailViewModel @Inject constructor(
     preferencesRepository: PreferencesRepository,
     private val updateTransaction: UpdateTransactionUseCase,
     debtRepository: DebtRepository,
-    private val debtLinkRepository: DebtLinkRepository,
+    private val debtLinkRepository: DebtLinkRepository
 ) : ViewModel() {
 
     private val transactionId: Long = savedStateHandle[ARG_TRANSACTION_ID] ?: -1L
@@ -119,7 +119,7 @@ class TransactionDetailViewModel @Inject constructor(
                 // Unsettled debts first so the picker puts usable choices on top.
                 val sorted = debts.sortedWith(
                     compareBy<Debt> { (it.totalAmountRials - it.paidAmountRials) <= 0L }
-                        .thenBy { it.id },
+                        .thenBy { it.id }
                 )
                 _uiState.update { it.copy(debts = sorted) }
             }
@@ -146,7 +146,7 @@ class TransactionDetailViewModel @Inject constructor(
                         is DebtLinkResult.Linked -> "این تراکنش به بدهی وصل شد."
                         is DebtLinkResult.Failed -> result.message
                         else -> null
-                    },
+                    }
                 )
             }
         }
@@ -162,7 +162,7 @@ class TransactionDetailViewModel @Inject constructor(
                         is DebtLinkResult.Unlinked -> "ارتباط این تراکنش با بدهی حذف شد."
                         is DebtLinkResult.Failed -> result.message
                         else -> null
-                    },
+                    }
                 )
             }
         }
@@ -198,13 +198,13 @@ class TransactionDetailViewModel @Inject constructor(
                         description = transaction.description.orEmpty(),
                         targetAccountId = transaction.targetAccountId,
                         attachmentUri = transaction.attachmentUri,
-                        trackingCode = transaction.trackingCode,
-                    ),
+                        trackingCode = transaction.trackingCode
+                    )
                 )
                 _uiState.update {
                     it.copy(
                         isSaving = false,
-                        categoryMessage = "دسته‌بندی ثبت شد: ${category.name}",
+                        categoryMessage = "دسته‌بندی ثبت شد: ${category.name}"
                     )
                 }
             } catch (cancelled: CancellationException) {
@@ -213,7 +213,7 @@ class TransactionDetailViewModel @Inject constructor(
                 _uiState.update {
                     it.copy(
                         isSaving = false,
-                        error = throwable.message ?: "ثبت دسته‌بندی ناموفق بود.",
+                        error = throwable.message ?: "ثبت دسته‌بندی ناموفق بود."
                     )
                 }
             }
@@ -233,7 +233,7 @@ class TransactionDetailViewModel @Inject constructor(
                 type = transaction.type,
                 amountInput = MoneyFormatter.toUnitValue(
                     transaction.amountRials,
-                    state.amountUnit,
+                    state.amountUnit
                 ).toString(),
                 selectedAccountId = transaction.accountId,
                 targetAccountId = transaction.targetAccountId,
@@ -242,7 +242,7 @@ class TransactionDetailViewModel @Inject constructor(
                 date = JalaliDate.fromEpochMillis(transaction.timestamp),
                 note = transaction.description.orEmpty(),
                 trackingCode = transaction.trackingCode.orEmpty(),
-                error = null,
+                error = null
             )
         }
     }
@@ -274,7 +274,7 @@ class TransactionDetailViewModel @Inject constructor(
                 type = type,
                 selectedCategoryId = null,
                 targetAccountId = target,
-                error = null,
+                error = null
             )
         }
     }
@@ -300,7 +300,7 @@ class TransactionDetailViewModel @Inject constructor(
     fun onCategorySelected(categoryId: Long) {
         _uiState.update { state ->
             state.copy(
-                selectedCategoryId = if (state.selectedCategoryId == categoryId) null else categoryId,
+                selectedCategoryId = if (state.selectedCategoryId == categoryId) null else categoryId
             )
         }
     }
@@ -333,7 +333,7 @@ class TransactionDetailViewModel @Inject constructor(
                 date = newDate,
                 note = newNote,
                 trackingCode = newTrackingCode,
-                error = null,
+                error = null
             )
         }
     }
@@ -408,11 +408,13 @@ class TransactionDetailViewModel @Inject constructor(
                         description = state.note,
                         targetAccountId = if (state.isTransfer) state.targetAccountId else null,
                         attachmentUri = finalAttachmentUri,
-                        trackingCode = state.trackingCode.ifBlank { null },
-                    ),
+                        trackingCode = state.trackingCode.ifBlank { null }
+                    )
                 )
                 sessionCommittedUri = null
-                if (context != null && !previousAttachment.isNullOrBlank() && previousAttachment != finalAttachmentUri) {
+                if (context != null && !previousAttachment.isNullOrBlank() &&
+                    previousAttachment != finalAttachmentUri
+                ) {
                     ir.hesabyar.app.data.receipt.ReceiptStorage.deletePrivate(context, previousAttachment)
                 }
                 _uiState.update { it.copy(isSaving = false, isEditing = false, attachmentUri = finalAttachmentUri) }
@@ -423,7 +425,7 @@ class TransactionDetailViewModel @Inject constructor(
                 _uiState.update {
                     it.copy(
                         isSaving = false,
-                        error = throwable.message ?: "ویرایش تراکنش ناموفق بود.",
+                        error = throwable.message ?: "ویرایش تراکنش ناموفق بود."
                     )
                 }
             }

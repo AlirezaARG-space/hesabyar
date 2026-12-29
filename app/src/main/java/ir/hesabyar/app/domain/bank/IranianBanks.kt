@@ -24,7 +24,7 @@ object IranianBanks {
         BankInfo("بانک شهر", "شهر", "Bank Shahr", "#EF6C00", listOf("504706")),
         BankInfo("بانک آینده", "آینده", "Bank Ayandeh", "#4527A0", listOf("636214")),
         BankInfo("بانک رفاه", "رفاه", "Bank Refah", "#0D47A1", listOf("589463")),
-        BankInfo("بانک خاورمیانه", "خاورمیانه", "Middle East Bank", "#006064", listOf("585947", "505809")),
+        BankInfo("بانک خاورمیانه", "خاورمیانه", "Middle East Bank", "#006064", listOf("585947", "505809"))
     )
 
     /** Metadata for an already-stored account, matched by its Persian display name. */
@@ -33,6 +33,7 @@ object IranianBanks {
     /** Compact label used by the bank emblem when the full name does not fit. */
     fun monogram(nameFa: String): String = when (val short = byName(nameFa)?.shortNameFa) {
         null -> nameFa.removePrefix("بانک ").trim().take(2).ifBlank { "ب" }
+
         else -> when (short) {
             "اقتصاد نوین" -> "نوین"
             "پاسارگاد" -> "پارس"

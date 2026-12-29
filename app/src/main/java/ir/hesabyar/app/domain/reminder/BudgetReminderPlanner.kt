@@ -4,11 +4,7 @@ import ir.hesabyar.app.util.JalaliCalendar
 import ir.hesabyar.app.util.JalaliDate
 
 /** What the end-of-month check concluded, so the worker stays a thin Android shell. */
-data class BudgetReminderDecision(
-    val shouldNotify: Boolean,
-    val nextMonth: JalaliDate,
-    val nextMonthKey: String,
-)
+data class BudgetReminderDecision(val shouldNotify: Boolean, val nextMonth: JalaliDate, val nextMonthKey: String)
 
 /**
  * Pure rule for the "plan next month's budget" reminder.
@@ -22,12 +18,11 @@ object BudgetReminderPlanner {
     /** The reminder may appear on each of the final [REMINDER_WINDOW_DAYS] days of a month. */
     const val REMINDER_WINDOW_DAYS = 3
 
-    fun nextMonth(today: JalaliDate): JalaliDate =
-        if (today.month == 12) {
-            JalaliDate(today.year + 1, 1, 1)
-        } else {
-            JalaliDate(today.year, today.month + 1, 1)
-        }
+    fun nextMonth(today: JalaliDate): JalaliDate = if (today.month == 12) {
+        JalaliDate(today.year + 1, 1, 1)
+    } else {
+        JalaliDate(today.year, today.month + 1, 1)
+    }
 
     /** True on the last days of the month, when next month is about to start. */
     fun isReminderWindow(today: JalaliDate): Boolean {
@@ -41,7 +36,7 @@ object BudgetReminderPlanner {
         today: JalaliDate,
         hasActiveAccounts: Boolean,
         nextMonthHasBudget: Boolean,
-        lastNotifiedMonthKey: String?,
+        lastNotifiedMonthKey: String?
     ): BudgetReminderDecision {
         val next = nextMonth(today)
         val key = monthKey(next)
@@ -52,7 +47,7 @@ object BudgetReminderPlanner {
         return BudgetReminderDecision(
             shouldNotify = shouldNotify,
             nextMonth = next,
-            nextMonthKey = key,
+            nextMonthKey = key
         )
     }
 }

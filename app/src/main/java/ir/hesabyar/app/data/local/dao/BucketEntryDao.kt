@@ -11,7 +11,7 @@ interface BucketEntryDao {
 
     @Query(
         "SELECT * FROM bucket_entries WHERE year = :year AND month = :month " +
-            "ORDER BY createdAt ASC, id ASC",
+            "ORDER BY createdAt ASC, id ASC"
     )
     fun observeForMonth(year: Int, month: Int): Flow<List<BucketEntryEntity>>
 

@@ -1,35 +1,34 @@
 package ir.hesabyar.app.presentation.dashboard
 
-import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
-
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
 import androidx.compose.material.icons.outlined.AccountBalanceWallet
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.ArrowDownward
@@ -112,7 +111,7 @@ fun DashboardScreen(
     onAddAccount: () -> Unit,
     onEditAccount: (Long) -> Unit,
     onOpenTransaction: (Long) -> Unit,
-    viewModel: DashboardViewModel = hiltViewModel(),
+    viewModel: DashboardViewModel = hiltViewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     var showAddTransaction by rememberSaveable { mutableStateOf(false) }
@@ -126,9 +125,9 @@ fun DashboardScreen(
             ExtendedFloatingActionButton(
                 onClick = { showAddTransaction = true },
                 icon = { Icon(Icons.Outlined.Add, contentDescription = null) },
-                text = { Text("ثبت تراکنش", fontWeight = FontWeight.SemiBold) },
+                text = { Text("ثبت تراکنش", fontWeight = FontWeight.SemiBold) }
             )
-        },
+        }
     ) { padding ->
         Column(
             modifier = Modifier
@@ -139,10 +138,10 @@ fun DashboardScreen(
                         Brush.verticalGradient(colors = listOf(Color.Black, Color.Black))
                     } else {
                         Brush.verticalGradient(
-                            colors = listOf(primary.copy(alpha = 0.10f), background, background),
+                            colors = listOf(primary.copy(alpha = 0.10f), background, background)
                         )
-                    },
-                ),
+                    }
+                )
         ) {
             androidx.compose.foundation.layout.Box(
                 modifier = Modifier
@@ -150,10 +149,10 @@ fun DashboardScreen(
                     .windowInsetsPadding(
                         androidx.compose.foundation.layout.WindowInsets.safeDrawing.only(
                             androidx.compose.foundation.layout.WindowInsetsSides.Top +
-                                androidx.compose.foundation.layout.WindowInsetsSides.Horizontal,
-                        ),
+                                androidx.compose.foundation.layout.WindowInsetsSides.Horizontal
+                        )
                     )
-                    .padding(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 10.dp),
+                    .padding(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 10.dp)
             ) {
                 DashboardHeader(
                     userName = state.userName,
@@ -163,7 +162,7 @@ fun DashboardScreen(
                     onPreviousMonth = viewModel::previousMonth,
                     onNextMonth = viewModel::nextMonth,
                     onJumpToDate = viewModel::jumpToDate,
-                    onCycleTheme = viewModel::cycleThemeMode,
+                    onCycleTheme = viewModel::cycleThemeMode
                 )
             }
 
@@ -172,94 +171,93 @@ fun DashboardScreen(
                     .fillMaxWidth()
                     .weight(1f),
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 100.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
-
-            item {
-                NetWorthCard(
-                    balanceRials = state.balanceRials,
-                    balanceCaption = state.balanceCaption,
-                    activeAccountCount = state.activeAccountCount,
-                    monthlyIncomeRials = state.monthlyIncomeRials,
-                    monthlyExpenseRials = state.monthlyExpenseRials,
-                    privacyMode = state.privacyMode,
-                    accounts = state.accounts.filter { it.isActive },
-                    selectedAccountId = state.selectedAccountId,
-                    onTogglePrivacy = viewModel::togglePrivacyMode,
-                    onSelectAccount = viewModel::selectAccount,
-                )
-            }
-
-            item {
-                QuickActionsRow(
-                    onNavigateToBudgets = onNavigateToBudgets,
-                    onNavigateToSavingsGoals = onNavigateToSavingsGoals,
-                    onNavigateToDebts = onNavigateToDebts,
-                )
-            }
-
-            item {
-                BudgetCard(state = state, onClick = onNavigateToBudgets)
-            }
-
-            item {
-                SavingsCard(state = state, onClick = onNavigateToSavingsGoals)
-            }
-
-            item {
-                DebtsCard(state = state, onClick = onNavigateToDebts)
-            }
-
-            item {
-                AnalyticsCard(state = state, onOpenInsights = onNavigateToInsights)
-            }
-
-            item {
-                SectionHeader(
-                    title = "کارت‌های من",
-                    icon = Icons.Outlined.CreditCard,
-                    iconAccent = AppAccents.Blue,
-                    actionText = "مدیریت",
-                    onAction = onNavigateToAccounts,
-                )
-            }
-
-            item {
-                AccountCarousel(
-                    accounts = state.accounts,
-                    onAccountClick = { account -> onEditAccount(account.id) },
-                    onAddAccount = onAddAccount,
-                )
-            }
-
-            item {
-                SectionHeader(
-                    title = "تراکنش‌های اخیر",
-                    icon = Icons.AutoMirrored.Outlined.ReceiptLong,
-                    iconAccent = AppAccents.Violet,
-                    actionText = "مشاهده همه",
-                    onAction = onNavigateToTransactions,
-                )
-            }
-
-            if (state.recentTransactions.isEmpty()) {
                 item {
-                    EmptyState(
+                    NetWorthCard(
+                        balanceRials = state.balanceRials,
+                        balanceCaption = state.balanceCaption,
+                        activeAccountCount = state.activeAccountCount,
+                        monthlyIncomeRials = state.monthlyIncomeRials,
+                        monthlyExpenseRials = state.monthlyExpenseRials,
+                        privacyMode = state.privacyMode,
+                        accounts = state.accounts.filter { it.isActive },
+                        selectedAccountId = state.selectedAccountId,
+                        onTogglePrivacy = viewModel::togglePrivacyMode,
+                        onSelectAccount = viewModel::selectAccount
+                    )
+                }
+
+                item {
+                    QuickActionsRow(
+                        onNavigateToBudgets = onNavigateToBudgets,
+                        onNavigateToSavingsGoals = onNavigateToSavingsGoals,
+                        onNavigateToDebts = onNavigateToDebts
+                    )
+                }
+
+                item {
+                    BudgetCard(state = state, onClick = onNavigateToBudgets)
+                }
+
+                item {
+                    SavingsCard(state = state, onClick = onNavigateToSavingsGoals)
+                }
+
+                item {
+                    DebtsCard(state = state, onClick = onNavigateToDebts)
+                }
+
+                item {
+                    AnalyticsCard(state = state, onOpenInsights = onNavigateToInsights)
+                }
+
+                item {
+                    SectionHeader(
+                        title = "کارت‌های من",
+                        icon = Icons.Outlined.CreditCard,
+                        iconAccent = AppAccents.Blue,
+                        actionText = "مدیریت",
+                        onAction = onNavigateToAccounts
+                    )
+                }
+
+                item {
+                    AccountCarousel(
+                        accounts = state.accounts,
+                        onAccountClick = { account -> onEditAccount(account.id) },
+                        onAddAccount = onAddAccount
+                    )
+                }
+
+                item {
+                    SectionHeader(
+                        title = "تراکنش‌های اخیر",
                         icon = Icons.AutoMirrored.Outlined.ReceiptLong,
-                        title = "هنوز تراکنشی ثبت نشده",
-                        subtitle = "با دکمه «ثبت تراکنش» اولین درآمد یا هزینه خود را ثبت کنید.",
-                        actionText = "ثبت تراکنش",
-                        onAction = { showAddTransaction = true },
+                        iconAccent = AppAccents.Violet,
+                        actionText = "مشاهده همه",
+                        onAction = onNavigateToTransactions
                     )
                 }
-            } else {
-                items(state.recentTransactions, key = { it.id }) { transaction ->
-                    TransactionRow(
-                        transaction = transaction,
-                        onClick = { onOpenTransaction(transaction.id) },
-                    )
+
+                if (state.recentTransactions.isEmpty()) {
+                    item {
+                        EmptyState(
+                            icon = Icons.AutoMirrored.Outlined.ReceiptLong,
+                            title = "هنوز تراکنشی ثبت نشده",
+                            subtitle = "با دکمه «ثبت تراکنش» اولین درآمد یا هزینه خود را ثبت کنید.",
+                            actionText = "ثبت تراکنش",
+                            onAction = { showAddTransaction = true }
+                        )
+                    }
+                } else {
+                    items(state.recentTransactions, key = { it.id }) { transaction ->
+                        TransactionRow(
+                            transaction = transaction,
+                            onClick = { onOpenTransaction(transaction.id) }
+                        )
+                    }
                 }
-            }
             }
         }
     }
@@ -271,7 +269,7 @@ fun DashboardScreen(
             onAddAccountRequested = {
                 showAddTransaction = false
                 onAddAccount()
-            },
+            }
         )
     }
 }
@@ -285,7 +283,7 @@ private fun DashboardHeader(
     onPreviousMonth: () -> Unit,
     onNextMonth: () -> Unit,
     onJumpToDate: (ir.hesabyar.app.util.JalaliDate) -> Unit = {},
-    onCycleTheme: () -> Unit,
+    onCycleTheme: () -> Unit
 ) {
     val primary = MaterialTheme.colorScheme.primary
     val onPrimary = MaterialTheme.colorScheme.onPrimary
@@ -295,12 +293,12 @@ private fun DashboardHeader(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(top = 8.dp, bottom = 2.dp),
+            .padding(top = 8.dp, bottom = 2.dp)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
+            horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(
@@ -309,24 +307,24 @@ private fun DashboardHeader(
                         .clip(CircleShape)
                         .background(
                             Brush.linearGradient(
-                                listOf(primary.mix(Color.White, 0.28f), primary, primary.mix(Color.Black, 0.22f)),
-                            ),
+                                listOf(primary.mix(Color.White, 0.28f), primary, primary.mix(Color.Black, 0.22f))
+                            )
                         ),
-                    contentAlignment = Alignment.Center,
+                    contentAlignment = Alignment.Center
                 ) {
                     if (initial != null) {
                         Text(
                             text = initial,
                             style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.Bold,
-                            color = onPrimary,
+                            color = onPrimary
                         )
                     } else {
                         Icon(
                             imageVector = Icons.Outlined.AccountBalanceWallet,
                             contentDescription = null,
                             tint = onPrimary,
-                            modifier = Modifier.size(24.dp),
+                            modifier = Modifier.size(24.dp)
                         )
                     }
                 }
@@ -338,7 +336,7 @@ private fun DashboardHeader(
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onBackground,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
+                        overflow = TextOverflow.Ellipsis
                     )
                     Spacer(Modifier.height(2.dp))
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -346,13 +344,13 @@ private fun DashboardHeader(
                             imageVector = Icons.Outlined.CalendarMonth,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(14.dp),
+                            modifier = Modifier.size(14.dp)
                         )
                         Spacer(Modifier.width(4.dp))
                         Text(
                             text = "امروز ${JalaliDate.today().formatWeekdayDayMonth()}",
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }
@@ -367,20 +365,20 @@ private fun DashboardHeader(
             shape = RoundedCornerShape(14.dp),
             color = MaterialTheme.colorScheme.surface,
             tonalElevation = 1.dp,
-            border = BorderStroke(1.2.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.65f)),
+            border = BorderStroke(1.2.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.65f))
         ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 IconButton(onClick = onPreviousMonth, modifier = Modifier.size(34.dp)) {
                     Icon(
                         Icons.Outlined.ChevronRight,
                         contentDescription = "ماه قبل",
-                        modifier = Modifier.size(18.dp),
+                        modifier = Modifier.size(18.dp)
                     )
                 }
                 var showMonthPicker by androidx.compose.runtime.remember {
@@ -391,20 +389,20 @@ private fun DashboardHeader(
                         .clip(RoundedCornerShape(10.dp))
                         .clickable { showMonthPicker = true }
                         .padding(horizontal = 10.dp, vertical = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
                     Icon(
                         imageVector = Icons.Outlined.CalendarMonth,
                         contentDescription = "انتخاب سریع تاریخ",
                         tint = primary,
-                        modifier = Modifier.size(16.dp),
+                        modifier = Modifier.size(16.dp)
                     )
                     Spacer(Modifier.width(6.dp))
                     Text(
                         text = monthLabel,
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onSurface,
+                        color = MaterialTheme.colorScheme.onSurface
                     )
                 }
                 if (showMonthPicker) {
@@ -415,14 +413,14 @@ private fun DashboardHeader(
                         onConfirm = { picked ->
                             showMonthPicker = false
                             onJumpToDate(picked)
-                        },
+                        }
                     )
                 }
                 IconButton(onClick = onNextMonth, enabled = canGoNextMonth, modifier = Modifier.size(34.dp)) {
                     Icon(
                         Icons.Outlined.ChevronLeft,
                         contentDescription = "ماه بعد",
-                        modifier = Modifier.size(18.dp),
+                        modifier = Modifier.size(18.dp)
                     )
                 }
             }
@@ -441,49 +439,49 @@ private fun NetWorthCard(
     accounts: List<Account>,
     selectedAccountId: Long?,
     onTogglePrivacy: () -> Unit,
-    onSelectAccount: (Long?) -> Unit,
+    onSelectAccount: (Long?) -> Unit
 ) {
     val amountUnit = LocalAmountUnit.current
     val gradient = remember {
         Brush.linearGradient(
             colors = listOf(Color(0xFF009486), Color(0xFF00695C), Color(0xFF003B35)),
             start = Offset.Zero,
-            end = Offset(1100f, 700f),
+            end = Offset(1100f, 700f)
         )
     }
     Box(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(28.dp))
-            .background(gradient),
+            .background(gradient)
     ) {
         Canvas(modifier = Modifier.matchParentSize()) {
             drawCircle(
                 color = Color.White.copy(alpha = 0.07f),
                 radius = size.height * 1.0f,
-                center = Offset(size.width * 0.98f, size.height * 0.02f),
+                center = Offset(size.width * 0.98f, size.height * 0.02f)
             )
             drawCircle(
                 color = Color.White.copy(alpha = 0.05f),
                 radius = size.height * 0.62f,
-                center = Offset(size.width * 0.04f, size.height * 1.02f),
+                center = Offset(size.width * 0.04f, size.height * 1.02f)
             )
         }
         Column(modifier = Modifier.padding(18.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         text = balanceCaption,
                         style = MaterialTheme.typography.labelLarge,
-                        color = Color.White.copy(alpha = 0.78f),
+                        color = Color.White.copy(alpha = 0.78f)
                     )
                     IconButton(
                         onClick = onTogglePrivacy,
-                        modifier = Modifier.size(32.dp),
+                        modifier = Modifier.size(32.dp)
                     ) {
                         Icon(
                             imageVector = if (privacyMode) {
@@ -493,14 +491,14 @@ private fun NetWorthCard(
                             },
                             contentDescription = if (privacyMode) "نمایش مبالغ" else "مخفی کردن مبالغ",
                             tint = Color.White.copy(alpha = 0.88f),
-                            modifier = Modifier.size(18.dp),
+                            modifier = Modifier.size(18.dp)
                         )
                     }
                 }
                 AccountSelectorButton(
                     accounts = accounts,
                     selectedAccountId = selectedAccountId,
-                    onSelect = onSelectAccount,
+                    onSelect = onSelectAccount
                 )
             }
             Spacer(Modifier.height(2.dp))
@@ -510,7 +508,7 @@ private fun NetWorthCard(
                 fontWeight = FontWeight.Bold,
                 color = Color.White,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+                overflow = TextOverflow.Ellipsis
             )
             Spacer(Modifier.height(4.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -518,13 +516,13 @@ private fun NetWorthCard(
                     modifier = Modifier
                         .size(7.dp)
                         .clip(CircleShape)
-                        .background(Color(0xFFB9F6CA)),
+                        .background(Color(0xFFB9F6CA))
                 )
                 Spacer(Modifier.width(6.dp))
                 Text(
                     text = "$activeAccountCount حساب فعال",
                     style = MaterialTheme.typography.labelSmall,
-                    color = Color.White.copy(alpha = 0.75f),
+                    color = Color.White.copy(alpha = 0.75f)
                 )
             }
             Spacer(Modifier.height(14.dp))
@@ -536,7 +534,7 @@ private fun NetWorthCard(
                     sign = "+",
                     icon = Icons.Outlined.ArrowDownward,
                     amountUnit = amountUnit,
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1f)
                 )
                 FrostedMonthFigure(
                     title = "هزینه این ماه",
@@ -545,7 +543,7 @@ private fun NetWorthCard(
                     sign = "−",
                     icon = Icons.Outlined.ArrowUpward,
                     amountUnit = amountUnit,
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1f)
                 )
             }
         }
@@ -560,13 +558,13 @@ private fun FrostedMonthFigure(
     sign: String,
     icon: ImageVector,
     amountUnit: AmountUnit,
-    modifier: Modifier = Modifier,
+    modifier: Modifier = Modifier
 ) {
     Surface(
         modifier = modifier,
         shape = RoundedCornerShape(18.dp),
         color = Color.White.copy(alpha = 0.12f),
-        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.18f)),
+        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.18f))
     ) {
         Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -575,13 +573,13 @@ private fun FrostedMonthFigure(
                         .size(22.dp)
                         .clip(CircleShape)
                         .background(tint.copy(alpha = 0.20f)),
-                    contentAlignment = Alignment.Center,
+                    contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = icon,
                         contentDescription = null,
                         tint = tint,
-                        modifier = Modifier.size(13.dp),
+                        modifier = Modifier.size(13.dp)
                     )
                 }
                 Spacer(Modifier.width(6.dp))
@@ -589,7 +587,7 @@ private fun FrostedMonthFigure(
                     text = title,
                     style = MaterialTheme.typography.labelSmall,
                     color = Color.White.copy(alpha = 0.78f),
-                    maxLines = 1,
+                    maxLines = 1
                 )
             }
             Spacer(Modifier.height(6.dp))
@@ -599,7 +597,7 @@ private fun FrostedMonthFigure(
                 color = tint,
                 fontWeight = FontWeight.Bold,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+                overflow = TextOverflow.Ellipsis
             )
         }
     }
@@ -609,11 +607,11 @@ private fun FrostedMonthFigure(
 private fun QuickActionsRow(
     onNavigateToBudgets: () -> Unit,
     onNavigateToSavingsGoals: () -> Unit,
-    onNavigateToDebts: () -> Unit,
+    onNavigateToDebts: () -> Unit
 ) {
     Row(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         QuickAction(
             label = "بودجه ماهانه",
@@ -621,7 +619,7 @@ private fun QuickActionsRow(
             icon = Icons.Outlined.DonutLarge,
             accent = AppAccents.Amber,
             onClick = onNavigateToBudgets,
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.weight(1f)
         )
         QuickAction(
             label = "قلک پس‌انداز",
@@ -629,7 +627,7 @@ private fun QuickActionsRow(
             icon = Icons.Outlined.Savings,
             accent = AppAccents.Emerald,
             onClick = onNavigateToSavingsGoals,
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.weight(1f)
         )
         QuickAction(
             label = "بدهی‌ها",
@@ -637,7 +635,7 @@ private fun QuickActionsRow(
             icon = Icons.Outlined.CreditScore,
             accent = AppAccents.Rose,
             onClick = onNavigateToDebts,
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.weight(1f)
         )
     }
 }
@@ -649,7 +647,7 @@ private fun QuickAction(
     icon: ImageVector,
     accent: Color,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier,
+    modifier: Modifier = Modifier
 ) {
     Surface(
         onClick = onClick,
@@ -657,11 +655,11 @@ private fun QuickAction(
         shape = RoundedCornerShape(22.dp),
         color = MaterialTheme.colorScheme.surface,
         tonalElevation = 1.dp,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.42f)),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.42f))
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 10.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
+            verticalAlignment = Alignment.CenterVertically
         ) {
             IconTile(icon = icon, accent = accent, size = 38.dp)
             Spacer(Modifier.width(8.dp))
@@ -672,13 +670,13 @@ private fun QuickAction(
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
+                    overflow = TextOverflow.Ellipsis
                 )
                 Text(
                     text = subtitle,
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
+                    maxLines = 1
                 )
             }
         }
@@ -686,11 +684,7 @@ private fun QuickAction(
 }
 
 @Composable
-private fun AccountSelectorButton(
-    accounts: List<Account>,
-    selectedAccountId: Long?,
-    onSelect: (Long?) -> Unit,
-) {
+private fun AccountSelectorButton(accounts: List<Account>, selectedAccountId: Long?, onSelect: (Long?) -> Unit) {
     var expanded by remember { mutableStateOf(false) }
     val selectedAccount = accounts.firstOrNull { it.id == selectedAccountId }
     val label = selectedAccount?.cardLabel() ?: "همه کارت‌ها"
@@ -699,28 +693,28 @@ private fun AccountSelectorButton(
             onClick = { expanded = true },
             shape = RoundedCornerShape(50),
             color = Color.White.copy(alpha = 0.16f),
-            border = BorderStroke(1.dp, Color.White.copy(alpha = 0.18f)),
+            border = BorderStroke(1.dp, Color.White.copy(alpha = 0.18f))
         ) {
             Row(
                 modifier = Modifier.padding(start = 12.dp, end = 6.dp, top = 4.dp, bottom = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
+                verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
                     text = label,
                     style = MaterialTheme.typography.labelSmall,
-                    color = Color.White,
+                    color = Color.White
                 )
                 Icon(
                     imageVector = Icons.Outlined.ArrowDropDown,
                     contentDescription = "انتخاب کارت",
                     tint = Color.White,
-                    modifier = Modifier.size(18.dp),
+                    modifier = Modifier.size(18.dp)
                 )
             }
         }
         DropdownMenu(
             expanded = expanded,
-            onDismissRequest = { expanded = false },
+            onDismissRequest = { expanded = false }
         ) {
             DropdownMenuItem(
                 text = { Text("همه کارت‌ها") },
@@ -728,13 +722,13 @@ private fun AccountSelectorButton(
                     Icon(
                         Icons.Outlined.CreditCard,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
+                        tint = MaterialTheme.colorScheme.primary
                     )
                 },
                 onClick = {
                     onSelect(null)
                     expanded = false
-                },
+                }
             )
             accounts.forEach { account ->
                 DropdownMenuItem(
@@ -742,13 +736,13 @@ private fun AccountSelectorButton(
                     leadingIcon = {
                         BankLogoSmall(
                             bankName = account.bankName,
-                            colorHex = account.colorHex,
+                            colorHex = account.colorHex
                         )
                     },
                     onClick = {
                         onSelect(account.id)
                         expanded = false
-                    },
+                    }
                 )
             }
         }
@@ -765,13 +759,13 @@ private fun BudgetCard(state: DashboardUiState, onClick: () -> Unit) {
         shape = MaterialTheme.shapes.large,
         color = MaterialTheme.colorScheme.surface,
         tonalElevation = 1.dp,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.42f)),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.42f))
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
+                verticalAlignment = Alignment.CenterVertically
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     IconTile(icon = Icons.Outlined.DonutLarge, accent = AppAccents.Amber, size = 38.dp)
@@ -783,12 +777,12 @@ private fun BudgetCard(state: DashboardUiState, onClick: () -> Unit) {
                             "بودجه ${state.monthLabel}"
                         },
                         style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.SemiBold,
+                        fontWeight = FontWeight.SemiBold
                     )
                 }
                 CardActionLabel(
                     text = if (summary.hasBudgets) "مدیریت" else "تعیین بودجه",
-                    accent = AppAccents.Amber,
+                    accent = AppAccents.Amber
                 )
             }
 
@@ -799,7 +793,7 @@ private fun BudgetCard(state: DashboardUiState, onClick: () -> Unit) {
                         imageVector = Icons.Outlined.Savings,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(20.dp),
+                        modifier = Modifier.size(20.dp)
                     )
                     Spacer(Modifier.width(8.dp))
                     Text(
@@ -809,7 +803,7 @@ private fun BudgetCard(state: DashboardUiState, onClick: () -> Unit) {
                             "برای هر حساب سقف ماهانه تعیین کنید تا پیش از تمام شدن پول خبردار شوید."
                         },
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
                 return@Column
@@ -819,7 +813,7 @@ private fun BudgetCard(state: DashboardUiState, onClick: () -> Unit) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
+                verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
                     text = "${privateDigits(summary.totalSpentRials, unit)} از " +
@@ -828,7 +822,7 @@ private fun BudgetCard(state: DashboardUiState, onClick: () -> Unit) {
                     fontWeight = FontWeight.Bold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1f)
                 )
                 Spacer(Modifier.width(8.dp))
                 Text(
@@ -839,7 +833,7 @@ private fun BudgetCard(state: DashboardUiState, onClick: () -> Unit) {
                         MaterialTheme.colorScheme.error
                     } else {
                         MaterialTheme.colorScheme.primary
-                    },
+                    }
                 )
             }
             Spacer(Modifier.height(8.dp))
@@ -849,7 +843,7 @@ private fun BudgetCard(state: DashboardUiState, onClick: () -> Unit) {
                 } else {
                     (summary.totalSpentRials.toDouble() / summary.totalBudgetRials.toDouble()).toFloat()
                 },
-                overBudget = summary.isOverBudget,
+                overBudget = summary.isOverBudget
             )
             Spacer(Modifier.height(6.dp))
             Text(
@@ -863,7 +857,7 @@ private fun BudgetCard(state: DashboardUiState, onClick: () -> Unit) {
                     MaterialTheme.colorScheme.error
                 } else {
                     MaterialTheme.colorScheme.onSurfaceVariant
-                },
+                }
             )
 
             Spacer(Modifier.height(10.dp))
@@ -873,14 +867,14 @@ private fun BudgetCard(state: DashboardUiState, onClick: () -> Unit) {
                         .fillMaxWidth()
                         .padding(vertical = 2.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
                         text = row.tag ?: "${row.bankName} • ${PersianDigits.toPersian(row.lastFour)}",
                         style = MaterialTheme.typography.bodySmall,
                         modifier = Modifier.weight(1f),
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
+                        overflow = TextOverflow.Ellipsis
                     )
                     Spacer(Modifier.width(8.dp))
                     Text(
@@ -890,7 +884,7 @@ private fun BudgetCard(state: DashboardUiState, onClick: () -> Unit) {
                             MaterialTheme.colorScheme.error
                         } else {
                             MaterialTheme.colorScheme.onSurfaceVariant
-                        },
+                        }
                     )
                 }
             }
@@ -898,7 +892,7 @@ private fun BudgetCard(state: DashboardUiState, onClick: () -> Unit) {
                 Text(
                     text = "و ${PersianDigits.toPersian(summary.rows.size - 3)} حساب دیگر",
                     style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }
@@ -907,19 +901,19 @@ private fun BudgetCard(state: DashboardUiState, onClick: () -> Unit) {
 
 /** Small trailing "مدیریت ›" label used in dashboard feature cards. */
 @Composable
-private fun CardActionLabel(text: String, accent: Color) {
+private fun CardActionLabel(text: String, @Suppress("UNUSED_PARAMETER") accent: Color) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(
             text = text,
             style = MaterialTheme.typography.labelMedium,
             fontWeight = FontWeight.SemiBold,
-            color = MaterialTheme.colorScheme.primary,
+            color = MaterialTheme.colorScheme.primary
         )
         Icon(
             imageVector = Icons.Outlined.ChevronLeft,
             contentDescription = null,
             tint = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.size(18.dp),
+            modifier = Modifier.size(18.dp)
         )
     }
 }
@@ -934,13 +928,13 @@ private fun SavingsCard(state: DashboardUiState, onClick: () -> Unit) {
         shape = MaterialTheme.shapes.large,
         color = MaterialTheme.colorScheme.surface,
         tonalElevation = 1.dp,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.42f)),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.42f))
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
+                verticalAlignment = Alignment.CenterVertically
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     IconTile(icon = Icons.Outlined.Savings, accent = AppAccents.Emerald, size = 38.dp)
@@ -948,7 +942,7 @@ private fun SavingsCard(state: DashboardUiState, onClick: () -> Unit) {
                     Text(
                         text = "قلک پس‌انداز",
                         style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.SemiBold,
+                        fontWeight = FontWeight.SemiBold
                     )
                 }
                 CardActionLabel(text = if (summary.hasGoals) "مدیریت" else "ساخت قلک", accent = AppAccents.Emerald)
@@ -960,7 +954,7 @@ private fun SavingsCard(state: DashboardUiState, onClick: () -> Unit) {
                     text = "هنوز قلکی نساخته‌اید. برای هدف‌هایتان مبلغ و مهلت بگذارید تا هر هفته " +
                         "بدانید چقدر باید کنار بگذارید.",
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 return@Column
             }
@@ -972,7 +966,7 @@ private fun SavingsCard(state: DashboardUiState, onClick: () -> Unit) {
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+                overflow = TextOverflow.Ellipsis
             )
             Spacer(Modifier.height(8.dp))
             BudgetProgressBar(fraction = summary.progressFraction, overBudget = false)
@@ -980,7 +974,7 @@ private fun SavingsCard(state: DashboardUiState, onClick: () -> Unit) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
+                verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
                     text = if (summary.remainingRials <= 0L) {
@@ -989,13 +983,13 @@ private fun SavingsCard(state: DashboardUiState, onClick: () -> Unit) {
                         "باقی‌مانده: ${privateMoney(summary.remainingRials, unit)}"
                     },
                     style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Text(
                     text = "${PersianDigits.toPersian(summary.progressPercent)}٪",
                     style = MaterialTheme.typography.labelSmall,
                     fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.primary,
+                    color = MaterialTheme.colorScheme.primary
                 )
             }
         }
@@ -1012,13 +1006,13 @@ private fun DebtsCard(state: DashboardUiState, onClick: () -> Unit) {
         shape = MaterialTheme.shapes.large,
         color = MaterialTheme.colorScheme.surface,
         tonalElevation = 1.dp,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.42f)),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.42f))
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
+                verticalAlignment = Alignment.CenterVertically
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     IconTile(
@@ -1028,13 +1022,13 @@ private fun DebtsCard(state: DashboardUiState, onClick: () -> Unit) {
                         } else {
                             AppAccents.Rose
                         },
-                        size = 38.dp,
+                        size = 38.dp
                     )
                     Spacer(Modifier.width(10.dp))
                     Text(
                         text = "بدهی‌ها",
                         style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.SemiBold,
+                        fontWeight = FontWeight.SemiBold
                     )
                 }
                 CardActionLabel(text = if (summary.hasDebts) "مدیریت" else "ثبت بدهی", accent = AppAccents.Rose)
@@ -1046,7 +1040,7 @@ private fun DebtsCard(state: DashboardUiState, onClick: () -> Unit) {
                     text = "هنوز بدهی‌ای ثبت نکرده‌اید. بدهی‌های بانکی، قرض‌ها یا بدهی‌های مستمر را " +
                         "ثبت کنید تا باقی‌مانده و سررسیدشان را ببینید.",
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 return@Column
             }
@@ -1055,13 +1049,13 @@ private fun DebtsCard(state: DashboardUiState, onClick: () -> Unit) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.Bottom,
+                verticalAlignment = Alignment.Bottom
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = "باقی‌ماندهٔ بدهی‌ها",
                         style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Spacer(Modifier.height(2.dp))
                     Text(
@@ -1074,14 +1068,14 @@ private fun DebtsCard(state: DashboardUiState, onClick: () -> Unit) {
                             MaterialTheme.colorScheme.onSurface
                         },
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
                 Spacer(Modifier.width(8.dp))
                 Text(
                     text = "${PersianDigits.toPersian(summary.activeCount)} بدهی فعال",
                     style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
             Spacer(Modifier.height(8.dp))
@@ -1090,7 +1084,7 @@ private fun DebtsCard(state: DashboardUiState, onClick: () -> Unit) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
+                verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
                     text = if (summary.overdueCount > 0) {
@@ -1106,7 +1100,7 @@ private fun DebtsCard(state: DashboardUiState, onClick: () -> Unit) {
                     } else {
                         MaterialTheme.colorScheme.onSurfaceVariant
                     },
-                    fontWeight = if (summary.overdueCount > 0) FontWeight.SemiBold else FontWeight.Normal,
+                    fontWeight = if (summary.overdueCount > 0) FontWeight.SemiBold else FontWeight.Normal
                 )
                 Text(
                     text = "${privateDigits(summary.paidRials, unit)} از " +
@@ -1114,7 +1108,7 @@ private fun DebtsCard(state: DashboardUiState, onClick: () -> Unit) {
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
         }
@@ -1129,7 +1123,7 @@ private fun AnalyticsCard(state: DashboardUiState, onOpenInsights: () -> Unit) {
         shape = MaterialTheme.shapes.large,
         color = MaterialTheme.colorScheme.surface,
         tonalElevation = 1.dp,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.42f)),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.42f))
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1138,7 +1132,7 @@ private fun AnalyticsCard(state: DashboardUiState, onOpenInsights: () -> Unit) {
                 Text(
                     text = "تحلیل ${state.monthLabel}",
                     style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
+                    fontWeight = FontWeight.SemiBold
                 )
             }
             Spacer(Modifier.height(12.dp))
@@ -1148,13 +1142,13 @@ private fun AnalyticsCard(state: DashboardUiState, onOpenInsights: () -> Unit) {
                     text = "هنوز مبلغی در سه سهم این ماه ثبت نشده است. با دکمهٔ «تحلیل ۵۰/۳۰/۲۰» " +
                         "در همین پایین، نیازها، خواسته‌ها و پس‌انداز را ثبت کنید.",
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             } else {
                 BucketDonut(
                     splits = state.bucketSplits,
                     incomeRials = state.monthlyIncomeRials,
-                    unit = unit,
+                    unit = unit
                 )
             }
 
@@ -1162,7 +1156,7 @@ private fun AnalyticsCard(state: DashboardUiState, onOpenInsights: () -> Unit) {
             Text(
                 text = "درآمد و هزینه ۶ ماه اخیر",
                 style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Spacer(Modifier.height(10.dp))
             MonthlyBars(series = state.monthSeries)
@@ -1174,12 +1168,12 @@ private fun AnalyticsCard(state: DashboardUiState, onOpenInsights: () -> Unit) {
             Spacer(Modifier.height(6.dp))
             TextButton(
                 onClick = onOpenInsights,
-                modifier = Modifier.align(Alignment.End),
+                modifier = Modifier.align(Alignment.End)
             ) {
                 Icon(
                     imageVector = Icons.Outlined.Insights,
                     contentDescription = null,
-                    modifier = Modifier.size(18.dp),
+                    modifier = Modifier.size(18.dp)
                 )
                 Spacer(Modifier.width(6.dp))
                 Text("تحلیل ۵۰/۳۰/۲۰", fontWeight = FontWeight.SemiBold)
@@ -1192,30 +1186,30 @@ private fun AnalyticsCard(state: DashboardUiState, onOpenInsights: () -> Unit) {
 private fun MonthlyBars(series: List<MonthSeries>) {
     val maxValue = maxOf(
         series.maxOfOrNull { maxOf(it.incomeRials, it.expenseRials) } ?: 0L,
-        1L,
+        1L
     )
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.Bottom,
+        verticalAlignment = Alignment.Bottom
     ) {
         series.forEach { month ->
             Column(
                 modifier = Modifier.weight(1f),
-                horizontalAlignment = Alignment.CenterHorizontally,
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Row(
                     modifier = Modifier.height(92.dp),
                     verticalAlignment = Alignment.Bottom,
-                    horizontalArrangement = Arrangement.spacedBy(3.dp),
+                    horizontalArrangement = Arrangement.spacedBy(3.dp)
                 ) {
                     ChartBar(
                         fraction = month.incomeRials.toFloat() / maxValue.toFloat(),
-                        color = incomeColor,
+                        color = incomeColor
                     )
                     ChartBar(
                         fraction = month.expenseRials.toFloat() / maxValue.toFloat(),
-                        color = expenseColor,
+                        color = expenseColor
                     )
                 }
                 Spacer(Modifier.height(4.dp))
@@ -1223,7 +1217,7 @@ private fun MonthlyBars(series: List<MonthSeries>) {
                     text = month.label,
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
+                    maxLines = 1
                 )
             }
         }
@@ -1237,7 +1231,7 @@ private fun ChartBar(fraction: Float, color: Color) {
             .width(8.dp)
             .fillMaxHeight(fraction.coerceIn(0f, 1f))
             .clip(RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp))
-            .background(color),
+            .background(color)
     )
 }
 
@@ -1248,26 +1242,22 @@ private fun ChartLegendDot(color: Color, label: String) {
             modifier = Modifier
                 .size(9.dp)
                 .clip(RoundedCornerShape(50))
-                .background(color),
+                .background(color)
         )
         Spacer(Modifier.width(5.dp))
         Text(
             text = label,
             style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
 }
 
 @Composable
-private fun AccountCarousel(
-    accounts: List<Account>,
-    onAccountClick: (Account) -> Unit,
-    onAddAccount: () -> Unit,
-) {
+private fun AccountCarousel(accounts: List<Account>, onAccountClick: (Account) -> Unit, onAddAccount: () -> Unit) {
     LazyRow(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
-        contentPadding = PaddingValues(end = 4.dp),
+        contentPadding = PaddingValues(end = 4.dp)
     ) {
         items(accounts, key = { it.id }) { account ->
             BankCard(account = account, onClick = { onAccountClick(account) })

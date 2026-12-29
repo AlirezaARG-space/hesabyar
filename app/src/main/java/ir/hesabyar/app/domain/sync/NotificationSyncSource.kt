@@ -1,10 +1,10 @@
 package ir.hesabyar.app.domain.sync
 
 import ir.hesabyar.app.domain.model.ParsedTransaction
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.emptyFlow
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
 
 /**
  * Placeholder for local notification-listener ingestion (Phase 3+).

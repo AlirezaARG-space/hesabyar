@@ -13,7 +13,7 @@ data class DebtStatus(
     /** Share of the original amount already repaid, 0..100. */
     val paidPercent: Int,
     /** Days until the due date, or null for a continuous debt without a deadline. */
-    val daysLeft: Long?,
+    val daysLeft: Long?
 ) {
     val isSettled: Boolean get() = remainingRials <= 0L
     val isOverdue: Boolean get() = !isSettled && daysLeft != null && daysLeft < 0L
@@ -37,7 +37,7 @@ data class DebtSummary(
     val totalRials: Long = 0L,
     val paidRials: Long = 0L,
     val remainingRials: Long = 0L,
-    val overdueCount: Int = 0,
+    val overdueCount: Int = 0
 ) {
     val hasDebts: Boolean get() = debtCount > 0
     val progressFraction: Float
@@ -72,14 +72,14 @@ object DebtCalculator {
         } else {
             ChronoUnit.DAYS.between(
                 today.toLocalDate(),
-                JalaliDate.fromEpochMillis(debt.dueTimestamp).toLocalDate(),
+                JalaliDate.fromEpochMillis(debt.dueTimestamp).toLocalDate()
             )
         }
         return DebtStatus(
             debt = debt,
             remainingRials = remaining,
             paidPercent = if (total <= 0L) 0 else ((paid.toDouble() / total.toDouble()) * 100.0).roundToInt(),
-            daysLeft = daysLeft,
+            daysLeft = daysLeft
         )
     }
 
@@ -109,7 +109,7 @@ object DebtCalculator {
             totalRials = total,
             paidRials = paidTotal,
             remainingRials = remainingTotal,
-            overdueCount = overdue,
+            overdueCount = overdue
         )
     }
 }

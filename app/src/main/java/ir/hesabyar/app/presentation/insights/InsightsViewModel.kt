@@ -14,6 +14,7 @@ import ir.hesabyar.app.domain.repository.TransactionRepository
 import ir.hesabyar.app.util.AmountUnit
 import ir.hesabyar.app.util.JalaliCalendar
 import ir.hesabyar.app.util.JalaliDate
+import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -21,7 +22,6 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import javax.inject.Inject
 
 data class InsightsUiState(
     val isLoading: Boolean = true,
@@ -29,13 +29,13 @@ data class InsightsUiState(
     val monthLabel: String = "",
     val insight: FiftyThirtyTwentyInsight = FiftyThirtyTwentyCalculator.summarize(
         monthTransactions = emptyList(),
-        recordedByBucket = emptyMap(),
+        recordedByBucket = emptyMap()
     ),
     /** The month's manual entries grouped by bucket, oldest first; used to undo a mistake. */
     val entriesByBucket: Map<SpendingBucket, List<BucketEntry>> = emptyMap(),
     val canGoPreviousMonth: Boolean = false,
     val canGoNextMonth: Boolean = false,
-    val amountUnit: AmountUnit = AmountUnit.TOMAN,
+    val amountUnit: AmountUnit = AmountUnit.TOMAN
 )
 
 /**
@@ -52,7 +52,7 @@ data class InsightsUiState(
 class InsightsViewModel @Inject constructor(
     transactionRepository: TransactionRepository,
     private val bucketEntryRepository: BucketEntryRepository,
-    preferencesRepository: PreferencesRepository,
+    preferencesRepository: PreferencesRepository
 ) : ViewModel() {
 
     private val currentMonth = JalaliDate.today().startOfMonth()
@@ -72,7 +72,7 @@ class InsightsViewModel @Inject constructor(
         transactionRepository.observeAll(),
         entriesForSelectedMonth,
         selectedMonth,
-        preferencesRepository.amountUnit,
+        preferencesRepository.amountUnit
     ) { transactions, entries, month, amountUnit ->
         val range = JalaliCalendar.monthRange(month)
         val monthTransactions = transactions.filter { it.timestamp in range }
@@ -86,17 +86,17 @@ class InsightsViewModel @Inject constructor(
             monthLabel = month.formatMonthYear(),
             insight = FiftyThirtyTwentyCalculator.summarize(
                 monthTransactions = monthTransactions,
-                recordedByBucket = recordedByBucket,
+                recordedByBucket = recordedByBucket
             ),
             entriesByBucket = entries.groupBy { it.bucket },
             canGoPreviousMonth = month > startMonth,
             canGoNextMonth = month < currentMonth,
-            amountUnit = amountUnit,
+            amountUnit = amountUnit
         )
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
-        initialValue = InsightsUiState(),
+        initialValue = InsightsUiState()
     )
 
     /** Moves one month back, never before the install month. */
@@ -123,7 +123,7 @@ class InsightsViewModel @Inject constructor(
                 year = selectedMonth.value.year,
                 month = selectedMonth.value.month,
                 bucket = bucket,
-                amountRials = amountRials,
+                amountRials = amountRials
             )
         }
     }

@@ -1,9 +1,5 @@
 package ir.hesabyar.app.presentation.insights
 
-import ir.hesabyar.app.presentation.theme.appTextFieldColors
-import ir.hesabyar.app.presentation.theme.AppAccents
-import ir.hesabyar.app.presentation.components.AppTopBar
-import androidx.compose.material.icons.outlined.Insights
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -26,6 +22,7 @@ import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.ChevronLeft
 import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material.icons.outlined.DeleteOutline
+import androidx.compose.material.icons.outlined.Insights
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -61,7 +58,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ir.hesabyar.app.domain.analytics.BucketSplit
 import ir.hesabyar.app.domain.model.BucketEntry
 import ir.hesabyar.app.domain.model.SpendingBucket
+import ir.hesabyar.app.presentation.components.AppTopBar
 import ir.hesabyar.app.presentation.components.SectionHeader
+import ir.hesabyar.app.presentation.theme.AppAccents
+import ir.hesabyar.app.presentation.theme.appTextFieldColors
 import ir.hesabyar.app.presentation.theme.bucketColor
 import ir.hesabyar.app.presentation.theme.privateMoney
 import ir.hesabyar.app.util.AmountUnit
@@ -79,10 +79,7 @@ import ir.hesabyar.app.util.ThousandsSeparatorVisualTransformation
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun InsightsScreen(
-    onBack: () -> Unit,
-    viewModel: InsightsViewModel = hiltViewModel(),
-) {
+fun InsightsScreen(onBack: () -> Unit, viewModel: InsightsViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
 
     Scaffold(
@@ -92,16 +89,16 @@ fun InsightsScreen(
                 title = "تحلیل ۵۰/۳۰/۲۰",
                 icon = Icons.Outlined.Insights,
                 iconAccent = AppAccents.Violet,
-                onBack = onBack,
+                onBack = onBack
             )
-        },
+        }
     ) { padding ->
         if (state.isLoading) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(padding),
-                contentAlignment = Alignment.Center,
+                contentAlignment = Alignment.Center
             ) {
                 CircularProgressIndicator()
             }
@@ -111,7 +108,7 @@ fun InsightsScreen(
                     .fillMaxSize()
                     .padding(padding),
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 item {
                     MonthHeader(
@@ -119,7 +116,7 @@ fun InsightsScreen(
                         canGoPreviousMonth = state.canGoPreviousMonth,
                         canGoNextMonth = state.canGoNextMonth,
                         onPreviousMonth = viewModel::previousMonth,
-                        onNextMonth = viewModel::nextMonth,
+                        onNextMonth = viewModel::nextMonth
                     )
                 }
 
@@ -139,7 +136,7 @@ fun InsightsScreen(
                             monthKey = monthKey,
                             entries = state.entriesByBucket[bucket].orEmpty(),
                             onAdd = { amount -> viewModel.addToBucket(bucket, amount) },
-                            onDeleteEntry = viewModel::removeEntry,
+                            onDeleteEntry = viewModel::removeEntry
                         )
                     }
                 }
@@ -152,7 +149,7 @@ fun InsightsScreen(
                             "ماه گرفته می‌شود؛ انتقال بین حساب‌های خودتان درآمد نیست.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp),
+                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp)
                     )
                 }
             }
@@ -170,17 +167,17 @@ private fun MonthHeader(
     canGoPreviousMonth: Boolean,
     canGoNextMonth: Boolean,
     onPreviousMonth: () -> Unit,
-    onNextMonth: () -> Unit,
+    onNextMonth: () -> Unit
 ) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
         color = MaterialTheme.colorScheme.surface,
-        tonalElevation = 1.dp,
+        tonalElevation = 1.dp
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 6.dp, vertical = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
+            verticalAlignment = Alignment.CenterVertically
         ) {
             IconButton(onClick = onPreviousMonth, enabled = canGoPreviousMonth) {
                 Icon(
@@ -190,7 +187,7 @@ private fun MonthHeader(
                         MaterialTheme.colorScheme.onSurface
                     } else {
                         MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
-                    },
+                    }
                 )
             }
             Text(
@@ -198,7 +195,7 @@ private fun MonthHeader(
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold,
                 textAlign = TextAlign.Center,
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.weight(1f)
             )
             IconButton(onClick = onNextMonth, enabled = canGoNextMonth) {
                 Icon(
@@ -208,7 +205,7 @@ private fun MonthHeader(
                         MaterialTheme.colorScheme.onSurface
                     } else {
                         MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
-                    },
+                    }
                 )
             }
         }
@@ -223,39 +220,39 @@ private fun SummaryCard(state: InsightsUiState) {
         modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
         color = MaterialTheme.colorScheme.surface,
-        tonalElevation = 1.dp,
+        tonalElevation = 1.dp
     ) {
         Column(modifier = Modifier.padding(18.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
+                verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
                     text = "درآمد این ماه",
                     style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
+                    fontWeight = FontWeight.SemiBold
                 )
                 Text(
                     text = privateMoney(insight.incomeRials, unit),
                     style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
+                    fontWeight = FontWeight.Bold
                 )
             }
             Spacer(Modifier.height(8.dp))
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Text(
                     text = "ثبت‌شده در سه سهم",
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Text(
                     text = privateMoney(insight.totalRecordedRials, unit),
                     style = MaterialTheme.typography.bodySmall,
-                    fontWeight = FontWeight.SemiBold,
+                    fontWeight = FontWeight.SemiBold
                 )
             }
             Spacer(Modifier.height(12.dp))
@@ -265,7 +262,7 @@ private fun SummaryCard(state: InsightsUiState) {
                     text = "پیشنهاد ۵۰/۳۰/۲۰ بر پایهٔ همین درآمد: ۵۰٪ نیازها، ۳۰٪ خواسته‌ها و " +
                         "۲۰٪ پس‌انداز و بدهی.",
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Spacer(Modifier.height(8.dp))
                 val unallocated = insight.incomeRials - insight.totalRecordedRials
@@ -281,14 +278,14 @@ private fun SummaryCard(state: InsightsUiState) {
                         MaterialTheme.colorScheme.primary
                     } else {
                         MaterialTheme.colorScheme.error
-                    },
+                    }
                 )
             } else {
                 Text(
                     text = "برای این ماه درآمدی ثبت نشده است. می‌توانید مبالغ هر سهم را دستی ثبت " +
                         "کنید، اما درصدها و پیشنهادها تا ثبت درآمد نمایش داده نمی‌شوند.",
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.error,
+                    color = MaterialTheme.colorScheme.error
                 )
             }
         }
@@ -303,7 +300,7 @@ private fun BucketCard(
     monthKey: String,
     entries: List<BucketEntry>,
     onAdd: (Long) -> Unit,
-    onDeleteEntry: (Long) -> Unit,
+    onDeleteEntry: (Long) -> Unit
 ) {
     val bucket = split.bucket
     val color = bucketColor(bucket)
@@ -318,36 +315,36 @@ private fun BucketCard(
         modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
         color = MaterialTheme.colorScheme.surface,
-        tonalElevation = 1.dp,
+        tonalElevation = 1.dp
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
+                verticalAlignment = Alignment.CenterVertically
             ) {
                 Box(
                     modifier = Modifier
                         .size(10.dp)
                         .clip(RoundedCornerShape(50))
-                        .background(color),
+                        .background(color)
                 )
                 Spacer(Modifier.width(8.dp))
                 Text(
                     text = bucket.labelFa,
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1f)
                 )
                 Text(
                     text = "${PersianDigits.toPersian(bucket.recommendedPercent)}٪ از درآمد",
                     style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 IconButton(onClick = { showAddDialog = true }) {
                     Icon(
                         imageVector = Icons.Outlined.Add,
                         contentDescription = "افزودن مبلغ به ${bucket.labelFa}",
-                        tint = color,
+                        tint = color
                     )
                 }
             }
@@ -355,36 +352,36 @@ private fun BucketCard(
             Text(
                 text = bucket.explanationFa,
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Spacer(Modifier.height(12.dp))
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Column {
                     Text(
                         text = "پیشنهاد",
                         style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Text(
                         text = privateMoney(split.recommendedRials, unit),
                         style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.SemiBold,
+                        fontWeight = FontWeight.SemiBold
                     )
                 }
                 Column(horizontalAlignment = Alignment.End) {
                     Text(
                         text = "ثبت‌شده",
                         style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Text(
                         text = privateMoney(split.recordedRials, unit),
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.Bold,
-                        color = color,
+                        color = color
                     )
                 }
             }
@@ -393,7 +390,7 @@ private fun BucketCard(
             Spacer(Modifier.height(8.dp))
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Text(
                     text = if (hasIncome) {
@@ -402,7 +399,7 @@ private fun BucketCard(
                         "بدون درآمد"
                     },
                     style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Text(
                     text = differenceLabel(split = split, hasIncome = hasIncome, unit = unit),
@@ -412,7 +409,7 @@ private fun BucketCard(
                         MaterialTheme.colorScheme.error
                     } else {
                         MaterialTheme.colorScheme.onSurfaceVariant
-                    },
+                    }
                 )
             }
 
@@ -421,24 +418,24 @@ private fun BucketCard(
                 Text(
                     text = "ثبت‌های این ماه — برای اصلاح هر کدام را حذف کنید",
                     style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Spacer(Modifier.height(2.dp))
                 entries.forEach { entry ->
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
                             text = privateMoney(entry.amountRials, unit),
                             style = MaterialTheme.typography.bodySmall,
-                            modifier = Modifier.weight(1f),
+                            modifier = Modifier.weight(1f)
                         )
                         IconButton(onClick = { onDeleteEntry(entry.id) }) {
                             Icon(
                                 imageVector = Icons.Outlined.DeleteOutline,
                                 contentDescription = "حذف این ثبت از ${bucket.labelFa}",
-                                tint = MaterialTheme.colorScheme.error,
+                                tint = MaterialTheme.colorScheme.error
                             )
                         }
                     }
@@ -458,7 +455,7 @@ private fun BucketCard(
             onAdd = { amount ->
                 onAdd(amount)
                 showAddDialog = false
-            },
+            }
         )
     }
 }
@@ -473,7 +470,7 @@ private fun AddBucketAmountDialog(
     hint: String,
     unit: AmountUnit,
     onDismiss: () -> Unit,
-    onAdd: (Long) -> Unit,
+    onAdd: (Long) -> Unit
 ) {
     var input by rememberSaveable { mutableStateOf("") }
     val parsed = MoneyFormatter.parseToRials(input, unit)
@@ -489,7 +486,7 @@ private fun AddBucketAmountDialog(
                 Text(
                     text = hint,
                     style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Spacer(Modifier.height(8.dp))
                 OutlinedTextField(
@@ -507,7 +504,7 @@ private fun AddBucketAmountDialog(
                     suffix = { Text(unit.labelFa) },
                     singleLine = true,
                     visualTransformation = ThousandsSeparatorVisualTransformation(),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
                 )
             }
         },
@@ -517,14 +514,14 @@ private fun AddBucketAmountDialog(
                     val amount = parsed
                     if (amount != null && amount > 0L) onAdd(amount)
                 },
-                enabled = parsed != null && parsed > 0L,
+                enabled = parsed != null && parsed > 0L
             ) {
                 Text("افزودن")
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) { Text("انصراف") }
-        },
+        }
     )
 }
 
@@ -544,14 +541,16 @@ private fun amountHint(split: BucketSplit, unit: AmountUnit): String {
 }
 
 @Composable
-private fun differenceLabel(split: BucketSplit, hasIncome: Boolean, unit: AmountUnit): String =
-    when {
-        !hasIncome -> "پس از ثبت درآمد"
-        split.recordedRials == 0L -> "هنوز مبلغی ثبت نشده"
-        split.overRecommended ->
-            "بیش از سهم: ${privateMoney(split.differenceRials, unit)}"
-        else -> "باقی سهم: ${privateMoney(-split.differenceRials, unit)}"
-    }
+private fun differenceLabel(split: BucketSplit, hasIncome: Boolean, unit: AmountUnit): String = when {
+    !hasIncome -> "پس از ثبت درآمد"
+
+    split.recordedRials == 0L -> "هنوز مبلغی ثبت نشده"
+
+    split.overRecommended ->
+        "بیش از سهم: ${privateMoney(split.differenceRials, unit)}"
+
+    else -> "باقی سهم: ${privateMoney(-split.differenceRials, unit)}"
+}
 
 @Composable
 private fun BucketBar(fraction: Float, color: Color) {
@@ -560,7 +559,7 @@ private fun BucketBar(fraction: Float, color: Color) {
             .fillMaxWidth()
             .height(8.dp)
             .clip(RoundedCornerShape(50))
-            .background(MaterialTheme.colorScheme.surfaceVariant),
+            .background(MaterialTheme.colorScheme.surfaceVariant)
     ) {
         if (fraction > 0f) {
             Box(
@@ -568,7 +567,7 @@ private fun BucketBar(fraction: Float, color: Color) {
                     .fillMaxWidth(fraction.coerceIn(0f, 1f))
                     .fillMaxHeight()
                     .clip(RoundedCornerShape(50))
-                    .background(color),
+                    .background(color)
             )
         }
     }

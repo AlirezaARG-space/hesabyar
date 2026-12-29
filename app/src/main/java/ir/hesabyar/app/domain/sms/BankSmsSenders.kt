@@ -18,8 +18,7 @@ object BankSmsSenders {
      */
     const val MIN_BANK_SENDER_MESSAGES = 3
 
-    fun hasEnoughBankMessages(messageCount: Int): Boolean =
-        messageCount >= MIN_BANK_SENDER_MESSAGES
+    fun hasEnoughBankMessages(messageCount: Int): Boolean = messageCount >= MIN_BANK_SENDER_MESSAGES
 
     private val bySender: Map<String, String> = mapOf(
         "09830009417" to "بانک ملی ایران",
@@ -37,7 +36,7 @@ object BankSmsSenders {
         "9830006666" to "بانک صادرات",
         "9830007777" to "بانک پارسیان",
         "9830008888" to "بانک سپه",
-        "9830009999" to "بانک کشاورزی",
+        "9830009999" to "بانک کشاورزی"
     )
 
     /**
@@ -54,7 +53,7 @@ object BankSmsSenders {
         "بانک صادرات" to listOf("9830006666"),
         "بانک پارسیان" to listOf("9830007777"),
         "بانک سپه" to listOf("9830008888"),
-        "بانک کشاورزی" to listOf("9830009999"),
+        "بانک کشاورزی" to listOf("9830009999")
     )
 
     fun nameFor(sender: String): String? {
@@ -64,8 +63,7 @@ object BankSmsSenders {
     }
 
     /** Suggested sender IDs for a detected bank, empty when the bank is unknown. */
-    fun suggestionsFor(bankName: String?): List<String> =
-        suggestions[bankName].orEmpty()
+    fun suggestionsFor(bankName: String?): List<String> = suggestions[bankName].orEmpty()
 
     /** All known bank display names, for filtering historical inbox rows. */
     fun knownBankNames(): Set<String> = bySender.values.toSet()

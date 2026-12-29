@@ -13,10 +13,10 @@ import ir.hesabyar.app.domain.ledger.BalanceDeltas
 import ir.hesabyar.app.domain.model.Transaction
 import ir.hesabyar.app.domain.model.TransactionType
 import ir.hesabyar.app.domain.repository.TransactionRepository
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 
 @Singleton
 class TransactionRepositoryImpl @Inject constructor(
@@ -24,7 +24,7 @@ class TransactionRepositoryImpl @Inject constructor(
     private val transactionDao: TransactionDao,
     private val accountDao: AccountDao,
     private val debtDao: DebtDao,
-    private val budgetThresholdNotifier: BudgetThresholdNotifier,
+    private val budgetThresholdNotifier: BudgetThresholdNotifier
 ) : TransactionRepository {
 
     override fun observeAll(): Flow<List<Transaction>> =
@@ -45,17 +45,15 @@ class TransactionRepositoryImpl @Inject constructor(
 
     override suspend fun getById(id: Long): Transaction? = transactionDao.getById(id)?.toDomain()
 
-    override suspend fun getAll(): List<Transaction> =
-        transactionDao.getAll().map { it.toDomain() }
+    override suspend fun getAll(): List<Transaction> = transactionDao.getAll().map { it.toDomain() }
 
-    override suspend fun getAllDetailed(): List<Transaction> =
-        transactionDao.getAllDetailed().map { it.toDomain() }
+    override suspend fun getAllDetailed(): List<Transaction> = transactionDao.getAllDetailed().map { it.toDomain() }
 
     override suspend fun add(transaction: Transaction): Long {
         val id = database.withTransaction {
             val id = transactionDao.insert(
                 // New rows never start linked to a debt; linking happens explicitly afterwards.
-                transaction.copy(id = 0L, debtId = null, debtAppliedRials = null).toEntity(),
+                transaction.copy(id = 0L, debtId = null, debtAppliedRials = null).toEntity()
             )
             if (id == -1L) {
                 // Deduplicated by unique rawSmsHash: no balance change.
@@ -88,10 +86,12 @@ class TransactionRepositoryImpl @Inject constructor(
                     transaction.type != TransactionType.EXPENSE -> {
                         if (oldApplied > 0L) debtDao.subtractPayment(oldDebtId, oldApplied)
                     }
+
                     transaction.amountRials == old.amountRials -> {
                         newDebtId = oldDebtId
                         newApplied = old.debtAppliedRials
                     }
+
                     else -> {
                         if (oldApplied > 0L) debtDao.subtractPayment(oldDebtId, oldApplied)
                         val debt = debtDao.getById(oldDebtId)
@@ -120,8 +120,8 @@ class TransactionRepositoryImpl @Inject constructor(
                     rawSmsHash = old.rawSmsHash,
                     isManual = old.isManual,
                     debtId = newDebtId,
-                    debtAppliedRials = newApplied,
-                ).toEntity(),
+                    debtAppliedRials = newApplied
+                ).toEntity()
             )
             applyBalanceDelta(transaction, forward = true)
         }

@@ -7,12 +7,11 @@ enum class AppThemePalette(val labelFa: String, val previewHex: Long) {
     EMERALD("زمردی", 0xFF059669),
     VIOLET("بنفش مدرن", 0xFF7C3AED),
     SUNSET("غروب نارنجی", 0xFFEA580C),
-    ROSE("رز شرابی", 0xFFBE123C),
+    ROSE("رز شرابی", 0xFFBE123C)
     ;
 
     companion object {
-        fun fromStored(value: String?): AppThemePalette =
-            entries.firstOrNull { it.name == value } ?: TEAL
+        fun fromStored(value: String?): AppThemePalette = entries.firstOrNull { it.name == value } ?: TEAL
     }
 }
 
@@ -20,12 +19,11 @@ enum class AppThemePalette(val labelFa: String, val previewHex: Long) {
 enum class AppIconStyle(val labelFa: String, val cornerFraction: Float) {
     ROUNDED("گرد کلاسیک", 0.30f),
     CIRCLE("دایره‌ای", 0.50f),
-    SHARP("مینیمال تیز", 0.14f),
+    SHARP("مینیمال تیز", 0.14f)
     ;
 
     companion object {
-        fun fromStored(value: String?): AppIconStyle =
-            entries.firstOrNull { it.name == value } ?: ROUNDED
+        fun fromStored(value: String?): AppIconStyle = entries.firstOrNull { it.name == value } ?: ROUNDED
     }
 }
 
@@ -33,12 +31,11 @@ enum class AppIconStyle(val labelFa: String, val cornerFraction: Float) {
 enum class AppFontScale(val labelFa: String, val factor: Float) {
     COMPACT("فشرده", 0.90f),
     NORMAL("استاندارد", 1.00f),
-    COMFORT("درشت و خوانا", 1.12f),
+    COMFORT("درشت و خوانا", 1.12f)
     ;
 
     companion object {
-        fun fromStored(value: String?): AppFontScale =
-            entries.firstOrNull { it.name == value } ?: NORMAL
+        fun fromStored(value: String?): AppFontScale = entries.firstOrNull { it.name == value } ?: NORMAL
     }
 }
 
@@ -47,11 +44,10 @@ enum class AppFontFamily(val labelFa: String) {
     VAZIRMATN("وزیرمتن"),
     ESTEDAD("استعداد"),
     SYSTEM("پیش‌فرض سیستم"),
-    SERIF("کلاسیک (سریف)"),
+    SERIF("کلاسیک (سریف)")
     ;
 
     companion object {
-        fun fromStored(value: String?): AppFontFamily =
-            entries.firstOrNull { it.name == value } ?: VAZIRMATN
+        fun fromStored(value: String?): AppFontFamily = entries.firstOrNull { it.name == value } ?: VAZIRMATN
     }
 }

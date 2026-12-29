@@ -19,7 +19,7 @@ import javax.inject.Singleton
 class UpdateTransactionUseCase @Inject constructor(
     private val transactionRepository: TransactionRepository,
     private val accountRepository: AccountRepository,
-    private val categoryRepository: CategoryRepository,
+    private val categoryRepository: CategoryRepository
 ) {
     suspend operator fun invoke(transactionId: Long, draft: TransactionDraft) {
         val existing = transactionRepository.getById(transactionId)
@@ -36,7 +36,7 @@ class UpdateTransactionUseCase @Inject constructor(
             attachmentUri = draft.attachmentUri?.takeIf { it.isNotBlank() },
             trackingCode = draft.trackingCode
                 ?.let { ir.hesabyar.app.util.PersianDigits.normalize(it).trim() }
-                ?.takeIf { it.isNotBlank() },
+                ?.takeIf { it.isNotBlank() }
         )
         // Revert the old balance deltas and apply the new ones; an edit that lowers an account
         // balance must respect that account's type and overdraft ceiling.

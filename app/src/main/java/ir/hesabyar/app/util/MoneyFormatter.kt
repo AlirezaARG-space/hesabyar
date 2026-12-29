@@ -7,7 +7,7 @@ package ir.hesabyar.app.util
  */
 enum class AmountUnit(val labelFa: String) {
     TOMAN("تومان"),
-    RIAL("ریال"),
+    RIAL("ریال")
 }
 
 object MoneyFormatter {
@@ -25,7 +25,7 @@ object MoneyFormatter {
         rials: Long,
         unit: AmountUnit = AmountUnit.TOMAN,
         withUnit: Boolean = true,
-        persianDigits: Boolean = true,
+        persianDigits: Boolean = true
     ): String {
         val value = if (unit == AmountUnit.TOMAN) rials / 10 else rials
         val grouped = group(value)
@@ -34,11 +34,8 @@ object MoneyFormatter {
     }
 
     /** Formats an unsigned Rial delta with a leading + or −. */
-    fun formatSignedRials(
-        rials: Long,
-        sign: String,
-        unit: AmountUnit = AmountUnit.TOMAN,
-    ): String = "$sign ${formatRials(rials, unit)}"
+    fun formatSignedRials(rials: Long, sign: String, unit: AmountUnit = AmountUnit.TOMAN): String =
+        "$sign ${formatRials(rials, unit)}"
 
     /** Parses grouped user input ("۱٬۵۰۰٬۰۰۰" / "1,500,000") into Rials. */
     fun parseToRials(text: String, unit: AmountUnit = AmountUnit.TOMAN): Long? {
@@ -64,8 +61,7 @@ object MoneyFormatter {
     }
 
     /** Rial -> Toman round-down, used when prefilling form fields. */
-    fun rialsToTomanInput(rials: Long): String =
-        if (rials <= 0L) "" else groupInput((rials / 10).toString())
+    fun rialsToTomanInput(rials: Long): String = if (rials <= 0L) "" else groupInput((rials / 10).toString())
 
     /** Unit value (Toman or Rial) of a stored Rial amount, floored for Toman. */
     fun toUnitValue(rials: Long, unit: AmountUnit = AmountUnit.TOMAN): Long =

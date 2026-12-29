@@ -17,9 +17,7 @@ import javax.inject.Singleton
  * New rows are also subject to [AccountRepository]'s MAX_ACCOUNTS limit.
  */
 @Singleton
-class SaveAccountUseCase @Inject constructor(
-    private val accountRepository: AccountRepository,
-) {
+class SaveAccountUseCase @Inject constructor(private val accountRepository: AccountRepository) {
     suspend operator fun invoke(account: Account): Long {
         if (account.accountType == AccountType.CASH) {
             val name = account.bankName.trim()
@@ -41,7 +39,7 @@ class SaveAccountUseCase @Inject constructor(
                 balanceRials = account.balanceRials,
                 accountType = AccountType.CASH,
                 overdraftLimitRials = 0L,
-                overdraftRateBps = DEFAULT_OVERDRAFT_RATE_BPS,
+                overdraftRateBps = DEFAULT_OVERDRAFT_RATE_BPS
             )
             return if (normalized.id == 0L) {
                 accountRepository.addAccount(normalized)
@@ -62,7 +60,7 @@ class SaveAccountUseCase @Inject constructor(
             }
             IranianBanks.detect(digits)
                 ?: throw AccountValidationException(
-                    "بانک این کارت شناسایی نشد. شماره کارت یکی از بانک‌های پشتیبانی‌شده را وارد کنید.",
+                    "بانک این کارت شناسایی نشد. شماره کارت یکی از بانک‌های پشتیبانی‌شده را وارد کنید."
                 )
         }
 
@@ -114,7 +112,7 @@ class SaveAccountUseCase @Inject constructor(
             }
             if (accountType != AccountType.CURRENT) {
                 throw AccountValidationException(
-                    "حساب‌های کوتاه‌مدت و قرض‌الحسنه امکان اضافه برداشت ندارند؛ موجودی نمی‌تواند منفی باشد.",
+                    "حساب‌های کوتاه‌مدت و قرض‌الحسنه امکان اضافه برداشت ندارند؛ موجودی نمی‌تواند منفی باشد."
                 )
             }
             if (balance < -overdraftLimit) {
@@ -132,7 +130,7 @@ class SaveAccountUseCase @Inject constructor(
             balanceRials = balance,
             accountType = accountType,
             overdraftLimitRials = overdraftLimit,
-            overdraftRateBps = rateBps,
+            overdraftRateBps = rateBps
         )
 
         return if (normalized.id == 0L) {

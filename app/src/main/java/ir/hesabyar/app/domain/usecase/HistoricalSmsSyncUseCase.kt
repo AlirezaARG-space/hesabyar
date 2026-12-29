@@ -19,7 +19,7 @@ data class SmsSyncSummary(
     /** Receive time of the oldest message the reader returned; proves how far back it went. */
     val oldestScannedAt: Long? = null,
     /** Timestamp of the oldest transaction actually imported, to separate reading from routing. */
-    val oldestInsertedAt: Long? = null,
+    val oldestInsertedAt: Long? = null
 )
 
 /**
@@ -35,7 +35,7 @@ data class SmsSyncSummary(
 @Singleton
 class HistoricalSmsSyncUseCase @Inject constructor(
     private val reader: SmsInboxSource,
-    private val ingest: IngestParsedSmsUseCase,
+    private val ingest: IngestParsedSmsUseCase
 ) {
 
     suspend operator fun invoke(nowMillis: Long = System.currentTimeMillis()): SmsSyncSummary {
@@ -46,20 +46,20 @@ class HistoricalSmsSyncUseCase @Inject constructor(
         val messages = reader.read(0L, nowMillis + SYNC_GRACE_MS).sortedBy { it.date }
         var summary = SmsSyncSummary(
             scanned = messages.size,
-            oldestScannedAt = messages.minOfOrNull { it.date },
+            oldestScannedAt = messages.minOfOrNull { it.date }
         )
 
         for (message in messages) {
             val parsed = SmsParser.parse(
                 sender = message.address,
                 body = message.body,
-                receivedAt = message.date,
+                receivedAt = message.date
             )
             if (parsed == null) {
                 summary = summary.copy(unparsed = summary.unparsed + 1)
                 continue
             }
-            summary = when (val result = ingest(parsed, message.date)) {
+            summary = when (ingest(parsed, message.date)) {
                 is SmsIngestResult.Inserted -> {
                     val oldest = summary.oldestInsertedAt
                     summary.copy(
@@ -68,12 +68,16 @@ class HistoricalSmsSyncUseCase @Inject constructor(
                             parsed.timestamp
                         } else {
                             oldest
-                        },
+                        }
                     )
                 }
+
                 is SmsIngestResult.Duplicate -> summary.copy(duplicates = summary.duplicates + 1)
+
                 is SmsIngestResult.Queued -> summary.copy(queued = summary.queued + 1)
+
                 is SmsIngestResult.Ignored -> summary.copy(ignored = summary.ignored + 1)
+
                 is SmsIngestResult.Rejected -> summary.copy(failed = summary.failed + 1)
             }
         }

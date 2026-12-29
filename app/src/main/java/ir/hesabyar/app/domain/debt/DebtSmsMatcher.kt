@@ -27,8 +27,7 @@ object DebtSmsMatcher {
     fun pickAutoLinkDebt(debts: List<Debt>, accountId: Long): Debt? =
         debts.filter { debt -> isCandidate(debt, accountId) }.singleOrNull()
 
-    private fun isCandidate(debt: Debt, accountId: Long): Boolean =
-        debt.accountId == accountId &&
-            debt.autoLinkSms &&
-            (debt.totalAmountRials - debt.paidAmountRials.coerceAtMost(debt.totalAmountRials)) > 0L
+    private fun isCandidate(debt: Debt, accountId: Long): Boolean = debt.accountId == accountId &&
+        debt.autoLinkSms &&
+        (debt.totalAmountRials - debt.paidAmountRials.coerceAtMost(debt.totalAmountRials)) > 0L
 }

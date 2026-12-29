@@ -7,15 +7,13 @@ import ir.hesabyar.app.domain.crypto.CryptoCatalog
 import ir.hesabyar.app.domain.model.CryptoAsset
 import ir.hesabyar.app.domain.model.CryptoWallet
 import ir.hesabyar.app.domain.repository.CryptoRepository
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 
 @Singleton
-class CryptoRepositoryImpl @Inject constructor(
-    private val dao: CryptoDao,
-) : CryptoRepository {
+class CryptoRepositoryImpl @Inject constructor(private val dao: CryptoDao) : CryptoRepository {
 
     override fun observeAssets(): Flow<List<CryptoAsset>> =
         dao.observeAssets().map { rows -> rows.map { it.toDomain() } }
@@ -27,8 +25,7 @@ class CryptoRepositoryImpl @Inject constructor(
 
     override suspend fun getWallet(id: Long): CryptoWallet? = dao.getWallet(id)?.toDomain()
 
-    override suspend fun addWallet(wallet: CryptoWallet): Long =
-        dao.insertWallet(wallet.copy(id = 0L).toEntity())
+    override suspend fun addWallet(wallet: CryptoWallet): Long = dao.insertWallet(wallet.copy(id = 0L).toEntity())
 
     override suspend fun updateWallet(wallet: CryptoWallet) {
         dao.updateWallet(wallet.toEntity())

@@ -9,12 +9,12 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import ir.hesabyar.app.domain.usecase.HistoricalSmsSyncUseCase
 import ir.hesabyar.app.domain.usecase.SmsSyncRunner
+import javax.inject.Qualifier
+import javax.inject.Singleton
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
-import javax.inject.Qualifier
-import javax.inject.Singleton
 
 @Qualifier
 @Retention(AnnotationRetention.BINARY)
@@ -32,8 +32,7 @@ object AppModule {
     @Provides
     @Singleton
     @ApplicationScope
-    fun provideApplicationScope(): CoroutineScope =
-        CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    fun provideApplicationScope(): CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     @Provides
     @CpuDispatcher
@@ -47,6 +46,5 @@ object AppModule {
 
     @Provides
     @Singleton
-    fun provideSmsSyncRunner(useCase: HistoricalSmsSyncUseCase): SmsSyncRunner =
-        SmsSyncRunner { useCase() }
+    fun provideSmsSyncRunner(useCase: HistoricalSmsSyncUseCase): SmsSyncRunner = SmsSyncRunner { useCase() }
 }

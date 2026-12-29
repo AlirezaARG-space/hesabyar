@@ -6,7 +6,7 @@ import androidx.room.PrimaryKey
 
 @Entity(
     tableName = "crypto_assets",
-    indices = [Index(value = ["symbol"], unique = true)],
+    indices = [Index(value = ["symbol"], unique = true)]
 )
 data class CryptoAssetEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0L,
@@ -15,5 +15,5 @@ data class CryptoAssetEntity(
     val nameEn: String,
     val colorHex: String,
     val sortOrder: Int,
-    val isPopular: Boolean = true,
+    val isPopular: Boolean = true
 )

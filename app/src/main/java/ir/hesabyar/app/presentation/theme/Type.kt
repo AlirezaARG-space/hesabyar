@@ -13,14 +13,14 @@ val Vazirmatn = FontFamily(
     Font(R.font.vazirmatn_regular, FontWeight.Normal),
     Font(R.font.vazirmatn_medium, FontWeight.Medium),
     Font(R.font.vazirmatn_semibold, FontWeight.SemiBold),
-    Font(R.font.vazirmatn_bold, FontWeight.Bold),
+    Font(R.font.vazirmatn_bold, FontWeight.Bold)
 )
 
 val Estedad = FontFamily(
     Font(R.font.estedad_regular, FontWeight.Normal),
     Font(R.font.estedad_medium, FontWeight.Medium),
     Font(R.font.estedad_semibold, FontWeight.SemiBold),
-    Font(R.font.estedad_bold, FontWeight.Bold),
+    Font(R.font.estedad_bold, FontWeight.Bold)
 )
 
 private fun textStyleFor(
@@ -28,18 +28,18 @@ private fun textStyleFor(
     weight: FontWeight,
     size: Int,
     lineHeight: Int,
-    letterSpacing: Double = 0.0,
+    letterSpacing: Double = 0.0
 ) = TextStyle(
     fontFamily = family,
     fontWeight = weight,
     fontSize = size.sp,
     lineHeight = lineHeight.sp,
-    letterSpacing = letterSpacing.sp,
+    letterSpacing = letterSpacing.sp
 )
 
 fun buildAppTypography(
     scale: Float = 1f,
-    familyChoice: ir.hesabyar.app.util.AppFontFamily = ir.hesabyar.app.util.AppFontFamily.VAZIRMATN,
+    familyChoice: ir.hesabyar.app.util.AppFontFamily = ir.hesabyar.app.util.AppFontFamily.VAZIRMATN
 ): Typography {
     val family = when (familyChoice) {
         ir.hesabyar.app.util.AppFontFamily.VAZIRMATN -> Vazirmatn
@@ -62,7 +62,7 @@ fun buildAppTypography(
         bodySmall = textStyleFor(family, FontWeight.Normal, (12 * scale).toInt(), (19 * scale).toInt()),
         labelLarge = textStyleFor(family, FontWeight.Medium, (14 * scale).toInt(), (20 * scale).toInt()),
         labelMedium = textStyleFor(family, FontWeight.Medium, (12 * scale).toInt(), (16 * scale).toInt()),
-        labelSmall = textStyleFor(family, FontWeight.Medium, (11 * scale).toInt(), (16 * scale).toInt()),
+        labelSmall = textStyleFor(family, FontWeight.Medium, (11 * scale).toInt(), (16 * scale).toInt())
     )
 }
 

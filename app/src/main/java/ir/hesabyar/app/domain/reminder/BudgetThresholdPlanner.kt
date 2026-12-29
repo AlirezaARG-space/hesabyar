@@ -8,7 +8,7 @@ import ir.hesabyar.app.util.PersianDigits
 /** Usage thresholds a monthly account budget can cross. */
 enum class BudgetThreshold(val percent: Int) {
     EIGHTY(80),
-    HUNDRED(100),
+    HUNDRED(100)
 }
 
 /** One account that just crossed [threshold] for [month]; [accountLabel] never holds amounts. */
@@ -17,7 +17,7 @@ data class BudgetThresholdAlert(
     val accountLabel: String,
     val threshold: BudgetThreshold,
     val month: JalaliDate,
-    val monthKey: String,
+    val monthKey: String
 )
 
 data class BudgetThresholdEvaluation(
@@ -26,7 +26,7 @@ data class BudgetThresholdEvaluation(
      * Every reached threshold key, including lower ones skipped by a single large expense, so the
      * caller can persist them together and never posts 80% after 100% was already reported.
      */
-    val reachedKeys: Set<String>,
+    val reachedKeys: Set<String>
 )
 
 /**
@@ -62,7 +62,7 @@ object BudgetThresholdPlanner {
         accounts: List<Account>,
         budgets: List<AccountBudget>,
         spentByAccount: Map<Long, Long>,
-        reachedKeysAlreadyNotified: Set<String>,
+        reachedKeysAlreadyNotified: Set<String>
     ): BudgetThresholdEvaluation {
         val limits = budgets.asSequence()
             .filter { it.isFor(month) && it.budgetRials > 0L }
@@ -94,7 +94,7 @@ object BudgetThresholdPlanner {
                         accountLabel = accountLabel(account),
                         threshold = pending.last(),
                         month = month,
-                        monthKey = monthKey(month),
+                        monthKey = monthKey(month)
                     )
                 }
             }

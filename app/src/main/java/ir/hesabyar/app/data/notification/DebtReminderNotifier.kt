@@ -34,7 +34,7 @@ object DebtReminderNotifier {
         val channel = NotificationChannel(
             CHANNEL_ID,
             "یادآور بدهی",
-            NotificationManager.IMPORTANCE_DEFAULT,
+            NotificationManager.IMPORTANCE_DEFAULT
         ).apply {
             description = "یادآوری سررسید بدهی‌های سررسیددار، سه روز پیش از تاریخ سررسید"
             enableVibration(false)
@@ -47,7 +47,7 @@ object DebtReminderNotifier {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             ContextCompat.checkSelfPermission(
                 context,
-                Manifest.permission.POST_NOTIFICATIONS,
+                Manifest.permission.POST_NOTIFICATIONS
             ) != PackageManager.PERMISSION_GRANTED
         ) {
             return false
@@ -65,11 +65,13 @@ object DebtReminderNotifier {
                 text = "بدهی «${alert.title}» امروز ($dueLabel) سررسید می‌شود. " +
                     "برای دیدن جزئیات، حساب‌یار را باز کنید."
             }
+
             1L -> {
                 title = "سررسید بدهی نزدیک است"
                 text = "بدهی «${alert.title}» فردا ($dueLabel) سررسید می‌شود. " +
                     "برای دیدن جزئیات، حساب‌یار را باز کنید."
             }
+
             else -> {
                 title = "سررسید بدهی نزدیک است"
                 text = "بدهی «${alert.title}» ${PersianDigits.toPersian(alert.daysLeft)} روز دیگر " +
@@ -82,7 +84,7 @@ object DebtReminderNotifier {
             Intent(context, MainActivity::class.java).apply {
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
             },
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notification_budget)

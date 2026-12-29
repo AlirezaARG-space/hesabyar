@@ -9,11 +9,11 @@ import androidx.core.content.ContextCompat
 fun Context.hasSmsPermissions(): Boolean {
     val receive = ContextCompat.checkSelfPermission(
         this,
-        Manifest.permission.RECEIVE_SMS,
+        Manifest.permission.RECEIVE_SMS
     ) == PackageManager.PERMISSION_GRANTED
     val read = ContextCompat.checkSelfPermission(
         this,
-        Manifest.permission.READ_SMS,
+        Manifest.permission.READ_SMS
     ) == PackageManager.PERMISSION_GRANTED
     return receive && read
 }

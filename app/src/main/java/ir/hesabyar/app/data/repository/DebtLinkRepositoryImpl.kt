@@ -16,51 +16,49 @@ import javax.inject.Singleton
 class DebtLinkRepositoryImpl @Inject constructor(
     private val database: AppDatabase,
     private val transactionDao: TransactionDao,
-    private val debtDao: DebtDao,
+    private val debtDao: DebtDao
 ) : DebtLinkRepository {
 
-    override suspend fun link(transactionId: Long, debtId: Long): DebtLinkResult =
-        database.withTransaction {
-            val transaction = transactionDao.getById(transactionId)
-                ?: return@withTransaction DebtLinkResult.Failed("تراکنش پیدا نشد.")
-            if (transaction.type != TransactionType.EXPENSE) {
-                return@withTransaction DebtLinkResult.Failed("فقط هزینه‌ها را می‌توان به بدهی وصل کرد.")
-            }
-            if (transaction.debtId != null) {
-                return@withTransaction DebtLinkResult.Failed("این تراکنش قبلاً به یک بدهی وصل شده است.")
-            }
-            val debt = debtDao.getById(debtId)
-                ?: return@withTransaction DebtLinkResult.Failed("بدهی پیدا نشد.")
-            val remaining = (debt.totalAmountRials - debt.paidAmountRials).coerceAtLeast(0L)
-            if (remaining <= 0L) {
-                return@withTransaction DebtLinkResult.Failed("این بدهی تسویه شده است.")
-            }
-            val applied = minOf(transaction.amountRials, remaining)
-            if (applied <= 0L) {
-                return@withTransaction DebtLinkResult.Failed("مبلغ تراکنش معتبر نیست.")
-            }
-            debtDao.addPayment(debtId, applied)
-            transactionDao.setDebtLink(transactionId, debtId, applied)
-            DebtLinkResult.Linked(debtId = debtId, appliedRials = applied)
+    override suspend fun link(transactionId: Long, debtId: Long): DebtLinkResult = database.withTransaction {
+        val transaction = transactionDao.getById(transactionId)
+            ?: return@withTransaction DebtLinkResult.Failed("تراکنش پیدا نشد.")
+        if (transaction.type != TransactionType.EXPENSE) {
+            return@withTransaction DebtLinkResult.Failed("فقط هزینه‌ها را می‌توان به بدهی وصل کرد.")
         }
+        if (transaction.debtId != null) {
+            return@withTransaction DebtLinkResult.Failed("این تراکنش قبلاً به یک بدهی وصل شده است.")
+        }
+        val debt = debtDao.getById(debtId)
+            ?: return@withTransaction DebtLinkResult.Failed("بدهی پیدا نشد.")
+        val remaining = (debt.totalAmountRials - debt.paidAmountRials).coerceAtLeast(0L)
+        if (remaining <= 0L) {
+            return@withTransaction DebtLinkResult.Failed("این بدهی تسویه شده است.")
+        }
+        val applied = minOf(transaction.amountRials, remaining)
+        if (applied <= 0L) {
+            return@withTransaction DebtLinkResult.Failed("مبلغ تراکنش معتبر نیست.")
+        }
+        debtDao.addPayment(debtId, applied)
+        transactionDao.setDebtLink(transactionId, debtId, applied)
+        DebtLinkResult.Linked(debtId = debtId, appliedRials = applied)
+    }
 
-    override suspend fun unlink(transactionId: Long): DebtLinkResult =
-        database.withTransaction {
-            val transaction = transactionDao.getById(transactionId)
-                ?: return@withTransaction DebtLinkResult.Failed("تراکنش پیدا نشد.")
-            val debtId = transaction.debtId
-                ?: return@withTransaction DebtLinkResult.Failed("این تراکنش به بدهی‌ای وصل نیست.")
-            val applied = transaction.debtAppliedRials ?: 0L
-            if (applied > 0L) debtDao.subtractPayment(debtId, applied)
-            transactionDao.setDebtLink(transactionId, null, null)
-            DebtLinkResult.Unlinked(debtId = debtId, releasedRials = applied)
-        }
+    override suspend fun unlink(transactionId: Long): DebtLinkResult = database.withTransaction {
+        val transaction = transactionDao.getById(transactionId)
+            ?: return@withTransaction DebtLinkResult.Failed("تراکنش پیدا نشد.")
+        val debtId = transaction.debtId
+            ?: return@withTransaction DebtLinkResult.Failed("این تراکنش به بدهی‌ای وصل نیست.")
+        val applied = transaction.debtAppliedRials ?: 0L
+        if (applied > 0L) debtDao.subtractPayment(debtId, applied)
+        transactionDao.setDebtLink(transactionId, null, null)
+        DebtLinkResult.Unlinked(debtId = debtId, releasedRials = applied)
+    }
 
     override suspend fun autoLinkSms(
         transactionId: Long,
         accountId: Long,
         smsBody: String,
-        transactionType: TransactionType,
+        transactionType: TransactionType
     ): Long? {
         if (transactionType != TransactionType.EXPENSE || transactionId <= 0L) return null
         if (!DebtSmsMatcher.looksLikeLoanPayment(smsBody)) return null

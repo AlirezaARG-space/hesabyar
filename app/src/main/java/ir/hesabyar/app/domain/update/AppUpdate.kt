@@ -7,7 +7,7 @@ data class LatestRelease(
     val versionName: String,
     val releaseUrl: String,
     val apkAssetUrl: String? = null,
-    val publishedAt: String? = null,
+    val publishedAt: String? = null
 )
 
 /** Source of the latest public release; an interface so the checker is unit-testable. */
@@ -21,7 +21,7 @@ enum class UpdateStatus {
     CHECKING,
     UP_TO_DATE,
     AVAILABLE,
-    FAILED,
+    FAILED
 }
 
 /** Shared state observed by Settings and by the app-open update dialog. */
@@ -31,7 +31,7 @@ data class UpdateUiState(
     val latestVersionName: String? = null,
     val releaseUrl: String? = null,
     val apkAssetUrl: String? = null,
-    val errorMessage: String? = null,
+    val errorMessage: String? = null
 )
 
 /**

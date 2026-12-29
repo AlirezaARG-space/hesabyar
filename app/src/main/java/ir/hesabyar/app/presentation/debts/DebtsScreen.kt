@@ -1,9 +1,5 @@
 package ir.hesabyar.app.presentation.debts
 
-import ir.hesabyar.app.presentation.theme.appTextFieldColors
-import ir.hesabyar.app.presentation.components.maskedCardOrAccount
-import ir.hesabyar.app.presentation.theme.AppAccents
-import ir.hesabyar.app.presentation.components.AppTopBar
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -71,11 +67,15 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ir.hesabyar.app.domain.model.Account
 import ir.hesabyar.app.domain.model.DebtKind
 import ir.hesabyar.app.presentation.components.AmountWordsPreview
+import ir.hesabyar.app.presentation.components.AppTopBar
 import ir.hesabyar.app.presentation.components.BankLogoSmall
 import ir.hesabyar.app.presentation.components.BudgetProgressBar
 import ir.hesabyar.app.presentation.components.EmptyState
 import ir.hesabyar.app.presentation.components.JalaliDatePickerDialog
 import ir.hesabyar.app.presentation.components.SectionHeader
+import ir.hesabyar.app.presentation.components.maskedCardOrAccount
+import ir.hesabyar.app.presentation.theme.AppAccents
+import ir.hesabyar.app.presentation.theme.appTextFieldColors
 import ir.hesabyar.app.presentation.theme.privateDigits
 import ir.hesabyar.app.presentation.theme.privateMoney
 import ir.hesabyar.app.util.AmountUnit
@@ -99,15 +99,12 @@ private data class DebtEditTarget(
     val isContinuous: Boolean = false,
     val dueDate: JalaliDate? = null,
     val createdAt: Long = 0L,
-    val autoLinkSms: Boolean = false,
+    val autoLinkSms: Boolean = false
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun DebtsScreen(
-    onBack: () -> Unit,
-    viewModel: DebtsViewModel = hiltViewModel(),
-) {
+fun DebtsScreen(onBack: () -> Unit, viewModel: DebtsViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     var editing by remember { mutableStateOf<DebtEditTarget?>(null) }
@@ -127,7 +124,7 @@ fun DebtsScreen(
                 title = "بدهی‌ها",
                 icon = Icons.Outlined.CreditScore,
                 iconAccent = AppAccents.Rose,
-                onBack = onBack,
+                onBack = onBack
             )
         },
         snackbarHost = { SnackbarHost(snackbarHostState) },
@@ -135,14 +132,14 @@ fun DebtsScreen(
             FloatingActionButton(onClick = { editing = DebtEditTarget() }) {
                 Icon(Icons.Outlined.Add, contentDescription = "ثبت بدهی")
             }
-        },
+        }
     ) { padding ->
         if (state.isLoading) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(padding),
-                contentAlignment = Alignment.Center,
+                contentAlignment = Alignment.Center
             ) {
                 CircularProgressIndicator()
             }
@@ -152,7 +149,7 @@ fun DebtsScreen(
                     .fillMaxSize()
                     .padding(padding),
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 96.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 if (state.summary.hasDebts) {
                     item { DebtSummaryCard(state) }
@@ -173,11 +170,11 @@ fun DebtsScreen(
                                     isContinuous = row.isContinuous,
                                     dueDate = row.dueDate,
                                     createdAt = row.createdAt,
-                                    autoLinkSms = row.autoLinkSms,
+                                    autoLinkSms = row.autoLinkSms
                                 )
                             },
                             onDelete = { deleting = row },
-                            onPay = { paying = row },
+                            onPay = { paying = row }
                         )
                     }
                 } else {
@@ -188,7 +185,7 @@ fun DebtsScreen(
                             subtitle = "بدهی‌های بانکی، قرض‌ها یا بدهی‌های مستمر را ثبت کنید تا " +
                                 "باقی‌مانده، سررسید و میزان بازپرداخت هر کدام را ببینید.",
                             actionText = "ثبت بدهی",
-                            onAction = { editing = DebtEditTarget() },
+                            onAction = { editing = DebtEditTarget() }
                         )
                     }
                 }
@@ -206,10 +203,9 @@ fun DebtsScreen(
                             "محلی فرستاده می‌شود.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 8.dp),
+                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 8.dp)
                     )
                 }
-
             }
         }
     }
@@ -232,10 +228,10 @@ fun DebtsScreen(
                     isContinuous = isContinuous,
                     dueDate = dueDate,
                     autoLinkSms = autoLinkSms,
-                    createdAt = target.createdAt,
+                    createdAt = target.createdAt
                 )
                 editing = null
-            },
+            }
         )
     }
 
@@ -247,7 +243,7 @@ fun DebtsScreen(
             onPay = { amount ->
                 viewModel.addPayment(row.id, amount)
                 paying = null
-            },
+            }
         )
     }
 
@@ -261,14 +257,14 @@ fun DebtsScreen(
                     onClick = {
                         viewModel.deleteDebt(row.id)
                         deleting = null
-                    },
+                    }
                 ) {
                     Text("حذف", color = MaterialTheme.colorScheme.error)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { deleting = null }) { Text("انصراف") }
-            },
+            }
         )
     }
 }
@@ -281,31 +277,31 @@ private fun DebtSummaryCard(state: DebtsUiState) {
         modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
         color = MaterialTheme.colorScheme.surface,
-        tonalElevation = 1.dp,
+        tonalElevation = 1.dp
     ) {
         Column(modifier = Modifier.padding(18.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
+                verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
                     text = "جمع بدهی‌ها",
                     style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
+                    fontWeight = FontWeight.SemiBold
                 )
                 Text(
                     text = "${PersianDigits.toPersian(summary.activeCount)} بدهی فعال از " +
                         "${PersianDigits.toPersian(summary.debtCount)}",
                     style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
             Spacer(Modifier.height(10.dp))
             Text(
                 text = "باقی‌ماندهٔ بدهی‌ها",
                 style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Spacer(Modifier.height(2.dp))
             Text(
@@ -318,7 +314,7 @@ private fun DebtSummaryCard(state: DebtsUiState) {
                     MaterialTheme.colorScheme.onSurface
                 },
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+                overflow = TextOverflow.Ellipsis
             )
             Spacer(Modifier.height(10.dp))
             BudgetProgressBar(fraction = summary.progressFraction, overBudget = false)
@@ -326,7 +322,7 @@ private fun DebtSummaryCard(state: DebtsUiState) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
+                verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
                     text = "پرداخت‌شده: ${privateDigits(summary.paidRials, unit)} از " +
@@ -335,13 +331,13 @@ private fun DebtSummaryCard(state: DebtsUiState) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.weight(1f),
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
+                    overflow = TextOverflow.Ellipsis
                 )
                 Text(
                     text = "${PersianDigits.toPersian(summary.paidPercent)}٪",
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.primary,
+                    color = MaterialTheme.colorScheme.primary
                 )
             }
             if (summary.overdueCount > 0) {
@@ -350,7 +346,7 @@ private fun DebtSummaryCard(state: DebtsUiState) {
                     text = "${PersianDigits.toPersian(summary.overdueCount)} بدهی سررسید گذشته",
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.error,
+                    color = MaterialTheme.colorScheme.error
                 )
             }
         }
@@ -358,19 +354,13 @@ private fun DebtSummaryCard(state: DebtsUiState) {
 }
 
 @Composable
-private fun DebtCard(
-    row: DebtRow,
-    unit: AmountUnit,
-    onClick: () -> Unit,
-    onDelete: () -> Unit,
-    onPay: () -> Unit,
-) {
+private fun DebtCard(row: DebtRow, unit: AmountUnit, onClick: () -> Unit, onDelete: () -> Unit, onPay: () -> Unit) {
     Surface(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.medium,
         color = MaterialTheme.colorScheme.surface,
-        tonalElevation = 1.dp,
+        tonalElevation = 1.dp
     ) {
         Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -386,7 +376,7 @@ private fun DebtCard(
                     } else {
                         MaterialTheme.colorScheme.primary
                     },
-                    modifier = Modifier.size(22.dp),
+                    modifier = Modifier.size(22.dp)
                 )
                 Spacer(Modifier.width(8.dp))
                 Text(
@@ -395,14 +385,14 @@ private fun DebtCard(
                     fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.weight(1f),
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
+                    overflow = TextOverflow.Ellipsis
                 )
                 IconButton(onClick = onDelete) {
                     Icon(
                         imageVector = Icons.Outlined.Delete,
                         contentDescription = "حذف ${row.title}",
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(20.dp),
+                        modifier = Modifier.size(20.dp)
                     )
                 }
             }
@@ -412,7 +402,7 @@ private fun DebtCard(
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+                overflow = TextOverflow.Ellipsis
             )
 
             Spacer(Modifier.height(8.dp))
@@ -422,7 +412,7 @@ private fun DebtCard(
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+                overflow = TextOverflow.Ellipsis
             )
             Spacer(Modifier.height(6.dp))
             BudgetProgressBar(fraction = row.progressFraction, overBudget = row.isOverdue)
@@ -431,7 +421,7 @@ private fun DebtCard(
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
+                verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
                     text = debtBalanceLabel(row, unit),
@@ -444,7 +434,7 @@ private fun DebtCard(
                     fontWeight = if (row.isSettled) FontWeight.SemiBold else FontWeight.Normal,
                     modifier = Modifier.weight(1f),
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
+                    overflow = TextOverflow.Ellipsis
                 )
                 Spacer(Modifier.width(6.dp))
                 Text(
@@ -455,7 +445,7 @@ private fun DebtCard(
                         MaterialTheme.colorScheme.primary
                     } else {
                         MaterialTheme.colorScheme.onSurfaceVariant
-                    },
+                    }
                 )
             }
 
@@ -467,7 +457,7 @@ private fun DebtCard(
                 Text(
                     text = "ثبت خودکار پرداخت از پیامک این حساب فعال است",
                     style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.primary,
+                    color = MaterialTheme.colorScheme.primary
                 )
             }
 
@@ -475,12 +465,12 @@ private fun DebtCard(
                 Spacer(Modifier.height(8.dp))
                 OutlinedButton(
                     onClick = onPay,
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth()
                 ) {
                     Icon(
                         imageVector = Icons.Outlined.Payments,
                         contentDescription = null,
-                        modifier = Modifier.size(18.dp),
+                        modifier = Modifier.size(18.dp)
                     )
                     Spacer(Modifier.width(6.dp))
                     Text("ثبت پرداخت")
@@ -510,18 +500,18 @@ private fun DebtTimingRow(row: DebtRow) {
     if (row.isContinuous) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             Icon(
                 imageVector = Icons.Outlined.AllInclusive,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(15.dp),
+                modifier = Modifier.size(15.dp)
             )
             Text(
                 text = "مستمر (بدون سررسید)",
                 style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
         return
@@ -538,13 +528,13 @@ private fun DebtTimingRow(row: DebtRow) {
                     daysLeft > 0L -> "${PersianDigits.toPersian(daysLeft)} روز مانده"
                     daysLeft == 0L -> "امروز"
                     else -> "${PersianDigits.toPersian(-daysLeft)} روز گذشته"
-                },
+                }
             )
         }
     }
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         Icon(
             imageVector = Icons.Outlined.CalendarMonth,
@@ -554,7 +544,7 @@ private fun DebtTimingRow(row: DebtRow) {
             } else {
                 MaterialTheme.colorScheme.onSurfaceVariant
             },
-            modifier = Modifier.size(15.dp),
+            modifier = Modifier.size(15.dp)
         )
         Text(
             text = text,
@@ -563,19 +553,14 @@ private fun DebtTimingRow(row: DebtRow) {
                 MaterialTheme.colorScheme.error
             } else {
                 MaterialTheme.colorScheme.onSurfaceVariant
-            },
+            }
         )
     }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun DebtPaymentDialog(
-    row: DebtRow,
-    unit: AmountUnit,
-    onDismiss: () -> Unit,
-    onPay: (Long) -> Unit,
-) {
+private fun DebtPaymentDialog(row: DebtRow, unit: AmountUnit, onDismiss: () -> Unit, onPay: (Long) -> Unit) {
     var input by rememberSaveable(row.id, row.remainingRials) { mutableStateOf("") }
     val parsed = MoneyFormatter.parseToRials(input, unit)
     val invalidAmount = input.isNotBlank() && (parsed == null || parsed <= 0L)
@@ -591,13 +576,13 @@ private fun DebtPaymentDialog(
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
+                    overflow = TextOverflow.Ellipsis
                 )
                 Spacer(Modifier.height(4.dp))
                 Text(
                     text = "باقی‌مانده: ${privateMoney(row.remainingRials, unit)}",
                     style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Spacer(Modifier.height(10.dp))
                 OutlinedTextField(
@@ -618,18 +603,21 @@ private fun DebtPaymentDialog(
                     supportingText = {
                         when {
                             overRemaining -> Text("مبلغ پرداخت از باقی‌ماندهٔ بدهی بیشتر است.")
+
                             invalidAmount -> Text("مبلغ پرداخت معتبر نیست.")
+
                             parsed != null && parsed > 0L -> AmountWordsPreview(
                                 amountRials = parsed,
-                                unit = unit,
+                                unit = unit
                             )
+
                             else -> Text("هر چقدر پرداخت کرده‌اید وارد کنید.")
                         }
-                    },
+                    }
                 )
                 Spacer(Modifier.height(4.dp))
                 TextButton(
-                    onClick = { input = UiMoney.inputValue(row.remainingRials, unit) },
+                    onClick = { input = UiMoney.inputValue(row.remainingRials, unit) }
                 ) {
                     Text("تسویهٔ کامل (${privateMoney(row.remainingRials, unit)})")
                 }
@@ -638,7 +626,7 @@ private fun DebtPaymentDialog(
                     text = "این مبلغ فقط از باقی‌ماندهٔ بدهی کم می‌کند و تراکنشی نمی‌سازد؛ " +
                         "تراکنش‌های پیامکی را از صفحهٔ همان تراکنش به بدهی وصل کنید.",
                     style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         },
@@ -650,14 +638,14 @@ private fun DebtPaymentDialog(
                         onPay(amount)
                     }
                 },
-                enabled = parsed != null && parsed > 0L && parsed <= row.remainingRials,
+                enabled = parsed != null && parsed > 0L && parsed <= row.remainingRials
             ) {
                 Text("ثبت پرداخت")
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) { Text("انصراف") }
-        },
+        }
     )
 }
 
@@ -677,8 +665,8 @@ private fun DebtEditDialog(
         paidRials: Long,
         isContinuous: Boolean,
         dueDate: JalaliDate?,
-        autoLinkSms: Boolean,
-    ) -> Unit,
+        autoLinkSms: Boolean
+    ) -> Unit
 ) {
     val key = target.id to target.title
     var title by rememberSaveable(key) { mutableStateOf(target.title) }
@@ -715,12 +703,12 @@ private fun DebtEditDialog(
         text = {
             Column(
                 modifier = Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Text(
                     text = "بدهی‌ای که دارید را با مبلغ اصل، مبلغ پرداخت‌شده و زمان‌بندی آن ثبت کنید.",
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 OutlinedTextField(
                     colors = appTextFieldColors(),
@@ -730,19 +718,19 @@ private fun DebtEditDialog(
                     placeholder = {
                         Text(if (kind == DebtKind.BANK) "مثلاً وام مسکن" else "مثلاً قرض از دوست")
                     },
-                    singleLine = true,
+                    singleLine = true
                 )
 
                 Text(
                     text = "نوع بدهی",
                     style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     FilterChip(
                         selected = kind == DebtKind.BANK,
                         onClick = { kind = DebtKind.BANK },
-                        label = { Text("بانکی") },
+                        label = { Text("بانکی") }
                     )
                     FilterChip(
                         selected = kind == DebtKind.PERSONAL,
@@ -750,7 +738,7 @@ private fun DebtEditDialog(
                             kind = DebtKind.PERSONAL
                             accountId = null
                         },
-                        label = { Text("شخصی / سایر") },
+                        label = { Text("شخصی / سایر") }
                     )
                 }
 
@@ -760,7 +748,7 @@ private fun DebtEditDialog(
                         selectedId = accountId,
                         label = "حساب مرتبط (اختیاری)",
                         noneLabel = "بدون حساب مرتبط",
-                        onSelected = { accountId = it },
+                        onSelected = { accountId = it }
                     )
                 }
 
@@ -770,7 +758,7 @@ private fun DebtEditDialog(
                             Text(
                                 text = "ثبت خودکار پرداخت از پیامک",
                                 style = MaterialTheme.typography.bodyMedium,
-                                fontWeight = FontWeight.Medium,
+                                fontWeight = FontWeight.Medium
                             )
                             Spacer(Modifier.height(2.dp))
                             Text(
@@ -778,13 +766,13 @@ private fun DebtEditDialog(
                                     "تسهیلات داشته باشد، تراکنش آن خودکار به این بدهی وصل و " +
                                     "به‌عنوان پرداخت ثبت می‌شود.",
                                 style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                         Spacer(Modifier.width(8.dp))
                         Switch(
                             checked = autoLinkSms,
-                            onCheckedChange = { autoLinkSms = it },
+                            onCheckedChange = { autoLinkSms = it }
                         )
                     }
                 }
@@ -799,13 +787,13 @@ private fun DebtEditDialog(
                                 "نام بانک یا وام (اختیاری)"
                             } else {
                                 "طلبکار (اختیاری)"
-                            },
+                            }
                         )
                     },
                     placeholder = {
                         Text(if (kind == DebtKind.BANK) "مثلاً بانک ملی — وام مسکن" else "مثلاً علی")
                     },
-                    singleLine = true,
+                    singleLine = true
                 )
 
                 OutlinedTextField(
@@ -825,13 +813,15 @@ private fun DebtEditDialog(
                     supportingText = {
                         when {
                             totalInvalid -> Text("مبلغ بدهی معتبر نیست.")
+
                             parsedTotal != null && parsedTotal > 0L -> AmountWordsPreview(
                                 amountRials = parsedTotal,
-                                unit = unit,
+                                unit = unit
                             )
+
                             else -> Text("کل مبلغی که باید پس بدهید.")
                         }
-                    },
+                    }
                 )
 
                 OutlinedTextField(
@@ -851,26 +841,29 @@ private fun DebtEditDialog(
                     supportingText = {
                         when {
                             paidOverTotal -> Text("مبلغ پرداختی نمی‌تواند از اصل بدهی بیشتر باشد.")
+
                             paidInvalid -> Text("مبلغ پرداختی معتبر نیست.")
+
                             parsedPaid != null && parsedPaid > 0L -> AmountWordsPreview(
                                 amountRials = parsedPaid,
-                                unit = unit,
+                                unit = unit
                             )
+
                             else -> Text("خالی یعنی هنوز چیزی پرداخت نکرده‌اید.")
                         }
-                    },
+                    }
                 )
 
                 Text(
                     text = "زمان‌بندی",
                     style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     FilterChip(
                         selected = !isContinuous,
                         onClick = { isContinuous = false },
-                        label = { Text("سررسیددار") },
+                        label = { Text("سررسیددار") }
                     )
                     FilterChip(
                         selected = isContinuous,
@@ -878,7 +871,7 @@ private fun DebtEditDialog(
                             isContinuous = true
                             dueDate = null
                         },
-                        label = { Text("مستمر (بدون سررسید)") },
+                        label = { Text("مستمر (بدون سررسید)") }
                     )
                 }
 
@@ -887,7 +880,7 @@ private fun DebtEditDialog(
                         text = "بدهی مستمر سررسید مشخصی ندارد (مثلاً بدهی جاری یا قرضی که " +
                             "بازپرداختش زمان‌بندی نشده) و هیچ‌وقت معوق نمایش داده نمی‌شود.",
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 } else {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -895,12 +888,12 @@ private fun DebtEditDialog(
                             Icon(
                                 imageVector = Icons.Outlined.CalendarMonth,
                                 contentDescription = null,
-                                modifier = Modifier.size(18.dp),
+                                modifier = Modifier.size(18.dp)
                             )
                             Spacer(Modifier.width(4.dp))
                             Text(
                                 text = dueDate?.let { "سررسید: ${it.formatShort()}" }
-                                    ?: "انتخاب تاریخ سررسید",
+                                    ?: "انتخاب تاریخ سررسید"
                             )
                         }
                     }
@@ -908,7 +901,7 @@ private fun DebtEditDialog(
                         Text(
                             text = "تاریخ سررسید را انتخاب کنید یا بدهی را مستمر کنید.",
                             style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }
@@ -927,17 +920,17 @@ private fun DebtEditDialog(
                         parsedPaid ?: 0L,
                         isContinuous,
                         if (isContinuous) null else dueDate,
-                        if (kind == DebtKind.BANK && accountId != null) autoLinkSms else false,
+                        if (kind == DebtKind.BANK && accountId != null) autoLinkSms else false
                     )
                 },
-                enabled = canSave,
+                enabled = canSave
             ) {
                 Text("ذخیره")
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) { Text("انصراف") }
-        },
+        }
     )
 
     if (showDatePicker) {
@@ -947,7 +940,7 @@ private fun DebtEditDialog(
             onConfirm = { picked ->
                 dueDate = picked
                 showDatePicker = false
-            },
+            }
         )
     }
 }
@@ -959,7 +952,7 @@ private fun DebtAccountSelector(
     selectedId: Long?,
     label: String,
     noneLabel: String?,
-    onSelected: (Long?) -> Unit,
+    onSelected: (Long?) -> Unit
 ) {
     var expanded by remember { mutableStateOf(false) }
     val selected = accounts.firstOrNull { it.id == selectedId }
@@ -969,7 +962,7 @@ private fun DebtAccountSelector(
 
     ExposedDropdownMenuBox(
         expanded = expanded,
-        onExpandedChange = { expanded = it },
+        onExpandedChange = { expanded = it }
     ) {
         OutlinedTextField(
             colors = appTextFieldColors(),
@@ -981,18 +974,18 @@ private fun DebtAccountSelector(
                 {
                     BankLogoSmall(
                         bankName = account.bankName,
-                        colorHex = account.colorHex,
+                        colorHex = account.colorHex
                     )
                 }
             },
             trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
             modifier = Modifier
                 .menuAnchor(MenuAnchorType.PrimaryNotEditable)
-                .fillMaxWidth(),
+                .fillMaxWidth()
         )
         ExposedDropdownMenu(
             expanded = expanded,
-            onDismissRequest = { expanded = false },
+            onDismissRequest = { expanded = false }
         ) {
             if (noneLabel != null) {
                 DropdownMenuItem(
@@ -1000,7 +993,7 @@ private fun DebtAccountSelector(
                     onClick = {
                         onSelected(null)
                         expanded = false
-                    },
+                    }
                 )
             }
             accounts.forEach { account ->
@@ -1008,7 +1001,7 @@ private fun DebtAccountSelector(
                     leadingIcon = {
                         BankLogoSmall(
                             bankName = account.bankName,
-                            colorHex = account.colorHex,
+                            colorHex = account.colorHex
                         )
                     },
                     text = {
@@ -1017,14 +1010,14 @@ private fun DebtAccountSelector(
                             Text(
                                 text = BidiText.isolate(account.maskedCardOrAccount()),
                                 style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                     },
                     onClick = {
                         onSelected(account.id)
                         expanded = false
-                    },
+                    }
                 )
             }
         }

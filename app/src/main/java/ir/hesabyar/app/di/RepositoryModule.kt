@@ -5,6 +5,7 @@ import dagger.Module
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import ir.hesabyar.app.data.backup.BackupRepositoryImpl
+import ir.hesabyar.app.data.remote.GitHubReleaseDataSource
 import ir.hesabyar.app.data.repository.AccountBudgetRepositoryImpl
 import ir.hesabyar.app.data.repository.AccountRepositoryImpl
 import ir.hesabyar.app.data.repository.BucketEntryRepositoryImpl
@@ -20,7 +21,6 @@ import ir.hesabyar.app.data.repository.SmsInboxRepositoryImpl
 import ir.hesabyar.app.data.repository.TransactionRepositoryImpl
 import ir.hesabyar.app.data.sms.SmsInboxReader
 import ir.hesabyar.app.data.sms.SmsInboxSource
-import ir.hesabyar.app.data.remote.GitHubReleaseDataSource
 import ir.hesabyar.app.domain.repository.AccountBudgetRepository
 import ir.hesabyar.app.domain.repository.AccountRepository
 import ir.hesabyar.app.domain.repository.BackupRepository
@@ -48,9 +48,7 @@ abstract class RepositoryModule {
 
     @Binds
     @Singleton
-    abstract fun bindAccountBudgetRepository(
-        impl: AccountBudgetRepositoryImpl,
-    ): AccountBudgetRepository
+    abstract fun bindAccountBudgetRepository(impl: AccountBudgetRepositoryImpl): AccountBudgetRepository
 
     @Binds
     @Singleton
@@ -66,9 +64,7 @@ abstract class RepositoryModule {
 
     @Binds
     @Singleton
-    abstract fun bindBucketEntryRepository(
-        impl: BucketEntryRepositoryImpl,
-    ): BucketEntryRepository
+    abstract fun bindBucketEntryRepository(impl: BucketEntryRepositoryImpl): BucketEntryRepository
 
     @Binds
     @Singleton
@@ -96,9 +92,7 @@ abstract class RepositoryModule {
 
     @Binds
     @Singleton
-    abstract fun bindReconciliationRepository(
-        impl: ReconciliationRepositoryImpl,
-    ): ReconciliationRepository
+    abstract fun bindReconciliationRepository(impl: ReconciliationRepositoryImpl): ReconciliationRepository
 
     @Binds
     @Singleton
@@ -106,9 +100,7 @@ abstract class RepositoryModule {
 
     @Binds
     @Singleton
-    abstract fun bindCryptoPriceRepository(
-        impl: CryptoPriceRepositoryImpl,
-    ): CryptoPriceRepository
+    abstract fun bindCryptoPriceRepository(impl: CryptoPriceRepositoryImpl): CryptoPriceRepository
 
     @Binds
     @Singleton

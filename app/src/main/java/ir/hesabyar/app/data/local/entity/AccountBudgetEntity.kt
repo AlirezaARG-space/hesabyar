@@ -18,17 +18,17 @@ import androidx.room.PrimaryKey
             entity = AccountEntity::class,
             parentColumns = ["id"],
             childColumns = ["accountId"],
-            onDelete = ForeignKey.CASCADE,
-        ),
+            onDelete = ForeignKey.CASCADE
+        )
     ],
     indices = [
-        Index(value = ["accountId", "year", "month"], unique = true),
-    ],
+        Index(value = ["accountId", "year", "month"], unique = true)
+    ]
 )
 data class AccountBudgetEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0L,
     val accountId: Long,
     val year: Int,
     val month: Int,
-    val budgetRials: Long,
+    val budgetRials: Long
 )

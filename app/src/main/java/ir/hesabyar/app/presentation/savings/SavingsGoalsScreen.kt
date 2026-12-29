@@ -1,8 +1,5 @@
 package ir.hesabyar.app.presentation.savings
 
-import ir.hesabyar.app.presentation.theme.appTextFieldColors
-import ir.hesabyar.app.presentation.theme.AppAccents
-import ir.hesabyar.app.presentation.components.AppTopBar
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -58,10 +55,13 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ir.hesabyar.app.presentation.components.AmountWordsPreview
+import ir.hesabyar.app.presentation.components.AppTopBar
 import ir.hesabyar.app.presentation.components.BudgetProgressBar
 import ir.hesabyar.app.presentation.components.EmptyState
 import ir.hesabyar.app.presentation.components.JalaliDatePickerDialog
 import ir.hesabyar.app.presentation.components.SectionHeader
+import ir.hesabyar.app.presentation.theme.AppAccents
+import ir.hesabyar.app.presentation.theme.appTextFieldColors
 import ir.hesabyar.app.presentation.theme.privateDigits
 import ir.hesabyar.app.presentation.theme.privateMoney
 import ir.hesabyar.app.util.AmountUnit
@@ -77,15 +77,12 @@ private data class GoalEditTarget(
     val title: String = "",
     val targetRials: Long? = null,
     val currentRials: Long = 0L,
-    val deadline: JalaliDate? = null,
+    val deadline: JalaliDate? = null
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SavingsGoalsScreen(
-    onBack: () -> Unit,
-    viewModel: SavingsGoalsViewModel = hiltViewModel(),
-) {
+fun SavingsGoalsScreen(onBack: () -> Unit, viewModel: SavingsGoalsViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     var editing by remember { mutableStateOf<GoalEditTarget?>(null) }
@@ -104,7 +101,7 @@ fun SavingsGoalsScreen(
                 title = "قلک پس‌انداز",
                 icon = Icons.Outlined.Savings,
                 iconAccent = AppAccents.Emerald,
-                onBack = onBack,
+                onBack = onBack
             )
         },
         snackbarHost = { SnackbarHost(snackbarHostState) },
@@ -112,14 +109,14 @@ fun SavingsGoalsScreen(
             FloatingActionButton(onClick = { editing = GoalEditTarget() }) {
                 Icon(Icons.Outlined.Add, contentDescription = "ساخت قلک")
             }
-        },
+        }
     ) { padding ->
         if (state.isLoading) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(padding),
-                contentAlignment = Alignment.Center,
+                contentAlignment = Alignment.Center
             ) {
                 CircularProgressIndicator()
             }
@@ -129,7 +126,7 @@ fun SavingsGoalsScreen(
                     .fillMaxSize()
                     .padding(padding),
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 96.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 if (state.summary.hasGoals) {
                     item { SavingsSummaryCard(state) }
@@ -144,11 +141,11 @@ fun SavingsGoalsScreen(
                                     title = row.title,
                                     targetRials = row.targetRials,
                                     currentRials = row.currentRials,
-                                    deadline = row.deadline,
+                                    deadline = row.deadline
                                 )
                             },
                             onDelete = { deleting = row },
-                            onAdd = { amount -> viewModel.addContribution(row.id, amount) },
+                            onAdd = { amount -> viewModel.addContribution(row.id, amount) }
                         )
                     }
                 } else {
@@ -159,7 +156,7 @@ fun SavingsGoalsScreen(
                             subtitle = "برای هر هدف — سفر، خرید یا پس‌انداز اضطراری — یک مبلغ هدف و " +
                                 "در صورت تمایل یک مهلت تعیین کنید تا هر هفته بدانید چقدر کنار بگذارید.",
                             actionText = "ساخت قلک",
-                            onAction = { editing = GoalEditTarget() },
+                            onAction = { editing = GoalEditTarget() }
                         )
                     }
                 }
@@ -171,7 +168,7 @@ fun SavingsGoalsScreen(
                             "گرد می‌شود تا کم نیاید. قلک به تراکنش‌ها وصل نیست.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 8.dp),
+                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 8.dp)
                     )
                 }
             }
@@ -186,7 +183,7 @@ fun SavingsGoalsScreen(
             onSave = { title, targetRials, currentRials, deadline ->
                 viewModel.saveGoal(target.id, title, targetRials, currentRials, deadline)
                 editing = null
-            },
+            }
         )
     }
 
@@ -200,14 +197,14 @@ fun SavingsGoalsScreen(
                     onClick = {
                         viewModel.deleteGoal(row.id)
                         deleting = null
-                    },
+                    }
                 ) {
                     Text("حذف", color = MaterialTheme.colorScheme.error)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { deleting = null }) { Text("انصراف") }
-            },
+            }
         )
     }
 }
@@ -220,23 +217,23 @@ private fun SavingsSummaryCard(state: SavingsGoalsUiState) {
         modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
         color = MaterialTheme.colorScheme.surface,
-        tonalElevation = 1.dp,
+        tonalElevation = 1.dp
     ) {
         Column(modifier = Modifier.padding(18.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
+                verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
                     text = "جمع قلک‌ها",
                     style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
+                    fontWeight = FontWeight.SemiBold
                 )
                 Text(
                     text = "${PersianDigits.toPersian(summary.goalCount)} هدف",
                     style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
             Spacer(Modifier.height(12.dp))
@@ -246,14 +243,14 @@ private fun SavingsSummaryCard(state: SavingsGoalsUiState) {
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+                overflow = TextOverflow.Ellipsis
             )
             Spacer(Modifier.height(8.dp))
             BudgetProgressBar(fraction = summary.progressFraction, overBudget = false)
             Spacer(Modifier.height(8.dp))
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Text(
                     text = if (summary.remainingRials <= 0L) {
@@ -262,13 +259,13 @@ private fun SavingsSummaryCard(state: SavingsGoalsUiState) {
                         "باقی‌مانده تا هدف‌ها: ${privateMoney(summary.remainingRials, unit)}"
                     },
                     style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Text(
                     text = "${PersianDigits.toPersian(summary.progressPercent)}٪",
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.primary,
+                    color = MaterialTheme.colorScheme.primary
                 )
             }
         }
@@ -281,14 +278,14 @@ private fun SavingsGoalCard(
     unit: AmountUnit,
     onClick: () -> Unit,
     onDelete: () -> Unit,
-    onAdd: (Long) -> Unit,
+    onAdd: (Long) -> Unit
 ) {
     Surface(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.medium,
         color = MaterialTheme.colorScheme.surface,
-        tonalElevation = 1.dp,
+        tonalElevation = 1.dp
     ) {
         Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -296,7 +293,7 @@ private fun SavingsGoalCard(
                     imageVector = Icons.Outlined.Savings,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(22.dp),
+                    modifier = Modifier.size(22.dp)
                 )
                 Spacer(Modifier.width(8.dp))
                 Text(
@@ -305,14 +302,14 @@ private fun SavingsGoalCard(
                     fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.weight(1f),
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
+                    overflow = TextOverflow.Ellipsis
                 )
                 IconButton(onClick = onDelete) {
                     Icon(
                         imageVector = Icons.Outlined.Delete,
                         contentDescription = "حذف ${row.title}",
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(20.dp),
+                        modifier = Modifier.size(20.dp)
                     )
                 }
             }
@@ -324,7 +321,7 @@ private fun SavingsGoalCard(
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+                overflow = TextOverflow.Ellipsis
             )
             Spacer(Modifier.height(6.dp))
             BudgetProgressBar(fraction = row.progressFraction, overBudget = false)
@@ -333,7 +330,7 @@ private fun SavingsGoalCard(
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
+                verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
                     text = when {
@@ -348,7 +345,7 @@ private fun SavingsGoalCard(
                         MaterialTheme.colorScheme.onSurfaceVariant
                     },
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
+                    overflow = TextOverflow.Ellipsis
                 )
                 Text(
                     text = "${PersianDigits.toPersian(row.progressPercent)}٪",
@@ -358,7 +355,7 @@ private fun SavingsGoalCard(
                         MaterialTheme.colorScheme.primary
                     } else {
                         MaterialTheme.colorScheme.onSurfaceVariant
-                    },
+                    }
                 )
             }
 
@@ -366,13 +363,13 @@ private fun SavingsGoalCard(
                 Spacer(Modifier.height(6.dp))
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Outlined.CalendarMonth,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(15.dp),
+                        modifier = Modifier.size(15.dp)
                     )
                     Text(
                         text = buildString {
@@ -385,7 +382,7 @@ private fun SavingsGoalCard(
                                         days > 0L -> "${PersianDigits.toPersian(days)} روز مانده"
                                         days == 0L -> "مهلت امروز است"
                                         else -> "${PersianDigits.toPersian(-days)} روز گذشته"
-                                    },
+                                    }
                                 )
                             }
                         },
@@ -394,7 +391,7 @@ private fun SavingsGoalCard(
                             MaterialTheme.colorScheme.error
                         } else {
                             MaterialTheme.colorScheme.onSurfaceVariant
-                        },
+                        }
                     )
                 }
             }
@@ -405,7 +402,7 @@ private fun SavingsGoalCard(
                     text = "پیشنهاد هفتگی: ${privateMoney(suggestion, unit)}",
                     style = MaterialTheme.typography.labelSmall,
                     fontWeight = FontWeight.Medium,
-                    color = MaterialTheme.colorScheme.primary,
+                    color = MaterialTheme.colorScheme.primary
                 )
             }
 
@@ -420,11 +417,7 @@ private fun SavingsGoalCard(
  * goes through [onAdd], which adds the amount on top of the goal's current savings.
  */
 @Composable
-private fun AddToGoalRow(
-    goalId: Long,
-    unit: AmountUnit,
-    onAdd: (Long) -> Unit,
-) {
+private fun AddToGoalRow(goalId: Long, unit: AmountUnit, onAdd: (Long) -> Unit) {
     var customInput by rememberSaveable(goalId) { mutableStateOf("") }
     val parsed = MoneyFormatter.parseToRials(customInput, unit)
 
@@ -432,20 +425,20 @@ private fun AddToGoalRow(
     Text(
         text = "افزودن به قلک",
         style = MaterialTheme.typography.labelSmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        color = MaterialTheme.colorScheme.onSurfaceVariant
     )
     Spacer(Modifier.height(6.dp))
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         AssistChip(
             onClick = { onAdd(QUICK_SMALL_RIALS) },
-            label = { Text(quickChipLabel(QUICK_SMALL_RIALS, unit)) },
+            label = { Text(quickChipLabel(QUICK_SMALL_RIALS, unit)) }
         )
         AssistChip(
             onClick = { onAdd(QUICK_LARGE_RIALS) },
-            label = { Text(quickChipLabel(QUICK_LARGE_RIALS, unit)) },
+            label = { Text(quickChipLabel(QUICK_LARGE_RIALS, unit)) }
         )
     }
     Spacer(Modifier.height(8.dp))
@@ -463,7 +456,7 @@ private fun AddToGoalRow(
             suffix = { Text(unit.labelFa) },
             singleLine = true,
             visualTransformation = ThousandsSeparatorVisualTransformation(),
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
         )
         Spacer(Modifier.width(8.dp))
         Button(
@@ -474,12 +467,12 @@ private fun AddToGoalRow(
                     customInput = ""
                 }
             },
-            enabled = parsed != null && parsed > 0L,
+            enabled = parsed != null && parsed > 0L
         ) {
             Icon(
                 imageVector = Icons.Outlined.Add,
                 contentDescription = null,
-                modifier = Modifier.size(18.dp),
+                modifier = Modifier.size(18.dp)
             )
             Spacer(Modifier.width(4.dp))
             Text("افزودن")
@@ -503,7 +496,7 @@ private fun GoalEditDialog(
     target: GoalEditTarget,
     unit: AmountUnit,
     onDismiss: () -> Unit,
-    onSave: (title: String, targetRials: Long, currentRials: Long, deadline: JalaliDate?) -> Unit,
+    onSave: (title: String, targetRials: Long, currentRials: Long, deadline: JalaliDate?) -> Unit
 ) {
     var title by rememberSaveable(target.id, target.title) { mutableStateOf(target.title) }
     var targetInput by rememberSaveable(target.id, target.title) {
@@ -531,13 +524,13 @@ private fun GoalEditDialog(
         text = {
             Column(
                 modifier = Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Text(
                     text = "برای هر هدف یک مبلغ نهایی و مبلغی که تا امروز کنار گذاشته‌اید وارد کنید. " +
                         "مهلت اختیاری است.",
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 OutlinedTextField(
                     colors = appTextFieldColors(),
@@ -545,7 +538,7 @@ private fun GoalEditDialog(
                     onValueChange = { title = it.take(40) },
                     label = { Text("نام قلک") },
                     placeholder = { Text("مثلاً سفر شمال") },
-                    singleLine = true,
+                    singleLine = true
                 )
                 OutlinedTextField(
                     colors = appTextFieldColors(),
@@ -564,13 +557,15 @@ private fun GoalEditDialog(
                     supportingText = {
                         when {
                             targetInvalid -> Text("مبلغ هدف معتبر نیست.")
+
                             parsedTarget != null && parsedTarget > 0L -> AmountWordsPreview(
                                 amountRials = parsedTarget,
-                                unit = unit,
+                                unit = unit
                             )
+
                             else -> Text("مبلغ نهایی که می‌خواهید پس‌انداز کنید.")
                         }
-                    },
+                    }
                 )
                 OutlinedTextField(
                     colors = appTextFieldColors(),
@@ -589,13 +584,15 @@ private fun GoalEditDialog(
                     supportingText = {
                         when {
                             currentInvalid -> Text("مبلغ پس‌انداز معتبر نیست.")
+
                             parsedCurrent != null && parsedCurrent > 0L -> AmountWordsPreview(
                                 amountRials = parsedCurrent,
-                                unit = unit,
+                                unit = unit
                             )
+
                             else -> Text("خالی یعنی هنوز چیزی کنار نگذاشته‌اید.")
                         }
-                    },
+                    }
                 )
 
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -603,11 +600,11 @@ private fun GoalEditDialog(
                         Icon(
                             imageVector = Icons.Outlined.CalendarMonth,
                             contentDescription = null,
-                            modifier = Modifier.size(18.dp),
+                            modifier = Modifier.size(18.dp)
                         )
                         Spacer(Modifier.width(4.dp))
                         Text(
-                            text = deadline?.let { "مهلت: ${it.formatShort()}" } ?: "تعیین مهلت",
+                            text = deadline?.let { "مهلت: ${it.formatShort()}" } ?: "تعیین مهلت"
                         )
                     }
                     if (deadline != null) {
@@ -625,17 +622,17 @@ private fun GoalEditDialog(
                         title.trim(),
                         parsedTarget ?: 0L,
                         parsedCurrent ?: 0L,
-                        deadline,
+                        deadline
                     )
                 },
-                enabled = canSave,
+                enabled = canSave
             ) {
                 Text("ذخیره")
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) { Text("انصراف") }
-        },
+        }
     )
 
     if (showDatePicker) {
@@ -646,7 +643,7 @@ private fun GoalEditDialog(
             onConfirm = { picked ->
                 deadline = picked
                 showDatePicker = false
-            },
+            }
         )
     }
 }

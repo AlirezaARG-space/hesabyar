@@ -15,5 +15,5 @@ data class CryptoWallet(
     val valueRials: Long? = null,
     val address: String? = null,
     val isConnected: Boolean = false,
-    val updatedAt: Long = 0L,
+    val updatedAt: Long = 0L
 )

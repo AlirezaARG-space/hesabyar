@@ -34,7 +34,7 @@ fun PatternPad(
     onSelectedChange: (List<Int>) -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    onComplete: (List<Int>) -> Unit = {},
+    onComplete: (List<Int>) -> Unit = {}
 ) {
     var size by remember { mutableStateOf(IntSize.Zero) }
     var dragPoint by remember { mutableStateOf<Offset?>(null) }
@@ -78,7 +78,7 @@ fun PatternPad(
                     dragPoint = null
                     currentOnComplete.value(points.toList())
                 }
-            },
+            }
     ) {
         val cell = this.size.width / 3f
         val nodeRadius = cell * 0.085f
@@ -97,7 +97,7 @@ fun PatternPad(
                 start = center(selected[i]),
                 end = center(selected[i + 1]),
                 strokeWidth = cell * 0.035f,
-                cap = StrokeCap.Round,
+                cap = StrokeCap.Round
             )
         }
         val last = selected.lastOrNull()
@@ -108,7 +108,7 @@ fun PatternPad(
                 start = center(last),
                 end = pointer,
                 strokeWidth = cell * 0.03f,
-                cap = StrokeCap.Round,
+                cap = StrokeCap.Round
             )
         }
 
@@ -118,15 +118,17 @@ fun PatternPad(
                 color = if (isSelected) primary else idle,
                 radius = if (isSelected) nodeRadius * 1.25f else nodeRadius,
                 center = center(node),
-                style = if (isSelected) androidx.compose.ui.graphics.drawscope.Fill else {
+                style = if (isSelected) {
+                    androidx.compose.ui.graphics.drawscope.Fill
+                } else {
                     Stroke(width = cell * 0.025f)
-                },
+                }
             )
             if (isSelected) {
                 drawCircle(
                     color = primary.copy(alpha = 0.25f),
                     radius = hitRadius * 0.55f,
-                    center = center(node),
+                    center = center(node)
                 )
             }
         }

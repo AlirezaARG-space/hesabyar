@@ -34,6 +34,6 @@ interface DebtLinkRepository {
         transactionId: Long,
         accountId: Long,
         smsBody: String,
-        transactionType: TransactionType,
+        transactionType: TransactionType
     ): Long?
 }

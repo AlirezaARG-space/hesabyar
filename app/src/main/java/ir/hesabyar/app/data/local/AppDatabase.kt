@@ -37,10 +37,10 @@ import ir.hesabyar.app.data.local.entity.TransactionEntity
         CryptoAssetEntity::class,
         CryptoWalletEntity::class,
         BucketEntryEntity::class,
-        DebtEntity::class,
+        DebtEntity::class
     ],
     version = 16,
-    exportSchema = true,
+    exportSchema = true
 )
 @TypeConverters(Converters::class)
 abstract class AppDatabase : RoomDatabase() {

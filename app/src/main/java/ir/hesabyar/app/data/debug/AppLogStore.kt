@@ -3,26 +3,21 @@ package ir.hesabyar.app.data.debug
 import android.content.Context
 import android.os.Build
 import ir.hesabyar.app.BuildConfig
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 
 enum class AppLogLevel(val label: String) {
     INFO("INFO"),
     WARN("WARN"),
-    ERROR("ERROR"),
+    ERROR("ERROR")
 }
 
-data class AppLogEntry(
-    val timestamp: String,
-    val level: AppLogLevel,
-    val tag: String,
-    val message: String,
-) {
+data class AppLogEntry(val timestamp: String, val level: AppLogLevel, val tag: String, val message: String) {
     fun formatLine(): String = "[$timestamp] [${level.label}] [$tag] $message"
 }
 
@@ -37,8 +32,7 @@ object AppLogStore {
     const val DEFAULT_COPY_TAIL_LINES = 30
 
     private val timeFormat = object : ThreadLocal<SimpleDateFormat>() {
-        override fun initialValue(): SimpleDateFormat =
-            SimpleDateFormat("HH:mm:ss", Locale.US)
+        override fun initialValue(): SimpleDateFormat = SimpleDateFormat("HH:mm:ss", Locale.US)
     }
 
     private val lock = Any()
@@ -70,7 +64,7 @@ object AppLogStore {
             timestamp = ts,
             level = level,
             tag = tag.take(24),
-            message = clean,
+            message = clean
         )
         synchronized(lock) {
             if (buffer.size >= MAX_ENTRIES) buffer.removeFirst()
@@ -135,10 +129,9 @@ object AppLogStore {
             "فریم‌ورک رابط" to "Kotlin + Jetpack Compose + Material 3",
             "پایگاه‌داده" to "Room SQLite (v13) + Hilt DI",
             "موتور OCR" to "Tesseract 5 OpenMP (fas+eng, آفلاین)",
-            "اسکنر سند" to "ML Kit Document Scanner (Play Services)",
+            "اسکنر سند" to "ML Kit Document Scanner (Play Services)"
         )
     }
 
-    fun techInfoText(context: Context): String =
-        techInfoPairs(context).joinToString("\n") { (k, v) -> "$k: $v" }
+    fun techInfoText(context: Context): String = techInfoPairs(context).joinToString("\n") { (k, v) -> "$k: $v" }
 }

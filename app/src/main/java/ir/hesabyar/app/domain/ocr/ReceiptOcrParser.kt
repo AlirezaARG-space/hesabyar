@@ -14,11 +14,11 @@ data class ReceiptOcrResult(
     val cardMasked: String? = null,
     val terminalId: String? = null,
     val merchantName: String? = null,
-    val suggestedNote: String? = null,
+    val suggestedNote: String? = null
 ) {
     /** Structured key/value pairs extracted via Regex, ready for read-only copyable UI rows. */
     fun toCopyableFields(
-        amountUnit: ir.hesabyar.app.util.AmountUnit = ir.hesabyar.app.util.AmountUnit.TOMAN,
+        amountUnit: ir.hesabyar.app.util.AmountUnit = ir.hesabyar.app.util.AmountUnit.TOMAN
     ): List<Pair<String, String>> = buildList {
         amountRials?.let { rials ->
             val value = ir.hesabyar.app.util.MoneyFormatter.toUnitValue(rials, amountUnit)
@@ -79,7 +79,7 @@ object ReceiptOcrParser {
             cardMasked = cardMasked,
             terminalId = terminalId,
             merchantName = merchantName,
-            suggestedNote = suggestedNote,
+            suggestedNote = suggestedNote
         )
     }
 
@@ -163,8 +163,7 @@ object ReceiptOcrParser {
     private fun toRials(amount: Long, unit: String): Long? =
         if (unit.contains("تومان") || unit.contains("تومن")) safeMul10(amount) else amount
 
-    private fun safeMul10(value: Long): Long? =
-        if (value > Long.MAX_VALUE / 10L) null else value * 10L
+    private fun safeMul10(value: Long): Long? = if (value > Long.MAX_VALUE / 10L) null else value * 10L
 
     private fun extractJalaliDate(text: String): JalaliDate? {
         JALALI_DATE_4.find(text)?.let { match ->
@@ -248,7 +247,7 @@ object ReceiptOcrParser {
 
     private val AMOUNT_LABEL = Regex(
         """(مبلغ قابل پرداخت|قابل پرداخت|مبلغ کل|جمع کل|مبلغ تراکنش|مبلغ|وبلف|فپلغ|هبلغ|فتلغ|مبلع|ابلف|جمع|total|amount)""",
-        RegexOption.IGNORE_CASE,
+        RegexOption.IGNORE_CASE
     )
     private val CURRENCY_AMOUNT = Regex("""(\d[\d,.\s]{0,18}\d|\d)\s*(ریال|تومان|تومن)""")
     private val BARE_NUMBER = Regex("""\d{1,3}(?:,\d{3})+|\d{4,12}""")
@@ -257,30 +256,29 @@ object ReceiptOcrParser {
     private val TIME_PATTERN = Regex("""(?<!\d)([01]?\d|2[0-3]):([0-5]\d)(?::([0-5]\d))?(?!\d)""")
     private val TRACKING_CODE = Regex(
         """(?:کد پیگیری|شماره پیگیری|پیگیری\s*/\s*مرجع|پیگیری|رهگیری|شماره مرجع|مرجع|rrn)\s*[:\-]?\s*(\d{4,20})""",
-        RegexOption.IGNORE_CASE,
+        RegexOption.IGNORE_CASE
     )
     private val REFERENCE_CODE = Regex(
         """(?:شماره مرجع|کد مرجع|مرجع|rrn|ref)\s*[:\-]?\s*(\d{4,20})""",
-        RegexOption.IGNORE_CASE,
+        RegexOption.IGNORE_CASE
     )
     private val MASKED_CARD = Regex("""\b\d{4,6}[\s\-]?[*xX#•]{2,6}[\s\-]?[*xX#•]{0,4}[\s\-]?\d{4}\b""")
     private val TERMINAL_ID = Regex(
         """(?:شماره پایانه|کد پایانه|پایانه|ترمینال|terminal)\s*[:\-]?\s*(\d{5,12})""",
-        RegexOption.IGNORE_CASE,
+        RegexOption.IGNORE_CASE
     )
     private val MERCHANT_LABEL = Regex(
         """(?:نام پذیرنده|پذیرنده|نام گیرنده|فروشگاه|مقصد|به نام)\s*[:\-]?\s*(.+)""",
-        RegexOption.IGNORE_CASE,
+        RegexOption.IGNORE_CASE
     )
-    private val POS_WORD = Regex("""\bpos\b""")
     private val JALALI_MONTH_NAME_DATE = Regex(
-        """(?<!\d)(\d{1,2})\s*(فروردین|اردیبهشت|خرداد|تیر|مرداد|شهریور|مهر|آبان|آذر|دی|بهمن|اسفند)\s*(14\d{2})(?!\d)""",
+        """(?<!\d)(\d{1,2})\s*(فروردین|اردیبهشت|خرداد|تیر|مرداد|شهریور|مهر|آبان|آذر|دی|بهمن|اسفند)\s*(14\d{2})(?!\d)"""
     )
     private val PERSIAN_MONTHS = mapOf(
         "فروردین" to 1, "اردیبهشت" to 2, "خرداد" to 3,
         "تیر" to 4, "مرداد" to 5, "شهریور" to 6,
         "مهر" to 7, "آبان" to 8, "آذر" to 9,
-        "دی" to 10, "بهمن" to 11, "اسفند" to 12,
+        "دی" to 10, "بهمن" to 11, "اسفند" to 12
     )
     private val PERSIAN_NUMBER_WORDS = mapOf(
         "یک" to 1L, "دو" to 2L, "سه" to 3L, "چهار" to 4L, "پنج" to 5L,
@@ -291,11 +289,11 @@ object ReceiptOcrParser {
         "شصت" to 60L, "هفتاد" to 70L, "هشتاد" to 80L, "نود" to 90L,
         "صد" to 100L, "یکصد" to 100L, "دویست" to 200L, "سیصد" to 300L,
         "چهارصد" to 400L, "پانصد" to 500L, "ششصد" to 600L, "هفتصد" to 700L,
-        "هشتصد" to 800L, "نهصد" to 900L,
+        "هشتصد" to 800L, "نهصد" to 900L
     )
     private val PERSIAN_MULTIPLIERS = mapOf(
         "هزار" to 1_000L,
         "میلیون" to 1_000_000L,
-        "میلیارد" to 1_000_000_000L,
+        "میلیارد" to 1_000_000_000L
     )
 }

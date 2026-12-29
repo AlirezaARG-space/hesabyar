@@ -8,6 +8,12 @@ import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import ir.hesabyar.app.data.local.AppDatabase
+import ir.hesabyar.app.data.local.MIGRATION_10_11
+import ir.hesabyar.app.data.local.MIGRATION_11_12
+import ir.hesabyar.app.data.local.MIGRATION_12_13
+import ir.hesabyar.app.data.local.MIGRATION_13_14
+import ir.hesabyar.app.data.local.MIGRATION_14_15
+import ir.hesabyar.app.data.local.MIGRATION_15_16
 import ir.hesabyar.app.data.local.MIGRATION_1_2
 import ir.hesabyar.app.data.local.MIGRATION_2_3
 import ir.hesabyar.app.data.local.MIGRATION_3_4
@@ -17,12 +23,6 @@ import ir.hesabyar.app.data.local.MIGRATION_6_7
 import ir.hesabyar.app.data.local.MIGRATION_7_8
 import ir.hesabyar.app.data.local.MIGRATION_8_9
 import ir.hesabyar.app.data.local.MIGRATION_9_10
-import ir.hesabyar.app.data.local.MIGRATION_10_11
-import ir.hesabyar.app.data.local.MIGRATION_11_12
-import ir.hesabyar.app.data.local.MIGRATION_12_13
-import ir.hesabyar.app.data.local.MIGRATION_13_14
-import ir.hesabyar.app.data.local.MIGRATION_14_15
-import ir.hesabyar.app.data.local.MIGRATION_15_16
 import ir.hesabyar.app.data.local.dao.AccountBudgetDao
 import ir.hesabyar.app.data.local.dao.AccountDao
 import ir.hesabyar.app.data.local.dao.BucketEntryDao
@@ -58,7 +58,7 @@ object DatabaseModule {
                 MIGRATION_12_13,
                 MIGRATION_13_14,
                 MIGRATION_14_15,
-                MIGRATION_15_16,
+                MIGRATION_15_16
             )
             .build()
 
@@ -66,8 +66,7 @@ object DatabaseModule {
     fun provideAccountDao(database: AppDatabase): AccountDao = database.accountDao()
 
     @Provides
-    fun provideAccountBudgetDao(database: AppDatabase): AccountBudgetDao =
-        database.accountBudgetDao()
+    fun provideAccountBudgetDao(database: AppDatabase): AccountBudgetDao = database.accountBudgetDao()
 
     @Provides
     fun provideTransactionDao(database: AppDatabase): TransactionDao = database.transactionDao()
@@ -88,8 +87,7 @@ object DatabaseModule {
     fun provideSmsInboxDao(database: AppDatabase): SmsInboxDao = database.smsInboxDao()
 
     @Provides
-    fun provideReconciliationDao(database: AppDatabase): ReconciliationDao =
-        database.reconciliationDao()
+    fun provideReconciliationDao(database: AppDatabase): ReconciliationDao = database.reconciliationDao()
 
     @Provides
     fun provideCryptoDao(database: AppDatabase): CryptoDao = database.cryptoDao()

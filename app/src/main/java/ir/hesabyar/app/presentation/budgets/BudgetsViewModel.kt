@@ -12,6 +12,8 @@ import ir.hesabyar.app.domain.repository.PreferencesRepository
 import ir.hesabyar.app.domain.repository.TransactionRepository
 import ir.hesabyar.app.util.AmountUnit
 import ir.hesabyar.app.util.JalaliDate
+import javax.inject.Inject
+import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -21,8 +23,6 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import javax.inject.Inject
-import kotlin.math.roundToInt
 
 /** One account row on the budget page; every active account appears, budget or not. */
 data class BudgetAccountRow(
@@ -32,7 +32,7 @@ data class BudgetAccountRow(
     val colorHex: String,
     val tag: String?,
     val budgetRials: Long?,
-    val spentRials: Long,
+    val spentRials: Long
 ) {
     val hasBudget: Boolean get() = (budgetRials ?: 0L) > 0L
     val remainingRials: Long get() = (budgetRials ?: 0L) - spentRials
@@ -58,7 +58,7 @@ data class BudgetsUiState(
     val hasNextMonthBudget: Boolean = false,
     val rows: List<BudgetAccountRow> = emptyList(),
     val summary: AccountBudgetSummary = AccountBudgetSummary(),
-    val amountUnit: AmountUnit = AmountUnit.TOMAN,
+    val amountUnit: AmountUnit = AmountUnit.TOMAN
 )
 
 /**
@@ -74,7 +74,7 @@ class BudgetsViewModel @Inject constructor(
     private val accountRepository: AccountRepository,
     private val budgetRepository: AccountBudgetRepository,
     transactionRepository: TransactionRepository,
-    preferencesRepository: PreferencesRepository,
+    preferencesRepository: PreferencesRepository
 ) : ViewModel() {
 
     private val currentMonth = JalaliDate.today().startOfMonth()
@@ -91,7 +91,7 @@ class BudgetsViewModel @Inject constructor(
         transactionRepository.observeAll(),
         budgetRepository.observeAll(),
         preferencesRepository.amountUnit,
-        selectedOffset,
+        selectedOffset
     ) { accounts, transactions, budgets, amountUnit, offset ->
         val month = monthFor(offset)
         val spent = AccountBudgetCalculator.spentByAccount(transactions, month)
@@ -102,7 +102,7 @@ class BudgetsViewModel @Inject constructor(
             accounts = accounts,
             budgets = budgets,
             transactions = transactions,
-            month = month,
+            month = month
         )
         BudgetsUiState(
             isLoading = false,
@@ -122,22 +122,22 @@ class BudgetsViewModel @Inject constructor(
                         colorHex = account.colorHex,
                         tag = account.budgetTag,
                         budgetRials = limits[account.id]?.takeIf { it > 0L },
-                        spentRials = spent[account.id] ?: 0L,
+                        spentRials = spent[account.id] ?: 0L
                     )
                 }
                 .sortedWith(
                     compareByDescending<BudgetAccountRow> { it.hasBudget }
                         .thenByDescending { it.usedPercent }
-                        .thenBy { it.bankName },
+                        .thenBy { it.bankName }
                 )
                 .toList(),
             summary = summary,
-            amountUnit = amountUnit,
+            amountUnit = amountUnit
         )
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
-        initialValue = BudgetsUiState(),
+        initialValue = BudgetsUiState()
     )
 
     /** Use 1 to plan the next month; 0 returns to the running month. */
@@ -155,7 +155,7 @@ class BudgetsViewModel @Inject constructor(
             budgetRepository.setBudget(
                 accountId = accountId,
                 month = month,
-                budgetRials = budgetRials?.takeIf { it > 0L },
+                budgetRials = budgetRials?.takeIf { it > 0L }
             )
             accountRepository.setBudgetTag(accountId = accountId, tag = tag)
             val monthLabel = month.formatMonthYear()
@@ -164,11 +164,10 @@ class BudgetsViewModel @Inject constructor(
                     "بودجهٔ $monthLabel حذف شد."
                 } else {
                     "بودجهٔ $monthLabel ذخیره شد."
-                },
+                }
             )
         }
     }
 
-    private fun monthFor(offset: Int): JalaliDate =
-        if (offset == 1) nextMonth else currentMonth
+    private fun monthFor(offset: Int): JalaliDate = if (offset == 1) nextMonth else currentMonth
 }

@@ -9,9 +9,9 @@ import ir.hesabyar.app.domain.repository.PreferencesRepository
 import ir.hesabyar.app.domain.update.UpdateUiState
 import ir.hesabyar.app.util.AmountUnit
 import ir.hesabyar.app.util.AppThemeMode
+import javax.inject.Inject
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
-import javax.inject.Inject
 
 /**
  * Exposes app-wide display preferences to the composition root so every screen reacts
@@ -20,7 +20,7 @@ import javax.inject.Inject
 @HiltViewModel
 class RootViewModel @Inject constructor(
     private val preferencesRepository: PreferencesRepository,
-    private val appUpdateChecker: AppUpdateChecker,
+    private val appUpdateChecker: AppUpdateChecker
 ) : ViewModel() {
 
     val amountUnit: StateFlow<AmountUnit> = preferencesRepository.amountUnit

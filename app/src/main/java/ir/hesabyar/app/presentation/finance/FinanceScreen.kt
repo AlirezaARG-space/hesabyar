@@ -1,8 +1,5 @@
 package ir.hesabyar.app.presentation.finance
 
-import ir.hesabyar.app.presentation.theme.appTextFieldColors
-import ir.hesabyar.app.presentation.theme.AppAccents
-import ir.hesabyar.app.presentation.components.AppTopBar
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -72,9 +69,12 @@ import ir.hesabyar.app.domain.model.CoinPrice
 import ir.hesabyar.app.domain.model.CryptoAsset
 import ir.hesabyar.app.domain.model.CryptoWallet
 import ir.hesabyar.app.domain.usecase.CryptoWalletDraft
+import ir.hesabyar.app.presentation.components.AppTopBar
 import ir.hesabyar.app.presentation.components.EmptyState
 import ir.hesabyar.app.presentation.components.SectionHeader
+import ir.hesabyar.app.presentation.theme.AppAccents
 import ir.hesabyar.app.presentation.theme.LocalAmountUnit
+import ir.hesabyar.app.presentation.theme.appTextFieldColors
 import ir.hesabyar.app.presentation.theme.mix
 import ir.hesabyar.app.util.AmountUnit
 import ir.hesabyar.app.util.BidiText
@@ -89,9 +89,7 @@ import kotlinx.coroutines.flow.collectLatest
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun FinanceScreen(
-    viewModel: FinanceViewModel = hiltViewModel(),
-) {
+fun FinanceScreen(viewModel: FinanceViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val unit = LocalAmountUnit.current
@@ -115,7 +113,7 @@ fun FinanceScreen(
             AppTopBar(
                 title = "دارایی دیجیتال",
                 icon = Icons.Outlined.AccountBalanceWallet,
-                iconAccent = AppAccents.Amber,
+                iconAccent = AppAccents.Amber
             )
         },
         snackbarHost = { SnackbarHost(snackbarHostState) },
@@ -124,18 +122,18 @@ fun FinanceScreen(
                 onClick = {
                     val assetId = state.holdings.firstOrNull()?.asset?.id ?: 0L
                     if (assetId != 0L) editorTarget = WalletEditorTarget(assetId = assetId)
-                },
+                }
             ) {
                 Icon(Icons.Outlined.Add, contentDescription = "افزودن کیف پول")
             }
-        },
+        }
     ) { padding ->
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 96.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             item {
                 val heroStart = MaterialTheme.colorScheme.primaryContainer
@@ -147,13 +145,13 @@ fun FinanceScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(MaterialTheme.shapes.large)
-                        .background(heroBrush),
+                        .background(heroBrush)
                 ) {
                     Column(modifier = Modifier.padding(18.dp)) {
                         Text(
                             text = "ارزش کل کیف پول‌ها",
                             style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer
                         )
                         Spacer(Modifier.height(6.dp))
                         Text(
@@ -163,49 +161,49 @@ fun FinanceScreen(
                                 } else {
                                     state.totalValueUsd
                                 },
-                                state.priceUnit,
+                                state.priceUnit
                             ),
                             style = MaterialTheme.typography.headlineSmall,
                             fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer
                         )
                         Spacer(Modifier.height(6.dp))
                         Text(
                             text = "${PersianDigits.toPersian(state.wallets.size)} کیف پول · " +
                                 "${PersianDigits.toPersian(state.holdings.size)} ارز",
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer
                         )
                         Spacer(Modifier.height(10.dp))
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             FilterChip(
                                 selected = state.priceUnit == PriceUnit.TOMAN,
                                 onClick = { viewModel.setPriceUnit(PriceUnit.TOMAN) },
-                                label = { Text("تومان") },
+                                label = { Text("تومان") }
                             )
                             FilterChip(
                                 selected = state.priceUnit == PriceUnit.USD,
                                 onClick = { viewModel.setPriceUnit(PriceUnit.USD) },
-                                label = { Text("دلار") },
+                                label = { Text("دلار") }
                             )
                             Spacer(Modifier.weight(1f))
                             TextButton(
                                 onClick = viewModel::refreshPrices,
-                                enabled = !state.isRefreshing,
+                                enabled = !state.isRefreshing
                             ) {
                                 if (state.isRefreshing) {
                                     CircularProgressIndicator(
                                         modifier = Modifier.size(16.dp),
-                                        strokeWidth = 2.dp,
+                                        strokeWidth = 2.dp
                                     )
                                 } else {
                                     Icon(
                                         imageVector = Icons.Outlined.Refresh,
                                         contentDescription = null,
-                                        modifier = Modifier.size(18.dp),
+                                        modifier = Modifier.size(18.dp)
                                     )
                                 }
                                 Spacer(Modifier.width(4.dp))
@@ -217,7 +215,7 @@ fun FinanceScreen(
                             Text(
                                 text = "آخرین قیمت: ${JalaliDate.fromEpochMillis(timestamp).formatNumeric()}",
                                 style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer
                             )
                         }
                     }
@@ -228,24 +226,24 @@ fun FinanceScreen(
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
                     shape = MaterialTheme.shapes.large,
-                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
                 ) {
                     Row(
                         modifier = Modifier.padding(14.dp),
-                        verticalAlignment = Alignment.CenterVertically,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
                         Icon(
                             imageVector = Icons.Outlined.Wifi,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(22.dp),
+                            modifier = Modifier.size(22.dp)
                         )
                         Spacer(Modifier.width(10.dp))
                         Text(
                             text = "قیمت‌ها به‌صورت آنلاین از نوبیتکس به‌روز می‌شوند. بدون اینترنت، " +
                                 "آخرین قیمت ذخیره‌شده نمایش داده می‌شود و مقدار ارزها دستی است.",
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }
@@ -259,7 +257,7 @@ fun FinanceScreen(
                     LazyRow(
                         state = coinsRowState,
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        contentPadding = PaddingValues(horizontal = 2.dp),
+                        contentPadding = PaddingValues(horizontal = 2.dp)
                     ) {
                         items(state.popular, key = { it.asset.id }) { holding ->
                             CoinCard(
@@ -267,7 +265,7 @@ fun FinanceScreen(
                                 priceUnit = state.priceUnit,
                                 onClick = {
                                     editorTarget = WalletEditorTarget(assetId = holding.asset.id)
-                                },
+                                }
                             )
                         }
                     }
@@ -278,17 +276,17 @@ fun FinanceScreen(
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
+                    horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Text(
                         text = "کیف پول‌های من",
-                        style = MaterialTheme.typography.titleMedium,
+                        style = MaterialTheme.typography.titleMedium
                     )
                     TextButton(onClick = viewModel::connectWallet) {
                         Icon(
                             imageVector = Icons.Outlined.Link,
                             contentDescription = null,
-                            modifier = Modifier.size(18.dp),
+                            modifier = Modifier.size(18.dp)
                         )
                         Spacer(Modifier.width(4.dp))
                         Text("اتصال کیف پول")
@@ -307,7 +305,7 @@ fun FinanceScreen(
                         onAction = {
                             val assetId = state.holdings.firstOrNull()?.asset?.id ?: 0L
                             if (assetId != 0L) editorTarget = WalletEditorTarget(assetId = assetId)
-                        },
+                        }
                     )
                 }
             } else {
@@ -321,10 +319,10 @@ fun FinanceScreen(
                         onEdit = {
                             editorTarget = WalletEditorTarget(
                                 assetId = wallet.assetId,
-                                wallet = wallet,
+                                wallet = wallet
                             )
                         },
-                        onDelete = { deleteTarget = wallet },
+                        onDelete = { deleteTarget = wallet }
                     )
                 }
             }
@@ -347,7 +345,7 @@ fun FinanceScreen(
             onDelete = { wallet ->
                 viewModel.deleteWallet(wallet)
                 editorTarget = null
-            },
+            }
         )
     }
 
@@ -362,27 +360,20 @@ fun FinanceScreen(
                     onClick = {
                         viewModel.deleteWallet(toDelete)
                         deleteTarget = null
-                    },
+                    }
                 ) { Text("حذف") }
             },
             dismissButton = {
                 TextButton(onClick = { deleteTarget = null }) { Text("انصراف") }
-            },
+            }
         )
     }
 }
 
-private data class WalletEditorTarget(
-    val assetId: Long,
-    val wallet: CryptoWallet? = null,
-)
+private data class WalletEditorTarget(val assetId: Long, val wallet: CryptoWallet? = null)
 
 @Composable
-private fun CoinCard(
-    holding: AssetHolding,
-    priceUnit: PriceUnit,
-    onClick: () -> Unit,
-) {
+private fun CoinCard(holding: AssetHolding, priceUnit: PriceUnit, onClick: () -> Unit) {
     val color = assetColor(holding.asset.colorHex)
     Surface(
         modifier = Modifier
@@ -393,21 +384,21 @@ private fun CoinCard(
         tonalElevation = 1.dp,
         border = androidx.compose.foundation.BorderStroke(
             1.3.dp,
-            MaterialTheme.colorScheme.outline.copy(alpha = 0.78f),
-        ),
+            MaterialTheme.colorScheme.outline.copy(alpha = 0.78f)
+        )
     ) {
         Column(modifier = Modifier.padding(14.dp)) {
             Box(
                 modifier = Modifier
                     .size(42.dp)
                     .background(color.copy(alpha = 0.16f), CircleShape),
-                contentAlignment = Alignment.Center,
+                contentAlignment = Alignment.Center
             ) {
                 Text(
                     text = holding.asset.symbol.take(3),
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.Bold,
-                    color = color,
+                    color = color
                 )
             }
             Spacer(Modifier.height(10.dp))
@@ -416,34 +407,34 @@ private fun CoinCard(
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+                overflow = TextOverflow.Ellipsis
             )
             Text(
                 text = holding.asset.symbol,
                 style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Spacer(Modifier.height(6.dp))
             Text(
                 text = PriceFormatter.display(
                     if (priceUnit == PriceUnit.TOMAN) holding.priceToman else holding.priceUsd,
-                    priceUnit,
+                    priceUnit
                 ),
                 style = MaterialTheme.typography.labelMedium,
                 fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.primary,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+                overflow = TextOverflow.Ellipsis
             )
             Spacer(Modifier.height(4.dp))
             Text(
                 text = BidiText.isolate(
-                    "${PersianDigits.toPersian(holding.totalAmount)} ${holding.asset.symbol}",
+                    "${PersianDigits.toPersian(holding.totalAmount)} ${holding.asset.symbol}"
                 ),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+                overflow = TextOverflow.Ellipsis
             )
         }
     }
@@ -456,7 +447,7 @@ private fun WalletRow(
     price: CoinPrice?,
     priceUnit: PriceUnit,
     onEdit: () -> Unit,
-    onDelete: () -> Unit,
+    onDelete: () -> Unit
 ) {
     val color = assetColor(asset?.colorHex ?: "#607D8B")
     val amount = wallet.amount.toBigDecimalOrNull() ?: BigDecimal.ZERO
@@ -475,23 +466,23 @@ private fun WalletRow(
         modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
         color = MaterialTheme.colorScheme.surface,
-        tonalElevation = 1.dp,
+        tonalElevation = 1.dp
     ) {
         Row(
             modifier = Modifier.padding(14.dp),
-            verticalAlignment = Alignment.CenterVertically,
+            verticalAlignment = Alignment.CenterVertically
         ) {
             Box(
                 modifier = Modifier
                     .size(44.dp)
                     .background(color.copy(alpha = 0.16f), CircleShape),
-                contentAlignment = Alignment.Center,
+                contentAlignment = Alignment.Center
             ) {
                 Text(
                     text = asset?.symbol?.take(3) ?: "?",
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.Bold,
-                    color = color,
+                    color = color
                 )
             }
             Spacer(Modifier.width(12.dp))
@@ -501,20 +492,20 @@ private fun WalletRow(
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
+                    overflow = TextOverflow.Ellipsis
                 )
                 Text(
                     text = BidiText.isolate(
-                        "${PersianDigits.toPersian(wallet.amount)} ${asset?.symbol.orEmpty()}",
+                        "${PersianDigits.toPersian(wallet.amount)} ${asset?.symbol.orEmpty()}"
                     ),
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 valueText?.let { text ->
                     Text(
                         text = text,
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.primary,
+                        color = MaterialTheme.colorScheme.primary
                     )
                 }
             }
@@ -538,9 +529,9 @@ private fun WalletEditorDialog(
     onDismiss: () -> Unit,
     onConnect: () -> Unit,
     onSave: (CryptoWalletDraft) -> Unit,
-    onDelete: (CryptoWallet) -> Unit,
+    onDelete: (CryptoWallet) -> Unit
 ) {
-    var selectedAssetId by rememberSaveable { mutableStateOf(initialAssetId) }
+    var selectedAssetId by rememberSaveable { androidx.compose.runtime.mutableLongStateOf(initialAssetId) }
     var label by rememberSaveable { mutableStateOf(wallet?.label.orEmpty()) }
     var amount by rememberSaveable { mutableStateOf(wallet?.amount.orEmpty()) }
     var valueInput by rememberSaveable {
@@ -559,7 +550,7 @@ private fun WalletEditorDialog(
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 ExposedDropdownMenuBox(
                     expanded = expanded,
-                    onExpandedChange = { expanded = it },
+                    onExpandedChange = { expanded = it }
                 ) {
                     OutlinedTextField(
                         colors = appTextFieldColors(),
@@ -573,13 +564,13 @@ private fun WalletEditorDialog(
                         modifier = Modifier
                             .menuAnchor(
                                 type = androidx.compose.material3.MenuAnchorType.PrimaryNotEditable,
-                                enabled = true,
+                                enabled = true
                             )
-                            .fillMaxWidth(),
+                            .fillMaxWidth()
                     )
                     ExposedDropdownMenu(
                         expanded = expanded,
-                        onDismissRequest = { expanded = false },
+                        onDismissRequest = { expanded = false }
                     ) {
                         assets.forEach { asset ->
                             DropdownMenuItem(
@@ -587,7 +578,7 @@ private fun WalletEditorDialog(
                                 onClick = {
                                     selectedAssetId = asset.id
                                     expanded = false
-                                },
+                                }
                             )
                         }
                     }
@@ -599,7 +590,7 @@ private fun WalletEditorDialog(
                     onValueChange = { label = it },
                     label = { Text("برچسب کیف پول") },
                     singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth()
                 )
 
                 OutlinedTextField(
@@ -615,7 +606,7 @@ private fun WalletEditorDialog(
                     placeholder = { Text("مثلاً 0.015") },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth()
                 )
 
                 OutlinedTextField(
@@ -626,7 +617,7 @@ private fun WalletEditorDialog(
                     suffix = { Text(unit.labelFa) },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth()
                 )
 
                 OutlinedTextField(
@@ -635,14 +626,14 @@ private fun WalletEditorDialog(
                     onValueChange = { address = it },
                     label = { Text("آدرس یا شناسه کیف پول (اختیاری)") },
                     singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth()
                 )
 
                 TextButton(onClick = onConnect) {
                     Icon(
                         imageVector = Icons.Outlined.Link,
                         contentDescription = null,
-                        modifier = Modifier.size(18.dp),
+                        modifier = Modifier.size(18.dp)
                     )
                     Spacer(Modifier.width(4.dp))
                     Text("اتصال کیف پول (به‌زودی)")
@@ -652,7 +643,7 @@ private fun WalletEditorDialog(
                     Text(
                         text = it,
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.error,
+                        color = MaterialTheme.colorScheme.error
                     )
                 }
             }
@@ -686,10 +677,10 @@ private fun WalletEditorDialog(
                             label = label,
                             amountText = normalized,
                             valueRials = valueRials,
-                            address = address,
-                        ),
+                            address = address
+                        )
                     )
-                },
+                }
             ) { Text("ذخیره") }
         },
         dismissButton = {
@@ -699,11 +690,10 @@ private fun WalletEditorDialog(
                 }
                 TextButton(onClick = onDismiss) { Text("انصراف") }
             }
-        },
+        }
     )
 }
 
 @Composable
-private fun assetColor(hex: String): Color =
-    runCatching { Color(android.graphics.Color.parseColor(hex)) }
-        .getOrDefault(MaterialTheme.colorScheme.primary)
+private fun assetColor(hex: String): Color = runCatching { Color(android.graphics.Color.parseColor(hex)) }
+    .getOrDefault(MaterialTheme.colorScheme.primary)

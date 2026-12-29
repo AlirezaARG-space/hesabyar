@@ -13,7 +13,7 @@ data class CryptoWalletDraft(
     val label: String,
     val amountText: String,
     val valueRials: Long? = null,
-    val address: String? = null,
+    val address: String? = null
 )
 
 sealed interface SaveCryptoWalletResult {
@@ -29,9 +29,7 @@ sealed interface SaveCryptoWalletResult {
  * coin precision. No price is fetched — [CryptoWalletDraft.valueRials] is user-entered.
  */
 @Singleton
-class SaveCryptoWalletUseCase @Inject constructor(
-    private val cryptoRepository: CryptoRepository,
-) {
+class SaveCryptoWalletUseCase @Inject constructor(private val cryptoRepository: CryptoRepository) {
 
     suspend operator fun invoke(draft: CryptoWalletDraft): SaveCryptoWalletResult {
         val asset = cryptoRepository.getAsset(draft.assetId)
@@ -47,7 +45,7 @@ class SaveCryptoWalletUseCase @Inject constructor(
             valueRials = draft.valueRials?.takeIf { it > 0L },
             address = draft.address?.trim()?.ifEmpty { null },
             isConnected = false,
-            updatedAt = System.currentTimeMillis(),
+            updatedAt = System.currentTimeMillis()
         )
 
         return if (draft.id == 0L) {

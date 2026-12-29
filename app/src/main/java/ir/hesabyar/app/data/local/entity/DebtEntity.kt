@@ -14,10 +14,10 @@ import ir.hesabyar.app.domain.model.DebtKind
             entity = AccountEntity::class,
             parentColumns = ["id"],
             childColumns = ["accountId"],
-            onDelete = ForeignKey.SET_NULL,
-        ),
+            onDelete = ForeignKey.SET_NULL
+        )
     ],
-    indices = [Index("accountId")],
+    indices = [Index("accountId")]
 )
 data class DebtEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0L,
@@ -30,5 +30,5 @@ data class DebtEntity(
     val isContinuous: Boolean = false,
     val dueTimestamp: Long? = null,
     val createdAt: Long = 0L,
-    @ColumnInfo(defaultValue = "0") val autoLinkSms: Boolean = false,
+    @ColumnInfo(defaultValue = "0") val autoLinkSms: Boolean = false
 )

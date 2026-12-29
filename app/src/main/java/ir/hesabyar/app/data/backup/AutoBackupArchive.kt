@@ -13,8 +13,6 @@ import ir.hesabyar.app.data.receipt.ReceiptStorage
 import ir.hesabyar.app.domain.backup.BackupData
 import ir.hesabyar.app.domain.backup.BackupFormatException
 import ir.hesabyar.app.util.JalaliDate
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileInputStream
@@ -26,6 +24,8 @@ import java.util.zip.ZipEntry
 import java.util.zip.ZipFile
 import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /**
  * Builds and restores compressed monthly backup archives (`hesabyar_auto_YYYY-MM.zip`):
@@ -45,188 +45,175 @@ object AutoBackupArchive {
     private const val MAX_JSON_BYTES = 50L * 1024L * 1024L // 50 MB zip-bomb guard
     private const val MAX_RECEIPT_BYTES = 15L * 1024L * 1024L
 
-    fun monthKeyFor(date: JalaliDate): String =
-        String.format(Locale.US, "%04d-%02d", date.year, date.month)
+    fun monthKeyFor(date: JalaliDate): String = String.format(Locale.US, "%04d-%02d", date.year, date.month)
 
     fun archiveFileName(monthKey: String): String = "hesabyar_auto_$monthKey.zip"
 
-    data class BuiltArchive(
-        val file: File,
-        val fileName: String,
-        val receiptCount: Int,
-        val sizeBytes: Long,
-    )
+    data class BuiltArchive(val file: File, val fileName: String, val receiptCount: Int, val sizeBytes: Long)
 
     /** Creates and self-verifies a monthly `.zip` archive in app cache. */
-    suspend fun buildMonthlyZip(
-        context: Context,
-        snapshot: BackupData,
-        monthKey: String,
-    ): BuiltArchive = withContext(Dispatchers.IO) {
-        val tempDir = File(context.cacheDir, "auto_backup_tmp").apply { mkdirs() }
-        val fileName = archiveFileName(monthKey)
-        val tempFile = File(tempDir, "${fileName}.building")
-        if (tempFile.exists()) tempFile.delete()
+    suspend fun buildMonthlyZip(context: Context, snapshot: BackupData, monthKey: String): BuiltArchive =
+        withContext(Dispatchers.IO) {
+            val tempDir = File(context.cacheDir, "auto_backup_tmp").apply { mkdirs() }
+            val fileName = archiveFileName(monthKey)
+            val tempFile = File(tempDir, "$fileName.building")
+            if (tempFile.exists()) tempFile.delete()
 
-        val packedReceipts = linkedMapOf<String, ByteArray>()
-        val rewrittenTransactions = snapshot.transactions.map { tx ->
-            val rawUri = tx.attachmentUri
-            val txMonth = monthKeyFor(JalaliDate.fromEpochMillis(tx.timestamp))
-            if (txMonth == monthKey && !rawUri.isNullOrBlank()) {
-                val rawReceipt = readReceiptBytesLossless(context, rawUri)
-                if (rawReceipt != null && rawReceipt.first.isNotEmpty()) {
-                    val (bytes, ext) = rawReceipt
-                    val entryName = "$RECEIPTS_DIR/tx_${tx.id}.$ext"
-                    packedReceipts[entryName] = bytes
-                    tx.copy(attachmentUri = entryName)
+            val packedReceipts = linkedMapOf<String, ByteArray>()
+            val rewrittenTransactions = snapshot.transactions.map { tx ->
+                val rawUri = tx.attachmentUri
+                val txMonth = monthKeyFor(JalaliDate.fromEpochMillis(tx.timestamp))
+                if (txMonth == monthKey && !rawUri.isNullOrBlank()) {
+                    val rawReceipt = readReceiptBytesLossless(context, rawUri)
+                    if (rawReceipt != null && rawReceipt.first.isNotEmpty()) {
+                        val (bytes, ext) = rawReceipt
+                        val entryName = "$RECEIPTS_DIR/tx_${tx.id}.$ext"
+                        packedReceipts[entryName] = bytes
+                        tx.copy(attachmentUri = entryName)
+                    } else {
+                        tx
+                    }
                 } else {
                     tx
                 }
-            } else {
-                tx
             }
-        }
 
-        val jsonPayload = BackupJson.encode(snapshot.copy(transactions = rewrittenTransactions))
-            .toByteArray(Charsets.UTF_8)
+            val jsonPayload = BackupJson.encode(snapshot.copy(transactions = rewrittenTransactions))
+                .toByteArray(Charsets.UTF_8)
 
-        ZipOutputStream(FileOutputStream(tempFile)).use { zos ->
-            zos.setLevel(Deflater.BEST_COMPRESSION)
+            ZipOutputStream(FileOutputStream(tempFile)).use { zos ->
+                zos.setLevel(Deflater.BEST_COMPRESSION)
 
-            // 1. Complete database JSON at DEFLATE level 9 (lossless, typically ~85-92% reduction).
-            val jsonEntry = ZipEntry(JSON_ENTRY).apply {
-                method = ZipEntry.DEFLATED
-            }
-            zos.putNextEntry(jsonEntry)
-            zos.write(jsonPayload)
-            zos.closeEntry()
-
-            // 2. Original receipt bytes stored losslessly without downscaling or re-compression.
-            packedReceipts.forEach { (entryPath, bytes) ->
-                val crc = CRC32().apply { update(bytes) }.value
-                val receiptEntry = ZipEntry(entryPath).apply {
-                    method = ZipEntry.STORED
-                    size = bytes.size.toLong()
-                    compressedSize = bytes.size.toLong()
-                    this.crc = crc
+                // 1. Complete database JSON at DEFLATE level 9 (lossless, typically ~85-92% reduction).
+                val jsonEntry = ZipEntry(JSON_ENTRY).apply {
+                    method = ZipEntry.DEFLATED
                 }
-                zos.putNextEntry(receiptEntry)
-                zos.write(bytes)
+                zos.putNextEntry(jsonEntry)
+                zos.write(jsonPayload)
                 zos.closeEntry()
+
+                // 2. Original receipt bytes stored losslessly without downscaling or re-compression.
+                packedReceipts.forEach { (entryPath, bytes) ->
+                    val crc = CRC32().apply { update(bytes) }.value
+                    val receiptEntry = ZipEntry(entryPath).apply {
+                        method = ZipEntry.STORED
+                        size = bytes.size.toLong()
+                        compressedSize = bytes.size.toLong()
+                        this.crc = crc
+                    }
+                    zos.putNextEntry(receiptEntry)
+                    zos.write(bytes)
+                    zos.closeEntry()
+                }
             }
-        }
 
-        // Integrity self-check before touching any previous backup file.
-        ZipFile(tempFile).use { zip ->
-            val entry = zip.getEntry(JSON_ENTRY)
-                ?: throw IllegalStateException("فایل پشتیبان ساخته شده ناقص است.")
-            val verifiedJson = zip.getInputStream(entry).bufferedReader(Charsets.UTF_8).use { it.readText() }
-            BackupJson.decode(verifiedJson)
-        }
+            // Integrity self-check before touching any previous backup file.
+            ZipFile(tempFile).use { zip ->
+                val entry = zip.getEntry(JSON_ENTRY)
+                    ?: error("فایل پشتیبان ساخته شده ناقص است.")
+                val verifiedJson = zip.getInputStream(entry).bufferedReader(Charsets.UTF_8).use { it.readText() }
+                BackupJson.decode(verifiedJson)
+            }
 
-        BuiltArchive(
-            file = tempFile,
-            fileName = fileName,
-            receiptCount = packedReceipts.size,
-            sizeBytes = tempFile.length(),
-        )
-    }
+            BuiltArchive(
+                file = tempFile,
+                fileName = fileName,
+                receiptCount = packedReceipts.size,
+                sizeBytes = tempFile.length()
+            )
+        }
 
     /**
      * Atomically writes [archive] to `Download/HesabYarBackups/` so the previous backup for the
      * same month is only deleted AFTER the new archive is completely written and finalized.
      */
-    suspend fun saveToDownloadsAtomic(context: Context, archive: BuiltArchive): Uri? =
-        withContext(Dispatchers.IO) {
-            runCatching {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                    val resolver = context.contentResolver
-                    val collection = MediaStore.Downloads.EXTERNAL_CONTENT_URI
-                    val relPath = "${Environment.DIRECTORY_DOWNLOADS}/$BACKUP_FOLDER"
-                    val tempName = "${archive.fileName}.tmp"
+    suspend fun saveToDownloadsAtomic(context: Context, archive: BuiltArchive): Uri? = withContext(Dispatchers.IO) {
+        runCatching {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                val resolver = context.contentResolver
+                val collection = MediaStore.Downloads.EXTERNAL_CONTENT_URI
+                val relPath = "${Environment.DIRECTORY_DOWNLOADS}/$BACKUP_FOLDER"
+                val tempName = "${archive.fileName}.tmp"
 
-                    // Remember existing files for the same month without deleting them yet.
-                    val existingUris = mutableListOf<Uri>()
-                    resolver.query(
-                        collection,
-                        arrayOf(MediaStore.Downloads._ID, MediaStore.Downloads.DISPLAY_NAME),
-                        "${MediaStore.Downloads.RELATIVE_PATH} LIKE ? AND (${MediaStore.Downloads.DISPLAY_NAME} = ? OR ${MediaStore.Downloads.DISPLAY_NAME} = ?)",
-                        arrayOf("$relPath%", archive.fileName, tempName),
-                        null,
-                    )?.use { cursor ->
-                        val idIdx = cursor.getColumnIndexOrThrow(MediaStore.Downloads._ID)
-                        while (cursor.moveToNext()) {
-                            existingUris += ContentUris.withAppendedId(collection, cursor.getLong(idIdx))
-                        }
+                // Remember existing files for the same month without deleting them yet.
+                val existingUris = mutableListOf<Uri>()
+                resolver.query(
+                    collection,
+                    arrayOf(MediaStore.Downloads._ID, MediaStore.Downloads.DISPLAY_NAME),
+                    "${MediaStore.Downloads.RELATIVE_PATH} LIKE ? AND (${MediaStore.Downloads.DISPLAY_NAME} = ? OR ${MediaStore.Downloads.DISPLAY_NAME} = ?)",
+                    arrayOf("$relPath%", archive.fileName, tempName),
+                    null
+                )?.use { cursor ->
+                    val idIdx = cursor.getColumnIndexOrThrow(MediaStore.Downloads._ID)
+                    while (cursor.moveToNext()) {
+                        existingUris += ContentUris.withAppendedId(collection, cursor.getLong(idIdx))
                     }
-
-                    // 1. Write new archive under a temp name with IS_PENDING=1.
-                    val pendingValues = ContentValues().apply {
-                        put(MediaStore.Downloads.DISPLAY_NAME, tempName)
-                        put(MediaStore.Downloads.MIME_TYPE, "application/zip")
-                        put(MediaStore.Downloads.RELATIVE_PATH, relPath)
-                        put(MediaStore.Downloads.IS_PENDING, 1)
-                    }
-                    val target = resolver.insert(collection, pendingValues)
-                        ?: return@withContext null
-                    try {
-                        resolver.openOutputStream(target)?.use { out ->
-                            FileInputStream(archive.file).use { input ->
-                                input.copyTo(out)
-                            }
-                        } ?: error("باز کردن خروجی برای ذخیره پشتیبان ناموفق بود.")
-                        pendingValues.clear()
-                        pendingValues.put(MediaStore.Downloads.IS_PENDING, 0)
-                        resolver.update(target, pendingValues, null, null)
-                    } catch (err: Throwable) {
-                        runCatching { resolver.delete(target, null, null) }
-                        throw err
-                    }
-
-                    // 2. Delete previous archive for this month ONLY after new file is committed.
-                    existingUris.forEach { oldUri ->
-                        if (oldUri != target) {
-                            runCatching { resolver.delete(oldUri, null, null) }
-                        }
-                    }
-
-                    // 3. Rename new finalized archive to the canonical monthly name.
-                    val renameValues = ContentValues().apply {
-                        put(MediaStore.Downloads.DISPLAY_NAME, archive.fileName)
-                    }
-                    resolver.update(target, renameValues, null, null)
-                    target
-                } else {
-                    @Suppress("DEPRECATION")
-                    val dir = File(
-                        Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),
-                        BACKUP_FOLDER,
-                    ).apply { mkdirs() }
-                    val tempDest = File(dir, "${archive.fileName}.tmp")
-                    val finalDest = File(dir, archive.fileName)
-                    FileInputStream(archive.file).use { input ->
-                        FileOutputStream(tempDest).use { output ->
-                            input.copyTo(output)
-                        }
-                    }
-                    if (!tempDest.exists() || tempDest.length() != archive.sizeBytes) {
-                        tempDest.delete()
-                        return@withContext null
-                    }
-                    if (finalDest.exists()) finalDest.delete()
-                    if (!tempDest.renameTo(finalDest)) {
-                        tempDest.copyTo(finalDest, overwrite = true)
-                        tempDest.delete()
-                    }
-                    Uri.fromFile(finalDest)
                 }
-            }.getOrNull()
-        }
 
-    data class ReceiptsRestoreSummary(
-        val restored: Int,
-        val skipped: Int,
-    )
+                // 1. Write new archive under a temp name with IS_PENDING=1.
+                val pendingValues = ContentValues().apply {
+                    put(MediaStore.Downloads.DISPLAY_NAME, tempName)
+                    put(MediaStore.Downloads.MIME_TYPE, "application/zip")
+                    put(MediaStore.Downloads.RELATIVE_PATH, relPath)
+                    put(MediaStore.Downloads.IS_PENDING, 1)
+                }
+                val target = resolver.insert(collection, pendingValues)
+                    ?: return@withContext null
+                try {
+                    resolver.openOutputStream(target)?.use { out ->
+                        FileInputStream(archive.file).use { input ->
+                            input.copyTo(out)
+                        }
+                    } ?: error("باز کردن خروجی برای ذخیره پشتیبان ناموفق بود.")
+                    pendingValues.clear()
+                    pendingValues.put(MediaStore.Downloads.IS_PENDING, 0)
+                    resolver.update(target, pendingValues, null, null)
+                } catch (err: Throwable) {
+                    runCatching { resolver.delete(target, null, null) }
+                    throw err
+                }
+
+                // 2. Delete previous archive for this month ONLY after new file is committed.
+                existingUris.forEach { oldUri ->
+                    if (oldUri != target) {
+                        runCatching { resolver.delete(oldUri, null, null) }
+                    }
+                }
+
+                // 3. Rename new finalized archive to the canonical monthly name.
+                val renameValues = ContentValues().apply {
+                    put(MediaStore.Downloads.DISPLAY_NAME, archive.fileName)
+                }
+                resolver.update(target, renameValues, null, null)
+                target
+            } else {
+                @Suppress("DEPRECATION")
+                val dir = File(
+                    Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),
+                    BACKUP_FOLDER
+                ).apply { mkdirs() }
+                val tempDest = File(dir, "${archive.fileName}.tmp")
+                val finalDest = File(dir, archive.fileName)
+                FileInputStream(archive.file).use { input ->
+                    FileOutputStream(tempDest).use { output ->
+                        input.copyTo(output)
+                    }
+                }
+                if (!tempDest.exists() || tempDest.length() != archive.sizeBytes) {
+                    tempDest.delete()
+                    return@withContext null
+                }
+                if (finalDest.exists()) finalDest.delete()
+                if (!tempDest.renameTo(finalDest)) {
+                    tempDest.copyTo(finalDest, overwrite = true)
+                    tempDest.delete()
+                }
+                Uri.fromFile(finalDest)
+            }
+        }.getOrNull()
+    }
+
+    data class ReceiptsRestoreSummary(val restored: Int, val skipped: Int)
 
     /** True when [uri] points to a valid ZIP archive (checked by PK\x03\x04 magic bytes). */
     suspend fun isZipUri(context: Context, uri: Uri): Boolean =
@@ -237,25 +224,24 @@ object AutoBackupArchive {
      * Extracted receipts are placed safely in private `filesDir/receipts/` (Zip Slip protected)
      * with deterministic names so restoring the same archive twice never creates duplicate files.
      */
-    suspend fun restoreFromUri(context: Context, uri: Uri): BackupData =
-        withContext(Dispatchers.IO) {
-            val isZip = hasZipMagic(context, uri)
-            if (!isZip) {
-                val json = context.contentResolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8)
-                    ?.use { it.readText() }
-                    ?: throw BackupFormatException("فایل پشتیبان باز نشد.")
-                return@withContext BackupJson.decode(json)
-            }
-
-            val (decoded, extractedReceipts) = readZipArchive(context, uri, filterEntries = null)
-            if (extractedReceipts.isEmpty()) return@withContext decoded
-
-            val rewrittenTransactions = decoded.transactions.map { tx ->
-                val mapped = tx.attachmentUri?.let { extractedReceipts[it] }
-                if (mapped != null) tx.copy(attachmentUri = mapped) else tx
-            }
-            decoded.copy(transactions = rewrittenTransactions)
+    suspend fun restoreFromUri(context: Context, uri: Uri): BackupData = withContext(Dispatchers.IO) {
+        val isZip = hasZipMagic(context, uri)
+        if (!isZip) {
+            val json = context.contentResolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8)
+                ?.use { it.readText() }
+                ?: throw BackupFormatException("فایل پشتیبان باز نشد.")
+            return@withContext BackupJson.decode(json)
         }
+
+        val (decoded, extractedReceipts) = readZipArchive(context, uri, filterEntries = null)
+        if (extractedReceipts.isEmpty()) return@withContext decoded
+
+        val rewrittenTransactions = decoded.transactions.map { tx ->
+            val mapped = tx.attachmentUri?.let { extractedReceipts[it] }
+            if (mapped != null) tx.copy(attachmentUri = mapped) else tx
+        }
+        decoded.copy(transactions = rewrittenTransactions)
+    }
 
     /**
      * Extracts ONLY receipt photos from a monthly `.zip` archive and attaches them to matching
@@ -265,7 +251,7 @@ object AutoBackupArchive {
         context: Context,
         uri: Uri,
         existingTransactions: List<ir.hesabyar.app.domain.model.Transaction>,
-        onAttach: suspend (transactionId: Long, attachmentUri: String) -> Unit,
+        onAttach: suspend (transactionId: Long, attachmentUri: String) -> Unit
     ): ReceiptsRestoreSummary = withContext(Dispatchers.IO) {
         if (!hasZipMagic(context, uri)) {
             throw BackupFormatException("برای بازیابی فقط عکس‌ها، یک فایل آرشیو ZIP انتخاب کنید.")
@@ -335,7 +321,7 @@ object AutoBackupArchive {
     private fun readZipArchive(
         context: Context,
         uri: Uri,
-        filterEntries: Set<String>?,
+        filterEntries: Set<String>?
     ): Pair<BackupData, Map<String, String>> {
         var jsonText: String? = null
         val extractedReceipts = mutableMapOf<String, String>()
@@ -353,6 +339,7 @@ object AutoBackupArchive {
                             name == JSON_ENTRY -> {
                                 jsonText = readBoundedBytes(zis, MAX_JSON_BYTES).toString(Charsets.UTF_8)
                             }
+
                             name.startsWith("$RECEIPTS_DIR/") &&
                                 !name.contains("..") &&
                                 (filterEntries == null || name in filterEntries) -> {
@@ -366,7 +353,7 @@ object AutoBackupArchive {
                                         extractedReceipts[name] = FileProvider.getUriForFile(
                                             context,
                                             authority,
-                                            destFile,
+                                            destFile
                                         ).toString()
                                     }
                                 }
@@ -384,30 +371,29 @@ object AutoBackupArchive {
         return decoded to extractedReceipts
     }
 
-    private fun readReceiptBytesLossless(context: Context, uriString: String): Pair<ByteArray, String>? =
-        runCatching {
-            val uri = Uri.parse(uriString)
-            val mime = context.contentResolver.getType(uri)?.lowercase(Locale.US).orEmpty()
-            val ext = when {
-                mime.contains("png") || uriString.endsWith(".png", ignoreCase = true) -> "png"
-                mime.contains("webp") || uriString.endsWith(".webp", ignoreCase = true) -> "webp"
-                else -> "jpg"
+    private fun readReceiptBytesLossless(context: Context, uriString: String): Pair<ByteArray, String>? = runCatching {
+        val uri = Uri.parse(uriString)
+        val mime = context.contentResolver.getType(uri)?.lowercase(Locale.US).orEmpty()
+        val ext = when {
+            mime.contains("png") || uriString.endsWith(".png", ignoreCase = true) -> "png"
+            mime.contains("webp") || uriString.endsWith(".webp", ignoreCase = true) -> "webp"
+            else -> "jpg"
+        }
+        val bytes = context.contentResolver.openInputStream(uri)?.use { input ->
+            val out = ByteArrayOutputStream()
+            val buf = ByteArray(8192)
+            var total = 0L
+            while (true) {
+                val read = input.read(buf)
+                if (read <= 0) break
+                total += read
+                if (total > MAX_RECEIPT_BYTES) return@runCatching null
+                out.write(buf, 0, read)
             }
-            val bytes = context.contentResolver.openInputStream(uri)?.use { input ->
-                val out = ByteArrayOutputStream()
-                val buf = ByteArray(8192)
-                var total = 0L
-                while (true) {
-                    val read = input.read(buf)
-                    if (read <= 0) break
-                    total += read
-                    if (total > MAX_RECEIPT_BYTES) return@runCatching null
-                    out.write(buf, 0, read)
-                }
-                out.toByteArray()
-            } ?: return@runCatching null
-            bytes to ext
-        }.getOrNull()
+            out.toByteArray()
+        } ?: return@runCatching null
+        bytes to ext
+    }.getOrNull()
 
     private fun hasZipMagic(context: Context, uri: Uri): Boolean = runCatching {
         val header = ByteArray(4)

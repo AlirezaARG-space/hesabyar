@@ -57,7 +57,7 @@ val LightColorScheme = lightColorScheme(
     surfaceContainerLow = Color(0xFFF8FBFA),
     surfaceContainer = Color(0xFFEEF4F2),
     surfaceContainerHigh = Color(0xFFE7EFEC),
-    surfaceContainerHighest = Color(0xFFE0E9E6),
+    surfaceContainerHighest = Color(0xFFE0E9E6)
 )
 
 val DarkColorScheme = darkColorScheme(
@@ -92,7 +92,7 @@ val DarkColorScheme = darkColorScheme(
     surfaceContainerLow = Color(0xFF131D1B),
     surfaceContainer = Color(0xFF172321),
     surfaceContainerHigh = Color(0xFF1E2B29),
-    surfaceContainerHighest = Color(0xFF263431),
+    surfaceContainerHighest = Color(0xFF263431)
 )
 
 /** Pure-black surface scheme for OLED displays (saves power and prevents burn-in). */
@@ -107,7 +107,7 @@ val OledColorScheme = DarkColorScheme.copy(
     surfaceContainerHighest = Color(0xFF0A0A0A),
     surfaceVariant = Color(0xFF050505),
     outline = Color(0xFF9FB0AC),
-    outlineVariant = Color(0xFF3E4D4A),
+    outlineVariant = Color(0xFF3E4D4A)
 )
 
 /** High-contrast accessibility scheme: pure black background, crisp white text and bright yellow accents. */
@@ -135,7 +135,7 @@ val HighContrastColorScheme = DarkColorScheme.copy(
     outline = Color(0xFFFFFFFF),
     outlineVariant = Color(0xFFBDBDBD),
     error = Color(0xFFFF5252),
-    onError = Color(0xFF000000),
+    onError = Color(0xFF000000)
 )
 
 /** Linear blend between two colours; [ratio] 0 keeps this colour, 1 returns [other]. */
@@ -145,6 +145,6 @@ fun Color.mix(other: Color, ratio: Float): Color {
         red = red + (other.red - red) * t,
         green = green + (other.green - green) * t,
         blue = blue + (other.blue - blue) * t,
-        alpha = alpha + (other.alpha - alpha) * t,
+        alpha = alpha + (other.alpha - alpha) * t
     )
 }

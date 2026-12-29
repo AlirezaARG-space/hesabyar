@@ -24,8 +24,7 @@ object UiMoney {
     }
 
     /** Preview shown under an amount field: "۱,۵۰۰,۰۰۰ تومان — یک میلیون و پانصد هزار تومان". */
-    fun preview(rials: Long, unit: AmountUnit): String =
-        "${display(rials, unit)} — ${words(rials, unit)}"
+    fun preview(rials: Long, unit: AmountUnit): String = "${display(rials, unit)} — ${words(rials, unit)}"
 
     /** Prefills a form field from a stored Rial balance, in the chosen display unit. */
     fun inputValue(rials: Long, unit: AmountUnit): String =

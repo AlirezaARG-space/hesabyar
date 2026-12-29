@@ -14,9 +14,9 @@ import ir.hesabyar.app.domain.repository.CryptoRepository
 import ir.hesabyar.app.domain.repository.PreferencesRepository
 import ir.hesabyar.app.domain.usecase.SeedDefaultCategoriesUseCase
 import ir.hesabyar.app.util.JalaliDate
+import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
-import javax.inject.Inject
 
 @HiltAndroidApp
 class HesabYarApp : Application() {
@@ -47,7 +47,7 @@ class HesabYarApp : Application() {
         runCatching {
             ir.hesabyar.app.data.backup.AutoBackupScheduler.rescheduleIfEnabled(
                 this,
-                preferencesRepository.autoBackupEnabled.value,
+                preferencesRepository.autoBackupEnabled.value
             )
         }
         // The 50/30/20 insight starts at the month this install first ran and may only move

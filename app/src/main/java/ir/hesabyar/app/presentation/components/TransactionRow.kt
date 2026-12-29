@@ -44,7 +44,7 @@ fun TransactionRow(
     transaction: Transaction,
     modifier: Modifier = Modifier,
     showDate: Boolean = true,
-    onClick: (() -> Unit)? = null,
+    onClick: (() -> Unit)? = null
 ) {
     val amountColor = when (transaction.type) {
         TransactionType.INCOME -> incomeColor
@@ -70,6 +70,7 @@ fun TransactionRow(
                 val to = cardLabel(transaction.targetAccountName, transaction.targetAccountLastFour)
                 if (from != null && to != null) add("$from ← $to") else from?.let { add(it) }
             }
+
             else -> cardLabel(transaction.accountName, transaction.accountLastFour)?.let { add(it) }
         }
         if (showDate) add(JalaliDate.fromEpochMillis(transaction.timestamp).formatShort())
@@ -87,21 +88,21 @@ fun TransactionRow(
         tonalElevation = 1.dp,
         border = BorderStroke(
             1.dp,
-            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.42f),
-        ),
+            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.42f)
+        )
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 12.dp, vertical = 11.dp),
-            verticalAlignment = Alignment.CenterVertically,
+            verticalAlignment = Alignment.CenterVertically
         ) {
             Box(modifier = Modifier.size(50.dp)) {
                 CategoryBadge(
                     iconName = transaction.categoryIconName,
                     type = transaction.type,
                     size = 44.dp,
-                    modifier = Modifier.align(Alignment.Center),
+                    modifier = Modifier.align(Alignment.Center)
                 )
                 val bankName = transaction.accountName
                 if (!bankName.isNullOrBlank()) {
@@ -112,13 +113,13 @@ fun TransactionRow(
                             .size(22.dp)
                             .clip(CircleShape)
                             .background(MaterialTheme.colorScheme.surface)
-                            .padding(2.dp),
+                            .padding(2.dp)
                     ) {
                         BankLogo(
                             bankName = bankName,
                             colorHex = bank?.colorHex ?: "#607D8B",
                             modifier = Modifier.fillMaxSize(),
-                            size = 18.dp,
+                            size = 18.dp
                         )
                     }
                 }
@@ -131,7 +132,7 @@ fun TransactionRow(
                     fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    color = MaterialTheme.colorScheme.onSurface,
+                    color = MaterialTheme.colorScheme.onSurface
                 )
                 if (subtitle.isNotBlank()) {
                     Text(
@@ -139,7 +140,7 @@ fun TransactionRow(
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
             }
@@ -150,12 +151,12 @@ fun TransactionRow(
                         .trim(),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
-                    color = amountColor,
+                    color = amountColor
                 )
                 Text(
                     text = LocalAmountUnit.current.labelFa,
                     style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }
@@ -168,20 +169,20 @@ fun TransactionDayHeader(title: String, modifier: Modifier = Modifier) {
         modifier = modifier
             .fillMaxWidth()
             .padding(top = 14.dp, bottom = 2.dp),
-        verticalAlignment = Alignment.CenterVertically,
+        verticalAlignment = Alignment.CenterVertically
     ) {
         Box(
             modifier = Modifier
                 .size(26.dp)
                 .clip(RoundedCornerShape(9.dp))
                 .background(MaterialTheme.colorScheme.primaryContainer),
-            contentAlignment = Alignment.Center,
+            contentAlignment = Alignment.Center
         ) {
             Icon(
                 imageVector = Icons.Outlined.CalendarMonth,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                modifier = Modifier.size(15.dp),
+                modifier = Modifier.size(15.dp)
             )
         }
         Spacer(Modifier.width(8.dp))
@@ -189,7 +190,7 @@ fun TransactionDayHeader(title: String, modifier: Modifier = Modifier) {
             text = title,
             style = MaterialTheme.typography.labelMedium,
             fontWeight = FontWeight.SemiBold,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
 }

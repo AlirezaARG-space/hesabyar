@@ -12,5 +12,5 @@ data class BucketEntry(
     val month: Int,
     val bucket: SpendingBucket,
     val amountRials: Long,
-    val createdAt: Long = 0L,
+    val createdAt: Long = 0L
 )

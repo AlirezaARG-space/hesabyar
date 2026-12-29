@@ -36,7 +36,7 @@ fun AccountEntity.toDomain(): Account = Account(
     budgetTag = budgetTag,
     accountType = accountType,
     overdraftLimitRials = overdraftLimitRials,
-    overdraftRateBps = overdraftRateBps,
+    overdraftRateBps = overdraftRateBps
 )
 
 fun Account.toEntity(): AccountEntity = AccountEntity(
@@ -52,7 +52,7 @@ fun Account.toEntity(): AccountEntity = AccountEntity(
     budgetTag = budgetTag,
     accountType = accountType,
     overdraftLimitRials = overdraftLimitRials,
-    overdraftRateBps = overdraftRateBps,
+    overdraftRateBps = overdraftRateBps
 )
 
 fun TransactionEntity.toDomain(): Transaction = Transaction(
@@ -70,7 +70,7 @@ fun TransactionEntity.toDomain(): Transaction = Transaction(
     debtId = debtId,
     debtAppliedRials = debtAppliedRials,
     attachmentUri = attachmentUri,
-    trackingCode = trackingCode,
+    trackingCode = trackingCode
 )
 
 fun TransactionWithDetails.toDomain(): Transaction = transaction.toDomain().copy(
@@ -79,7 +79,7 @@ fun TransactionWithDetails.toDomain(): Transaction = transaction.toDomain().copy
     accountLastFour = accountLastFour,
     targetAccountLastFour = targetAccountLastFour,
     categoryName = categoryName,
-    categoryIconName = categoryIconName,
+    categoryIconName = categoryIconName
 )
 
 fun Transaction.toEntity(): TransactionEntity = TransactionEntity(
@@ -97,7 +97,7 @@ fun Transaction.toEntity(): TransactionEntity = TransactionEntity(
     debtId = debtId,
     debtAppliedRials = debtAppliedRials,
     attachmentUri = attachmentUri,
-    trackingCode = trackingCode,
+    trackingCode = trackingCode
 )
 
 fun CategoryEntity.toDomain(): Category = Category(
@@ -106,7 +106,7 @@ fun CategoryEntity.toDomain(): Category = Category(
     iconName = iconName,
     type = type,
     monthlyBudgetRials = monthlyBudgetRials,
-    isArchived = isArchived,
+    isArchived = isArchived
 )
 
 fun Category.toEntity(): CategoryEntity = CategoryEntity(
@@ -115,7 +115,7 @@ fun Category.toEntity(): CategoryEntity = CategoryEntity(
     iconName = iconName,
     type = type,
     monthlyBudgetRials = monthlyBudgetRials,
-    isArchived = isArchived,
+    isArchived = isArchived
 )
 
 fun BucketEntryEntity.toDomain(): BucketEntry = BucketEntry(
@@ -124,7 +124,7 @@ fun BucketEntryEntity.toDomain(): BucketEntry = BucketEntry(
     month = month,
     bucket = bucket,
     amountRials = amountRials,
-    createdAt = createdAt,
+    createdAt = createdAt
 )
 
 fun BucketEntry.toEntity(): BucketEntryEntity = BucketEntryEntity(
@@ -133,7 +133,7 @@ fun BucketEntry.toEntity(): BucketEntryEntity = BucketEntryEntity(
     month = month,
     bucket = bucket,
     amountRials = amountRials,
-    createdAt = createdAt,
+    createdAt = createdAt
 )
 
 fun SavingsGoalEntity.toDomain(): SavingsGoal = SavingsGoal(
@@ -141,7 +141,7 @@ fun SavingsGoalEntity.toDomain(): SavingsGoal = SavingsGoal(
     title = title,
     targetAmountRials = targetAmountRials,
     currentAmountRials = currentAmountRials,
-    deadlineTimestamp = deadlineTimestamp,
+    deadlineTimestamp = deadlineTimestamp
 )
 
 fun SavingsGoal.toEntity(): SavingsGoalEntity = SavingsGoalEntity(
@@ -149,7 +149,7 @@ fun SavingsGoal.toEntity(): SavingsGoalEntity = SavingsGoalEntity(
     title = title,
     targetAmountRials = targetAmountRials,
     currentAmountRials = currentAmountRials,
-    deadlineTimestamp = deadlineTimestamp,
+    deadlineTimestamp = deadlineTimestamp
 )
 
 fun DebtEntity.toDomain(): Debt = Debt(
@@ -163,7 +163,7 @@ fun DebtEntity.toDomain(): Debt = Debt(
     isContinuous = isContinuous,
     dueTimestamp = dueTimestamp,
     createdAt = createdAt,
-    autoLinkSms = autoLinkSms,
+    autoLinkSms = autoLinkSms
 )
 
 fun Debt.toEntity(): DebtEntity = DebtEntity(
@@ -177,7 +177,7 @@ fun Debt.toEntity(): DebtEntity = DebtEntity(
     isContinuous = isContinuous,
     dueTimestamp = dueTimestamp,
     createdAt = createdAt,
-    autoLinkSms = autoLinkSms,
+    autoLinkSms = autoLinkSms
 )
 
 fun SmsInboxEntity.toDomain(): UnassignedSms = UnassignedSms(
@@ -193,7 +193,7 @@ fun SmsInboxEntity.toDomain(): UnassignedSms = UnassignedSms(
     confidence = confidence,
     receivedAt = receivedAt,
     reason = reason,
-    bodyPreview = bodyPreview,
+    bodyPreview = bodyPreview
 )
 
 fun UnassignedSms.toEntity(): SmsInboxEntity = SmsInboxEntity(
@@ -209,7 +209,7 @@ fun UnassignedSms.toEntity(): SmsInboxEntity = SmsInboxEntity(
     confidence = confidence,
     receivedAt = receivedAt,
     reason = reason,
-    bodyPreview = bodyPreview,
+    bodyPreview = bodyPreview
 )
 
 fun ReconciliationEntity.toDomain(): Reconciliation = Reconciliation(
@@ -220,7 +220,7 @@ fun ReconciliationEntity.toDomain(): Reconciliation = Reconciliation(
     currentBalanceRials = currentBalanceRials,
     observedAt = observedAt,
     resolvedAt = resolvedAt,
-    resolution = resolution,
+    resolution = resolution
 )
 
 fun Reconciliation.toEntity(): ReconciliationEntity = ReconciliationEntity(
@@ -231,7 +231,7 @@ fun Reconciliation.toEntity(): ReconciliationEntity = ReconciliationEntity(
     currentBalanceRials = currentBalanceRials,
     observedAt = observedAt,
     resolvedAt = resolvedAt,
-    resolution = resolution,
+    resolution = resolution
 )
 
 fun CryptoAssetEntity.toDomain(): CryptoAsset = CryptoAsset(
@@ -241,7 +241,7 @@ fun CryptoAssetEntity.toDomain(): CryptoAsset = CryptoAsset(
     nameEn = nameEn,
     colorHex = colorHex,
     sortOrder = sortOrder,
-    isPopular = isPopular,
+    isPopular = isPopular
 )
 
 fun CryptoAsset.toEntity(): CryptoAssetEntity = CryptoAssetEntity(
@@ -251,7 +251,7 @@ fun CryptoAsset.toEntity(): CryptoAssetEntity = CryptoAssetEntity(
     nameEn = nameEn,
     colorHex = colorHex,
     sortOrder = sortOrder,
-    isPopular = isPopular,
+    isPopular = isPopular
 )
 
 fun CryptoWalletEntity.toDomain(): CryptoWallet = CryptoWallet(
@@ -262,7 +262,7 @@ fun CryptoWalletEntity.toDomain(): CryptoWallet = CryptoWallet(
     valueRials = valueRials,
     address = address,
     isConnected = isConnected,
-    updatedAt = updatedAt,
+    updatedAt = updatedAt
 )
 
 fun CryptoWallet.toEntity(): CryptoWalletEntity = CryptoWalletEntity(
@@ -273,5 +273,5 @@ fun CryptoWallet.toEntity(): CryptoWalletEntity = CryptoWalletEntity(
     valueRials = valueRials,
     address = address,
     isConnected = isConnected,
-    updatedAt = updatedAt,
+    updatedAt = updatedAt
 )

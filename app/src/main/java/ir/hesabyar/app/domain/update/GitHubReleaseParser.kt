@@ -44,7 +44,7 @@ object GitHubReleaseParser {
             versionName = AppVersion.displayName(tag),
             releaseUrl = releaseUrl,
             apkAssetUrl = apkAssetUrl,
-            publishedAt = root.stringOrNull("published_at")?.trim()?.takeIf { it.isNotBlank() },
+            publishedAt = root.stringOrNull("published_at")?.trim()?.takeIf { it.isNotBlank() }
         )
     }
 

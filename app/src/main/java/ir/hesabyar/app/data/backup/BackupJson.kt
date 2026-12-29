@@ -39,7 +39,7 @@ object BackupJson {
 
         if (parsed.formatVersion !in 1..BackupData.CURRENT_FORMAT_VERSION) {
             throw BackupFormatException(
-                "نسخهٔ فایل پشتیبان (${parsed.formatVersion}) با این نسخهٔ برنامه سازگار نیست.",
+                "نسخهٔ فایل پشتیبان (${parsed.formatVersion}) با این نسخهٔ برنامه سازگار نیست."
             )
         }
         if (parsed.checksum.isBlank()) {
@@ -80,7 +80,7 @@ object BackupJson {
             account.copy(
                 accountType = if (missingType) "CURRENT" else account.accountType,
                 overdraftLimitRials = if (missingLimit) 0L else account.overdraftLimitRials,
-                overdraftRateBps = if (missingRate) 2400 else account.overdraftRateBps,
+                overdraftRateBps = if (missingRate) 2400 else account.overdraftRateBps
             )
         }
         return if (changed) parsed.copy(accounts = accounts) else parsed

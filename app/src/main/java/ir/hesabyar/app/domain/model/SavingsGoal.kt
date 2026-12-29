@@ -5,9 +5,12 @@ data class SavingsGoal(
     val title: String,
     val targetAmountRials: Long,
     val currentAmountRials: Long = 0L,
-    val deadlineTimestamp: Long? = null,
+    val deadlineTimestamp: Long? = null
 ) {
     val progress: Float
-        get() = if (targetAmountRials <= 0L) 0f
-        else (currentAmountRials.toFloat() / targetAmountRials.toFloat()).coerceIn(0f, 1f)
+        get() = if (targetAmountRials <= 0L) {
+            0f
+        } else {
+            (currentAmountRials.toFloat() / targetAmountRials.toFloat()).coerceIn(0f, 1f)
+        }
 }

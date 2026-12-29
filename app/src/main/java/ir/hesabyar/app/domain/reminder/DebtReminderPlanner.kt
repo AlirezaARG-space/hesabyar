@@ -12,13 +12,10 @@ data class DebtReminderAlert(
     /** 0 means today, 1..3 means that many days remain. */
     val daysLeft: Long,
     /** "<debtId>:<dueTimestamp>"; stored after posting so the reminder is sent once. */
-    val key: String,
+    val key: String
 )
 
-data class DebtReminderEvaluation(
-    val alerts: List<DebtReminderAlert>,
-    val keysToMark: Set<String>,
-)
+data class DebtReminderEvaluation(val alerts: List<DebtReminderAlert>, val keysToMark: Set<String>)
 
 /**
  * Pure rule for debt due-date reminders.
@@ -38,7 +35,7 @@ object DebtReminderPlanner {
     fun evaluate(
         debts: List<Debt>,
         today: JalaliDate = JalaliDate.today(),
-        notifiedKeys: Set<String> = emptySet(),
+        notifiedKeys: Set<String> = emptySet()
     ): DebtReminderEvaluation {
         val alerts = mutableListOf<DebtReminderAlert>()
         val keys = mutableSetOf<String>()
@@ -52,7 +49,7 @@ object DebtReminderPlanner {
                 val dueDate = JalaliDate.fromEpochMillis(dueTimestamp)
                 val daysLeft = ChronoUnit.DAYS.between(
                     today.toLocalDate(),
-                    dueDate.toLocalDate(),
+                    dueDate.toLocalDate()
                 )
                 if (daysLeft !in 0..REMINDER_WINDOW_DAYS) return@forEach
                 val key = key(debt.id, dueTimestamp)
@@ -63,12 +60,12 @@ object DebtReminderPlanner {
                     title = debt.title,
                     dueDate = dueDate,
                     daysLeft = daysLeft,
-                    key = key,
+                    key = key
                 )
             }
         return DebtReminderEvaluation(
             alerts = alerts.sortedWith(compareBy({ it.daysLeft }, { it.debtId })),
-            keysToMark = keys,
+            keysToMark = keys
         )
     }
 }

@@ -30,7 +30,7 @@ fun IconTile(
     size: Dp = 44.dp,
     contentDescription: String? = null,
     containerColor: Color? = null,
-    contentColor: Color? = null,
+    contentColor: Color? = null
 ) {
     val tone = accentTone(accent)
     val container = containerColor ?: tone.container
@@ -42,16 +42,16 @@ fun IconTile(
             .clip(RoundedCornerShape(size * iconStyle.cornerFraction))
             .background(
                 Brush.linearGradient(
-                    listOf(container, container.mix(content, 0.08f)),
-                ),
+                    listOf(container, container.mix(content, 0.08f))
+                )
             ),
-        contentAlignment = Alignment.Center,
+        contentAlignment = Alignment.Center
     ) {
         Icon(
             imageVector = icon,
             contentDescription = contentDescription,
             tint = content,
-            modifier = Modifier.size(size * 0.52f),
+            modifier = Modifier.size(size * 0.52f)
         )
     }
 }

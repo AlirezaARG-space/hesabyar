@@ -2,10 +2,10 @@ package ir.hesabyar.app.data.notification
 
 import android.content.Context
 import androidx.work.CoroutineWorker
+import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
-import androidx.work.ExistingPeriodicWorkPolicy
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors
@@ -32,10 +32,7 @@ interface BudgetReminderEntryPoint {
  * The decision lives in [BudgetReminderPlanner] and the preference key makes it once per
  * upcoming month; outside the window the worker exits immediately without touching the database.
  */
-class BudgetReminderWorker(
-    context: Context,
-    params: WorkerParameters,
-) : CoroutineWorker(context, params) {
+class BudgetReminderWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
 
     override suspend fun doWork(): Result {
         val today = JalaliDate.today()
@@ -43,7 +40,7 @@ class BudgetReminderWorker(
 
         val entryPoint = EntryPointAccessors.fromApplication(
             applicationContext,
-            BudgetReminderEntryPoint::class.java,
+            BudgetReminderEntryPoint::class.java
         )
         val budgets = entryPoint.accountBudgetRepository()
         val accounts = entryPoint.accountRepository()
@@ -54,13 +51,13 @@ class BudgetReminderWorker(
             today = today,
             hasActiveAccounts = accounts.getAccounts().any { it.isActive },
             nextMonthHasBudget = budgets.hasBudget(BudgetReminderPlanner.nextMonth(today)),
-            lastNotifiedMonthKey = preferences.budgetReminderNotifiedMonth.value,
+            lastNotifiedMonthKey = preferences.budgetReminderNotifiedMonth.value
         )
         if (!decision.shouldNotify) return Result.success()
 
         BudgetReminderNotifier.notifyNextMonthBudget(
             applicationContext,
-            decision.nextMonth.formatMonthYear(),
+            decision.nextMonth.formatMonthYear()
         )
         preferences.setBudgetReminderNotifiedMonth(decision.nextMonthKey)
         return Result.success()
@@ -78,7 +75,7 @@ object BudgetReminderScheduler {
         WorkManager.getInstance(context).enqueueUniquePeriodicWork(
             WORK_NAME,
             ExistingPeriodicWorkPolicy.UPDATE,
-            request,
+            request
         )
     }
 }

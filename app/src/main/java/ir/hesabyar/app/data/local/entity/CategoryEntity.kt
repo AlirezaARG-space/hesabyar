@@ -8,7 +8,7 @@ import ir.hesabyar.app.domain.model.TransactionType
 
 @Entity(
     tableName = "categories",
-    indices = [Index(value = ["name", "type"], unique = true)],
+    indices = [Index(value = ["name", "type"], unique = true)]
 )
 data class CategoryEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0L,
@@ -21,5 +21,5 @@ data class CategoryEntity(
      * `bucket_entries`, but the column stays so existing schema v6 databases keep validating.
      */
     val spendingBucket: SpendingBucket? = null,
-    val isArchived: Boolean = false,
+    val isArchived: Boolean = false
 )

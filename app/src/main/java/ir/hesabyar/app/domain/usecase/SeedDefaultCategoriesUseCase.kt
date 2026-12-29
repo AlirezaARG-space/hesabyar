@@ -28,14 +28,12 @@ object DefaultCategories {
         Category(name = "حقوق", iconName = "work", type = TransactionType.INCOME),
         Category(name = "سود بانکی", iconName = "savings", type = TransactionType.INCOME),
         Category(name = "هدیه", iconName = "card_giftcard", type = TransactionType.INCOME),
-        Category(name = "فروش", iconName = "sell", type = TransactionType.INCOME),
+        Category(name = "فروش", iconName = "sell", type = TransactionType.INCOME)
     )
 }
 
 @Singleton
-class SeedDefaultCategoriesUseCase @Inject constructor(
-    private val categoryRepository: CategoryRepository,
-) {
+class SeedDefaultCategoriesUseCase @Inject constructor(private val categoryRepository: CategoryRepository) {
     suspend operator fun invoke() {
         if (categoryRepository.count() == 0) {
             categoryRepository.insertAll(DefaultCategories.all)

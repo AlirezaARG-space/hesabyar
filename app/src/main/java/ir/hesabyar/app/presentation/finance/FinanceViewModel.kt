@@ -16,6 +16,9 @@ import ir.hesabyar.app.domain.usecase.SaveCryptoWalletResult
 import ir.hesabyar.app.domain.usecase.SaveCryptoWalletUseCase
 import ir.hesabyar.app.util.AmountUnit
 import ir.hesabyar.app.util.PriceUnit
+import java.math.BigDecimal
+import java.math.RoundingMode
+import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -25,9 +28,6 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import java.math.BigDecimal
-import java.math.RoundingMode
-import javax.inject.Inject
 
 data class AssetHolding(
     val asset: CryptoAsset,
@@ -36,7 +36,7 @@ data class AssetHolding(
     val priceUsd: BigDecimal?,
     val priceToman: BigDecimal?,
     val valueUsd: BigDecimal,
-    val valueToman: BigDecimal,
+    val valueToman: BigDecimal
 )
 
 data class FinanceUiState(
@@ -51,7 +51,7 @@ data class FinanceUiState(
     val isRefreshing: Boolean = false,
     val priceUnit: PriceUnit = PriceUnit.TOMAN,
     val amountUnit: AmountUnit = AmountUnit.TOMAN,
-    val isLoading: Boolean = true,
+    val isLoading: Boolean = true
 )
 
 @HiltViewModel
@@ -59,7 +59,7 @@ class FinanceViewModel @Inject constructor(
     private val cryptoRepository: CryptoRepository,
     private val cryptoPriceRepository: CryptoPriceRepository,
     preferencesRepository: PreferencesRepository,
-    private val saveCryptoWallet: SaveCryptoWalletUseCase,
+    private val saveCryptoWallet: SaveCryptoWalletUseCase
 ) : ViewModel() {
 
     private val eventsFlow = MutableSharedFlow<String>(extraBufferCapacity = 8)
@@ -67,16 +67,12 @@ class FinanceViewModel @Inject constructor(
 
     private val priceUnitFlow = MutableStateFlow(PriceUnit.TOMAN)
 
-    private data class PriceState(
-        val prices: Map<String, CoinPrice>,
-        val lastUpdated: Long?,
-        val isRefreshing: Boolean,
-    )
+    private data class PriceState(val prices: Map<String, CoinPrice>, val lastUpdated: Long?, val isRefreshing: Boolean)
 
     private val priceStateFlow = combine(
         cryptoPriceRepository.prices,
         cryptoPriceRepository.lastUpdated,
-        cryptoPriceRepository.isRefreshing,
+        cryptoPriceRepository.isRefreshing
     ) { prices, lastUpdated, isRefreshing ->
         PriceState(prices, lastUpdated, isRefreshing)
     }
@@ -86,7 +82,7 @@ class FinanceViewModel @Inject constructor(
         cryptoRepository.observeWallets(),
         preferencesRepository.amountUnit,
         priceStateFlow,
-        priceUnitFlow,
+        priceUnitFlow
     ) { assets, wallets, amountUnit, priceState, priceUnit ->
         val byAsset = wallets.groupBy { it.assetId }
         val usdtToman = priceState.prices["USDT"]?.priceToman
@@ -103,8 +99,10 @@ class FinanceViewModel @Inject constructor(
             }
             val valueUsd = when {
                 price != null -> CryptoValueCalculator.valueUsd(totalAmount, price)
+
                 usdtToman != null && usdtToman > BigDecimal.ZERO ->
                     valueToman.divide(usdtToman, 2, RoundingMode.HALF_UP)
+
                 else -> BigDecimal.ZERO
             }
             AssetHolding(
@@ -114,7 +112,7 @@ class FinanceViewModel @Inject constructor(
                 priceUsd = price?.priceUsd,
                 priceToman = price?.priceToman,
                 valueUsd = valueUsd,
-                valueToman = valueToman,
+                valueToman = valueToman
             )
         }
         FinanceUiState(
@@ -132,12 +130,12 @@ class FinanceViewModel @Inject constructor(
             isRefreshing = priceState.isRefreshing,
             priceUnit = priceUnit,
             amountUnit = amountUnit,
-            isLoading = false,
+            isLoading = false
         )
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
-        initialValue = FinanceUiState(),
+        initialValue = FinanceUiState()
     )
 
     fun setPriceUnit(unit: PriceUnit) {
@@ -149,10 +147,11 @@ class FinanceViewModel @Inject constructor(
             when (val result = cryptoPriceRepository.refresh()) {
                 is PriceRefreshResult.Success ->
                     eventsFlow.emit("قیمت‌ها به‌روز شد (${result.updated} ارز).")
+
                 is PriceRefreshResult.Failed ->
                     eventsFlow.emit(
                         "به‌روزرسانی قیمت ناموفق بود (${result.message})؛ " +
-                            "آخرین قیمت‌های ذخیره‌شده نمایش داده می‌شود.",
+                            "آخرین قیمت‌های ذخیره‌شده نمایش داده می‌شود."
                     )
             }
         }
@@ -171,8 +170,10 @@ class FinanceViewModel @Inject constructor(
             when (saveCryptoWallet(draft)) {
                 is SaveCryptoWalletResult.Saved ->
                     eventsFlow.emit("کیف پول با موفقیت ذخیره شد.")
+
                 SaveCryptoWalletResult.InvalidAmount ->
                     eventsFlow.emit("مقدار ارز معتبر نیست؛ از عدد مثبت و حداکثر ۱۸ رقم اعشار استفاده کنید.")
+
                 SaveCryptoWalletResult.MissingAsset ->
                     eventsFlow.emit("ارز انتخاب‌شده پیدا نشد.")
             }
@@ -188,7 +189,7 @@ class FinanceViewModel @Inject constructor(
 
     fun connectWallet() {
         eventsFlow.tryEmit(
-            "اتصال کیف پول در نسخه‌های بعدی فعال می‌شود؛ فعلاً موجودی را دستی وارد کنید.",
+            "اتصال کیف پول در نسخه‌های بعدی فعال می‌شود؛ فعلاً موجودی را دستی وارد کنید."
         )
     }
 

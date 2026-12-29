@@ -46,7 +46,7 @@ class BackupRepositoryImpl @Inject constructor(
     private val bucketEntryDao: BucketEntryDao,
     private val transactionDao: TransactionDao,
     private val savingsGoalDao: SavingsGoalDao,
-    private val debtDao: DebtDao,
+    private val debtDao: DebtDao
 ) : BackupRepository {
 
     override suspend fun export(): BackupData {
@@ -64,7 +64,7 @@ class BackupRepositoryImpl @Inject constructor(
                 budgetTag = entity.budgetTag,
                 accountType = entity.accountType.name,
                 overdraftLimitRials = entity.overdraftLimitRials,
-                overdraftRateBps = entity.overdraftRateBps,
+                overdraftRateBps = entity.overdraftRateBps
             )
         }
         val budgets = accountBudgetDao.getAll().map { entity ->
@@ -72,19 +72,19 @@ class BackupRepositoryImpl @Inject constructor(
                 accountId = entity.accountId,
                 year = entity.year,
                 month = entity.month,
-                budgetRials = entity.budgetRials,
+                budgetRials = entity.budgetRials
             )
         }
         val categories = categoryDao.getAll().map { entity ->
-                BackupCategory(
-                    id = entity.id,
-                    name = entity.name,
-                    iconName = entity.iconName,
-                    type = entity.type.name,
-                    monthlyBudgetRials = entity.monthlyBudgetRials,
-                    isArchived = entity.isArchived,
-                )
-            }
+            BackupCategory(
+                id = entity.id,
+                name = entity.name,
+                iconName = entity.iconName,
+                type = entity.type.name,
+                monthlyBudgetRials = entity.monthlyBudgetRials,
+                isArchived = entity.isArchived
+            )
+        }
         val transactions = transactionDao.getAll().map { entity ->
             BackupTransaction(
                 id = entity.id,
@@ -101,7 +101,7 @@ class BackupRepositoryImpl @Inject constructor(
                 debtId = entity.debtId,
                 debtAppliedRials = entity.debtAppliedRials,
                 attachmentUri = entity.attachmentUri,
-                trackingCode = entity.trackingCode,
+                trackingCode = entity.trackingCode
             )
         }
         val goals = savingsGoalDao.getAll().map { entity ->
@@ -110,7 +110,7 @@ class BackupRepositoryImpl @Inject constructor(
                 title = entity.title,
                 targetAmountRials = entity.targetAmountRials,
                 currentAmountRials = entity.currentAmountRials,
-                deadlineTimestamp = entity.deadlineTimestamp,
+                deadlineTimestamp = entity.deadlineTimestamp
             )
         }
         val bucketEntries = bucketEntryDao.getAll().map { entity ->
@@ -120,7 +120,7 @@ class BackupRepositoryImpl @Inject constructor(
                 month = entity.month,
                 bucket = entity.bucket.name,
                 amountRials = entity.amountRials,
-                createdAt = entity.createdAt,
+                createdAt = entity.createdAt
             )
         }
 
@@ -136,7 +136,7 @@ class BackupRepositoryImpl @Inject constructor(
                 isContinuous = entity.isContinuous,
                 dueTimestamp = entity.dueTimestamp,
                 createdAt = entity.createdAt,
-                autoLinkSms = entity.autoLinkSms,
+                autoLinkSms = entity.autoLinkSms
             )
         }
 
@@ -148,7 +148,7 @@ class BackupRepositoryImpl @Inject constructor(
             savingsGoals = goals,
             accountBudgets = budgets,
             bucketEntries = bucketEntries,
-            debts = debts,
+            debts = debts
         )
     }
 
@@ -183,7 +183,7 @@ class BackupRepositoryImpl @Inject constructor(
                         accountId = account.id,
                         year = today.year,
                         month = today.month,
-                        budgetRials = legacy,
+                        budgetRials = legacy
                     )
                 } else {
                     null
@@ -231,9 +231,9 @@ class BackupRepositoryImpl @Inject constructor(
                         iconName = category.iconName,
                         type = TransactionType.valueOf(category.type),
                         monthlyBudgetRials = category.monthlyBudgetRials,
-                        isArchived = category.isArchived,
+                        isArchived = category.isArchived
                     )
-                },
+                }
             )
             accountDao.insertAll(
                 data.accounts.map { account ->
@@ -251,7 +251,7 @@ class BackupRepositoryImpl @Inject constructor(
                             ?.let { ir.hesabyar.app.util.PersianDigits.normalize(it).trim().uppercase() },
                         balanceRials = account.balanceRials,
                         smsSenderIdsCsv = SmsSenderIds.format(
-                            account.smsSenderIds.map { ir.hesabyar.app.util.PersianDigits.normalize(it) },
+                            account.smsSenderIds.map { ir.hesabyar.app.util.PersianDigits.normalize(it) }
                         ),
                         colorHex = account.colorHex,
                         isActive = account.isActive,
@@ -266,9 +266,9 @@ class BackupRepositoryImpl @Inject constructor(
                             account.overdraftRateBps.coerceIn(0, 10_000)
                         } else {
                             DEFAULT_OVERDRAFT_RATE_BPS
-                        },
+                        }
                     )
-                },
+                }
             )
             accountBudgetDao.insertAll(
                 (validBudgets + legacyBudgets).map { budget ->
@@ -276,9 +276,9 @@ class BackupRepositoryImpl @Inject constructor(
                         accountId = budget.accountId,
                         year = budget.year,
                         month = budget.month,
-                        budgetRials = budget.budgetRials,
+                        budgetRials = budget.budgetRials
                     )
-                },
+                }
             )
             transactionDao.insertAll(
                 validTransactions.map { transaction ->
@@ -307,9 +307,9 @@ class BackupRepositoryImpl @Inject constructor(
                         attachmentUri = transaction.attachmentUri?.takeIf { it.isNotBlank() },
                         trackingCode = transaction.trackingCode
                             ?.let { ir.hesabyar.app.util.PersianDigits.normalize(it).trim() }
-                            ?.takeIf { it.isNotBlank() },
+                            ?.takeIf { it.isNotBlank() }
                     )
-                },
+                }
             )
             savingsGoalDao.insertAll(
                 data.savingsGoals.map { goal ->
@@ -318,9 +318,9 @@ class BackupRepositoryImpl @Inject constructor(
                         title = goal.title,
                         targetAmountRials = goal.targetAmountRials,
                         currentAmountRials = goal.currentAmountRials,
-                        deadlineTimestamp = goal.deadlineTimestamp,
+                        deadlineTimestamp = goal.deadlineTimestamp
                     )
-                },
+                }
             )
             bucketEntryDao.insertAll(
                 validBucketEntries.map { entry ->
@@ -330,9 +330,9 @@ class BackupRepositoryImpl @Inject constructor(
                         month = entry.month,
                         bucket = SpendingBucket.valueOf(entry.bucket),
                         amountRials = entry.amountRials,
-                        createdAt = entry.createdAt,
+                        createdAt = entry.createdAt
                     )
-                },
+                }
             )
             debtDao.insertAll(
                 validDebts.map { debt ->
@@ -349,9 +349,9 @@ class BackupRepositoryImpl @Inject constructor(
                         dueTimestamp = if (continuous) null else debt.dueTimestamp,
                         createdAt = debt.createdAt,
                         autoLinkSms = debt.autoLinkSms && debt.kind == DebtKind.BANK.name &&
-                            debt.accountId != null,
+                            debt.accountId != null
                     )
-                },
+                }
             )
         }
 
@@ -363,7 +363,7 @@ class BackupRepositoryImpl @Inject constructor(
             skippedTransactions = skipped,
             accountBudgets = validBudgets.size + legacyBudgets.size,
             bucketEntries = validBucketEntries.size,
-            debts = validDebts.size,
+            debts = validDebts.size
         )
     }
 
@@ -390,7 +390,7 @@ class BackupRepositoryImpl @Inject constructor(
         }
         if (badOverdraft) {
             throw ir.hesabyar.app.domain.backup.BackupFormatException(
-                "اطلاعات اضافه برداشت حساب در فایل پشتیبان معتبر نیست.",
+                "اطلاعات اضافه برداشت حساب در فایل پشتیبان معتبر نیست."
             )
         }
     }
@@ -399,7 +399,7 @@ class BackupRepositoryImpl @Inject constructor(
         val VALID_TYPES = setOf(
             TransactionType.INCOME.name,
             TransactionType.EXPENSE.name,
-            TransactionType.INTERNAL_TRANSFER.name,
+            TransactionType.INTERNAL_TRANSFER.name
         )
         val VALID_BUCKETS = SpendingBucket.entries.map { it.name }.toSet()
         val VALID_DEBT_KINDS = DebtKind.entries.map { it.name }.toSet()

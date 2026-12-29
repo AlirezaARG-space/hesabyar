@@ -15,7 +15,7 @@ data class SavingsGoalStatus(
     /** Days until the deadline, or null when the goal has no deadline. */
     val daysLeft: Long?,
     /** How much to put aside each week to hit the deadline; null without a usable deadline. */
-    val weeklySuggestionRials: Long?,
+    val weeklySuggestionRials: Long?
 ) {
     val isComplete: Boolean get() = remainingRials <= 0L
     val isOverdue: Boolean get() = dayIsPast && !isComplete
@@ -24,11 +24,7 @@ data class SavingsGoalStatus(
 }
 
 /** Combined numbers for every savings goal, used by the dashboard card. */
-data class SavingsSummary(
-    val goalCount: Int = 0,
-    val totalTargetRials: Long = 0L,
-    val totalSavedRials: Long = 0L,
-) {
+data class SavingsSummary(val goalCount: Int = 0, val totalTargetRials: Long = 0L, val totalSavedRials: Long = 0L) {
     val hasGoals: Boolean get() = goalCount > 0
     val remainingRials: Long get() = (totalTargetRials - totalSavedRials).coerceAtLeast(0L)
     val progressFraction: Float
@@ -59,7 +55,7 @@ object SavingsGoalCalculator {
         val daysLeft = goal.deadlineTimestamp?.let { deadline ->
             ChronoUnit.DAYS.between(
                 today.toLocalDate(),
-                JalaliDate.fromEpochMillis(deadline).toLocalDate(),
+                JalaliDate.fromEpochMillis(deadline).toLocalDate()
             )
         }
         return SavingsGoalStatus(
@@ -67,7 +63,7 @@ object SavingsGoalCalculator {
             remainingRials = remaining,
             progressPercent = progressPercent(goal),
             daysLeft = daysLeft,
-            weeklySuggestionRials = weeklySuggestion(remaining, daysLeft),
+            weeklySuggestionRials = weeklySuggestion(remaining, daysLeft)
         )
     }
 
@@ -77,16 +73,15 @@ object SavingsGoalCalculator {
     fun summarize(goals: List<SavingsGoal>): SavingsSummary = SavingsSummary(
         goalCount = goals.size,
         totalTargetRials = goals.sumOf { it.targetAmountRials.coerceAtLeast(0L) },
-        totalSavedRials = goals.sumOf { it.currentAmountRials.coerceAtLeast(0L) },
+        totalSavedRials = goals.sumOf { it.currentAmountRials.coerceAtLeast(0L) }
     )
 
     /** 0..∞; the progress bar clamps, the label can show more than 100%. */
-    fun progressPercent(goal: SavingsGoal): Int =
-        if (goal.targetAmountRials <= 0L) {
-            0
-        } else {
-            ((goal.currentAmountRials.toDouble() / goal.targetAmountRials.toDouble()) * 100.0).roundToInt()
-        }
+    fun progressPercent(goal: SavingsGoal): Int = if (goal.targetAmountRials <= 0L) {
+        0
+    } else {
+        ((goal.currentAmountRials.toDouble() / goal.targetAmountRials.toDouble()) * 100.0).roundToInt()
+    }
 
     /**
      * [remaining] divided by the number of whole weeks until [daysLeft], rounded up.

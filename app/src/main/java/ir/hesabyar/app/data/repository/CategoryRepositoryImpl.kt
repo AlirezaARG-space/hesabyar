@@ -6,15 +6,13 @@ import ir.hesabyar.app.data.mapper.toEntity
 import ir.hesabyar.app.domain.model.Category
 import ir.hesabyar.app.domain.model.TransactionType
 import ir.hesabyar.app.domain.repository.CategoryRepository
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 
 @Singleton
-class CategoryRepositoryImpl @Inject constructor(
-    private val categoryDao: CategoryDao,
-) : CategoryRepository {
+class CategoryRepositoryImpl @Inject constructor(private val categoryDao: CategoryDao) : CategoryRepository {
 
     override fun observeAll(): Flow<List<Category>> =
         categoryDao.observeAll().map { entities -> entities.map { it.toDomain() } }
@@ -29,8 +27,7 @@ class CategoryRepositoryImpl @Inject constructor(
 
     override suspend fun count(): Int = categoryDao.count()
 
-    override suspend fun insert(category: Category): Long =
-        categoryDao.insert(category.copy(id = 0L).toEntity())
+    override suspend fun insert(category: Category): Long = categoryDao.insert(category.copy(id = 0L).toEntity())
 
     override suspend fun insertAll(categories: List<Category>) {
         categoryDao.insertAll(categories.map { it.copy(id = 0L).toEntity() })

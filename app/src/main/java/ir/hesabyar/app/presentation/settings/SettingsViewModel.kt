@@ -20,13 +20,15 @@ import ir.hesabyar.app.domain.repository.SmsInboxRepository
 import ir.hesabyar.app.domain.repository.TransactionRepository
 import ir.hesabyar.app.domain.security.LockSecretHasher
 import ir.hesabyar.app.domain.sms.SmsSenderIds
+import ir.hesabyar.app.domain.update.UpdateUiState
 import ir.hesabyar.app.domain.usecase.HistoricalSmsSyncUseCase
 import ir.hesabyar.app.domain.usecase.SaveAccountUseCase
 import ir.hesabyar.app.domain.usecase.SmsSyncSummary
-import ir.hesabyar.app.domain.update.UpdateUiState
 import ir.hesabyar.app.util.AmountUnit
 import ir.hesabyar.app.util.AppThemeMode
 import ir.hesabyar.app.util.PersianDigits
+import java.io.IOException
+import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -40,20 +42,14 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.io.IOException
-import javax.inject.Inject
 
 data class SmsSyncUiState(
     val isSyncing: Boolean = false,
     val summary: SmsSyncSummary? = null,
-    val error: String? = null,
+    val error: String? = null
 )
 
-data class BackupUiState(
-    val isWorking: Boolean = false,
-    val isError: Boolean = false,
-    val message: String? = null,
-)
+data class BackupUiState(val isWorking: Boolean = false, val isError: Boolean = false, val message: String? = null)
 
 @HiltViewModel
 class SettingsViewModel @Inject constructor(
@@ -67,7 +63,7 @@ class SettingsViewModel @Inject constructor(
     private val backupRepository: BackupRepository,
     private val transactionRepository: TransactionRepository,
     private val categoryRepository: ir.hesabyar.app.domain.repository.CategoryRepository,
-    private val appUpdateChecker: AppUpdateChecker,
+    private val appUpdateChecker: AppUpdateChecker
 ) : ViewModel() {
 
     val categories: StateFlow<List<ir.hesabyar.app.domain.model.Category>> =
@@ -133,7 +129,7 @@ class SettingsViewModel @Inject constructor(
         preferencesRepository.setDebugLogsEnabled(enabled)
         ir.hesabyar.app.data.debug.AppLogStore.info(
             "Settings",
-            if (enabled) "Debug log overlay enabled" else "Debug log overlay disabled",
+            if (enabled) "Debug log overlay enabled" else "Debug log overlay disabled"
         )
     }
 
@@ -149,7 +145,7 @@ class SettingsViewModel @Inject constructor(
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5_000),
-            initialValue = emptyList(),
+            initialValue = emptyList()
         )
 
     private val messagesFlow = MutableSharedFlow<String>(extraBufferCapacity = 4)
@@ -157,12 +153,12 @@ class SettingsViewModel @Inject constructor(
 
     val pendingReviewCount: StateFlow<Int> = combine(
         smsInboxRepository.observeCount(),
-        reconciliationRepository.observePendingCount(),
+        reconciliationRepository.observePendingCount()
     ) { inbox, reconciliations -> inbox + reconciliations }
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5_000),
-            initialValue = 0,
+            initialValue = 0
         )
 
     private val syncStateFlow = MutableStateFlow(SmsSyncUiState())
@@ -179,14 +175,13 @@ class SettingsViewModel @Inject constructor(
     fun enableAppLock(password: String, biometric: Boolean, pattern: List<Int>?) {
         preferencesRepository.setAppLockPassword(LockSecretHasher.create(password))
         preferencesRepository.setAppLockPattern(
-            pattern?.let { LockSecretHasher.createPattern(it) },
+            pattern?.let { LockSecretHasher.createPattern(it) }
         )
         preferencesRepository.setBiometricUnlockEnabled(biometric)
         preferencesRepository.setAppLockEnabled(true)
     }
 
-    fun verifyAppPassword(password: String): Boolean =
-        preferencesRepository.verifyAppLockPassword(password)
+    fun verifyAppPassword(password: String): Boolean = preferencesRepository.verifyAppLockPassword(password)
 
     fun disableAppLock() {
         preferencesRepository.clearAppLockCredentials()
@@ -202,7 +197,7 @@ class SettingsViewModel @Inject constructor(
 
     fun setPatternUnlockEnabled(enabled: Boolean, pattern: List<Int>? = null) {
         preferencesRepository.setAppLockPattern(
-            if (enabled && pattern != null) LockSecretHasher.createPattern(pattern) else null,
+            if (enabled && pattern != null) LockSecretHasher.createPattern(pattern) else null
         )
     }
 
@@ -237,9 +232,15 @@ class SettingsViewModel @Inject constructor(
             categoryRepository.insert(
                 ir.hesabyar.app.domain.model.Category(
                     name = trimmed,
-                    iconName = if (type == ir.hesabyar.app.domain.model.TransactionType.INCOME) "work" else "shopping_bag",
-                    type = type,
-                ),
+                    iconName = if (type ==
+                        ir.hesabyar.app.domain.model.TransactionType.INCOME
+                    ) {
+                        "work"
+                    } else {
+                        "shopping_bag"
+                    },
+                    type = type
+                )
             )
         }
     }
@@ -278,7 +279,7 @@ class SettingsViewModel @Inject constructor(
                 snapshot.transactions.size + snapshot.savingsGoals.size +
                 snapshot.accountBudgets.size + snapshot.bucketEntries.size + snapshot.debts.size
             BackupUiState(
-                message = "پشتیبان با ${PersianDigits.toPersian(count)} رکورد ذخیره شد.",
+                message = "پشتیبان با ${PersianDigits.toPersian(count)} رکورد ذخیره شد."
             )
         }
     }
@@ -309,7 +310,7 @@ class SettingsViewModel @Inject constructor(
                 ""
             }
             BackupUiState(
-                message = "بازیابی کامل شد: ${PersianDigits.toPersian(summary.total)} رکورد$skipped",
+                message = "بازیابی کامل شد: ${PersianDigits.toPersian(summary.total)} رکورد$skipped"
             )
         }
     }
@@ -325,7 +326,7 @@ class SettingsViewModel @Inject constructor(
                 existingTransactions = existing,
                 onAttach = { txId, attachmentUri ->
                     transactionRepository.setAttachmentUri(txId, attachmentUri)
-                },
+                }
             )
             val skipped = if (summary.skipped > 0) {
                 " (${PersianDigits.toPersian(summary.skipped)} مورد بدون تراکنش منطبق رد شد)"
@@ -333,7 +334,7 @@ class SettingsViewModel @Inject constructor(
                 ""
             }
             BackupUiState(
-                message = "بازیابی عکس رسیدها انجام شد: ${PersianDigits.toPersian(summary.restored)} تصویر$skipped",
+                message = "بازیابی عکس رسیدها انجام شد: ${PersianDigits.toPersian(summary.restored)} تصویر$skipped"
             )
         }
     }
@@ -343,7 +344,7 @@ class SettingsViewModel @Inject constructor(
             val transactions = transactionRepository.getAllDetailed()
             writeText(uri, CsvExporter.build(transactions))
             BackupUiState(
-                message = "${PersianDigits.toPersian(transactions.size)} تراکنش به CSV خروجی داده شد.",
+                message = "${PersianDigits.toPersian(transactions.size)} تراکنش به CSV خروجی داده شد."
             )
         }
     }
@@ -365,7 +366,7 @@ class SettingsViewModel @Inject constructor(
             } catch (error: Throwable) {
                 _backupState.value = BackupUiState(
                     isError = true,
-                    message = error.message ?: "عملیات فایل ناموفق بود.",
+                    message = error.message ?: "عملیات فایل ناموفق بود."
                 )
             }
         }
@@ -430,7 +431,7 @@ class SettingsViewModel @Inject constructor(
             } catch (_: Exception) {
                 syncStateFlow.value = SmsSyncUiState(
                     isSyncing = false,
-                    error = "همگام‌سازی ناموفق بود. دسترسی پیامک را بررسی کنید.",
+                    error = "همگام‌سازی ناموفق بود. دسترسی پیامک را بررسی کنید."
                 )
             }
         }

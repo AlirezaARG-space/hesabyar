@@ -7,7 +7,7 @@ package ir.hesabyar.app.domain.model
 enum class TransactionType {
     INCOME,
     EXPENSE,
-    INTERNAL_TRANSFER,
+    INTERNAL_TRANSFER
     ;
 
     val isExpense: Boolean get() = this == EXPENSE

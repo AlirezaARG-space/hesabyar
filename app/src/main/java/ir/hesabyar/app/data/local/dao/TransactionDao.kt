@@ -10,10 +10,7 @@ import ir.hesabyar.app.domain.model.TransactionType
 import kotlinx.coroutines.flow.Flow
 
 /** Expense total for one account inside a time range; feeds the 80% / 100% budget alerts. */
-data class AccountSpentRow(
-    val accountId: Long,
-    val spentRials: Long,
-)
+data class AccountSpentRow(val accountId: Long, val spentRials: Long)
 
 @Dao
 interface TransactionDao {
@@ -32,7 +29,7 @@ interface TransactionDao {
         LEFT JOIN accounts ta ON ta.id = t.targetAccountId
         LEFT JOIN categories c ON c.id = t.categoryId
         ORDER BY t.timestamp DESC
-        """,
+        """
     )
     fun observeAllDetailed(): Flow<List<TransactionWithDetails>>
 
@@ -51,7 +48,7 @@ interface TransactionDao {
         LEFT JOIN categories c ON c.id = t.categoryId
         ORDER BY t.timestamp DESC
         LIMIT :limit
-        """,
+        """
     )
     fun observeRecentDetailed(limit: Int): Flow<List<TransactionWithDetails>>
 
@@ -70,7 +67,7 @@ interface TransactionDao {
         LEFT JOIN categories c ON c.id = t.categoryId
         WHERE t.accountId = :accountId
         ORDER BY t.timestamp DESC
-        """,
+        """
     )
     fun observeForAccount(accountId: Long): Flow<List<TransactionWithDetails>>
 
@@ -89,25 +86,18 @@ interface TransactionDao {
         LEFT JOIN categories c ON c.id = t.categoryId
         WHERE t.timestamp BETWEEN :fromTimestamp AND :toTimestamp
         ORDER BY t.timestamp DESC
-        """,
+        """
     )
-    fun observeBetween(
-        fromTimestamp: Long,
-        toTimestamp: Long,
-    ): Flow<List<TransactionWithDetails>>
+    fun observeBetween(fromTimestamp: Long, toTimestamp: Long): Flow<List<TransactionWithDetails>>
 
     @Query(
         """
         SELECT COALESCE(SUM(amountRials), 0)
         FROM transactions
         WHERE type = :type AND timestamp BETWEEN :fromTimestamp AND :toTimestamp
-        """,
+        """
     )
-    fun observeTotal(
-        type: TransactionType,
-        fromTimestamp: Long,
-        toTimestamp: Long,
-    ): Flow<Long>
+    fun observeTotal(type: TransactionType, fromTimestamp: Long, toTimestamp: Long): Flow<Long>
 
     @Query(
         """
@@ -123,7 +113,7 @@ interface TransactionDao {
         LEFT JOIN accounts ta ON ta.id = t.targetAccountId
         LEFT JOIN categories c ON c.id = t.categoryId
         WHERE t.id = :id
-        """,
+        """
     )
     fun observeByIdDetailed(id: Long): Flow<TransactionWithDetails?>
 
@@ -139,13 +129,9 @@ interface TransactionDao {
         FROM transactions
         WHERE type = :type AND timestamp BETWEEN :fromTimestamp AND :toTimestamp
         GROUP BY accountId
-        """,
+        """
     )
-    suspend fun sumByAccount(
-        type: TransactionType,
-        fromTimestamp: Long,
-        toTimestamp: Long,
-    ): List<AccountSpentRow>
+    suspend fun sumByAccount(type: TransactionType, fromTimestamp: Long, toTimestamp: Long): List<AccountSpentRow>
 
     @Query(
         """
@@ -161,7 +147,7 @@ interface TransactionDao {
         LEFT JOIN accounts ta ON ta.id = t.targetAccountId
         LEFT JOIN categories c ON c.id = t.categoryId
         ORDER BY t.timestamp ASC
-        """,
+        """
     )
     suspend fun getAllDetailed(): List<TransactionWithDetails>
 
@@ -174,9 +160,10 @@ interface TransactionDao {
         UPDATE transactions
         SET balanceAfterRials = :balanceRials
         WHERE rawSmsHash = :hash AND balanceAfterRials IS NULL
-        """,
+        """
     )
     suspend fun setBalanceAfter(hash: String, balanceRials: Long): Int
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertAll(transactions: List<TransactionEntity>)
 
@@ -186,20 +173,20 @@ interface TransactionDao {
     /** Links an expense transaction to a debt and stores the amount applied to its paid total. */
     @Query(
         "UPDATE transactions SET debtId = :debtId, debtAppliedRials = :appliedRials " +
-            "WHERE id = :transactionId",
+            "WHERE id = :transactionId"
     )
     suspend fun setDebtLink(transactionId: Long, debtId: Long?, appliedRials: Long?)
 
     /** Clears links that pointed at a debt being deleted; the expense rows themselves stay. */
     @Query(
         "UPDATE transactions SET debtId = NULL, debtAppliedRials = NULL " +
-            "WHERE debtId = :debtId",
+            "WHERE debtId = :debtId"
     )
     suspend fun clearDebtLinks(debtId: Long)
 
     @Query(
         "UPDATE transactions SET debtId = NULL, debtAppliedRials = NULL " +
-            "WHERE debtId IS NOT NULL",
+            "WHERE debtId IS NOT NULL"
     )
     suspend fun clearAllDebtLinks()
 

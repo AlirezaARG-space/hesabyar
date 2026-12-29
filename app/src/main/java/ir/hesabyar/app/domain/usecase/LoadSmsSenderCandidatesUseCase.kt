@@ -9,10 +9,10 @@ import ir.hesabyar.app.domain.sms.BankSmsSenders
 import ir.hesabyar.app.domain.sms.SmsParser
 import ir.hesabyar.app.domain.sms.SmsSenderIds
 import ir.hesabyar.app.domain.sms.SmsTextNormalizer
-import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.withContext
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.withContext
 
 /**
  * Scans the device inbox and returns the bank SMS sender IDs the user can attach to an account.
@@ -29,7 +29,7 @@ import javax.inject.Singleton
 @Singleton
 class LoadSmsSenderCandidatesUseCase @Inject constructor(
     private val inbox: SmsInboxSource,
-    @CpuDispatcher private val computeDispatcher: CoroutineDispatcher,
+    @CpuDispatcher private val computeDispatcher: CoroutineDispatcher
 ) {
     suspend operator fun invoke(nowMillis: Long = System.currentTimeMillis()): List<SmsSenderCandidate> {
         val messages = inbox.read(0L, nowMillis + SYNC_GRACE_MS)
@@ -45,7 +45,7 @@ class LoadSmsSenderCandidatesUseCase @Inject constructor(
                 val parsed = SmsParser.parse(
                     sender = address,
                     body = message.body,
-                    receivedAt = message.date,
+                    receivedAt = message.date
                 )
                 val bankLike = if (parsed != null) {
                     BankMessageHeuristics.isLikelyBankMessage(parsed)
@@ -80,23 +80,18 @@ class LoadSmsSenderCandidatesUseCase @Inject constructor(
                         sender = group.sender,
                         bankName = group.bankName,
                         messageCount = group.count,
-                        lastSeenAt = group.lastSeenAt,
+                        lastSeenAt = group.lastSeenAt
                     )
                 }
                 .sortedWith(
                     compareBy<SmsSenderCandidate> { it.bankName == null }
                         .thenByDescending { it.messageCount }
-                        .thenBy { it.sender },
+                        .thenBy { it.sender }
                 )
         }
     }
 
-    private data class SenderAggregate(
-        var sender: String,
-        var bankName: String?,
-        var count: Int,
-        var lastSeenAt: Long,
-    )
+    private data class SenderAggregate(var sender: String, var bankName: String?, var count: Int, var lastSeenAt: Long)
 
     /** Best-effort bank name for non-transaction bank notices (e.g. OTP from a known bank ID). */
     private fun bankNameFromBody(body: String): String? {

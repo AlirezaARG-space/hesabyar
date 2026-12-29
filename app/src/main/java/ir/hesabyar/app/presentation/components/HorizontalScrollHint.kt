@@ -32,7 +32,7 @@ import androidx.compose.ui.unit.dp
 fun HorizontalScrollHintBox(
     listState: LazyListState,
     modifier: Modifier = Modifier,
-    content: @Composable BoxScope.() -> Unit,
+    content: @Composable BoxScope.() -> Unit
 ) {
     val infinite = rememberInfiniteTransition(label = "scroll_hint_pulse")
     val pulseAlpha by infinite.animateFloat(
@@ -40,14 +40,14 @@ fun HorizontalScrollHintBox(
         targetValue = 1.0f,
         animationSpec = infiniteRepeatable(
             animation = tween(durationMillis = 850),
-            repeatMode = RepeatMode.Reverse,
+            repeatMode = RepeatMode.Reverse
         ),
-        label = "pulse_alpha",
+        label = "pulse_alpha"
     )
 
     Row(
         modifier = modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
+        verticalAlignment = Alignment.CenterVertically
     ) {
         if (listState.canScrollBackward) {
             Icon(
@@ -57,7 +57,7 @@ fun HorizontalScrollHintBox(
                 modifier = Modifier
                     .padding(end = 4.dp)
                     .size(20.dp)
-                    .alpha(pulseAlpha),
+                    .alpha(pulseAlpha)
             )
         }
         Box(modifier = Modifier.weight(1f)) {
@@ -71,7 +71,7 @@ fun HorizontalScrollHintBox(
                 modifier = Modifier
                     .padding(start = 4.dp)
                     .size(20.dp)
-                    .alpha(pulseAlpha),
+                    .alpha(pulseAlpha)
             )
         }
     }

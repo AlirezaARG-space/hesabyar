@@ -1,7 +1,5 @@
 package ir.hesabyar.app.presentation.onboarding
 
-import ir.hesabyar.app.presentation.accounts.CashColorPicker
-import ir.hesabyar.app.presentation.theme.appTextFieldColors
 import android.Manifest
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -24,6 +22,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -72,6 +71,7 @@ import ir.hesabyar.app.domain.model.AccountType
 import ir.hesabyar.app.domain.model.BankInfo
 import ir.hesabyar.app.domain.model.DEFAULT_OVERDRAFT_RATE_BPS
 import ir.hesabyar.app.domain.model.IncomeType
+import ir.hesabyar.app.presentation.accounts.CashColorPicker
 import ir.hesabyar.app.presentation.components.AccountTypeSelector
 import ir.hesabyar.app.presentation.components.AmountWordsPreview
 import ir.hesabyar.app.presentation.components.BankBadge
@@ -82,14 +82,14 @@ import ir.hesabyar.app.presentation.components.BankPickerField
 import ir.hesabyar.app.presentation.components.IconTile
 import ir.hesabyar.app.presentation.components.OverdraftFields
 import ir.hesabyar.app.presentation.components.SmsSenderSelector
-import ir.hesabyar.app.presentation.theme.AppAccents
-import ir.hesabyar.app.presentation.theme.accentTone
-import androidx.compose.foundation.shape.RoundedCornerShape
-import ir.hesabyar.app.presentation.theme.privateMoney
 import ir.hesabyar.app.presentation.components.ThemeModeButton
 import ir.hesabyar.app.presentation.components.toPersianSummary
 import ir.hesabyar.app.presentation.security.AppLockSetupDialog
 import ir.hesabyar.app.presentation.security.BiometricAuthenticator
+import ir.hesabyar.app.presentation.theme.AppAccents
+import ir.hesabyar.app.presentation.theme.accentTone
+import ir.hesabyar.app.presentation.theme.appTextFieldColors
+import ir.hesabyar.app.presentation.theme.privateMoney
 import ir.hesabyar.app.util.CardNumberVisualTransformation
 import ir.hesabyar.app.util.MoneyFormatter
 import ir.hesabyar.app.util.ThousandsSeparatorVisualTransformation
@@ -102,10 +102,7 @@ import ir.hesabyar.app.util.hasSmsPermissions
  * upgrading an existing phone), so onboarding never creates a duplicate account.
  */
 @Composable
-fun OnboardingScreen(
-    onFinished: () -> Unit,
-    viewModel: OnboardingViewModel = hiltViewModel(),
-) {
+fun OnboardingScreen(onFinished: () -> Unit, viewModel: OnboardingViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -113,7 +110,7 @@ fun OnboardingScreen(
     var showLockSetup by remember { mutableStateOf(false) }
     var hasSmsPermission by remember { mutableStateOf(context.hasSmsPermissions()) }
     val smsPermissionLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.RequestMultiplePermissions(),
+        contract = ActivityResultContracts.RequestMultiplePermissions()
     ) {
         hasSmsPermission = context.hasSmsPermissions()
         // Save either way; a denied permission only skips the automatic import.
@@ -122,7 +119,7 @@ fun OnboardingScreen(
 
     Surface(
         modifier = Modifier.fillMaxSize(),
-        color = MaterialTheme.colorScheme.background,
+        color = MaterialTheme.colorScheme.background
     ) {
         Column(
             modifier = Modifier
@@ -131,23 +128,23 @@ fun OnboardingScreen(
                 .navigationBarsPadding()
                 .imePadding()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 24.dp, vertical = 20.dp),
+                .padding(horizontal = 24.dp, vertical = 20.dp)
         ) {
             if (state.step != OnboardingStep.READY) {
                 LinearProgressIndicator(
                     progress = { state.progress },
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth()
                 )
                 Spacer(Modifier.height(12.dp))
             }
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.End,
+                horizontalArrangement = Arrangement.End
             ) {
                 ThemeModeButton(
                     mode = themeMode,
-                    onClick = { viewModel.setThemeMode(themeMode.next()) },
+                    onClick = { viewModel.setThemeMode(themeMode.next()) }
                 )
             }
             Spacer(Modifier.height(12.dp))
@@ -157,7 +154,7 @@ fun OnboardingScreen(
                     name = state.name,
                     error = state.error,
                     onNameChange = viewModel::onNameChange,
-                    onContinue = viewModel::continueFromName,
+                    onContinue = viewModel::continueFromName
                 )
 
                 OnboardingStep.INCOME -> IncomeStep(
@@ -165,7 +162,7 @@ fun OnboardingScreen(
                     onIncomeTypeChange = viewModel::onIncomeTypeChange,
                     onIncomeInputChange = viewModel::onIncomeInputChange,
                     onContinue = viewModel::continueFromIncome,
-                    onBack = viewModel::backToName,
+                    onBack = viewModel::backToName
                 )
 
                 OnboardingStep.SECURITY -> SecurityStep(
@@ -173,7 +170,7 @@ fun OnboardingScreen(
                     biometricsAvailable = biometricsAvailable,
                     onEnableLock = { showLockSetup = true },
                     onSkip = { viewModel.finishSecurityStep(false) },
-                    onBack = viewModel::backToIncome,
+                    onBack = viewModel::backToIncome
                 )
 
                 OnboardingStep.ACCOUNT -> FirstAccountStep(
@@ -200,15 +197,15 @@ fun OnboardingScreen(
                             smsPermissionLauncher.launch(
                                 arrayOf(
                                     Manifest.permission.RECEIVE_SMS,
-                                    Manifest.permission.READ_SMS,
-                                ),
+                                    Manifest.permission.READ_SMS
+                                )
                             )
                         }
                     },
                     onRetrySync = viewModel::retrySync,
                     onContinue = viewModel::continueAfterAccount,
                     onSkip = viewModel::skipAccount,
-                    onBack = viewModel::backToSecurity,
+                    onBack = viewModel::backToSecurity
                 )
 
                 OnboardingStep.READY -> ReadyStep(
@@ -218,7 +215,7 @@ fun OnboardingScreen(
                     onFinished = {
                         viewModel.finishOnboarding()
                         onFinished()
-                    },
+                    }
                 )
             }
         }
@@ -236,7 +233,7 @@ fun OnboardingScreen(
                 if (viewModel.configureLock(password, biometric, pattern)) {
                     showLockSetup = false
                 }
-            },
+            }
         )
     }
 }
@@ -247,46 +244,41 @@ private fun StepHeader(icon: androidx.compose.ui.graphics.vector.ImageVector, ti
         imageVector = icon,
         contentDescription = null,
         tint = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.size(44.dp),
+        modifier = Modifier.size(44.dp)
     )
     Spacer(Modifier.height(14.dp))
     Text(
         text = title,
         style = MaterialTheme.typography.headlineSmall,
-        fontWeight = FontWeight.Bold,
+        fontWeight = FontWeight.Bold
     )
     Spacer(Modifier.height(8.dp))
     Text(
         text = body,
         style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        color = MaterialTheme.colorScheme.onSurfaceVariant
     )
     Spacer(Modifier.height(24.dp))
 }
 
 @Composable
-private fun NameStep(
-    name: String,
-    error: String?,
-    onNameChange: (String) -> Unit,
-    onContinue: () -> Unit,
-) {
+private fun NameStep(name: String, error: String?, onNameChange: (String) -> Unit, onContinue: () -> Unit) {
     Column(
         modifier = Modifier.fillMaxWidth(),
-        horizontalAlignment = Alignment.CenterHorizontally,
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Spacer(Modifier.height(4.dp))
         Surface(
             shape = CircleShape,
             color = MaterialTheme.colorScheme.primaryContainer,
-            modifier = Modifier.size(108.dp),
+            modifier = Modifier.size(108.dp)
         ) {
             Box(contentAlignment = Alignment.Center) {
                 Icon(
                     imageVector = Icons.Outlined.AccountBalanceWallet,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                    modifier = Modifier.size(56.dp),
+                    modifier = Modifier.size(56.dp)
                 )
             }
         }
@@ -296,14 +288,14 @@ private fun NameStep(
             style = MaterialTheme.typography.headlineLarge,
             fontWeight = FontWeight.Black,
             textAlign = TextAlign.Center,
-            color = MaterialTheme.colorScheme.onBackground,
+            color = MaterialTheme.colorScheme.onBackground
         )
         Spacer(Modifier.height(10.dp))
         Text(
             text = "دفتر مالی شخصی شما؛ ساده، آفلاین و کاملاً روی همین گوشی.",
             style = MaterialTheme.typography.titleMedium,
             textAlign = TextAlign.Center,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         Spacer(Modifier.height(24.dp))
         WelcomeBullet("پیامک‌های بانکی خودکار به تراکنش تبدیل می‌شوند")
@@ -314,7 +306,7 @@ private fun NameStep(
             text = "برای شروع، اسمی که دوست دارید در برنامه ببینید را بنویسید.",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth()
         )
         Spacer(Modifier.height(8.dp))
 
@@ -325,14 +317,14 @@ private fun NameStep(
             label = { Text("نام شما") },
             placeholder = { Text("مثلاً علی") },
             singleLine = true,
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth()
         )
         Spacer(Modifier.height(8.dp))
         error?.let {
             Text(
                 text = it,
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.error,
+                color = MaterialTheme.colorScheme.error
             )
             Spacer(Modifier.height(8.dp))
         }
@@ -342,7 +334,7 @@ private fun NameStep(
             enabled = name.isNotBlank(),
             modifier = Modifier
                 .fillMaxWidth()
-                .height(52.dp),
+                .height(52.dp)
         ) {
             Text("شروع کنیم", fontWeight = FontWeight.Bold)
         }
@@ -355,19 +347,19 @@ private fun WelcomeBullet(text: String) {
         modifier = Modifier
             .fillMaxWidth()
             .padding(vertical = 3.dp),
-        verticalAlignment = Alignment.CenterVertically,
+        verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(
             imageVector = Icons.Outlined.CheckCircle,
             contentDescription = null,
             tint = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.size(18.dp),
+            modifier = Modifier.size(18.dp)
         )
         Spacer(Modifier.width(8.dp))
         Text(
             text = text,
             style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurface,
+            color = MaterialTheme.colorScheme.onSurface
         )
     }
 }
@@ -378,19 +370,19 @@ private fun IncomeStep(
     onIncomeTypeChange: (IncomeType) -> Unit,
     onIncomeInputChange: (String) -> Unit,
     onContinue: () -> Unit,
-    onBack: () -> Unit,
+    onBack: () -> Unit
 ) {
     StepHeader(
         icon = Icons.Outlined.Payments,
         title = "درآمد شما",
         body = "کارمند با حقوق ثابت هستید یا آزادکار با درآمد متغیر؟ این پاسخ فقط برای پیشنهاد " +
             "سقف اضافه برداشت حساب جاری روی همین گوشی ذخیره می‌شود و هر وقت خواستید از " +
-            "«تنظیمات» تغییرش می‌دهید.",
+            "«تنظیمات» تغییرش می‌دهید."
     )
     Text(
         text = "نوع درآمد",
         style = MaterialTheme.typography.titleSmall,
-        fontWeight = FontWeight.SemiBold,
+        fontWeight = FontWeight.SemiBold
     )
     Spacer(Modifier.height(8.dp))
     IncomeType.entries.forEach { type ->
@@ -411,12 +403,12 @@ private fun IncomeStep(
                     tone.content.copy(alpha = 0.45f)
                 } else {
                     MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
-                },
-            ),
+                }
+            )
         ) {
             Row(
                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically,
+                verticalAlignment = Alignment.CenterVertically
             ) {
                 IconTile(
                     icon = if (type == IncomeType.FIXED_SALARY) {
@@ -425,7 +417,7 @@ private fun IncomeStep(
                         Icons.Outlined.LaptopMac
                     },
                     accent = accent,
-                    size = 38.dp,
+                    size = 38.dp
                 )
                 Spacer(Modifier.width(10.dp))
                 Column(modifier = Modifier.weight(1f)) {
@@ -433,12 +425,12 @@ private fun IncomeStep(
                         text = type.labelFa,
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.SemiBold,
-                        color = if (isSelected) tone.content else MaterialTheme.colorScheme.onSurface,
+                        color = if (isSelected) tone.content else MaterialTheme.colorScheme.onSurface
                     )
                     Text(
                         text = type.descriptionFa,
                         style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
                 RadioButton(selected = isSelected, onClick = null)
@@ -457,7 +449,7 @@ private fun IncomeStep(
                     IncomeType.FIXED_SALARY -> "حقوق ثابت ماهانه (${state.amountUnit.labelFa})"
                     IncomeType.FLEXIBLE -> "میانگین درآمد ماهانه (${state.amountUnit.labelFa})"
                     null -> "درآمد ماهانه (${state.amountUnit.labelFa})"
-                },
+                }
             )
         },
         suffix = { Text(state.amountUnit.labelFa) },
@@ -474,14 +466,14 @@ private fun IncomeStep(
                                 "(${OverdraftPolicy.suggestionFactorFa(state.incomeType)}) — قابل ویرایش در مرحلهٔ بعد"
                         } else {
                             "مبلغ درآمد فقط برای پیشنهاد سقف اضافه برداشت استفاده می‌شود."
-                        },
+                        }
                     )
                 }
 
                 else -> Text("این مبلغ فقط برای پیشنهاد سقف اضافه برداشت است و در گزارش‌ها نمایش داده نمی‌شود.")
             }
         },
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth()
     )
 
     state.error?.let { error ->
@@ -489,7 +481,7 @@ private fun IncomeStep(
         Text(
             text = error,
             style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.error,
+            color = MaterialTheme.colorScheme.error
         )
     }
 
@@ -498,7 +490,7 @@ private fun IncomeStep(
         onClick = onContinue,
         modifier = Modifier
             .fillMaxWidth()
-            .height(52.dp),
+            .height(52.dp)
     ) {
         Text("ادامه", fontWeight = FontWeight.SemiBold)
     }
@@ -512,32 +504,32 @@ private fun SecurityStep(
     biometricsAvailable: Boolean,
     onEnableLock: () -> Unit,
     onSkip: () -> Unit,
-    onBack: () -> Unit,
+    onBack: () -> Unit
 ) {
     StepHeader(
         icon = Icons.Outlined.Shield,
         title = "محافظت از اطلاعات",
         body = "حساب‌یار با یک رمز مخصوص برنامه قفل می‌شود. رمز اجباری است و فقط به‌صورت هش " +
-            "ذخیره می‌شود. اثر انگشت/چهره و الگو میانبرهای اختیاری برای ورود سریع‌ترند.",
+            "ذخیره می‌شود. اثر انگشت/چهره و الگو میانبرهای اختیاری برای ورود سریع‌ترند."
     )
 
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(
                     imageVector = Icons.Outlined.Fingerprint,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
+                    tint = MaterialTheme.colorScheme.primary
                 )
                 Spacer(Modifier.width(10.dp))
                 Text(
                     text = if (lockAlreadyEnabled) "قفل از قبل فعال است" else "قفل برنامه",
                     style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
+                    fontWeight = FontWeight.SemiBold
                 )
             }
             Spacer(Modifier.height(8.dp))
@@ -549,7 +541,7 @@ private fun SecurityStep(
                         "الگو اختیاری است."
                 },
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
     }
@@ -559,13 +551,13 @@ private fun SecurityStep(
         onClick = onEnableLock,
         modifier = Modifier
             .fillMaxWidth()
-            .height(52.dp),
+            .height(52.dp)
     ) {
         Icon(Icons.Outlined.Lock, contentDescription = null, modifier = Modifier.size(18.dp))
         Spacer(Modifier.width(8.dp))
         Text(
             text = if (lockAlreadyEnabled) "ادامه با قفل فعال" else "فعال‌سازی قفل",
-            fontWeight = FontWeight.SemiBold,
+            fontWeight = FontWeight.SemiBold
         )
     }
     Spacer(Modifier.height(8.dp))
@@ -573,7 +565,7 @@ private fun SecurityStep(
         onClick = onSkip,
         modifier = Modifier
             .fillMaxWidth()
-            .height(52.dp),
+            .height(52.dp)
     ) {
         Text("ادامه بدون قفل")
     }
@@ -602,7 +594,7 @@ private fun FirstAccountStep(
     onRetrySync: () -> Unit,
     onContinue: () -> Unit,
     onSkip: () -> Unit,
-    onBack: () -> Unit,
+    onBack: () -> Unit
 ) {
     if (state.savedAccount) {
         AccountSavedStep(state = state, onRetrySync = onRetrySync, onContinue = onContinue)
@@ -624,7 +616,7 @@ private fun FirstAccountStep(
             "حساب بانکی اصلی‌تان را اضافه کنید. با وارد کردن ۶ رقم اول کارت، بانک خودکار تشخیص داده " +
                 "می‌شود؛ اگر حساب کارت بانکی ندارد، بانک را از فهرست انتخاب کنید. ثبت شناسهٔ فرستندهٔ " +
                 "پیامک برای ثبت خودکار تراکنش‌ها الزامی است."
-        },
+        }
     )
 
     if (!selectedBankName.isNullOrBlank()) {
@@ -640,9 +632,9 @@ private fun FirstAccountStep(
                     state.parsedOverdraftLimitRials
                 } else {
                     0L
-                },
+                }
             ),
-            onClick = {},
+            onClick = {}
         )
     } else {
         Surface(
@@ -650,23 +642,23 @@ private fun FirstAccountStep(
                 .fillMaxWidth()
                 .height(178.dp),
             shape = MaterialTheme.shapes.large,
-            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
+            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
         ) {
             Column(
                 modifier = Modifier.fillMaxSize(),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center,
+                verticalArrangement = Arrangement.Center
             ) {
                 Icon(
                     imageVector = if (isCash) Icons.Outlined.Payments else Icons.Outlined.CreditCard,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Spacer(Modifier.height(8.dp))
                 Text(
                     text = if (isCash) "پیش‌نمایش صندوق نقد" else "پیش‌نمایش کارت",
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }
@@ -679,7 +671,7 @@ private fun FirstAccountStep(
 
     AccountTypeSelector(
         selected = state.accountType,
-        onSelect = onAccountTypeChange,
+        onSelect = onAccountTypeChange
     )
     Spacer(Modifier.height(14.dp))
 
@@ -693,12 +685,12 @@ private fun FirstAccountStep(
             leadingIcon = { Icon(Icons.Outlined.Payments, contentDescription = null) },
             singleLine = true,
             supportingText = { Text("بدون نیاز به شماره کارت، شبا یا پیامک بانکی.") },
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth()
         )
         Spacer(Modifier.height(10.dp))
         CashColorPicker(
             selectedHex = state.colorHex,
-            onSelect = onColorSelected,
+            onSelect = onColorSelected
         )
         Spacer(Modifier.height(12.dp))
     } else {
@@ -713,7 +705,7 @@ private fun FirstAccountStep(
                     BankLogo(
                         bankName = selectedBankName,
                         colorHex = state.colorHex,
-                        size = 28.dp,
+                        size = 28.dp
                     )
                 } else {
                     Icon(Icons.Outlined.CreditCard, contentDescription = null)
@@ -728,14 +720,17 @@ private fun FirstAccountStep(
                     when {
                         state.cardNumber.isEmpty() ->
                             "اگر حساب کارت بانکی ندارد، خالی بگذارید و بانک را انتخاب کنید."
+
                         detectedFromCard != null -> detectedFromCard.nameFa
+
                         state.cardNumber.length == 16 ->
                             "شماره کارت ۱۶ رقمی یکی از بانک‌های پشتیبانی‌شده را وارد کنید."
+
                         else -> "با وارد کردن ۶ رقم اول، بانک خودکار تشخیص داده می‌شود."
-                    },
+                    }
                 )
             },
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth()
         )
 
         BankPickerField(
@@ -748,7 +743,7 @@ private fun FirstAccountStep(
                 "برای حساب‌هایی که کارت بانکی ندارند، بانک را از این فهرست انتخاب کنید."
             },
             onClick = { showBankPicker = true },
-            modifier = Modifier.padding(top = 10.dp),
+            modifier = Modifier.padding(top = 10.dp)
         )
 
         if (state.accountType == AccountType.CURRENT) {
@@ -761,7 +756,7 @@ private fun FirstAccountStep(
                 onApplySuggestion = onApplySuggestion,
                 onOpenSimulator = null,
                 currentBalanceRials = MoneyFormatter.parseToRials(state.balanceInput, state.amountUnit) ?: 0L,
-                unit = state.amountUnit,
+                unit = state.amountUnit
             )
         }
         Spacer(Modifier.height(12.dp))
@@ -780,10 +775,10 @@ private fun FirstAccountStep(
                         "شماره حساب باید ۵ رقم باشد."
                     } else {
                         "همان ۵ رقمی که در پیامک بانک بعد از «شماره حساب» می‌آید."
-                    },
+                    }
                 )
             },
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth()
         )
         Spacer(Modifier.height(10.dp))
     }
@@ -805,7 +800,7 @@ private fun FirstAccountStep(
                 Text("می‌توانید خالی بگذارید و بعداً از تراکنش‌ها تنظیم کنید.")
             }
         },
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth()
     )
 
     if (!isCash) {
@@ -817,18 +812,18 @@ private fun FirstAccountStep(
             candidates = state.senderCandidates,
             candidatesLoaded = state.candidatesLoaded,
             isLoadingCandidates = state.isLoadingCandidates,
-            onLoadCandidates = onRefreshCandidates,
+            onLoadCandidates = onRefreshCandidates
         )
 
         Spacer(Modifier.height(12.dp))
         Row(
             modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
+            verticalAlignment = Alignment.CenterVertically
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = "همگام‌سازی پیامک‌های قبلی",
-                    style = MaterialTheme.typography.titleSmall,
+                    style = MaterialTheme.typography.titleSmall
                 )
                 Text(
                     text = if (hasSmsPermission) {
@@ -837,12 +832,12 @@ private fun FirstAccountStep(
                         "برای این کار یک‌بار اجازهٔ خواندن پیامک لازم است. رد کردن آن ثبت دستی را محدود نمی‌کند."
                     },
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
             Switch(
                 checked = state.syncSms,
-                onCheckedChange = onSyncChange,
+                onCheckedChange = onSyncChange
             )
         }
     }
@@ -852,7 +847,7 @@ private fun FirstAccountStep(
         Text(
             text = it,
             style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.error,
+            color = MaterialTheme.colorScheme.error
         )
     }
 
@@ -862,13 +857,13 @@ private fun FirstAccountStep(
         enabled = !state.isSaving,
         modifier = Modifier
             .fillMaxWidth()
-            .height(52.dp),
+            .height(52.dp)
     ) {
         if (state.isSaving) {
             CircularProgressIndicator(
                 modifier = Modifier.size(20.dp),
                 strokeWidth = 2.dp,
-                color = MaterialTheme.colorScheme.onPrimary,
+                color = MaterialTheme.colorScheme.onPrimary
             )
         } else {
             Text(
@@ -877,7 +872,7 @@ private fun FirstAccountStep(
                     state.syncSms -> "ثبت حساب و همگام‌سازی"
                     else -> "ثبت حساب و ادامه"
                 },
-                fontWeight = FontWeight.SemiBold,
+                fontWeight = FontWeight.SemiBold
             )
         }
     }
@@ -886,7 +881,7 @@ private fun FirstAccountStep(
         onClick = onSkip,
         modifier = Modifier
             .fillMaxWidth()
-            .height(52.dp),
+            .height(52.dp)
     ) {
         Text("فعلاً رد کن")
     }
@@ -900,21 +895,17 @@ private fun FirstAccountStep(
             onSelect = { bank ->
                 onBankSelected(bank)
                 showBankPicker = false
-            },
+            }
         )
     }
 }
 
 @Composable
-private fun AccountSavedStep(
-    state: OnboardingUiState,
-    onRetrySync: () -> Unit,
-    onContinue: () -> Unit,
-) {
+private fun AccountSavedStep(state: OnboardingUiState, onRetrySync: () -> Unit, onContinue: () -> Unit) {
     StepHeader(
         icon = Icons.Outlined.CheckCircle,
         title = "حساب ثبت شد",
-        body = "حساب اول با موفقیت اضافه شد.",
+        body = "حساب اول با موفقیت اضافه شد."
     )
     Spacer(Modifier.height(4.dp))
 
@@ -925,14 +916,14 @@ private fun AccountSavedStep(
                 Spacer(Modifier.width(12.dp))
                 Text(
                     text = "در حال بررسی پیامک‌های بانکی…",
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = MaterialTheme.typography.bodyMedium
                 )
             }
             Spacer(Modifier.height(8.dp))
             Text(
                 text = "بسته به تعداد پیامک‌های گوشی ممکن است چند لحظه طول بکشد.",
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
 
@@ -940,12 +931,12 @@ private fun AccountSavedStep(
             Text(
                 text = state.syncError,
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.error,
+                color = MaterialTheme.colorScheme.error
             )
             Spacer(Modifier.height(12.dp))
             OutlinedButton(
                 onClick = onRetrySync,
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth()
             ) {
                 Icon(Icons.Outlined.Sync, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
@@ -956,13 +947,13 @@ private fun AccountSavedStep(
         state.syncSummary != null -> {
             Text(
                 text = state.syncSummary.toPersianSummary(),
-                style = MaterialTheme.typography.bodyMedium,
+                style = MaterialTheme.typography.bodyMedium
             )
             Spacer(Modifier.height(8.dp))
             Text(
                 text = "بعداً هم می‌توانید از «تنظیمات» همگام‌سازی کنید.",
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
     }
@@ -973,36 +964,31 @@ private fun AccountSavedStep(
         enabled = !state.isSyncing,
         modifier = Modifier
             .fillMaxWidth()
-            .height(52.dp),
+            .height(52.dp)
     ) {
         Text("ادامه", fontWeight = FontWeight.SemiBold)
     }
 }
 
 @Composable
-private fun ReadyStep(
-    name: String,
-    hadExistingAccounts: Boolean,
-    skippedAccount: Boolean,
-    onFinished: () -> Unit,
-) {
+private fun ReadyStep(name: String, hadExistingAccounts: Boolean, skippedAccount: Boolean, onFinished: () -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .padding(top = 40.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Icon(
             imageVector = Icons.Outlined.CheckCircle,
             contentDescription = null,
             tint = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.size(82.dp),
+            modifier = Modifier.size(82.dp)
         )
         Spacer(Modifier.height(18.dp))
         Text(
             text = "همه چیز آماده است",
             style = MaterialTheme.typography.headlineMedium,
-            fontWeight = FontWeight.Bold,
+            fontWeight = FontWeight.Bold
         )
         Spacer(Modifier.height(10.dp))
         Text(
@@ -1012,7 +998,7 @@ private fun ReadyStep(
                 "«${name.trim()}» عزیز، حساب‌یار آماده است."
             },
             style = MaterialTheme.typography.bodyLarge,
-            textAlign = TextAlign.Center,
+            textAlign = TextAlign.Center
         )
         Spacer(Modifier.height(8.dp))
         Text(
@@ -1028,14 +1014,14 @@ private fun ReadyStep(
             },
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
+            textAlign = TextAlign.Center
         )
         Spacer(Modifier.height(32.dp))
         Button(
             onClick = onFinished,
             modifier = Modifier
                 .fillMaxWidth()
-                .height(52.dp),
+                .height(52.dp)
         ) {
             Text("ورود به حساب‌یار", fontWeight = FontWeight.SemiBold)
         }

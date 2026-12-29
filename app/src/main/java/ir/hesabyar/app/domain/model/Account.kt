@@ -24,7 +24,7 @@ data class Account(
     /** Agreed overdraft ceiling (Rials) for current accounts; 0 means no overdraft. */
     val overdraftLimitRials: Long = 0L,
     /** Annual overdraft profit rate in basis points (2400 = 24.00%), used for simulation. */
-    val overdraftRateBps: Int = DEFAULT_OVERDRAFT_RATE_BPS,
+    val overdraftRateBps: Int = DEFAULT_OVERDRAFT_RATE_BPS
 ) {
     /** Four digits used to tell two accounts of the same bank apart (card, account or IBAN). */
     val lastFourDigits: String

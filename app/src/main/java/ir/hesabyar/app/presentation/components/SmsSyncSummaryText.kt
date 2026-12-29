@@ -16,8 +16,10 @@ fun SmsSyncSummary.toPersianSummary(): String {
     val oldestImported = when {
         oldestInsertedAt != null ->
             "\nقدیمی‌ترین تراکنش ثبت‌شده: ${JalaliDate.fromEpochMillis(oldestInsertedAt).formatShort()}"
+
         scanned > 0 && duplicates == 0 && queued == 0 ->
             "\nهیچ تراکنشی از این پیامک‌ها ثبت نشد."
+
         else -> ""
     }
     val gap = if (

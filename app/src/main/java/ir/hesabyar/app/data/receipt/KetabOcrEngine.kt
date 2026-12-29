@@ -115,7 +115,7 @@ object KetabOcrEngine {
         env: OrtEnvironment,
         session: OrtSession,
         alpha: List<String>,
-        crop: Bitmap,
+        crop: Bitmap
     ): Pair<String, String> {
         val cw = crop.width
         val ch = crop.height
@@ -158,12 +158,12 @@ object KetabOcrEngine {
         val imageTensor = OnnxTensor.createTensor(
             env,
             FloatBuffer.wrap(input),
-            longArrayOf(1L, 1L, TARGET_H.toLong(), paddedW.toLong()),
+            longArrayOf(1L, 1L, TARGET_H.toLong(), paddedW.toLong())
         )
         val widthsTensor = OnnxTensor.createTensor(
             env,
             LongBuffer.wrap(longArrayOf(newW.toLong())),
-            longArrayOf(1L),
+            longArrayOf(1L)
         )
         try {
             session.run(mapOf("image" to imageTensor, "widths" to widthsTensor)).use { outputs ->
@@ -181,12 +181,7 @@ object KetabOcrEngine {
         }
     }
 
-    private fun decodeCtc(
-        lp: Array<FloatArray>,
-        length: Int,
-        alpha: List<String>,
-        restrictToAmount: Boolean,
-    ): String {
+    private fun decodeCtc(lp: Array<FloatArray>, length: Int, alpha: List<String>, restrictToAmount: Boolean): String {
         val sb = StringBuilder()
         var prev = -1
         for (t in 0 until length) {

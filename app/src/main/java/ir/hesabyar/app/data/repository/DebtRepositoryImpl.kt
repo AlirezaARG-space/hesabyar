@@ -8,29 +8,26 @@ import ir.hesabyar.app.data.mapper.toDomain
 import ir.hesabyar.app.data.mapper.toEntity
 import ir.hesabyar.app.domain.model.Debt
 import ir.hesabyar.app.domain.repository.DebtRepository
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 
 @Singleton
 class DebtRepositoryImpl @Inject constructor(
     private val database: AppDatabase,
     private val debtDao: DebtDao,
-    private val transactionDao: TransactionDao,
+    private val transactionDao: TransactionDao
 ) : DebtRepository {
 
     override fun observeAll(): Flow<List<Debt>> =
         debtDao.observeAll().map { entities -> entities.map { it.toDomain() } }
 
-    override suspend fun getAll(): List<Debt> =
-        debtDao.getAll().map { it.toDomain() }
+    override suspend fun getAll(): List<Debt> = debtDao.getAll().map { it.toDomain() }
 
-    override suspend fun upsert(debt: Debt): Long =
-        debtDao.upsert(debt.toEntity())
+    override suspend fun upsert(debt: Debt): Long = debtDao.upsert(debt.toEntity())
 
-    override suspend fun getById(id: Long): Debt? =
-        if (id <= 0L) null else debtDao.getById(id)?.toDomain()
+    override suspend fun getById(id: Long): Debt? = if (id <= 0L) null else debtDao.getById(id)?.toDomain()
 
     override suspend fun deleteById(id: Long) {
         if (id <= 0L) return

@@ -23,16 +23,12 @@ import ir.hesabyar.app.presentation.theme.mix
  * neutral; the fill turns into an error gradient as soon as spending passes the limit.
  */
 @Composable
-fun BudgetProgressBar(
-    fraction: Float,
-    overBudget: Boolean,
-    modifier: Modifier = Modifier,
-) {
+fun BudgetProgressBar(fraction: Float, overBudget: Boolean, modifier: Modifier = Modifier) {
     val target = fraction.coerceIn(0f, 1f)
     val animated by animateFloatAsState(
         targetValue = target,
         animationSpec = tween(durationMillis = 600),
-        label = "progress",
+        label = "progress"
     )
     val primary = MaterialTheme.colorScheme.primary
     val error = MaterialTheme.colorScheme.error
@@ -46,7 +42,7 @@ fun BudgetProgressBar(
             .fillMaxWidth()
             .height(8.dp)
             .clip(RoundedCornerShape(50))
-            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.85f)),
+            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.85f))
     ) {
         if (animated > 0f) {
             Box(
@@ -54,7 +50,7 @@ fun BudgetProgressBar(
                     .fillMaxWidth(animated)
                     .fillMaxHeight()
                     .clip(RoundedCornerShape(50))
-                    .background(fillBrush),
+                    .background(fillBrush)
             )
         }
     }

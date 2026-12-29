@@ -13,5 +13,5 @@ data class CryptoAsset(
     val nameEn: String,
     val colorHex: String,
     val sortOrder: Int,
-    val isPopular: Boolean = true,
+    val isPopular: Boolean = true
 )

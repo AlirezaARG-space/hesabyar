@@ -10,8 +10,7 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 sealed interface AssignInboxResult {
-    data class Inserted(val transactionId: Long, val reconciliationQueued: Boolean) :
-        AssignInboxResult
+    data class Inserted(val transactionId: Long, val reconciliationQueued: Boolean) : AssignInboxResult
     data object Duplicate : AssignInboxResult
     data object Missing : AssignInboxResult
 }
@@ -24,7 +23,7 @@ class AssignInboxSmsUseCase @Inject constructor(
     private val smsInboxRepository: SmsInboxRepository,
     private val transactionRepository: TransactionRepository,
     private val accountRepository: AccountRepository,
-    private val reconciliationRepository: ReconciliationRepository,
+    private val reconciliationRepository: ReconciliationRepository
 ) {
 
     suspend operator fun invoke(inboxId: Long, accountId: Long): AssignInboxResult {
@@ -40,8 +39,8 @@ class AssignInboxSmsUseCase @Inject constructor(
                 description = queued.bankName?.let { "تراکنش پیامکی — $it" } ?: "تراکنش پیامکی",
                 rawSmsHash = queued.hash,
                 isManual = false,
-                balanceAfterRials = queued.balanceRials,
-            ),
+                balanceAfterRials = queued.balanceRials
+            )
         )
 
         if (transactionId == -1L) {
@@ -65,8 +64,8 @@ class AssignInboxSmsUseCase @Inject constructor(
                         currentBalanceRials = updated.balanceRials,
                         observedAt = System.currentTimeMillis(),
                         resolvedAt = System.currentTimeMillis(),
-                        resolution = "AUTO_APPLIED",
-                    ),
+                        resolution = "AUTO_APPLIED"
+                    )
                 )
             }
         }

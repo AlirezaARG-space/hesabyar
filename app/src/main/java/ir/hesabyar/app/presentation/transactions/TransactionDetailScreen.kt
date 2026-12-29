@@ -1,16 +1,5 @@
 package ir.hesabyar.app.presentation.transactions
 
-import ir.hesabyar.app.presentation.theme.appTextFieldColors
-import ir.hesabyar.app.presentation.components.maskedCardOrAccount
-import ir.hesabyar.app.presentation.theme.AppAccents
-import ir.hesabyar.app.presentation.components.CategoryBadge
-import ir.hesabyar.app.presentation.components.AppTopBar
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.material.icons.outlined.SwapHoriz
-import androidx.compose.material.icons.outlined.ReceiptLong
-import androidx.compose.material.icons.outlined.Description
-import androidx.compose.material.icons.outlined.Category
-import androidx.compose.material.icons.outlined.AccessTime
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -26,23 +15,23 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.AccessTime
 import androidx.compose.material.icons.outlined.ArrowDownward
 import androidx.compose.material.icons.outlined.ArrowUpward
 import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.material.icons.outlined.Category
 import androidx.compose.material.icons.outlined.CreditCard
 import androidx.compose.material.icons.outlined.CreditScore
 import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.ReceiptLong
+import androidx.compose.material.icons.outlined.SwapHoriz
 import androidx.compose.material.icons.outlined.Sync
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.ui.graphics.Color
-import ir.hesabyar.app.domain.credit.OverdraftPolicy
-import ir.hesabyar.app.domain.model.AccountType
-import ir.hesabyar.app.presentation.components.HorizontalScrollHintBox
-import ir.hesabyar.app.presentation.theme.accentTone
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -71,22 +60,33 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import ir.hesabyar.app.domain.credit.OverdraftPolicy
 import ir.hesabyar.app.domain.model.Account
+import ir.hesabyar.app.domain.model.AccountType
 import ir.hesabyar.app.domain.model.Debt
 import ir.hesabyar.app.domain.model.Transaction
 import ir.hesabyar.app.domain.model.TransactionType
 import ir.hesabyar.app.presentation.components.AmountWordsPreview
+import ir.hesabyar.app.presentation.components.AppTopBar
 import ir.hesabyar.app.presentation.components.BankLogoSmall
+import ir.hesabyar.app.presentation.components.CategoryBadge
 import ir.hesabyar.app.presentation.components.CategoryIcons
+import ir.hesabyar.app.presentation.components.HorizontalScrollHintBox
 import ir.hesabyar.app.presentation.components.JalaliDatePickerDialog
 import ir.hesabyar.app.presentation.components.cardLabel
+import ir.hesabyar.app.presentation.components.maskedCardOrAccount
+import ir.hesabyar.app.presentation.theme.AppAccents
 import ir.hesabyar.app.presentation.theme.LocalAmountUnit
+import ir.hesabyar.app.presentation.theme.accentTone
+import ir.hesabyar.app.presentation.theme.appTextFieldColors
 import ir.hesabyar.app.presentation.theme.expenseColor
 import ir.hesabyar.app.presentation.theme.incomeColor
 import ir.hesabyar.app.presentation.theme.privateMoney
@@ -102,10 +102,7 @@ import kotlinx.coroutines.delay
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun TransactionDetailScreen(
-    onBack: () -> Unit,
-    viewModel: TransactionDetailViewModel = hiltViewModel(),
-) {
+fun TransactionDetailScreen(onBack: () -> Unit, viewModel: TransactionDetailViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     var showDatePicker by rememberSaveable { mutableStateOf(false) }
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
@@ -136,9 +133,9 @@ fun TransactionDetailScreen(
                 title = if (state.isEditing) "ویرایش تراکنش" else "جزئیات تراکنش",
                 icon = if (state.isEditing) Icons.Outlined.Edit else Icons.Outlined.ReceiptLong,
                 iconAccent = AppAccents.Teal,
-                onBack = onBack,
+                onBack = onBack
             )
-        },
+        }
     ) { padding ->
         val transaction = state.transaction
         Column(
@@ -148,7 +145,7 @@ fun TransactionDetailScreen(
                 .verticalScroll(rememberScrollState())
                 .imePadding()
                 .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             when {
                 state.isLoading -> {
@@ -159,7 +156,7 @@ fun TransactionDetailScreen(
                     Text(
                         text = "این تراکنش پیدا نشد؛ ممکن است حذف شده باشد.",
                         style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
 
@@ -167,7 +164,7 @@ fun TransactionDetailScreen(
                     EditTransactionForm(
                         state = state,
                         viewModel = viewModel,
-                        onPickDate = { showDatePicker = true },
+                        onPickDate = { showDatePicker = true }
                     )
                 }
 
@@ -176,7 +173,7 @@ fun TransactionDetailScreen(
                     val receiptUri = transaction.attachmentUri
                     if (!receiptUri.isNullOrBlank()) {
                         ir.hesabyar.app.presentation.components.ReceiptPreviewCard(
-                            attachmentUri = receiptUri,
+                            attachmentUri = receiptUri
                         )
                     }
                     if (transaction.type != TransactionType.INTERNAL_TRANSFER) {
@@ -184,7 +181,7 @@ fun TransactionDetailScreen(
                             transaction = transaction,
                             categories = state.categories,
                             isSaving = state.isSaving,
-                            onSelect = viewModel::setCategory,
+                            onSelect = viewModel::setCategory
                         )
                     }
                     if (transaction.type == TransactionType.EXPENSE) {
@@ -192,13 +189,13 @@ fun TransactionDetailScreen(
                             transaction = transaction,
                             debts = state.debts,
                             onPick = { showDebtPicker = true },
-                            onUnlink = viewModel::unlinkDebt,
+                            onUnlink = viewModel::unlinkDebt
                         )
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Button(
                             onClick = viewModel::startEdit,
-                            modifier = Modifier.weight(1f),
+                            modifier = Modifier.weight(1f)
                         ) {
                             Icon(Icons.Outlined.Edit, contentDescription = null)
                             Spacer(Modifier.width(6.dp))
@@ -206,7 +203,7 @@ fun TransactionDetailScreen(
                         }
                         OutlinedButton(
                             onClick = { confirmDelete = true },
-                            modifier = Modifier.weight(1f),
+                            modifier = Modifier.weight(1f)
                         ) {
                             Icon(Icons.Outlined.Delete, contentDescription = null)
                             Spacer(Modifier.width(6.dp))
@@ -220,7 +217,7 @@ fun TransactionDetailScreen(
                 Text(
                     text = error,
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.error,
+                    color = MaterialTheme.colorScheme.error
                 )
             }
 
@@ -228,7 +225,7 @@ fun TransactionDetailScreen(
                 Text(
                     text = message,
                     style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.primary,
+                    color = MaterialTheme.colorScheme.primary
                 )
             }
 
@@ -236,7 +233,7 @@ fun TransactionDetailScreen(
                 Text(
                     text = message,
                     style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.primary,
+                    color = MaterialTheme.colorScheme.primary
                 )
             }
         }
@@ -254,7 +251,7 @@ fun TransactionDetailScreen(
             onSelect = { debtId ->
                 viewModel.linkDebt(debtId)
                 showDebtPicker = false
-            },
+            }
         )
     }
 
@@ -266,7 +263,7 @@ fun TransactionDetailScreen(
             onConfirm = { date ->
                 viewModel.onDateSelected(date)
                 showDatePicker = false
-            },
+            }
         )
     }
 
@@ -277,7 +274,7 @@ fun TransactionDetailScreen(
             title = { Text("حذف تراکنش") },
             text = {
                 Text(
-                    "این تراکنش حذف شود؟ اثر آن روی موجودی حساب نیز برگردانده می‌شود.",
+                    "این تراکنش حذف شود؟ اثر آن روی موجودی حساب نیز برگردانده می‌شود."
                 )
             },
             confirmButton = {
@@ -285,12 +282,12 @@ fun TransactionDetailScreen(
                     onClick = {
                         confirmDelete = false
                         viewModel.delete(deleteContext)
-                    },
+                    }
                 ) { Text("حذف") }
             },
             dismissButton = {
                 TextButton(onClick = { confirmDelete = false }) { Text("انصراف") }
-            },
+            }
         )
     }
 }
@@ -314,28 +311,28 @@ private fun TransactionSummaryCard(transaction: Transaction) {
         shape = MaterialTheme.shapes.large,
         color = MaterialTheme.colorScheme.surface,
         tonalElevation = 1.dp,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.42f)),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.42f))
     ) {
         Column(modifier = Modifier.padding(18.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 CategoryBadge(
                     iconName = transaction.categoryIconName,
                     type = transaction.type,
-                    size = 42.dp,
+                    size = 42.dp
                 )
                 Spacer(Modifier.width(10.dp))
                 Column {
                     Text(
                         text = typeLabel(transaction.type),
                         style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     val category = transaction.categoryName
                     if (!category.isNullOrBlank()) {
                         Text(
                             text = category,
                             style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.SemiBold,
+                            fontWeight = FontWeight.SemiBold
                         )
                     }
                 }
@@ -347,7 +344,7 @@ private fun TransactionSummaryCard(transaction: Transaction) {
                 fontWeight = FontWeight.Bold,
                 color = color,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+                overflow = TextOverflow.Ellipsis
             )
             Spacer(Modifier.height(14.dp))
             HorizontalDivider()
@@ -355,44 +352,44 @@ private fun TransactionSummaryCard(transaction: Transaction) {
             DetailRow(
                 "تاریخ",
                 JalaliDate.fromEpochMillis(transaction.timestamp).formatShort(),
-                Icons.Outlined.CalendarMonth,
+                Icons.Outlined.CalendarMonth
             )
             DetailRow("ساعت", PersianTime.format(transaction.timestamp), Icons.Outlined.AccessTime)
             DetailRow(
                 "حساب",
                 cardLabel(transaction.accountName, transaction.accountLastFour) ?: "—",
-                Icons.Outlined.CreditCard,
+                Icons.Outlined.CreditCard
             )
             if (transaction.type == TransactionType.INTERNAL_TRANSFER) {
                 DetailRow(
                     "حساب مقصد",
                     cardLabel(transaction.targetAccountName, transaction.targetAccountLastFour) ?: "—",
-                    Icons.Outlined.SwapHoriz,
+                    Icons.Outlined.SwapHoriz
                 )
             }
             if (transaction.type != TransactionType.INTERNAL_TRANSFER) {
                 DetailRow(
                     "دسته‌بندی",
                     transaction.categoryName ?: "بدون دسته‌بندی",
-                    Icons.Outlined.Category,
+                    Icons.Outlined.Category
                 )
             }
             transaction.trackingCode?.takeIf { it.isNotBlank() }?.let { code ->
                 DetailRow(
                     "شماره پیگیری",
                     code,
-                    Icons.Outlined.Description,
+                    Icons.Outlined.Description
                 )
             }
             DetailRow(
                 "توضیحات",
                 transaction.description?.takeIf { it.isNotBlank() } ?: "—",
-                Icons.Outlined.Description,
+                Icons.Outlined.Description
             )
             DetailRow(
                 "منبع",
                 if (transaction.isManual) "ثبت دستی" else "ثبت خودکار از پیامک بانک",
-                if (transaction.isManual) Icons.Outlined.Edit else Icons.Outlined.Sync,
+                if (transaction.isManual) Icons.Outlined.Edit else Icons.Outlined.Sync
             )
             if (!transaction.isManual) {
                 Spacer(Modifier.height(8.dp))
@@ -401,13 +398,13 @@ private fun TransactionSummaryCard(transaction: Transaction) {
                         imageVector = Icons.Outlined.Sync,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(16.dp),
+                        modifier = Modifier.size(16.dp)
                     )
                     Spacer(Modifier.width(6.dp))
                     Text(
                         text = "پیامک اصلی ذخیره نمی‌شود؛ فقط همین تراکنش نگه داشته شده است.",
                         style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
@@ -424,7 +421,7 @@ private fun QuickCategoryCard(
     transaction: Transaction,
     categories: List<ir.hesabyar.app.domain.model.Category>,
     isSaving: Boolean,
-    onSelect: (Long) -> Unit,
+    onSelect: (Long) -> Unit
 ) {
     val matching = categories.filter { it.type == transaction.type }
     if (matching.isEmpty()) return
@@ -433,7 +430,7 @@ private fun QuickCategoryCard(
         shape = MaterialTheme.shapes.large,
         color = MaterialTheme.colorScheme.surface,
         tonalElevation = 1.dp,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.42f)),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.42f))
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -441,7 +438,7 @@ private fun QuickCategoryCard(
                     imageVector = Icons.Outlined.Category,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(20.dp),
+                    modifier = Modifier.size(20.dp)
                 )
                 Spacer(Modifier.width(8.dp))
                 Column {
@@ -452,12 +449,12 @@ private fun QuickCategoryCard(
                             "دسته‌بندی"
                         },
                         style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.SemiBold,
+                        fontWeight = FontWeight.SemiBold
                     )
                     Text(
                         text = "دسته‌بندی را انتخاب کنید تا همان‌جا ثبت شود.",
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
@@ -466,14 +463,14 @@ private fun QuickCategoryCard(
             HorizontalScrollHintBox(listState = quickCategoryListState) {
                 LazyRow(
                     state = quickCategoryListState,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     items(matching, key = { it.id }) { category ->
                         FilterChip(
                             selected = transaction.categoryId == category.id,
                             onClick = { onSelect(category.id) },
                             enabled = !isSaving,
-                            label = { Text(category.name) },
+                            label = { Text(category.name) }
                         )
                     }
                 }
@@ -489,12 +486,7 @@ private fun QuickCategoryCard(
  * itself is the payment.
  */
 @Composable
-private fun LinkedDebtCard(
-    transaction: Transaction,
-    debts: List<Debt>,
-    onPick: () -> Unit,
-    onUnlink: () -> Unit,
-) {
+private fun LinkedDebtCard(transaction: Transaction, debts: List<Debt>, onPick: () -> Unit, onUnlink: () -> Unit) {
     val unit = LocalAmountUnit.current
     val linkedDebtId = transaction.debtId
     val linkedDebt = linkedDebtId?.let { id -> debts.firstOrNull { it.id == id } }
@@ -505,7 +497,7 @@ private fun LinkedDebtCard(
         modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
         color = MaterialTheme.colorScheme.surface,
-        tonalElevation = 1.dp,
+        tonalElevation = 1.dp
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -513,13 +505,13 @@ private fun LinkedDebtCard(
                     imageVector = Icons.Outlined.CreditScore,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(20.dp),
+                    modifier = Modifier.size(20.dp)
                 )
                 Spacer(Modifier.width(8.dp))
                 Text(
                     text = "بدهی مرتبط",
                     style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
+                    fontWeight = FontWeight.SemiBold
                 )
             }
             Spacer(Modifier.height(8.dp))
@@ -530,7 +522,7 @@ private fun LinkedDebtCard(
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
+                    overflow = TextOverflow.Ellipsis
                 )
                 Spacer(Modifier.height(4.dp))
                 val applied = transaction.debtAppliedRials ?: 0L
@@ -542,13 +534,13 @@ private fun LinkedDebtCard(
                     text = "این تراکنش بابت بدهی «$debtTitle» ثبت شده و " +
                         "${privateMoney(applied, unit)} از آن کم کرده است$remainingText",
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Spacer(Modifier.height(8.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(
                         onClick = onPick,
-                        enabled = otherChoices.isNotEmpty(),
+                        enabled = otherChoices.isNotEmpty()
                     ) {
                         Text("تغییر بدهی")
                     }
@@ -561,12 +553,12 @@ private fun LinkedDebtCard(
                     text = "این هزینه هنوز به بدهی‌ای وصل نیست. با وصل‌کردن، مبلغش از باقی‌ماندهٔ " +
                         "بدهی انتخاب‌شده کم می‌شود و تراکنش جدیدی ساخته نمی‌شود.",
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Spacer(Modifier.height(8.dp))
                 OutlinedButton(
                     onClick = onPick,
-                    enabled = otherChoices.isNotEmpty(),
+                    enabled = otherChoices.isNotEmpty()
                 ) {
                     Text("وصل به بدهی")
                 }
@@ -575,7 +567,7 @@ private fun LinkedDebtCard(
                     Text(
                         text = "بدهی فعالی برای وصل‌کردن ندارید.",
                         style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
@@ -584,12 +576,7 @@ private fun LinkedDebtCard(
 }
 
 @Composable
-private fun DebtPickerDialog(
-    debts: List<Debt>,
-    changing: Boolean,
-    onDismiss: () -> Unit,
-    onSelect: (Long) -> Unit,
-) {
+private fun DebtPickerDialog(debts: List<Debt>, changing: Boolean, onDismiss: () -> Unit, onSelect: (Long) -> Unit) {
     val unit = LocalAmountUnit.current
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -600,7 +587,7 @@ private fun DebtPickerDialog(
                     Text(
                         text = "بدهی فعال دیگری برای انتخاب نیست.",
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 } else {
                     debts.forEach { debt ->
@@ -612,7 +599,7 @@ private fun DebtPickerDialog(
                                 .fillMaxWidth()
                                 .padding(vertical = 4.dp),
                             shape = MaterialTheme.shapes.medium,
-                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
                         ) {
                             Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
                                 Text(
@@ -620,12 +607,12 @@ private fun DebtPickerDialog(
                                     style = MaterialTheme.typography.bodyMedium,
                                     fontWeight = FontWeight.Medium,
                                     maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
+                                    overflow = TextOverflow.Ellipsis
                                 )
                                 Text(
                                     text = "باقی‌ماندهٔ بدهی: ${privateMoney(remaining, unit)}",
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
                         }
@@ -636,7 +623,7 @@ private fun DebtPickerDialog(
         confirmButton = {},
         dismissButton = {
             TextButton(onClick = onDismiss) { Text("انصراف") }
-        },
+        }
     )
 }
 
@@ -646,32 +633,32 @@ private fun DetailRow(label: String, value: String, icon: ImageVector? = null) {
         modifier = Modifier
             .fillMaxWidth()
             .padding(vertical = 4.dp),
-        verticalAlignment = Alignment.Top,
+        verticalAlignment = Alignment.Top
     ) {
         Row(
             modifier = Modifier.width(112.dp),
-            verticalAlignment = Alignment.CenterVertically,
+            verticalAlignment = Alignment.CenterVertically
         ) {
             if (icon != null) {
                 Icon(
                     imageVector = icon,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(15.dp),
+                    modifier = Modifier.size(15.dp)
                 )
                 Spacer(Modifier.width(5.dp))
             }
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
         Text(
             text = value,
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.weight(1f)
         )
     }
 }
@@ -681,23 +668,23 @@ private fun DetailRow(label: String, value: String, icon: ImageVector? = null) {
 private fun EditTransactionForm(
     state: TransactionDetailUiState,
     viewModel: TransactionDetailViewModel,
-    onPickDate: () -> Unit,
+    onPickDate: () -> Unit
 ) {
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         FilterChip(
             selected = state.type == TransactionType.EXPENSE,
             onClick = { viewModel.onTypeChange(TransactionType.EXPENSE) },
-            label = { Text("هزینه") },
+            label = { Text("هزینه") }
         )
         FilterChip(
             selected = state.type == TransactionType.INCOME,
             onClick = { viewModel.onTypeChange(TransactionType.INCOME) },
-            label = { Text("درآمد") },
+            label = { Text("درآمد") }
         )
         FilterChip(
             selected = state.isTransfer,
             onClick = { viewModel.onTypeChange(TransactionType.INTERNAL_TRANSFER) },
-            label = { Text("انتقال") },
+            label = { Text("انتقال") }
         )
     }
 
@@ -719,7 +706,7 @@ private fun EditTransactionForm(
                 Text("مبلغ را به ${state.amountUnit.labelFa} وارد کنید.")
             }
         },
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth()
     )
 
     AccountDropdown(
@@ -727,7 +714,7 @@ private fun EditTransactionForm(
         accounts = state.accounts,
         selectedId = state.selectedAccountId,
         excludeId = null,
-        onSelected = viewModel::onAccountSelected,
+        onSelected = viewModel::onAccountSelected
     )
     if (state.isTransfer) {
         AccountDropdown(
@@ -735,14 +722,14 @@ private fun EditTransactionForm(
             accounts = state.accounts,
             selectedId = state.targetAccountId,
             excludeId = state.selectedAccountId,
-            onSelected = viewModel::onTargetAccountSelected,
+            onSelected = viewModel::onTargetAccountSelected
         )
         val amountRials = MoneyFormatter.parseToRials(state.amountInput, state.amountUnit)
         if (amountRials != null && amountRials > state.sourceAvailableRials) {
             Text(
                 text = "موجودی یا اعتبار حساب مبدأ برای این انتقال کافی نیست.",
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.error,
+                color = MaterialTheme.colorScheme.error
             )
         }
     }
@@ -751,14 +738,14 @@ private fun EditTransactionForm(
         Text(
             text = "دسته‌بندی",
             style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         val categories = state.categories.filter { it.type == state.type }
         if (categories.isEmpty()) {
             Text(
                 text = "دسته‌بندی‌ای برای این نوع وجود ندارد.",
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         } else {
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -766,7 +753,7 @@ private fun EditTransactionForm(
                     FilterChip(
                         selected = state.selectedCategoryId == category.id,
                         onClick = { viewModel.onCategorySelected(category.id) },
-                        label = { Text(category.name) },
+                        label = { Text(category.name) }
                     )
                 }
             }
@@ -785,31 +772,31 @@ private fun EditTransactionForm(
         onValueChange = viewModel::onNoteChange,
         label = { Text("توضیحات (اختیاری)") },
         singleLine = true,
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth()
     )
 
     ir.hesabyar.app.presentation.components.ReceiptAttachmentSection(
         attachmentUri = state.attachmentUri,
         onAttachmentChange = viewModel::onAttachmentChange,
-        onOcrResult = viewModel::applyOcrResult,
+        onOcrResult = viewModel::applyOcrResult
     )
 
     val editContext = androidx.compose.ui.platform.LocalContext.current
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         OutlinedButton(
             onClick = { viewModel.cancelEdit(editContext) },
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.weight(1f)
         ) { Text("انصراف") }
         Button(
             onClick = { viewModel.save(editContext) },
             enabled = !state.isSaving,
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.weight(1f)
         ) {
             if (state.isSaving) {
                 CircularProgressIndicator(
                     modifier = Modifier.size(20.dp),
                     strokeWidth = 2.dp,
-                    color = MaterialTheme.colorScheme.onPrimary,
+                    color = MaterialTheme.colorScheme.onPrimary
                 )
             } else {
                 Text("ذخیره تغییرات")
@@ -825,7 +812,7 @@ private fun AccountDropdown(
     accounts: List<Account>,
     selectedId: Long?,
     excludeId: Long?,
-    onSelected: (Long) -> Unit,
+    onSelected: (Long) -> Unit
 ) {
     var expanded by remember { mutableStateOf(false) }
     val selected = accounts.firstOrNull { it.id == selectedId }
@@ -846,7 +833,7 @@ private fun AccountDropdown(
             trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
             modifier = Modifier
                 .menuAnchor(MenuAnchorType.PrimaryNotEditable)
-                .fillMaxWidth(),
+                .fillMaxWidth()
         )
         ExposedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             accounts.filter { it.isActive && it.id != excludeId }.forEach { account ->
@@ -860,14 +847,14 @@ private fun AccountDropdown(
                             Text(
                                 text = BidiText.isolate(account.maskedCardOrAccount()),
                                 style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                     },
                     onClick = {
                         onSelected(account.id)
                         expanded = false
-                    },
+                    }
                 )
             }
         }

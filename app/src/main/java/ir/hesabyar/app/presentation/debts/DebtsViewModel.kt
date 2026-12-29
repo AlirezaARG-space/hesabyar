@@ -14,6 +14,7 @@ import ir.hesabyar.app.domain.repository.PreferencesRepository
 import ir.hesabyar.app.util.AmountUnit
 import ir.hesabyar.app.util.JalaliDate
 import ir.hesabyar.app.util.PersianDigits
+import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -22,7 +23,6 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import javax.inject.Inject
 
 /** One debt, already reduced to what the list renders. */
 data class DebtRow(
@@ -44,7 +44,7 @@ data class DebtRow(
     val isOverdue: Boolean,
     val isDueToday: Boolean,
     val createdAt: Long,
-    val autoLinkSms: Boolean,
+    val autoLinkSms: Boolean
 )
 
 data class DebtsUiState(
@@ -53,7 +53,7 @@ data class DebtsUiState(
     val accounts: List<Account> = emptyList(),
     val summary: DebtSummary = DebtSummary(),
     val amountUnit: AmountUnit = AmountUnit.TOMAN,
-    val privacyMode: Boolean = false,
+    val privacyMode: Boolean = false
 )
 
 /**
@@ -68,7 +68,7 @@ data class DebtsUiState(
 class DebtsViewModel @Inject constructor(
     private val debtRepository: DebtRepository,
     private val accountRepository: AccountRepository,
-    preferencesRepository: PreferencesRepository,
+    preferencesRepository: PreferencesRepository
 ) : ViewModel() {
 
     private val eventsFlow = MutableSharedFlow<String>(extraBufferCapacity = 4)
@@ -78,7 +78,7 @@ class DebtsViewModel @Inject constructor(
         debtRepository.observeAll(),
         accountRepository.observeAccounts(),
         preferencesRepository.amountUnit,
-        preferencesRepository.privacyMode,
+        preferencesRepository.privacyMode
     ) { debts, accounts, amountUnit, privacyMode ->
         val today = JalaliDate.today()
         val accountsById = accounts.associateBy { it.id }
@@ -88,7 +88,7 @@ class DebtsViewModel @Inject constructor(
                 compareBy<DebtRow> { it.isSettled }
                     .thenBy { it.dueDate == null }
                     .thenBy { it.dueDate }
-                    .thenBy { it.id },
+                    .thenBy { it.id }
             )
         DebtsUiState(
             isLoading = false,
@@ -96,12 +96,12 @@ class DebtsViewModel @Inject constructor(
             accounts = accounts,
             summary = DebtCalculator.summarize(debts, today),
             amountUnit = amountUnit,
-            privacyMode = privacyMode,
+            privacyMode = privacyMode
         )
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
-        initialValue = DebtsUiState(),
+        initialValue = DebtsUiState()
     )
 
     /**
@@ -120,7 +120,7 @@ class DebtsViewModel @Inject constructor(
         isContinuous: Boolean,
         dueDate: JalaliDate?,
         autoLinkSms: Boolean = false,
-        createdAt: Long = 0L,
+        createdAt: Long = 0L
     ) {
         val cleanTitle = title.trim()
         val error = when {
@@ -159,8 +159,8 @@ class DebtsViewModel @Inject constructor(
                     isContinuous = isContinuous,
                     dueTimestamp = if (isContinuous) null else dueDate?.startOfDayMillis(),
                     createdAt = timestamp,
-                    autoLinkSms = kind == DebtKind.BANK && cleanAccountId != null && autoLinkSms,
-                ),
+                    autoLinkSms = kind == DebtKind.BANK && cleanAccountId != null && autoLinkSms
+                )
             )
             eventsFlow.emit(if (id == 0L) "بدهی ثبت شد." else "بدهی به‌روزرسانی شد.")
         }
@@ -193,12 +193,14 @@ class DebtsViewModel @Inject constructor(
             val status = DebtCalculator.status(debt)
             when {
                 status.isSettled -> eventsFlow.emit("این بدهی قبلاً تسویه شده است.")
+
                 amountRials > status.remainingRials ->
                     eventsFlow.emit("مبلغ پرداخت از باقی‌ماندهٔ بدهی بیشتر است.")
+
                 else -> {
                     debtRepository.addPayment(id, amountRials)
                     eventsFlow.emit(
-                        if (amountRials == status.remainingRials) "بدهی تسویه شد." else "پرداخت ثبت شد.",
+                        if (amountRials == status.remainingRials) "بدهی تسویه شد." else "پرداخت ثبت شد."
                     )
                 }
             }
@@ -228,7 +230,7 @@ class DebtsViewModel @Inject constructor(
             isOverdue = status.isOverdue,
             isDueToday = status.isDueToday,
             createdAt = createdAt,
-            autoLinkSms = autoLinkSms && accountId != null,
+            autoLinkSms = autoLinkSms && accountId != null
         )
     }
 }

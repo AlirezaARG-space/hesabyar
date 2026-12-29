@@ -12,7 +12,7 @@ import ir.hesabyar.app.domain.model.TransactionType
  */
 @Entity(
     tableName = "sms_inbox",
-    indices = [Index(value = ["hash"], unique = true)],
+    indices = [Index(value = ["hash"], unique = true)]
 )
 data class SmsInboxEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0L,
@@ -27,5 +27,5 @@ data class SmsInboxEntity(
     val confidence: Float,
     val receivedAt: Long,
     val reason: String,
-    val bodyPreview: String,
+    val bodyPreview: String
 )

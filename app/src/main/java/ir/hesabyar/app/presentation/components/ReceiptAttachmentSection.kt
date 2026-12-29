@@ -1,8 +1,5 @@
 package ir.hesabyar.app.presentation.components
 
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-
 import android.Manifest
 import android.app.Activity
 import android.content.Intent
@@ -14,10 +11,6 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
-import com.google.mlkit.vision.documentscanner.GmsDocumentScannerOptions
-import com.google.mlkit.vision.documentscanner.GmsDocumentScanning
-import com.google.mlkit.vision.documentscanner.GmsDocumentScanningResult
-import ir.hesabyar.app.presentation.security.findFragmentActivity
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -39,7 +32,9 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CameraAlt
 import androidx.compose.material.icons.outlined.ContentCopy
@@ -80,11 +75,15 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import kotlin.math.roundToInt
 import androidx.core.content.ContextCompat
+import com.google.mlkit.vision.documentscanner.GmsDocumentScannerOptions
+import com.google.mlkit.vision.documentscanner.GmsDocumentScanning
+import com.google.mlkit.vision.documentscanner.GmsDocumentScanningResult
 import ir.hesabyar.app.data.receipt.ReceiptOcrEngine
 import ir.hesabyar.app.data.receipt.ReceiptStorage
 import ir.hesabyar.app.domain.ocr.ReceiptOcrResult
+import ir.hesabyar.app.presentation.security.findFragmentActivity
+import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 
 /**
@@ -96,7 +95,7 @@ fun ReceiptAttachmentSection(
     attachmentUri: String?,
     onAttachmentChange: (String?) -> Unit,
     onOcrResult: (ReceiptOcrResult) -> Unit,
-    modifier: Modifier = Modifier,
+    modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
     val amountUnit = ir.hesabyar.app.presentation.theme.LocalAmountUnit.current
@@ -108,7 +107,7 @@ fun ReceiptAttachmentSection(
     var isError by remember { mutableStateOf(false) }
     var thumbnail by remember { mutableStateOf<Bitmap?>(null) }
     var lastOcrResult by remember(attachmentUri) { mutableStateOf<ReceiptOcrResult?>(null) }
-    var selectedTab by remember { mutableStateOf(0) }
+    var selectedTab by remember { androidx.compose.runtime.mutableIntStateOf(0) }
     var pastedReceiptText by remember { mutableStateOf("") }
     var parsedTextResult by remember { mutableStateOf<ReceiptOcrResult?>(null) }
 
@@ -144,7 +143,7 @@ fun ReceiptAttachmentSection(
     }
 
     val cameraLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.TakePicture(),
+        contract = ActivityResultContracts.TakePicture()
     ) { success ->
         val uri = pendingCameraUri
         pendingCameraUri = null
@@ -165,7 +164,7 @@ fun ReceiptAttachmentSection(
     }
 
     val cameraPermissionLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.RequestPermission(),
+        contract = ActivityResultContracts.RequestPermission()
     ) { granted ->
         if (granted) {
             launchCamera()
@@ -176,7 +175,7 @@ fun ReceiptAttachmentSection(
     }
 
     val scannerLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.StartIntentSenderForResult(),
+        contract = ActivityResultContracts.StartIntentSenderForResult()
     ) { result ->
         if (result.resultCode == Activity.RESULT_OK) {
             val scanResult = GmsDocumentScanningResult.fromActivityResultIntent(result.data)
@@ -214,17 +213,17 @@ fun ReceiptAttachmentSection(
     }
 
     val storagePermissionLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.RequestPermission(),
+        contract = ActivityResultContracts.RequestPermission()
     ) { /* Gallery pick can proceed after prompt */ }
 
     val galleryLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.PickVisualMedia(),
+        contract = ActivityResultContracts.PickVisualMedia()
     ) { uri ->
         if (uri != null) {
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q &&
                 ContextCompat.checkSelfPermission(
                     context,
-                    Manifest.permission.WRITE_EXTERNAL_STORAGE,
+                    Manifest.permission.WRITE_EXTERNAL_STORAGE
                 ) != PackageManager.PERMISSION_GRANTED
             ) {
                 storagePermissionLauncher.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
@@ -237,35 +236,35 @@ fun ReceiptAttachmentSection(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
     ) {
         Column(
             modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             androidx.compose.material3.TabRow(selectedTabIndex = selectedTab) {
                 androidx.compose.material3.Tab(
                     selected = selectedTab == 0,
                     onClick = { selectedTab = 0 },
-                    modifier = Modifier.height(28.dp),
+                    modifier = Modifier.height(28.dp)
                 ) {
                     Text(
                         text = "عکس / اسکن",
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = if (selectedTab == 0) FontWeight.SemiBold else FontWeight.Normal,
-                        maxLines = 1,
+                        maxLines = 1
                     )
                 }
                 androidx.compose.material3.Tab(
                     selected = selectedTab == 1,
                     onClick = { selectedTab = 1 },
-                    modifier = Modifier.height(28.dp),
+                    modifier = Modifier.height(28.dp)
                 ) {
                     Text(
                         text = "رسید متنی",
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = if (selectedTab == 1) FontWeight.SemiBold else FontWeight.Normal,
-                        maxLines = 1,
+                        maxLines = 1
                     )
                 }
             }
@@ -287,7 +286,7 @@ fun ReceiptAttachmentSection(
                     placeholder = { Text("مثلاً رسید متنی بلو، ملت، ملی، سپه، سامان و...") },
                     minLines = 3,
                     maxLines = 5,
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth()
                 )
                 if (pastedReceiptText.isNotBlank()) {
                     val extractedFields = remember(parsedTextResult, amountUnit) {
@@ -296,7 +295,7 @@ fun ReceiptAttachmentSection(
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
                             text = if (extractedFields.isNotEmpty()) {
@@ -306,7 +305,7 @@ fun ReceiptAttachmentSection(
                             },
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.weight(1f),
+                            modifier = Modifier.weight(1f)
                         )
                         TextButton(
                             onClick = {
@@ -314,7 +313,7 @@ fun ReceiptAttachmentSection(
                                 parsedTextResult = null
                             },
                             contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
-                            modifier = Modifier.height(28.dp),
+                            modifier = Modifier.height(28.dp)
                         ) {
                             Text("پاک کردن", style = MaterialTheme.typography.labelSmall)
                         }
@@ -326,298 +325,301 @@ fun ReceiptAttachmentSection(
                             collapsedSubtitle = "برای مشاهده و کپی موارد استخراج‌شده ضربه بزنید",
                             fields = extractedFields,
                             rawText = null,
-                            context = context,
+                            context = context
                         )
                     }
                 }
             } else {
-
-            if (attachmentUri.isNullOrBlank()) {
-                Surface(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(10.dp),
-                    color = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.55f),
-                    border = BorderStroke(
-                        1.dp,
-                        MaterialTheme.colorScheme.tertiary.copy(alpha = 0.65f),
-                    ),
-                ) {
-                    Text(
-                        text = "توجه: خواندن خودکار متن (OCR) کاملاً آفلاین است و بهترین دقت را روی اسکرین‌شات و رسیدهای دیجیتالی دارد؛ در رسیدهای کاغذی ممکن است نیاز به بررسی یا اصلاح دستی باشد.",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onTertiaryContainer,
-                        fontWeight = FontWeight.Medium,
-                        lineHeight = 15.sp,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                    )
-                }
-
-                // Preview area placeholder; replaced by the scrollable receipt image once attached.
-                Surface(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(44.dp),
-                    shape = RoundedCornerShape(12.dp),
-                    color = MaterialTheme.colorScheme.surface.copy(alpha = 0.6f),
-                    border = BorderStroke(
-                        1.dp,
-                        MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f),
-                    ),
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
+                if (attachmentUri.isNullOrBlank()) {
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(10.dp),
+                        color = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.55f),
+                        border = BorderStroke(
+                            1.dp,
+                            MaterialTheme.colorScheme.tertiary.copy(alpha = 0.65f)
+                        )
+                    ) {
                         Text(
-                            text = "افزودن رسید",
-                            style = MaterialTheme.typography.bodySmall,
+                            text = "توجه: خواندن خودکار متن (OCR) کاملاً آفلاین است و بهترین دقت را " +
+                                "روی اسکرین‌شات و رسیدهای دیجیتالی دارد؛ در رسیدهای کاغذی ممکن است " +
+                                "نیاز به بررسی یا اصلاح دستی باشد.",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onTertiaryContainer,
                             fontWeight = FontWeight.Medium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            lineHeight = 15.sp,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
                         )
                     }
-                }
 
-                val captureButtonColors = ButtonDefaults.outlinedButtonColors(
-                    containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.5f),
-                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                )
-                val captureButtonBorder = BorderStroke(
-                    1.dp,
-                    MaterialTheme.colorScheme.outline.copy(alpha = 0.65f),
-                )
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    OutlinedButton(
-                        onClick = {
-                            val granted = ContextCompat.checkSelfPermission(
-                                context,
-                                Manifest.permission.CAMERA,
-                            ) == PackageManager.PERMISSION_GRANTED
-                            if (granted) {
-                                launchCamera()
-                            } else {
-                                cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
-                            }
-                        },
-                        enabled = !isSavingImage,
-                        shape = RoundedCornerShape(12.dp),
-                        colors = captureButtonColors,
-                        border = captureButtonBorder,
-                        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 4.dp),
+                    // Preview area placeholder; replaced by the scrollable receipt image once attached.
+                    Surface(
                         modifier = Modifier
-                            .weight(0.95f)
-                            .height(54.dp),
+                            .fillMaxWidth()
+                            .height(44.dp),
+                        shape = RoundedCornerShape(12.dp),
+                        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.6f),
+                        border = BorderStroke(
+                            1.dp,
+                            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
+                        )
                     ) {
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.Center,
-                        ) {
-                            Icon(
-                                Icons.Outlined.CameraAlt,
-                                contentDescription = null,
-                                modifier = Modifier.size(16.dp),
-                            )
+                        Box(contentAlignment = Alignment.Center) {
                             Text(
-                                text = "دوربین",
-                                style = MaterialTheme.typography.labelSmall,
+                                text = "افزودن رسید",
+                                style = MaterialTheme.typography.bodySmall,
                                 fontWeight = FontWeight.Medium,
-                                maxLines = 1,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                     }
-                    OutlinedButton(
-                        onClick = { launchDocumentScanner() },
-                        enabled = !isSavingImage,
-                        shape = RoundedCornerShape(12.dp),
-                        colors = captureButtonColors,
-                        border = captureButtonBorder,
-                        contentPadding = PaddingValues(horizontal = 6.dp, vertical = 4.dp),
-                        modifier = Modifier
-                            .weight(1.55f)
-                            .height(54.dp),
-                    ) {
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.Center,
-                        ) {
-                            Icon(
-                                Icons.Outlined.DocumentScanner,
-                                contentDescription = null,
-                                modifier = Modifier.size(16.dp),
-                            )
-                            Text(
-                                text = "اسکن سند هوشمند",
-                                style = MaterialTheme.typography.labelSmall,
-                                fontWeight = FontWeight.SemiBold,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                            Text(
-                                text = "برش و صاف خودکار",
-                                fontSize = 8.5.sp,
-                                lineHeight = 10.sp,
-                                color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.78f),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                    }
-                    OutlinedButton(
-                        onClick = {
-                            galleryLauncher.launch(
-                                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
-                            )
-                        },
-                        enabled = !isSavingImage,
-                        shape = RoundedCornerShape(12.dp),
-                        colors = captureButtonColors,
-                        border = captureButtonBorder,
-                        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 4.dp),
-                        modifier = Modifier
-                            .weight(0.95f)
-                            .height(54.dp),
-                    ) {
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.Center,
-                        ) {
-                            Icon(
-                                Icons.Outlined.Image,
-                                contentDescription = null,
-                                modifier = Modifier.size(16.dp),
-                            )
-                            Text(
-                                text = "گالری",
-                                style = MaterialTheme.typography.labelSmall,
-                                fontWeight = FontWeight.Medium,
-                                maxLines = 1,
-                            )
-                        }
-                    }
-                }
-            } else {
-                thumbnail?.let { bmp ->
-                    ScrollableReceiptPreview(
-                        bitmap = bmp,
-                        attachmentUri = attachmentUri,
-                        onOpenFull = {
-                            runCatching {
-                                context.startActivity(
-                                    Intent(Intent.ACTION_VIEW).apply {
-                                        setDataAndType(Uri.parse(attachmentUri), "image/*")
-                                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                                    },
-                                )
-                            }
-                        },
+
+                    val captureButtonColors = ButtonDefaults.outlinedButtonColors(
+                        containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.5f),
+                        contentColor = MaterialTheme.colorScheme.onSecondaryContainer
                     )
-                }
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    FilledTonalButton(
-                        onClick = {
-                            scope.launch {
-                                isScanning = true
-                                isError = false
-                                statusMessage = "در حال خواندن متن رسید (آفلاین)…"
-                                val result = ReceiptOcrEngine.recognize(
+                    val captureButtonBorder = BorderStroke(
+                        1.dp,
+                        MaterialTheme.colorScheme.outline.copy(alpha = 0.65f)
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        OutlinedButton(
+                            onClick = {
+                                val granted = ContextCompat.checkSelfPermission(
                                     context,
-                                    Uri.parse(attachmentUri),
+                                    Manifest.permission.CAMERA
+                                ) == PackageManager.PERMISSION_GRANTED
+                                if (granted) {
+                                    launchCamera()
+                                } else {
+                                    cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
+                                }
+                            },
+                            enabled = !isSavingImage,
+                            shape = RoundedCornerShape(12.dp),
+                            colors = captureButtonColors,
+                            border = captureButtonBorder,
+                            contentPadding = PaddingValues(horizontal = 4.dp, vertical = 4.dp),
+                            modifier = Modifier
+                                .weight(0.95f)
+                                .height(54.dp)
+                        ) {
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.Center
+                            ) {
+                                Icon(
+                                    Icons.Outlined.CameraAlt,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(16.dp)
                                 )
-                                isScanning = false
-                                result.onSuccess { parsed ->
-                                    lastOcrResult = parsed
-                                    onOcrResult(parsed)
-                                    val fieldCount = parsed.toCopyableFields(amountUnit).size
-                                    statusMessage = when {
-                                        fieldCount > 0 ->
-                                            "$fieldCount مورد استخراج شد — لطفاً بررسی و در صورت نیاز کپی کنید."
-                                        parsed.rawText.isNotBlank() ->
-                                            "متن خام استخراج شد؛ مبلغ مشخص پیدا نشد."
-                                        else ->
-                                            "متنی از تصویر خوانده نشد؛ دستی وارد کنید."
-                                    }
-                                }.onFailure { err ->
-                                    isError = true
-                                    statusMessage = err.message ?: "خواندن رسید ناموفق بود."
+                                Text(
+                                    text = "دوربین",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.Medium,
+                                    maxLines = 1
+                                )
+                            }
+                        }
+                        OutlinedButton(
+                            onClick = { launchDocumentScanner() },
+                            enabled = !isSavingImage,
+                            shape = RoundedCornerShape(12.dp),
+                            colors = captureButtonColors,
+                            border = captureButtonBorder,
+                            contentPadding = PaddingValues(horizontal = 6.dp, vertical = 4.dp),
+                            modifier = Modifier
+                                .weight(1.55f)
+                                .height(54.dp)
+                        ) {
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.Center
+                            ) {
+                                Icon(
+                                    Icons.Outlined.DocumentScanner,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Text(
+                                    text = "اسکن سند هوشمند",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.SemiBold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
+                                    text = "برش و صاف خودکار",
+                                    fontSize = 8.5.sp,
+                                    lineHeight = 10.sp,
+                                    color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.78f),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
+                        OutlinedButton(
+                            onClick = {
+                                galleryLauncher.launch(
+                                    PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                                )
+                            },
+                            enabled = !isSavingImage,
+                            shape = RoundedCornerShape(12.dp),
+                            colors = captureButtonColors,
+                            border = captureButtonBorder,
+                            contentPadding = PaddingValues(horizontal = 4.dp, vertical = 4.dp),
+                            modifier = Modifier
+                                .weight(0.95f)
+                                .height(54.dp)
+                        ) {
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.Center
+                            ) {
+                                Icon(
+                                    Icons.Outlined.Image,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Text(
+                                    text = "گالری",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.Medium,
+                                    maxLines = 1
+                                )
+                            }
+                        }
+                    }
+                } else {
+                    thumbnail?.let { bmp ->
+                        ScrollableReceiptPreview(
+                            bitmap = bmp,
+                            attachmentUri = attachmentUri,
+                            onOpenFull = {
+                                runCatching {
+                                    context.startActivity(
+                                        Intent(Intent.ACTION_VIEW).apply {
+                                            setDataAndType(Uri.parse(attachmentUri), "image/*")
+                                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                        }
+                                    )
                                 }
                             }
-                        },
-                        enabled = !isScanning,
-                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(36.dp),
+                        )
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        if (isScanning) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(15.dp),
-                                strokeWidth = 2.dp,
-                            )
-                        } else {
-                            Icon(
-                                Icons.Outlined.DocumentScanner,
-                                contentDescription = null,
-                                modifier = Modifier.size(16.dp),
+                        FilledTonalButton(
+                            onClick = {
+                                scope.launch {
+                                    isScanning = true
+                                    isError = false
+                                    statusMessage = "در حال خواندن متن رسید (آفلاین)…"
+                                    val result = ReceiptOcrEngine.recognize(
+                                        context,
+                                        Uri.parse(attachmentUri)
+                                    )
+                                    isScanning = false
+                                    result.onSuccess { parsed ->
+                                        lastOcrResult = parsed
+                                        onOcrResult(parsed)
+                                        val fieldCount = parsed.toCopyableFields(amountUnit).size
+                                        statusMessage = when {
+                                            fieldCount > 0 ->
+                                                "$fieldCount مورد استخراج شد — لطفاً بررسی و در صورت نیاز کپی کنید."
+
+                                            parsed.rawText.isNotBlank() ->
+                                                "متن خام استخراج شد؛ مبلغ مشخص پیدا نشد."
+
+                                            else ->
+                                                "متنی از تصویر خوانده نشد؛ دستی وارد کنید."
+                                        }
+                                    }.onFailure { err ->
+                                        isError = true
+                                        statusMessage = err.message ?: "خواندن رسید ناموفق بود."
+                                    }
+                                }
+                            },
+                            enabled = !isScanning,
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(36.dp)
+                        ) {
+                            if (isScanning) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(15.dp),
+                                    strokeWidth = 2.dp
+                                )
+                            } else {
+                                Icon(
+                                    Icons.Outlined.DocumentScanner,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                            }
+                            Spacer(Modifier.width(6.dp))
+                            Text(
+                                text = if (isScanning) "در حال اسکن…" else "خواندن با OCR",
+                                style = MaterialTheme.typography.labelMedium
                             )
                         }
-                        Spacer(Modifier.width(6.dp))
-                        Text(
-                            text = if (isScanning) "در حال اسکن…" else "خواندن با OCR",
-                            style = MaterialTheme.typography.labelMedium,
-                        )
-                    }
-                    androidx.compose.material3.IconButton(
-                        onClick = {
-                            ReceiptStorage.deleteStaged(context, attachmentUri)
-                            onAttachmentChange(null)
-                            lastOcrResult = null
-                            statusMessage = null
-                        },
-                        enabled = !isScanning,
-                        modifier = Modifier.size(34.dp),
-                    ) {
-                        Icon(
-                            Icons.Outlined.DeleteOutline,
-                            contentDescription = "حذف پیوست",
-                            tint = MaterialTheme.colorScheme.error,
-                            modifier = Modifier.size(18.dp),
-                        )
+                        androidx.compose.material3.IconButton(
+                            onClick = {
+                                ReceiptStorage.deleteStaged(context, attachmentUri)
+                                onAttachmentChange(null)
+                                lastOcrResult = null
+                                statusMessage = null
+                            },
+                            enabled = !isScanning,
+                            modifier = Modifier.size(34.dp)
+                        ) {
+                            Icon(
+                                Icons.Outlined.DeleteOutline,
+                                contentDescription = "حذف پیوست",
+                                tint = MaterialTheme.colorScheme.error,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
                     }
                 }
-            }
 
-            if (isSavingImage) {
-                Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                if (isSavingImage) {
+                    Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                        CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                    }
                 }
-            }
-            statusMessage?.let { msg ->
-                Text(
-                    text = msg,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = if (isError) {
-                        MaterialTheme.colorScheme.error
-                    } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    },
-                )
-            }
+                statusMessage?.let { msg ->
+                    Text(
+                        text = msg,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = if (isError) {
+                            MaterialTheme.colorScheme.error
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        }
+                    )
+                }
 
-            lastOcrResult?.let { ocr ->
-                val fields = remember(ocr, amountUnit) { ocr.toCopyableFields(amountUnit) }
-                ExtractedFieldsDropdown(
-                    key = ocr,
-                    title = "نتایج استخراج OCR (${fields.size} مورد)",
-                    collapsedSubtitle = "برای مشاهده، انتخاب و کپی متن خام ضربه بزنید",
-                    fields = fields,
-                    rawText = ocr.rawText.takeIf { it.isNotBlank() },
-                    context = context,
-                )
-            }
+                lastOcrResult?.let { ocr ->
+                    val fields = remember(ocr, amountUnit) { ocr.toCopyableFields(amountUnit) }
+                    ExtractedFieldsDropdown(
+                        key = ocr,
+                        title = "نتایج استخراج OCR (${fields.size} مورد)",
+                        collapsedSubtitle = "برای مشاهده، انتخاب و کپی متن خام ضربه بزنید",
+                        fields = fields,
+                        rawText = ocr.rawText.takeIf { it.isNotBlank() },
+                        context = context
+                    )
+                }
             }
         }
     }
@@ -628,15 +630,11 @@ fun ReceiptAttachmentSection(
  * a slim persistent scrollbar thumb, a bottom scroll gradient, and an auto-fading hint pill.
  */
 @Composable
-private fun ScrollableReceiptPreview(
-    bitmap: Bitmap,
-    attachmentUri: String,
-    onOpenFull: () -> Unit,
-) {
+private fun ScrollableReceiptPreview(bitmap: Bitmap, attachmentUri: String, onOpenFull: () -> Unit) {
     val scrollState = rememberScrollState()
     val density = LocalDensity.current
     var showHintPill by remember(attachmentUri) { mutableStateOf(true) }
-    var viewportHeightPx by remember(attachmentUri) { mutableStateOf(0) }
+    var viewportHeightPx by remember(attachmentUri) { androidx.compose.runtime.mutableIntStateOf(0) }
 
     // One-time subtle scroll nudge + auto-fade hint pill so users discover vertical scrolling immediately.
     LaunchedEffect(attachmentUri, scrollState.maxValue > 0) {
@@ -667,13 +665,13 @@ private fun ScrollableReceiptPreview(
             .fillMaxWidth()
             .height(96.dp)
             .clip(RoundedCornerShape(12.dp))
-            .onSizeChanged { viewportHeightPx = it.height },
+            .onSizeChanged { viewportHeightPx = it.height }
     ) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .fillMaxHeight()
-                .verticalScroll(scrollState),
+                .verticalScroll(scrollState)
         ) {
             Image(
                 bitmap = bitmap.asImageBitmap(),
@@ -681,7 +679,7 @@ private fun ScrollableReceiptPreview(
                 contentScale = ContentScale.FillWidth,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clickable(onClick = onOpenFull),
+                    .clickable(onClick = onOpenFull)
             )
         }
 
@@ -694,9 +692,9 @@ private fun ScrollableReceiptPreview(
                     .height(26.dp)
                     .background(
                         Brush.verticalGradient(
-                            colors = listOf(Color.Transparent, Color.Black.copy(alpha = 0.45f)),
-                        ),
-                    ),
+                            colors = listOf(Color.Transparent, Color.Black.copy(alpha = 0.45f))
+                        )
+                    )
             )
         }
 
@@ -717,7 +715,7 @@ private fun ScrollableReceiptPreview(
                     .width(3.5.dp)
                     .fillMaxHeight()
                     .clip(RoundedCornerShape(2.dp))
-                    .background(Color.Black.copy(alpha = 0.22f)),
+                    .background(Color.Black.copy(alpha = 0.22f))
             ) {
                 Box(
                     modifier = Modifier
@@ -725,7 +723,7 @@ private fun ScrollableReceiptPreview(
                         .fillMaxWidth()
                         .height(with(density) { thumbHeightPx.toDp() })
                         .clip(RoundedCornerShape(2.dp))
-                        .background(Color.White.copy(alpha = 0.9f)),
+                        .background(Color.White.copy(alpha = 0.9f))
                 )
             }
         }
@@ -737,22 +735,22 @@ private fun ScrollableReceiptPreview(
             exit = fadeOut(tween(380)),
             modifier = Modifier
                 .align(Alignment.BottomCenter)
-                .padding(bottom = 6.dp),
+                .padding(bottom = 6.dp)
         ) {
             Surface(
                 shape = RoundedCornerShape(50),
-                color = Color.Black.copy(alpha = 0.72f),
+                color = Color.Black.copy(alpha = 0.72f)
             ) {
                 Row(
                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(3.dp),
+                    horizontalArrangement = Arrangement.spacedBy(3.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Outlined.UnfoldMore,
                         contentDescription = null,
                         tint = Color.White,
-                        modifier = Modifier.size(13.dp),
+                        modifier = Modifier.size(13.dp)
                     )
                     Text(
                         text = "برای دیدن جزئیات اسکرول کنید",
@@ -760,7 +758,7 @@ private fun ScrollableReceiptPreview(
                         fontSize = 10.sp,
                         lineHeight = 12.sp,
                         fontWeight = FontWeight.Medium,
-                        maxLines = 1,
+                        maxLines = 1
                     )
                 }
             }
@@ -779,7 +777,7 @@ private fun ExtractedFieldsDropdown(
     collapsedSubtitle: String,
     fields: List<Pair<String, String>>,
     rawText: String?,
-    context: android.content.Context,
+    context: android.content.Context
 ) {
     var expanded by remember(key) { mutableStateOf(false) }
 
@@ -798,34 +796,34 @@ private fun ExtractedFieldsDropdown(
             color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
             border = BorderStroke(
                 1.dp,
-                MaterialTheme.colorScheme.primary.copy(alpha = 0.45f),
-            ),
+                MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)
+            )
         ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 12.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = title,
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer
                     )
                     Text(
                         text = if (expanded) "برای بستن ضربه بزنید" else collapsedSubtitle,
                         style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f),
+                        color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
                     )
                 }
                 Text(
                     text = if (expanded) "▲" else "▼",
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer
                 )
             }
         }
@@ -835,7 +833,7 @@ private fun ExtractedFieldsDropdown(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(top = 6.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 if (fields.isNotEmpty()) {
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -843,7 +841,7 @@ private fun ExtractedFieldsDropdown(
                             text = "موارد استخراج‌شده (فقط خواندنی)",
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.primary,
+                            color = MaterialTheme.colorScheme.primary
                         )
                         fields.forEach { (label, value) ->
                             Surface(
@@ -852,38 +850,38 @@ private fun ExtractedFieldsDropdown(
                                 color = MaterialTheme.colorScheme.surface,
                                 border = BorderStroke(
                                     1.dp,
-                                    MaterialTheme.colorScheme.outline.copy(alpha = 0.55f),
-                                ),
+                                    MaterialTheme.colorScheme.outline.copy(alpha = 0.55f)
+                                )
                             ) {
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .padding(horizontal = 10.dp, vertical = 6.dp),
                                     verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    horizontalArrangement = Arrangement.SpaceBetween
                                 ) {
                                     Column(modifier = Modifier.weight(1f)) {
                                         Text(
                                             text = label,
                                             style = MaterialTheme.typography.labelSmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
                                         )
                                         Text(
                                             text = value,
                                             style = MaterialTheme.typography.bodySmall,
-                                            fontWeight = FontWeight.Medium,
+                                            fontWeight = FontWeight.Medium
                                         )
                                     }
                                     androidx.compose.material3.IconButton(
                                         onClick = {
                                             copyToClipboard(context, label, value, "$label کپی شد.")
                                         },
-                                        modifier = Modifier.size(30.dp),
+                                        modifier = Modifier.size(30.dp)
                                     ) {
                                         Icon(
                                             Icons.Outlined.ContentCopy,
                                             contentDescription = "کپی $label",
-                                            modifier = Modifier.size(16.dp),
+                                            modifier = Modifier.size(16.dp)
                                         )
                                     }
                                 }
@@ -898,23 +896,23 @@ private fun ExtractedFieldsDropdown(
                         color = MaterialTheme.colorScheme.surface.copy(alpha = 0.9f),
                         border = BorderStroke(
                             1.dp,
-                            MaterialTheme.colorScheme.outline.copy(alpha = 0.55f),
-                        ),
+                            MaterialTheme.colorScheme.outline.copy(alpha = 0.55f)
+                        )
                     ) {
                         Column(
                             modifier = Modifier.padding(10.dp),
-                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween,
+                                horizontalArrangement = Arrangement.SpaceBetween
                             ) {
                                 Text(
                                     text = "متن کامل استخراج‌شده (قابل انتخاب و کپی)",
                                     style = MaterialTheme.typography.labelSmall,
                                     fontWeight = FontWeight.SemiBold,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                                 TextButton(
                                     onClick = {
@@ -922,16 +920,16 @@ private fun ExtractedFieldsDropdown(
                                             context,
                                             "OCR Text",
                                             rawText,
-                                            "متن کامل کپی شد.",
+                                            "متن کامل کپی شد."
                                         )
                                     },
                                     modifier = Modifier.height(28.dp),
-                                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
+                                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)
                                 ) {
                                     Icon(
                                         Icons.Outlined.ContentCopy,
                                         contentDescription = null,
-                                        modifier = Modifier.size(14.dp),
+                                        modifier = Modifier.size(14.dp)
                                     )
                                     Spacer(Modifier.width(4.dp))
                                     Text("کپی کل", style = MaterialTheme.typography.labelSmall)
@@ -945,7 +943,7 @@ private fun ExtractedFieldsDropdown(
                                 textStyle = MaterialTheme.typography.bodySmall,
                                 minLines = 2,
                                 maxLines = 8,
-                                modifier = Modifier.fillMaxWidth(),
+                                modifier = Modifier.fillMaxWidth()
                             )
                         }
                     }
@@ -960,10 +958,7 @@ private fun ExtractedFieldsDropdown(
  * Supports viewing via external image viewer and explicitly exporting a copy to the gallery.
  */
 @Composable
-fun ReceiptPreviewCard(
-    attachmentUri: String,
-    modifier: Modifier = Modifier,
-) {
+fun ReceiptPreviewCard(attachmentUri: String, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var bitmap by remember(attachmentUri) { mutableStateOf<Bitmap?>(null) }
@@ -987,7 +982,7 @@ fun ReceiptPreviewCard(
     }
 
     val exportPermissionLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.RequestPermission(),
+        contract = ActivityResultContracts.RequestPermission()
     ) { granted ->
         if (granted) {
             performExport()
@@ -995,7 +990,7 @@ fun ReceiptPreviewCard(
             android.widget.Toast.makeText(
                 context,
                 "اجازهٔ ذخیره‌سازی داده نشد.",
-                android.widget.Toast.LENGTH_SHORT,
+                android.widget.Toast.LENGTH_SHORT
             ).show()
         }
     }
@@ -1012,27 +1007,27 @@ fun ReceiptPreviewCard(
         shape = RoundedCornerShape(18.dp),
         color = MaterialTheme.colorScheme.surface,
         tonalElevation = 1.dp,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.42f)),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.42f))
     ) {
         Column(
             modifier = Modifier.padding(10.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Text(
                     text = "تصویر رسید پیوست‌شده",
                     style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
+                    fontWeight = FontWeight.SemiBold
                 )
                 if (isPrivate) {
                     Text(
                         text = "فضای خصوصی امن",
                         style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.primary,
+                        color = MaterialTheme.colorScheme.primary
                     )
                 }
             }
@@ -1040,7 +1035,7 @@ fun ReceiptPreviewCard(
                 Text(
                     text = "فایل تصویر پیدا نشد (ممکن است از گالری حذف شده باشد).",
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.error,
+                    color = MaterialTheme.colorScheme.error
                 )
             } else {
                 bitmap?.let { bmp ->
@@ -1058,22 +1053,22 @@ fun ReceiptPreviewCard(
                                         Intent(Intent.ACTION_VIEW).apply {
                                             setDataAndType(Uri.parse(attachmentUri), "image/*")
                                             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                                        },
+                                        }
                                     )
                                 }
-                            },
+                            }
                     )
                 }
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     OutlinedButton(
                         onClick = {
                             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q &&
                                 ContextCompat.checkSelfPermission(
                                     context,
-                                    Manifest.permission.WRITE_EXTERNAL_STORAGE,
+                                    Manifest.permission.WRITE_EXTERNAL_STORAGE
                                 ) != PackageManager.PERMISSION_GRANTED
                             ) {
                                 exportPermissionLauncher.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
@@ -1086,18 +1081,18 @@ fun ReceiptPreviewCard(
                         contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
                         modifier = Modifier
                             .weight(1f)
-                            .height(34.dp),
+                            .height(34.dp)
                     ) {
                         if (isExporting) {
                             CircularProgressIndicator(
                                 modifier = Modifier.size(14.dp),
-                                strokeWidth = 2.dp,
+                                strokeWidth = 2.dp
                             )
                         } else {
                             Icon(
                                 Icons.Outlined.Download,
                                 contentDescription = null,
-                                modifier = Modifier.size(15.dp),
+                                modifier = Modifier.size(15.dp)
                             )
                         }
                         Spacer(Modifier.width(4.dp))
@@ -1110,7 +1105,7 @@ fun ReceiptPreviewCard(
                                     Intent(Intent.ACTION_VIEW).apply {
                                         setDataAndType(Uri.parse(attachmentUri), "image/*")
                                         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                                    },
+                                    }
                                 )
                             }
                         },
@@ -1118,12 +1113,12 @@ fun ReceiptPreviewCard(
                         contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
                         modifier = Modifier
                             .weight(1f)
-                            .height(34.dp),
+                            .height(34.dp)
                     ) {
                         Icon(
                             Icons.Outlined.OpenInNew,
                             contentDescription = null,
-                            modifier = Modifier.size(15.dp),
+                            modifier = Modifier.size(15.dp)
                         )
                         Spacer(Modifier.width(4.dp))
                         Text("باز کردن", style = MaterialTheme.typography.labelSmall, maxLines = 1)

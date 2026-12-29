@@ -31,5 +31,5 @@ data class Debt(
     val isContinuous: Boolean = false,
     val dueTimestamp: Long? = null,
     val createdAt: Long = 0L,
-    val autoLinkSms: Boolean = false,
+    val autoLinkSms: Boolean = false
 )

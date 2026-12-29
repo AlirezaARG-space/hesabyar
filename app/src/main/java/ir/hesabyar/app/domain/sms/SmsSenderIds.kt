@@ -25,7 +25,7 @@ object SmsSenderIds {
             .split(separators)
             .flatMap { splitChunk(it) }
             .mapNotNull { normalize(it) }
-            .distinctBy { it.lowercase() },
+            .distinctBy { it.lowercase() }
     )
 
     /**
@@ -106,10 +106,9 @@ object SmsSenderIds {
         return if (trimmed.length >= 10) trimmed.takeLast(10) else trimmed
     }
 
-    private fun normalizeKey(raw: String): String =
-        PersianDigits.normalize(raw)
-            .filter { it.isLetterOrDigit() }
-            .lowercase()
+    private fun normalizeKey(raw: String): String = PersianDigits.normalize(raw)
+        .filter { it.isLetterOrDigit() }
+        .lowercase()
 
     /** A token this long is already a complete sender ID, not a digit group. */
     private const val MIN_STANDALONE_DIGITS = 6

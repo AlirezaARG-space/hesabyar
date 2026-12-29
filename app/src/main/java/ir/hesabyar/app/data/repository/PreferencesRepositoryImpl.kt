@@ -9,18 +9,17 @@ import ir.hesabyar.app.domain.security.LockSecretHasher
 import ir.hesabyar.app.domain.sms.SmsSenderIds
 import ir.hesabyar.app.util.AmountUnit
 import ir.hesabyar.app.util.AppThemeMode
+import javax.inject.Inject
+import javax.inject.Singleton
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import javax.inject.Inject
-import javax.inject.Singleton
 
 @Singleton
-class PreferencesRepositoryImpl @Inject constructor(
-    private val preferences: SharedPreferences,
-) : PreferencesRepository {
+class PreferencesRepositoryImpl @Inject constructor(private val preferences: SharedPreferences) :
+    PreferencesRepository {
 
     private val _amountUnit = MutableStateFlow(readAmountUnit())
     override val amountUnit: StateFlow<AmountUnit> = _amountUnit.asStateFlow()
@@ -30,22 +29,22 @@ class PreferencesRepositoryImpl @Inject constructor(
     override val detectedSenders: StateFlow<List<DetectedSender>> = _detectedSenders.asStateFlow()
 
     private val _appLockEnabled = MutableStateFlow(
-        preferences.getBoolean(KEY_APP_LOCK_ENABLED, false),
+        preferences.getBoolean(KEY_APP_LOCK_ENABLED, false)
     )
     override val appLockEnabled: StateFlow<Boolean> = _appLockEnabled.asStateFlow()
 
     private val _appPasswordConfigured = MutableStateFlow(
-        readLockSecret(KEY_PASSWORD_PREFIX) != null,
+        readLockSecret(KEY_PASSWORD_PREFIX) != null
     )
     override val appPasswordConfigured: StateFlow<Boolean> = _appPasswordConfigured.asStateFlow()
 
     private val _biometricUnlockEnabled = MutableStateFlow(
-        _appPasswordConfigured.value && preferences.getBoolean(KEY_BIOMETRIC_UNLOCK, false),
+        _appPasswordConfigured.value && preferences.getBoolean(KEY_BIOMETRIC_UNLOCK, false)
     )
     override val biometricUnlockEnabled: StateFlow<Boolean> = _biometricUnlockEnabled.asStateFlow()
 
     private val _patternUnlockEnabled = MutableStateFlow(
-        _appPasswordConfigured.value && readLockSecret(KEY_PATTERN_PREFIX) != null,
+        _appPasswordConfigured.value && readLockSecret(KEY_PATTERN_PREFIX) != null
     )
     override val patternUnlockEnabled: StateFlow<Boolean> = _patternUnlockEnabled.asStateFlow()
 
@@ -53,37 +52,37 @@ class PreferencesRepositoryImpl @Inject constructor(
     override val privacyMode: StateFlow<Boolean> = _privacyMode.asStateFlow()
 
     private val _themeMode = MutableStateFlow(
-        AppThemeMode.fromStored(preferences.getString(KEY_THEME_MODE, null)),
+        AppThemeMode.fromStored(preferences.getString(KEY_THEME_MODE, null))
     )
     override val themeMode: StateFlow<AppThemeMode> = _themeMode.asStateFlow()
 
     private val _themePalette = MutableStateFlow(
-        ir.hesabyar.app.util.AppThemePalette.fromStored(preferences.getString(KEY_THEME_PALETTE, null)),
+        ir.hesabyar.app.util.AppThemePalette.fromStored(preferences.getString(KEY_THEME_PALETTE, null))
     )
     override val themePalette: StateFlow<ir.hesabyar.app.util.AppThemePalette> = _themePalette.asStateFlow()
 
     private val _iconStyle = MutableStateFlow(
-        ir.hesabyar.app.util.AppIconStyle.fromStored(preferences.getString(KEY_ICON_STYLE, null)),
+        ir.hesabyar.app.util.AppIconStyle.fromStored(preferences.getString(KEY_ICON_STYLE, null))
     )
     override val iconStyle: StateFlow<ir.hesabyar.app.util.AppIconStyle> = _iconStyle.asStateFlow()
 
     private val _fontScale = MutableStateFlow(
-        ir.hesabyar.app.util.AppFontScale.fromStored(preferences.getString(KEY_FONT_SCALE, null)),
+        ir.hesabyar.app.util.AppFontScale.fromStored(preferences.getString(KEY_FONT_SCALE, null))
     )
     override val fontScale: StateFlow<ir.hesabyar.app.util.AppFontScale> = _fontScale.asStateFlow()
 
     private val _fontFamily = MutableStateFlow(
-        ir.hesabyar.app.util.AppFontFamily.fromStored(preferences.getString(KEY_FONT_FAMILY, null)),
+        ir.hesabyar.app.util.AppFontFamily.fromStored(preferences.getString(KEY_FONT_FAMILY, null))
     )
     override val fontFamily: StateFlow<ir.hesabyar.app.util.AppFontFamily> = _fontFamily.asStateFlow()
 
     private val _autoBackupEnabled = MutableStateFlow(
-        preferences.getBoolean(KEY_AUTO_BACKUP_ENABLED, false),
+        preferences.getBoolean(KEY_AUTO_BACKUP_ENABLED, false)
     )
     override val autoBackupEnabled: StateFlow<Boolean> = _autoBackupEnabled.asStateFlow()
 
     private val _autoBackupStatus = MutableStateFlow(
-        preferences.getString(KEY_AUTO_BACKUP_STATUS, null),
+        preferences.getString(KEY_AUTO_BACKUP_STATUS, null)
     )
     override val autoBackupStatus: StateFlow<String?> = _autoBackupStatus.asStateFlow()
 
@@ -91,66 +90,66 @@ class PreferencesRepositoryImpl @Inject constructor(
     override val userName: StateFlow<String> = _userName.asStateFlow()
 
     private val _onboardingCompleted = MutableStateFlow(
-        preferences.getBoolean(KEY_ONBOARDING_COMPLETED, false),
+        preferences.getBoolean(KEY_ONBOARDING_COMPLETED, false)
     )
     override val onboardingCompleted: StateFlow<Boolean> = _onboardingCompleted.asStateFlow()
 
     private val _budgetReminderNotifiedMonth = MutableStateFlow(
-        preferences.getString(KEY_BUDGET_REMINDER_MONTH, null),
+        preferences.getString(KEY_BUDGET_REMINDER_MONTH, null)
     )
     override val budgetReminderNotifiedMonth: StateFlow<String?> =
         _budgetReminderNotifiedMonth.asStateFlow()
 
     private val _budgetThresholdNotifiedKeys = MutableStateFlow(
         // SharedPreferences hands back a live set; copy it so callers only see immutable snapshots.
-        preferences.getStringSet(KEY_BUDGET_THRESHOLD_KEYS, null)?.toSet().orEmpty(),
+        preferences.getStringSet(KEY_BUDGET_THRESHOLD_KEYS, null)?.toSet().orEmpty()
     )
     override val budgetThresholdNotifiedKeys: StateFlow<Set<String>> =
         _budgetThresholdNotifiedKeys.asStateFlow()
 
     private val _debtReminderNotifiedKeys = MutableStateFlow(
-        preferences.getStringSet(KEY_DEBT_REMINDER_KEYS, null)?.toSet().orEmpty(),
+        preferences.getStringSet(KEY_DEBT_REMINDER_KEYS, null)?.toSet().orEmpty()
     )
     override val debtReminderNotifiedKeys: StateFlow<Set<String>> =
         _debtReminderNotifiedKeys.asStateFlow()
 
     private val _insightStartMonth = MutableStateFlow(
-        preferences.getString(KEY_INSIGHT_START_MONTH, null),
+        preferences.getString(KEY_INSIGHT_START_MONTH, null)
     )
     override val insightStartMonth: StateFlow<String?> = _insightStartMonth.asStateFlow()
 
     private val _incomeType = MutableStateFlow(
         preferences.getString(KEY_INCOME_TYPE, null)?.let { stored ->
             runCatching { IncomeType.valueOf(stored) }.getOrNull()
-        },
+        }
     )
     override val incomeType: StateFlow<IncomeType?> = _incomeType.asStateFlow()
 
     private val _monthlyIncomeRials = MutableStateFlow(
-        preferences.getLong(KEY_MONTHLY_INCOME_RIALS, 0L),
+        preferences.getLong(KEY_MONTHLY_INCOME_RIALS, 0L)
     )
     override val monthlyIncomeRials: StateFlow<Long> = _monthlyIncomeRials.asStateFlow()
 
     private val _transactionAlertsEnabled = MutableStateFlow(
-        preferences.getBoolean(KEY_TRANSACTION_ALERTS_ENABLED, true),
+        preferences.getBoolean(KEY_TRANSACTION_ALERTS_ENABLED, true)
     )
     override val transactionAlertsEnabled: StateFlow<Boolean> =
         _transactionAlertsEnabled.asStateFlow()
 
     private val _budgetNotificationsEnabled = MutableStateFlow(
-        preferences.getBoolean(KEY_BUDGET_NOTIFICATIONS_ENABLED, true),
+        preferences.getBoolean(KEY_BUDGET_NOTIFICATIONS_ENABLED, true)
     )
     override val budgetNotificationsEnabled: StateFlow<Boolean> =
         _budgetNotificationsEnabled.asStateFlow()
 
     private val _debtNotificationsEnabled = MutableStateFlow(
-        preferences.getBoolean(KEY_DEBT_NOTIFICATIONS_ENABLED, true),
+        preferences.getBoolean(KEY_DEBT_NOTIFICATIONS_ENABLED, true)
     )
     override val debtNotificationsEnabled: StateFlow<Boolean> =
         _debtNotificationsEnabled.asStateFlow()
 
     private val _debugLogsEnabled = MutableStateFlow(
-        preferences.getBoolean(KEY_DEBUG_LOGS_ENABLED, false),
+        preferences.getBoolean(KEY_DEBUG_LOGS_ENABLED, false)
     )
     override val debugLogsEnabled: StateFlow<Boolean> = _debugLogsEnabled.asStateFlow()
 
@@ -305,7 +304,7 @@ class PreferencesRepositoryImpl @Inject constructor(
                         item.copy(
                             messageCount = item.messageCount + 1,
                             lastSeenAt = now,
-                            bankName = bankName ?: item.bankName,
+                            bankName = bankName ?: item.bankName
                         )
                     } else {
                         item
@@ -335,7 +334,7 @@ class PreferencesRepositoryImpl @Inject constructor(
                 item.sender.replace('|', ' '),
                 item.bankName.orEmpty().replace('|', ' '),
                 item.messageCount.toString(),
-                item.lastSeenAt.toString(),
+                item.lastSeenAt.toString()
             ).joinToString("|")
         }
         preferences.edit().putString(KEY_DETECTED_SENDERS, text).apply()
@@ -352,7 +351,7 @@ class PreferencesRepositoryImpl @Inject constructor(
                 sender = sender,
                 bankName = parts[1].ifBlank { null },
                 messageCount = parts[2].toIntOrNull() ?: 1,
-                lastSeenAt = parts[3].toLongOrNull() ?: 0L,
+                lastSeenAt = parts[3].toLongOrNull() ?: 0L
             )
         }.sortedByDescending { it.lastSeenAt }.take(MAX_DETECTED_SENDERS)
     }

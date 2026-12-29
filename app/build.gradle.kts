@@ -33,6 +33,7 @@ android {
         versionCode = 49
         versionName = "1.12.0"
         ndk {
+            //noinspection ChromeOsAbiSupport
             abiFilters += listOf("arm64-v8a")
         }
 

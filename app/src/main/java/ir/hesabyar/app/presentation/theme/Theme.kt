@@ -15,7 +15,7 @@ val AppShapes = Shapes(
     small = RoundedCornerShape(14.dp),
     medium = RoundedCornerShape(18.dp),
     large = RoundedCornerShape(24.dp),
-    extraLarge = RoundedCornerShape(30.dp),
+    extraLarge = RoundedCornerShape(30.dp)
 )
 
 /** Semantic money colours that stay legible in both themes. */
@@ -52,7 +52,7 @@ fun accentTone(accent: Color): AccentTone {
     val dark = isDarkAppTheme()
     return AccentTone(
         container = if (dark) accent.mix(Color.Black, 0.45f).copy(alpha = 0.85f) else accent.copy(alpha = 0.14f),
-        content = if (dark) accent.mix(Color.White, 0.35f) else accent.mix(Color.Black, 0.14f),
+        content = if (dark) accent.mix(Color.White, 0.35f) else accent.mix(Color.Black, 0.14f)
     )
 }
 
@@ -63,7 +63,7 @@ val LocalIconStyle = androidx.compose.runtime.staticCompositionLocalOf {
 private fun applyPalette(
     base: androidx.compose.material3.ColorScheme,
     palette: ir.hesabyar.app.util.AppThemePalette,
-    darkTheme: Boolean,
+    darkTheme: Boolean
 ): androidx.compose.material3.ColorScheme {
     if (palette == ir.hesabyar.app.util.AppThemePalette.TEAL) return base
     val accent = Color(palette.previewHex)
@@ -77,7 +77,7 @@ private fun applyPalette(
             onPrimaryContainer = accent.mix(Color.White, 0.75f),
             secondary = accent.mix(Color.White, 0.55f).copy(alpha = 0.9f),
             secondaryContainer = accent.mix(Color.Black, 0.58f),
-            inversePrimary = accent,
+            inversePrimary = accent
         )
     } else {
         val primary = accent.mix(Color.Black, 0.12f)
@@ -89,7 +89,7 @@ private fun applyPalette(
             onPrimaryContainer = accent.mix(Color.Black, 0.65f),
             secondary = accent.mix(Color.Black, 0.25f),
             secondaryContainer = accent.mix(Color.White, 0.86f),
-            inversePrimary = accent.mix(Color.White, 0.42f),
+            inversePrimary = accent.mix(Color.White, 0.42f)
         )
     }
 }
@@ -103,7 +103,7 @@ fun HesabYarTheme(
     iconStyle: ir.hesabyar.app.util.AppIconStyle = ir.hesabyar.app.util.AppIconStyle.ROUNDED,
     fontScale: ir.hesabyar.app.util.AppFontScale = ir.hesabyar.app.util.AppFontScale.NORMAL,
     fontFamily: ir.hesabyar.app.util.AppFontFamily = ir.hesabyar.app.util.AppFontFamily.VAZIRMATN,
-    content: @Composable () -> Unit,
+    content: @Composable () -> Unit
 ) {
     val colorScheme = when {
         highContrastTheme -> HighContrastColorScheme
@@ -117,7 +117,7 @@ fun HesabYarTheme(
             colorScheme = colorScheme,
             typography = typography,
             shapes = AppShapes,
-            content = content,
+            content = content
         )
     }
 }

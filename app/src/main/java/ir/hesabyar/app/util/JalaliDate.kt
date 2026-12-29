@@ -12,11 +12,7 @@ import java.time.temporal.ChronoUnit
  * Conversion is pure Kotlin (no Android dependency), which keeps it unit-testable
  * and avoids pulling a third-party calendar library into the foundation phase.
  */
-data class JalaliDate(
-    val year: Int,
-    val month: Int,
-    val day: Int,
-) : Comparable<JalaliDate> {
+data class JalaliDate(val year: Int, val month: Int, val day: Int) : Comparable<JalaliDate> {
 
     init {
         require(month in 1..12) { "month must be 1..12, was $month" }
@@ -35,7 +31,7 @@ data class JalaliDate(
     fun endOfMonth(): JalaliDate = copy(day = JalaliCalendar.daysInMonth(year, month))
 
     fun plusDays(days: Long): JalaliDate = JalaliCalendar.fromEpochMillis(
-        toLocalDate().plusDays(days).atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli(),
+        toLocalDate().plusDays(days).atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
     )
 
     fun toLocalDate(): LocalDate = JalaliCalendar.toGregorianDate(this)
@@ -54,8 +50,7 @@ data class JalaliDate(
     fun weekdayName(): String = JalaliCalendar.WEEKDAY_NAMES[weekdayIndex()]
 
     /** ۱۲ آذر ۱۴۰۳ */
-    fun formatShort(): String =
-        "${PersianDigits.toPersian(day)} $monthName ${PersianDigits.toPersian(year)}"
+    fun formatShort(): String = "${PersianDigits.toPersian(day)} $monthName ${PersianDigits.toPersian(year)}"
 
     /** ۱۴۰۳/۰۹/۱۲ */
     fun formatNumericLatin(): String {
@@ -76,23 +71,17 @@ data class JalaliDate(
     fun formatMonthYear(): String = "$monthName ${PersianDigits.toPersian(year)}"
 
     /** شنبه ۱۲ آذر */
-    fun formatWeekdayDayMonth(): String =
-        "${weekdayName()} ${PersianDigits.toPersian(day)} $monthName"
+    fun formatWeekdayDayMonth(): String = "${weekdayName()} ${PersianDigits.toPersian(day)} $monthName"
 
-    override fun compareTo(other: JalaliDate): Int =
-        compareValuesBy(this, other, { it.year }, { it.month }, { it.day })
+    override fun compareTo(other: JalaliDate): Int = compareValuesBy(this, other, { it.year }, { it.month }, { it.day })
 
     companion object {
-        fun today(zoneId: ZoneId = ZoneId.systemDefault()): JalaliDate =
-            JalaliCalendar.today(zoneId)
+        fun today(zoneId: ZoneId = ZoneId.systemDefault()): JalaliDate = JalaliCalendar.today(zoneId)
 
-        fun fromEpochMillis(
-            millis: Long,
-            zoneId: ZoneId = ZoneId.systemDefault(),
-        ): JalaliDate = JalaliCalendar.fromEpochMillis(millis, zoneId)
+        fun fromEpochMillis(millis: Long, zoneId: ZoneId = ZoneId.systemDefault()): JalaliDate =
+            JalaliCalendar.fromEpochMillis(millis, zoneId)
 
-        fun fromGregorian(gy: Int, gm: Int, gd: Int): JalaliDate =
-            JalaliCalendar.fromGregorian(gy, gm, gd)
+        fun fromGregorian(gy: Int, gm: Int, gd: Int): JalaliDate = JalaliCalendar.fromGregorian(gy, gm, gd)
     }
 }
 
@@ -100,12 +89,18 @@ object JalaliCalendar {
 
     val MONTH_NAMES: List<String> = listOf(
         "فروردین", "اردیبهشت", "خرداد", "تیر", "مرداد", "شهریور",
-        "مهر", "آبان", "آذر", "دی", "بهمن", "اسفند",
+        "مهر", "آبان", "آذر", "دی", "بهمن", "اسفند"
     )
 
     /** Index 0 = Saturday, matching the Persian week. */
     val WEEKDAY_NAMES: List<String> = listOf(
-        "شنبه", "یکشنبه", "دوشنبه", "سه‌شنبه", "چهارشنبه", "پنجشنبه", "جمعه",
+        "شنبه",
+        "یکشنبه",
+        "دوشنبه",
+        "سه‌شنبه",
+        "چهارشنبه",
+        "پنجشنبه",
+        "جمعه"
     )
 
     fun fromGregorian(gy: Int, gm: Int, gd: Int): JalaliDate {
@@ -161,7 +156,7 @@ object JalaliCalendar {
         var gd = days + 1
         val isLeap = (gy % 4 == 0 && gy % 100 != 0) || gy % 400 == 0
         val monthDays = intArrayOf(
-            0, 31, if (isLeap) 29 else 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31,
+            0, 31, if (isLeap) 29 else 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31
         )
         var gm = 1
         while (gm <= 12 && gd > monthDays[gm]) {
@@ -189,19 +184,14 @@ object JalaliCalendar {
 
     fun isLeapYear(year: Int): Boolean = daysInMonth(year, 12) == 30
 
-    fun today(zoneId: ZoneId = ZoneId.systemDefault()): JalaliDate =
-        fromEpochMillis(System.currentTimeMillis(), zoneId)
+    fun today(zoneId: ZoneId = ZoneId.systemDefault()): JalaliDate = fromEpochMillis(System.currentTimeMillis(), zoneId)
 
     fun fromEpochMillis(millis: Long, zoneId: ZoneId = ZoneId.systemDefault()): JalaliDate {
         val date = Instant.ofEpochMilli(millis).atZone(zoneId).toLocalDate()
         return fromGregorian(date.year, date.monthValue, date.dayOfMonth)
     }
 
-    fun toEpochMillis(
-        date: JalaliDate,
-        endOfDay: Boolean = false,
-        zoneId: ZoneId = ZoneId.systemDefault(),
-    ): Long {
+    fun toEpochMillis(date: JalaliDate, endOfDay: Boolean = false, zoneId: ZoneId = ZoneId.systemDefault()): Long {
         val start = toGregorianDate(date).atStartOfDay(zoneId)
         return if (endOfDay) {
             start.plusDays(1).minusNanos(1_000_000).toInstant().toEpochMilli()

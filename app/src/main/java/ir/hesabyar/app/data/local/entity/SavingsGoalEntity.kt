@@ -9,5 +9,5 @@ data class SavingsGoalEntity(
     val title: String,
     val targetAmountRials: Long,
     val currentAmountRials: Long = 0L,
-    val deadlineTimestamp: Long? = null,
+    val deadlineTimestamp: Long? = null
 )

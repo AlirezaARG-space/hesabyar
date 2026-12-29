@@ -1,14 +1,13 @@
 package ir.hesabyar.app.presentation.navigation
 
-import androidx.compose.material.icons.automirrored.filled.ReceiptLong
-import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
-
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ReceiptLong
+import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
 import androidx.compose.material.icons.filled.AccountBalanceWallet
 import androidx.compose.material.icons.filled.CreditCard
 import androidx.compose.material.icons.filled.Home
@@ -82,20 +81,25 @@ private data class BottomNavItem(
     val destination: AppDestination,
     val label: String,
     val icon: ImageVector,
-    val selectedIcon: ImageVector,
+    val selectedIcon: ImageVector
 )
 
 private val bottomNavItems = listOf(
     BottomNavItem(AppDestination.Dashboard, "داشبورد", Icons.Outlined.Home, Icons.Filled.Home),
-    BottomNavItem(AppDestination.Transactions, "تراکنش‌ها", Icons.AutoMirrored.Outlined.ReceiptLong, Icons.AutoMirrored.Filled.ReceiptLong),
+    BottomNavItem(
+        AppDestination.Transactions,
+        "تراکنش‌ها",
+        Icons.AutoMirrored.Outlined.ReceiptLong,
+        Icons.AutoMirrored.Filled.ReceiptLong
+    ),
     BottomNavItem(AppDestination.Accounts, "حساب‌ها", Icons.Outlined.CreditCard, Icons.Filled.CreditCard),
     BottomNavItem(
         AppDestination.Finance,
         "دارایی دیجیتال",
         Icons.Outlined.AccountBalanceWallet,
-        Icons.Filled.AccountBalanceWallet,
+        Icons.Filled.AccountBalanceWallet
     ),
-    BottomNavItem(AppDestination.Settings, "تنظیمات", Icons.Outlined.Settings, Icons.Filled.Settings),
+    BottomNavItem(AppDestination.Settings, "تنظیمات", Icons.Outlined.Settings, Icons.Filled.Settings)
 )
 
 /**
@@ -120,10 +124,7 @@ private fun NavController.navigateToTab(route: String) {
 }
 
 @Composable
-fun AppNavHost(
-    openTransactionId: Long? = null,
-    onOpenTransactionHandled: () -> Unit = {},
-) {
+fun AppNavHost(openTransactionId: Long? = null, onOpenTransactionHandled: () -> Unit = {}) {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
@@ -162,15 +163,15 @@ fun AppNavHost(
             if (showBottomBar) {
                 Surface(
                     color = MaterialTheme.colorScheme.surface,
-                    shadowElevation = 12.dp,
+                    shadowElevation = 12.dp
                 ) {
                     androidx.compose.foundation.layout.Column {
                         HorizontalDivider(
-                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f),
+                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
                         )
                         NavigationBar(
                             containerColor = MaterialTheme.colorScheme.surface,
-                            tonalElevation = 0.dp,
+                            tonalElevation = 0.dp
                         ) {
                             bottomNavItems.forEach { item ->
                                 val selected = currentRoute == item.destination.route
@@ -180,7 +181,7 @@ fun AppNavHost(
                                     icon = {
                                         Icon(
                                             imageVector = if (selected) item.selectedIcon else item.icon,
-                                            contentDescription = item.label,
+                                            contentDescription = item.label
                                         )
                                     },
                                     label = {
@@ -190,7 +191,7 @@ fun AppNavHost(
                                                 androidx.compose.ui.text.font.FontWeight.SemiBold
                                             } else {
                                                 androidx.compose.ui.text.font.FontWeight.Normal
-                                            },
+                                            }
                                         )
                                     },
                                     colors = NavigationBarItemDefaults.colors(
@@ -198,15 +199,15 @@ fun AppNavHost(
                                         selectedTextColor = MaterialTheme.colorScheme.primary,
                                         indicatorColor = MaterialTheme.colorScheme.primaryContainer,
                                         unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    ),
+                                        unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
                                 )
                             }
                         }
                     }
                 }
             }
-        },
+        }
     ) { innerPadding ->
         NavHost(
             navController = navController,
@@ -216,46 +217,46 @@ fun AppNavHost(
                 androidx.compose.animation.fadeIn(
                     animationSpec = androidx.compose.animation.core.tween(
                         durationMillis = 180,
-                        easing = androidx.compose.animation.core.FastOutSlowInEasing,
-                    ),
+                        easing = androidx.compose.animation.core.FastOutSlowInEasing
+                    )
                 ) + androidx.compose.animation.slideInHorizontally(
                     animationSpec = androidx.compose.animation.core.tween(
                         durationMillis = 200,
-                        easing = androidx.compose.animation.core.FastOutSlowInEasing,
+                        easing = androidx.compose.animation.core.FastOutSlowInEasing
                     ),
-                    initialOffsetX = { fullWidth -> fullWidth / 14 },
+                    initialOffsetX = { fullWidth -> fullWidth / 14 }
                 )
             },
             exitTransition = {
                 androidx.compose.animation.fadeOut(
                     animationSpec = androidx.compose.animation.core.tween(
                         durationMillis = 140,
-                        easing = androidx.compose.animation.core.FastOutSlowInEasing,
-                    ),
+                        easing = androidx.compose.animation.core.FastOutSlowInEasing
+                    )
                 )
             },
             popEnterTransition = {
                 androidx.compose.animation.fadeIn(
                     animationSpec = androidx.compose.animation.core.tween(
                         durationMillis = 180,
-                        easing = androidx.compose.animation.core.FastOutSlowInEasing,
-                    ),
+                        easing = androidx.compose.animation.core.FastOutSlowInEasing
+                    )
                 ) + androidx.compose.animation.slideInHorizontally(
                     animationSpec = androidx.compose.animation.core.tween(
                         durationMillis = 200,
-                        easing = androidx.compose.animation.core.FastOutSlowInEasing,
+                        easing = androidx.compose.animation.core.FastOutSlowInEasing
                     ),
-                    initialOffsetX = { fullWidth -> -fullWidth / 14 },
+                    initialOffsetX = { fullWidth -> -fullWidth / 14 }
                 )
             },
             popExitTransition = {
                 androidx.compose.animation.fadeOut(
                     animationSpec = androidx.compose.animation.core.tween(
                         durationMillis = 140,
-                        easing = androidx.compose.animation.core.FastOutSlowInEasing,
-                    ),
+                        easing = androidx.compose.animation.core.FastOutSlowInEasing
+                    )
                 )
-            },
+            }
         ) {
             composable(AppDestination.Dashboard.route) {
                 DashboardScreen(
@@ -287,21 +288,21 @@ fun AppNavHost(
                     },
                     onAddAccount = addAccount,
                     onEditAccount = editAccount,
-                    onOpenTransaction = openTransaction,
+                    onOpenTransaction = openTransaction
                 )
             }
 
             composable(AppDestination.Transactions.route) {
                 TransactionsScreen(
                     onAddAccount = addAccount,
-                    onOpenTransaction = openTransaction,
+                    onOpenTransaction = openTransaction
                 )
             }
 
             composable(AppDestination.Accounts.route) {
                 AccountsScreen(
                     onAddAccount = addAccount,
-                    onEditAccount = editAccount,
+                    onEditAccount = editAccount
                 )
             }
 
@@ -315,7 +316,7 @@ fun AppNavHost(
                         navController.navigate(AppDestination.SmsReview.route) {
                             launchSingleTop = true
                         }
-                    },
+                    }
                 )
             }
 
@@ -345,11 +346,11 @@ fun AppNavHost(
                     navArgument(AppDestination.AccountForm.ARG_ACCOUNT_ID) {
                         type = NavType.LongType
                         defaultValue = -1L
-                    },
-                ),
+                    }
+                )
             ) {
                 AccountFormScreen(
-                    onBack = { navController.popBackStack() },
+                    onBack = { navController.popBackStack() }
                 )
             }
 
@@ -358,8 +359,8 @@ fun AppNavHost(
                 arguments = listOf(
                     navArgument(TransactionDetailViewModel.ARG_TRANSACTION_ID) {
                         type = NavType.LongType
-                    },
-                ),
+                    }
+                )
             ) {
                 TransactionDetailScreen(onBack = { navController.popBackStack() })
             }

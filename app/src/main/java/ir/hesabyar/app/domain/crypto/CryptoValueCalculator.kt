@@ -18,6 +18,5 @@ object CryptoValueCalculator {
         price?.let { amountOf(amount).multiply(it.priceUsd) } ?: BigDecimal.ZERO
 
     /** Stored Rials -> Toman, without rounding loss. */
-    fun manualToman(valueRials: Long?): BigDecimal =
-        BigDecimal.valueOf(valueRials ?: 0L).movePointLeft(1)
+    fun manualToman(valueRials: Long?): BigDecimal = BigDecimal.valueOf(valueRials ?: 0L).movePointLeft(1)
 }

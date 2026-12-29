@@ -42,7 +42,7 @@ class BudgetThresholdNotifier @Inject constructor(
     private val accountRepository: AccountRepository,
     private val budgetRepository: AccountBudgetRepository,
     private val transactionDao: TransactionDao,
-    private val preferencesRepository: PreferencesRepository,
+    private val preferencesRepository: PreferencesRepository
 ) {
 
     /**
@@ -53,7 +53,7 @@ class BudgetThresholdNotifier @Inject constructor(
     suspend fun onTransactionWritten(
         transaction: Transaction,
         previous: Transaction? = null,
-        today: JalaliDate = JalaliDate.today(),
+        today: JalaliDate = JalaliDate.today()
     ) {
         val month = today.startOfMonth()
         val range = JalaliCalendar.monthRange(month)
@@ -81,7 +81,7 @@ class BudgetThresholdNotifier @Inject constructor(
             accounts = accounts,
             budgets = budgets,
             spentByAccount = spentByAccount,
-            reachedKeysAlreadyNotified = preferencesRepository.budgetThresholdNotifiedKeys.value,
+            reachedKeysAlreadyNotified = preferencesRepository.budgetThresholdNotifiedKeys.value
         )
         if (evaluation.alerts.isEmpty()) return
 
@@ -99,7 +99,7 @@ class BudgetThresholdNotifier @Inject constructor(
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             ContextCompat.checkSelfPermission(
                 context,
-                Manifest.permission.POST_NOTIFICATIONS,
+                Manifest.permission.POST_NOTIFICATIONS
             ) != PackageManager.PERMISSION_GRANTED
         ) {
             return false
@@ -109,12 +109,15 @@ class BudgetThresholdNotifier @Inject constructor(
         ensureChannel(context)
         val monthLabel = alert.month.formatMonthYear()
         val (title, text) = when (alert.threshold) {
-            BudgetThreshold.EIGHTY -> "به ۸۰٪ بودجهٔ این ماه رسیدید" to
-                "هزینه‌های «${alert.accountLabel}» به ۸۰٪ بودجهٔ $monthLabel رسیده است. " +
-                "برای دیدن جزئیات، حساب‌یار را باز کنید."
-            BudgetThreshold.HUNDRED -> "به سقف بودجهٔ این ماه رسیدید" to
-                "هزینه‌های «${alert.accountLabel}» به ۱۰۰٪ بودجهٔ $monthLabel رسیده است. " +
-                "برای دیدن جزئیات، حساب‌یار را باز کنید."
+            BudgetThreshold.EIGHTY ->
+                "به ۸۰٪ بودجهٔ این ماه رسیدید" to
+                    "هزینه‌های «${alert.accountLabel}» به ۸۰٪ بودجهٔ $monthLabel رسیده است. " +
+                    "برای دیدن جزئیات، حساب‌یار را باز کنید."
+
+            BudgetThreshold.HUNDRED ->
+                "به سقف بودجهٔ این ماه رسیدید" to
+                    "هزینه‌های «${alert.accountLabel}» به ۱۰۰٪ بودجهٔ $monthLabel رسیده است. " +
+                    "برای دیدن جزئیات، حساب‌یار را باز کنید."
         }
         val openApp = PendingIntent.getActivity(
             context,
@@ -122,7 +125,7 @@ class BudgetThresholdNotifier @Inject constructor(
             Intent(context, MainActivity::class.java).apply {
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
             },
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notification_budget)
@@ -154,7 +157,7 @@ class BudgetThresholdNotifier @Inject constructor(
             val channel = NotificationChannel(
                 CHANNEL_ID,
                 "هشدار بودجه",
-                NotificationManager.IMPORTANCE_DEFAULT,
+                NotificationManager.IMPORTANCE_DEFAULT
             ).apply {
                 description = "اعلان رسیدن هزینه‌های هر حساب به ۸۰٪ و ۱۰۰٪ بودجهٔ ماهانه"
                 enableVibration(false)

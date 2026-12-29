@@ -11,7 +11,7 @@ data class BucketSplit(
     val recordedRials: Long,
     val recommendedRials: Long,
     /** Recorded amount as a share of income; null when there is no positive income. */
-    val percentOfIncome: Int?,
+    val percentOfIncome: Int?
 ) {
     /** Positive means the bucket is over its recommended share. */
     val differenceRials: Long get() = recordedRials - recommendedRials
@@ -28,15 +28,11 @@ data class BucketSplit(
  * [totalRecordedRials] is the sum of the three [splits]. It is a manual figure the user maintains
  * through the month, not a sum of transactions.
  */
-data class FiftyThirtyTwentyInsight(
-    val incomeRials: Long,
-    val splits: List<BucketSplit>,
-) {
+data class FiftyThirtyTwentyInsight(val incomeRials: Long, val splits: List<BucketSplit>) {
     val hasIncome: Boolean get() = incomeRials > 0L
     val totalRecordedRials: Long get() = splits.sumOf { it.recordedRials }
 
-    fun splitFor(bucket: SpendingBucket): BucketSplit =
-        splits.first { it.bucket == bucket }
+    fun splitFor(bucket: SpendingBucket): BucketSplit = splits.first { it.bucket == bucket }
 }
 
 /**
@@ -51,7 +47,7 @@ object FiftyThirtyTwentyCalculator {
 
     fun summarize(
         monthTransactions: List<Transaction>,
-        recordedByBucket: Map<SpendingBucket, Long>,
+        recordedByBucket: Map<SpendingBucket, Long>
     ): FiftyThirtyTwentyInsight {
         val incomeRials = monthlyIncome(monthTransactions)
         val recommended = recommendedAmounts(incomeRials)
@@ -61,19 +57,18 @@ object FiftyThirtyTwentyCalculator {
                 bucket = bucket,
                 recordedRials = recorded,
                 recommendedRials = recommended.getValue(bucket),
-                percentOfIncome = if (incomeRials > 0L) percentOf(recorded, incomeRials) else null,
+                percentOfIncome = if (incomeRials > 0L) percentOf(recorded, incomeRials) else null
             )
         }
         return FiftyThirtyTwentyInsight(incomeRials = incomeRials, splits = splits)
     }
 
     /** The month's income, ignoring expenses and internal transfers. */
-    fun monthlyIncome(monthTransactions: List<Transaction>): Long =
-        monthTransactions
-            .asSequence()
-            .filter { it.type == TransactionType.INCOME }
-            .sumOf { it.amountRials }
-            .coerceAtLeast(0L)
+    fun monthlyIncome(monthTransactions: List<Transaction>): Long = monthTransactions
+        .asSequence()
+        .filter { it.type == TransactionType.INCOME }
+        .sumOf { it.amountRials }
+        .coerceAtLeast(0L)
 
     /**
      * 50/30/20 of [incomeRials], with the division remainder folded into savings so the three
@@ -90,7 +85,7 @@ object FiftyThirtyTwentyCalculator {
         return mapOf(
             SpendingBucket.NEEDS to needs,
             SpendingBucket.WANTS to wants,
-            SpendingBucket.SAVINGS to savings,
+            SpendingBucket.SAVINGS to savings
         )
     }
 

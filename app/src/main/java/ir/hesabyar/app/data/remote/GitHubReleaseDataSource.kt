@@ -3,17 +3,17 @@ package ir.hesabyar.app.data.remote
 import ir.hesabyar.app.domain.update.GitHubReleaseParser
 import ir.hesabyar.app.domain.update.LatestRelease
 import ir.hesabyar.app.domain.update.LatestReleaseSource
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /** User-facing failure with a Persian message shown in Settings. */
-class UpdateCheckException(message: String) : Exception(message)
+class UpdateCheckException(message: String, cause: Throwable? = null) : Exception(message, cause)
 
 /**
  * Fetches the latest public GitHub release of HesabYar.
@@ -25,25 +25,24 @@ class UpdateCheckException(message: String) : Exception(message)
 @Singleton
 class GitHubReleaseDataSource @Inject constructor() : LatestReleaseSource {
 
-    override suspend fun fetchLatestRelease(): Result<LatestRelease> =
-        withContext(Dispatchers.IO) {
-            try {
-                val body = httpGet(LATEST_RELEASE_URL)
-                val release = GitHubReleaseParser.parse(body)
-                    ?: throw UpdateCheckException("پاسخ GitHub قابل خواندن نبود.")
-                Result.success(release)
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (error: UpdateCheckException) {
-                Result.failure(error)
-            } catch (error: IOException) {
-                Result.failure(
-                    UpdateCheckException("اتصال به GitHub برقرار نشد. اتصال اینترنت را بررسی کنید."),
-                )
-            } catch (error: Exception) {
-                Result.failure(UpdateCheckException("بررسی به‌روزرسانی ناموفق بود."))
-            }
+    override suspend fun fetchLatestRelease(): Result<LatestRelease> = withContext(Dispatchers.IO) {
+        try {
+            val body = httpGet(LATEST_RELEASE_URL)
+            val release = GitHubReleaseParser.parse(body)
+                ?: throw UpdateCheckException("پاسخ GitHub قابل خواندن نبود.")
+            Result.success(release)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: UpdateCheckException) {
+            Result.failure(error)
+        } catch (error: IOException) {
+            Result.failure(
+                UpdateCheckException("اتصال به GitHub برقرار نشد. اتصال اینترنت را بررسی کنید.", error)
+            )
+        } catch (error: Exception) {
+            Result.failure(UpdateCheckException("بررسی به‌روزرسانی ناموفق بود.", error))
         }
+    }
 
     private fun httpGet(url: String): String {
         val connection = URL(url).openConnection() as HttpURLConnection
@@ -57,7 +56,7 @@ class GitHubReleaseDataSource @Inject constructor() : LatestReleaseSource {
             val code = connection.responseCode
             if (code == 403 || code == 429) {
                 throw UpdateCheckException(
-                    "GitHub موقتاً درخواست را محدود کرده است؛ کمی بعد دوباره امتحان کنید.",
+                    "GitHub موقتاً درخواست را محدود کرده است؛ کمی بعد دوباره امتحان کنید."
                 )
             }
             if (code == 404) {

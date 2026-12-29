@@ -19,10 +19,9 @@ import androidx.fragment.app.FragmentActivity
 object BiometricAuthenticator {
 
     /** True when at least one biometric (fingerprint or face) is enrolled. */
-    fun isBiometricAvailable(context: Context): Boolean =
-        BiometricManager.from(context)
-            .canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_WEAK) ==
-            BiometricManager.BIOMETRIC_SUCCESS
+    fun isBiometricAvailable(context: Context): Boolean = BiometricManager.from(context)
+        .canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_WEAK) ==
+        BiometricManager.BIOMETRIC_SUCCESS
 
     /** True when the device has a PIN/pattern/password; used only for password recovery. */
     fun isDeviceSecure(context: Context): Boolean {
@@ -37,7 +36,7 @@ object BiometricAuthenticator {
         subtitle: String,
         onSuccess: () -> Unit,
         onCancel: () -> Unit,
-        onError: (String) -> Unit,
+        onError: (String) -> Unit
     ) {
         val builder = BiometricPrompt.PromptInfo.Builder()
             .setTitle(title)
@@ -54,7 +53,7 @@ object BiometricAuthenticator {
         subtitle: String,
         onSuccess: () -> Unit,
         onCancel: () -> Unit,
-        onError: (String) -> Unit,
+        onError: (String) -> Unit
     ) {
         val builder = BiometricPrompt.PromptInfo.Builder()
             .setTitle(title)
@@ -73,7 +72,7 @@ object BiometricAuthenticator {
         info: BiometricPrompt.PromptInfo,
         onSuccess: () -> Unit,
         onCancel: () -> Unit,
-        onError: (String) -> Unit,
+        onError: (String) -> Unit
     ) {
         val callback = object : BiometricPrompt.AuthenticationCallback() {
             override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
@@ -84,7 +83,7 @@ object BiometricAuthenticator {
                 when (errorCode) {
                     BiometricPrompt.ERROR_USER_CANCELED,
                     BiometricPrompt.ERROR_NEGATIVE_BUTTON,
-                    BiometricPrompt.ERROR_CANCELED,
+                    BiometricPrompt.ERROR_CANCELED
                     -> onCancel()
 
                     else -> onError(errString.toString())
@@ -94,7 +93,7 @@ object BiometricAuthenticator {
         val prompt = BiometricPrompt(
             activity,
             ContextCompat.getMainExecutor(activity),
-            callback,
+            callback
         )
         prompt.authenticate(info)
     }

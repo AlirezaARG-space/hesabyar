@@ -8,5 +8,5 @@ data class DetectedSender(
     val sender: String,
     val bankName: String? = null,
     val messageCount: Int = 1,
-    val lastSeenAt: Long = 0L,
+    val lastSeenAt: Long = 0L
 )

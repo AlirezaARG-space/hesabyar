@@ -1,9 +1,8 @@
 package ir.hesabyar.app.presentation.accounts
 
-import ir.hesabyar.app.presentation.theme.appTextFieldColors
-import ir.hesabyar.app.presentation.theme.AppAccents
-import ir.hesabyar.app.presentation.components.AppTopBar
-import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,18 +18,14 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.CreditCard
+import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Payments
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
@@ -55,6 +50,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -67,6 +64,7 @@ import ir.hesabyar.app.domain.model.AccountType
 import ir.hesabyar.app.domain.model.DEFAULT_OVERDRAFT_RATE_BPS
 import ir.hesabyar.app.presentation.components.AccountTypeSelector
 import ir.hesabyar.app.presentation.components.AmountWordsPreview
+import ir.hesabyar.app.presentation.components.AppTopBar
 import ir.hesabyar.app.presentation.components.BankBadge
 import ir.hesabyar.app.presentation.components.BankCard
 import ir.hesabyar.app.presentation.components.BankLogo
@@ -75,6 +73,8 @@ import ir.hesabyar.app.presentation.components.BankPickerField
 import ir.hesabyar.app.presentation.components.OverdraftFields
 import ir.hesabyar.app.presentation.components.OverdraftSimulatorSheet
 import ir.hesabyar.app.presentation.components.SmsSenderSelector
+import ir.hesabyar.app.presentation.theme.AppAccents
+import ir.hesabyar.app.presentation.theme.appTextFieldColors
 import ir.hesabyar.app.util.CardNumberVisualTransformation
 import ir.hesabyar.app.util.MoneyFormatter
 import ir.hesabyar.app.util.ThousandsSeparatorVisualTransformation
@@ -84,10 +84,7 @@ private const val ACCOUNT_SUFFIX_DIGITS = 5
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
-fun AccountFormScreen(
-    onBack: () -> Unit,
-    viewModel: AccountFormViewModel = hiltViewModel(),
-) {
+fun AccountFormScreen(onBack: () -> Unit, viewModel: AccountFormViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     var showDeleteConfirmation by rememberSaveable { mutableStateOf(false) }
     var showBankPicker by rememberSaveable { mutableStateOf(false) }
@@ -107,16 +104,16 @@ fun AccountFormScreen(
                 title = if (state.isEditing) "ویرایش حساب" else "افزودن حساب",
                 icon = if (state.isEditing) Icons.Outlined.Edit else Icons.Outlined.CreditCard,
                 iconAccent = AppAccents.Blue,
-                onBack = onBack,
+                onBack = onBack
             )
-        },
+        }
     ) { padding ->
         if (state.isLoading) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(padding),
-                contentAlignment = Alignment.Center,
+                contentAlignment = Alignment.Center
             ) {
                 CircularProgressIndicator()
             }
@@ -129,12 +126,12 @@ fun AccountFormScreen(
                     .imePadding()
                     .navigationBarsPadding()
                     .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 val isCash = state.accountType == AccountType.CASH
                 Box(
                     modifier = Modifier.fillMaxWidth(),
-                    contentAlignment = Alignment.Center,
+                    contentAlignment = Alignment.Center
                 ) {
                     if (selectedBankName != null && selectedBankName.isNotBlank()) {
                         BankCard(
@@ -150,9 +147,9 @@ fun AccountFormScreen(
                                     state.parsedOverdraftLimitRials
                                 } else {
                                     0L
-                                },
+                                }
                             ),
-                            onClick = {},
+                            onClick = {}
                         )
                     } else {
                         Surface(
@@ -160,12 +157,12 @@ fun AccountFormScreen(
                                 .fillMaxWidth()
                                 .height(178.dp),
                             shape = MaterialTheme.shapes.large,
-                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
+                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
                         ) {
                             Column(
                                 modifier = Modifier.fillMaxSize(),
                                 horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.Center,
+                                verticalArrangement = Arrangement.Center
                             ) {
                                 Icon(
                                     imageVector = if (isCash) {
@@ -174,13 +171,13 @@ fun AccountFormScreen(
                                         Icons.Outlined.CreditCard
                                     },
                                     contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                                 Spacer(Modifier.height(8.dp))
                                 Text(
                                     text = if (isCash) "پیش‌نمایش صندوق نقد" else "پیش‌نمایش کارت",
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
                         }
@@ -193,7 +190,7 @@ fun AccountFormScreen(
 
                 AccountTypeSelector(
                     selected = state.accountType,
-                    onSelect = viewModel::onAccountTypeChange,
+                    onSelect = viewModel::onAccountTypeChange
                 )
 
                 if (isCash) {
@@ -206,11 +203,11 @@ fun AccountFormScreen(
                         leadingIcon = { Icon(Icons.Outlined.Payments, contentDescription = null) },
                         singleLine = true,
                         supportingText = { Text("بدون نیاز به شماره کارت، شبا یا پیامک بانکی.") },
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth()
                     )
                     CashColorPicker(
                         selectedHex = state.colorHex,
-                        onSelect = viewModel::onColorSelected,
+                        onSelect = viewModel::onColorSelected
                     )
                 } else {
                     OutlinedTextField(
@@ -224,7 +221,7 @@ fun AccountFormScreen(
                                 BankLogo(
                                     bankName = selectedBankName,
                                     colorHex = state.colorHex,
-                                    size = 28.dp,
+                                    size = 28.dp
                                 )
                             } else {
                                 Icon(Icons.Outlined.CreditCard, contentDescription = null)
@@ -239,15 +236,18 @@ fun AccountFormScreen(
                                 when {
                                     state.cardNumber.isEmpty() ->
                                         "اگر این حساب کارت بانکی ندارد، خالی بگذارید و بانک را انتخاب کنید."
+
                                     detectedFromCard != null -> detectedFromCard.nameFa
+
                                     state.cardNumber.length == 16 ->
                                         "بانک این شماره کارت شناسایی نشد. شماره کارت دیگری وارد کنید یا بانک را انتخاب کنید."
+
                                     else ->
                                         "با وارد کردن ۶ رقم اول، بانک به‌صورت خودکار تشخیص داده می‌شود."
-                                },
+                                }
                             )
                         },
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth()
                     )
 
                     BankPickerField(
@@ -259,7 +259,7 @@ fun AccountFormScreen(
                         } else {
                             "برای حساب‌هایی که کارت بانکی ندارند، بانک را از این فهرست انتخاب کنید."
                         },
-                        onClick = { showBankPicker = true },
+                        onClick = { showBankPicker = true }
                     )
 
                     if (state.accountType == AccountType.CURRENT) {
@@ -271,7 +271,7 @@ fun AccountFormScreen(
                             onApplySuggestion = viewModel::applySuggestedOverdraftLimit,
                             onOpenSimulator = { showSimulator = true },
                             currentBalanceRials = state.currentBalanceRials,
-                            unit = state.amountUnit,
+                            unit = state.amountUnit
                         )
                     }
 
@@ -283,7 +283,7 @@ fun AccountFormScreen(
                         placeholder = { Text("IR…") },
                         singleLine = true,
                         supportingText = { Text("۲۴ رقم بعد از IR — برای کپی و انتقال بین بانکی") },
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth()
                     )
 
                     OutlinedTextField(
@@ -301,16 +301,16 @@ fun AccountFormScreen(
                             ) {
                                 Text(
                                     text = "شماره حساب باید ۵ رقم باشد.",
-                                    color = MaterialTheme.colorScheme.error,
+                                    color = MaterialTheme.colorScheme.error
                                 )
                             } else {
                                 Text(
                                     "همان ۵ رقمی که در پیامک بانک بعد از «شماره حساب» می‌آید؛ " +
-                                        "برای تطبیق تراکنش‌ها با همین حساب لازم است.",
+                                        "برای تطبیق تراکنش‌ها با همین حساب لازم است."
                                 )
                             }
                         },
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth()
                     )
                 }
 
@@ -335,11 +335,11 @@ fun AccountFormScreen(
                                     "موجودی فعلی پول نقد در این صندوق را وارد کنید."
                                 } else {
                                     "موجودی اولیه حساب را وارد کنید."
-                                },
+                                }
                             )
                         }
                     },
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth()
                 )
 
                 if (!isCash) {
@@ -349,29 +349,29 @@ fun AccountFormScreen(
                         candidates = state.senderCandidates,
                         candidatesLoaded = state.candidatesLoaded,
                         isLoadingCandidates = state.isLoadingCandidates,
-                        onLoadCandidates = viewModel::refreshSenderCandidates,
+                        onLoadCandidates = viewModel::refreshSenderCandidates
                     )
                 }
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
+                    horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = "حساب فعال",
-                            style = MaterialTheme.typography.titleSmall,
+                            style = MaterialTheme.typography.titleSmall
                         )
                         Text(
                             text = "حساب‌های غیرفعال در موجودی کل محاسبه نمی‌شوند.",
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                     Switch(
                         checked = state.isActive,
-                        onCheckedChange = viewModel::onActiveChange,
+                        onCheckedChange = viewModel::onActiveChange
                     )
                 }
 
@@ -379,7 +379,7 @@ fun AccountFormScreen(
                     Text(
                         text = error,
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.error,
+                        color = MaterialTheme.colorScheme.error
                     )
                 }
 
@@ -388,18 +388,18 @@ fun AccountFormScreen(
                     enabled = !state.isSaving,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(52.dp),
+                        .height(52.dp)
                 ) {
                     if (state.isSaving) {
                         CircularProgressIndicator(
                             modifier = Modifier.size(20.dp),
                             strokeWidth = 2.dp,
-                            color = MaterialTheme.colorScheme.onPrimary,
+                            color = MaterialTheme.colorScheme.onPrimary
                         )
                     } else {
                         Text(
                             text = if (state.isEditing) "ذخیره تغییرات" else "ثبت حساب",
-                            fontWeight = FontWeight.SemiBold,
+                            fontWeight = FontWeight.SemiBold
                         )
                     }
                 }
@@ -407,7 +407,7 @@ fun AccountFormScreen(
                 if (state.isEditing) {
                     OutlinedButton(
                         onClick = { showDeleteConfirmation = true },
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth()
                     ) {
                         Text("حذف حساب", color = MaterialTheme.colorScheme.error)
                     }
@@ -425,7 +425,7 @@ fun AccountFormScreen(
             onSelect = { bank ->
                 viewModel.onBankSelected(bank)
                 showBankPicker = false
-            },
+            }
         )
     }
 
@@ -435,7 +435,7 @@ fun AccountFormScreen(
             overdraftLimitRials = state.parsedOverdraftLimitRials,
             defaultIncomeRials = state.profileMonthlyIncomeRials,
             unit = state.amountUnit,
-            onDismiss = { showSimulator = false },
+            onDismiss = { showSimulator = false }
         )
     }
 
@@ -445,7 +445,7 @@ fun AccountFormScreen(
             title = { Text("حذف حساب") },
             text = {
                 Text(
-                    "با حذف این حساب، همه تراکنش‌های مرتبط با آن نیز حذف می‌شوند. این کار قابل بازگشت نیست.",
+                    "با حذف این حساب، همه تراکنش‌های مرتبط با آن نیز حذف می‌شوند. این کار قابل بازگشت نیست."
                 )
             },
             confirmButton = {
@@ -453,7 +453,7 @@ fun AccountFormScreen(
                     onClick = {
                         showDeleteConfirmation = false
                         viewModel.delete()
-                    },
+                    }
                 ) {
                     Text("حذف", color = MaterialTheme.colorScheme.error)
                 }
@@ -462,7 +462,7 @@ fun AccountFormScreen(
                 TextButton(onClick = { showDeleteConfirmation = false }) {
                     Text("انصراف")
                 }
-            },
+            }
         )
     }
 }
@@ -483,26 +483,23 @@ private val CASH_COLOR_SWATCHES = listOf(
     "#DC2626", // Crimson
     "#EA580C", // Orange
     "#D97706", // Amber
-    "#334155", // Slate
+    "#334155" // Slate
 )
 
 @Composable
-internal fun CashColorPicker(
-    selectedHex: String,
-    onSelect: (String) -> Unit,
-) {
+internal fun CashColorPicker(selectedHex: String, onSelect: (String) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
             text = "رنگ کارت حساب / صندوق",
             style = MaterialTheme.typography.titleSmall,
-            fontWeight = FontWeight.SemiBold,
+            fontWeight = FontWeight.SemiBold
         )
         val colorRowState = androidx.compose.foundation.lazy.rememberLazyListState()
         ir.hesabyar.app.presentation.components.HorizontalScrollHintBox(listState = colorRowState) {
             androidx.compose.foundation.lazy.LazyRow(
                 state = colorRowState,
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
-                verticalAlignment = Alignment.CenterVertically,
+                verticalAlignment = Alignment.CenterVertically
             ) {
                 items(CASH_COLOR_SWATCHES.size) { index ->
                     val hex = CASH_COLOR_SWATCHES[index]
@@ -520,7 +517,7 @@ internal fun CashColorPicker(
                         modifier = Modifier
                             .size(36.dp)
                             .clip(CircleShape)
-                            .clickable { onSelect(hex) },
+                            .clickable { onSelect(hex) }
                     ) {
                         Box(
                             modifier = Modifier
@@ -528,14 +525,14 @@ internal fun CashColorPicker(
                                 .padding(if (isSelected) 3.dp else 0.dp)
                                 .clip(CircleShape)
                                 .background(color),
-                            contentAlignment = Alignment.Center,
+                            contentAlignment = Alignment.Center
                         ) {
                             if (isSelected) {
                                 Icon(
                                     imageVector = Icons.Outlined.Check,
                                     contentDescription = null,
                                     tint = Color.White,
-                                    modifier = Modifier.size(18.dp),
+                                    modifier = Modifier.size(18.dp)
                                 )
                             }
                         }

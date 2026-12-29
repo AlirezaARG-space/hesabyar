@@ -17,11 +17,8 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 sealed interface SmsIngestResult {
-    data class Inserted(
-        val transactionId: Long,
-        val accountId: Long,
-        val reconciliationQueued: Boolean,
-    ) : SmsIngestResult
+    data class Inserted(val transactionId: Long, val accountId: Long, val reconciliationQueued: Boolean) :
+        SmsIngestResult
 
     data class Duplicate(val hash: String) : SmsIngestResult
 
@@ -51,12 +48,12 @@ class IngestParsedSmsUseCase @Inject constructor(
     private val debtLinkRepository: DebtLinkRepository,
     private val smsInboxRepository: SmsInboxRepository,
     private val reconciliationRepository: ReconciliationRepository,
-    private val preferencesRepository: PreferencesRepository,
+    private val preferencesRepository: PreferencesRepository
 ) {
 
     suspend operator fun invoke(
         parsed: ParsedTransaction,
-        receivedAt: Long = System.currentTimeMillis(),
+        receivedAt: Long = System.currentTimeMillis()
     ): SmsIngestResult {
         if (parsed.amountRials <= 0L) {
             return SmsIngestResult.Rejected("مبلغ پیامک معتبر نیست.")
@@ -66,30 +63,30 @@ class IngestParsedSmsUseCase @Inject constructor(
         return when (val routing = SmsAccountRouter.route(parsed, accounts)) {
             is SmsAccountRouter.Result.Matched ->
                 insertTransaction(parsed, routing.account.id)
+
             SmsAccountRouter.Result.UnknownSender -> {
                 if (BankMessageHeuristics.isLikelyBankMessage(parsed)) {
                     preferencesRepository.rememberDetectedSender(parsed.sender, parsed.bankName)
                 }
                 SmsIngestResult.Ignored("شناسهٔ فرستنده در هیچ حسابی ثبت نشده است.")
             }
+
             SmsAccountRouter.Result.NoAccounts -> {
                 if (BankMessageHeuristics.isLikelyBankMessage(parsed)) {
                     preferencesRepository.rememberDetectedSender(parsed.sender, parsed.bankName)
                 }
                 SmsIngestResult.Ignored("حساب فعالی برای ثبت این تراکنش وجود ندارد.")
             }
+
             is SmsAccountRouter.Result.Ambiguous -> queue(
                 parsed = parsed,
                 receivedAt = receivedAt,
-                reason = "چند حساب همین شناسهٔ فرستنده را دارند؛ حساب را انتخاب کنید.",
+                reason = "چند حساب همین شناسهٔ فرستنده را دارند؛ حساب را انتخاب کنید."
             )
         }
     }
 
-    private suspend fun insertTransaction(
-        parsed: ParsedTransaction,
-        accountId: Long,
-    ): SmsIngestResult {
+    private suspend fun insertTransaction(parsed: ParsedTransaction, accountId: Long): SmsIngestResult {
         val type = resolveType(parsed, accountId)
         val transactionId = transactionRepository.add(
             Transaction(
@@ -100,8 +97,8 @@ class IngestParsedSmsUseCase @Inject constructor(
                 description = parsed.bankName?.let { "تراکنش پیامکی — $it" } ?: "تراکنش پیامکی",
                 rawSmsHash = parsed.hash,
                 isManual = false,
-                balanceAfterRials = parsed.balanceRials,
-            ),
+                balanceAfterRials = parsed.balanceRials
+            )
         )
         if (transactionId == -1L) {
             // Re-sync of an already imported message. Do not add a second transaction, but
@@ -121,7 +118,7 @@ class IngestParsedSmsUseCase @Inject constructor(
                     transactionId = transactionId,
                     accountId = accountId,
                     smsBody = parsed.rawBody,
-                    transactionType = type,
+                    transactionType = type
                 )
             }
         }
@@ -141,8 +138,8 @@ class IngestParsedSmsUseCase @Inject constructor(
                         currentBalanceRials = updated.balanceRials,
                         observedAt = System.currentTimeMillis(),
                         resolvedAt = System.currentTimeMillis(),
-                        resolution = RESOLUTION_AUTO_APPLIED,
-                    ),
+                        resolution = RESOLUTION_AUTO_APPLIED
+                    )
                 )
             }
         }
@@ -150,7 +147,7 @@ class IngestParsedSmsUseCase @Inject constructor(
         return SmsIngestResult.Inserted(
             transactionId = transactionId,
             accountId = accountId,
-            reconciliationQueued = false,
+            reconciliationQueued = false
         )
     }
 
@@ -184,10 +181,7 @@ class IngestParsedSmsUseCase @Inject constructor(
      * Applies only the reported balance for an SMS whose transaction already exists. Historical
      * sync walks messages newest-last, so the newest `مانده` of an account always wins.
      */
-    private suspend fun applyBalanceOnly(
-        parsed: ParsedTransaction,
-        accountId: Long,
-    ) {
+    private suspend fun applyBalanceOnly(parsed: ParsedTransaction, accountId: Long) {
         val reported = parsed.balanceRials ?: return
         val current = accountRepository.getAccount(accountId) ?: return
         if (current.balanceRials != reported) {
@@ -195,11 +189,7 @@ class IngestParsedSmsUseCase @Inject constructor(
         }
     }
 
-    private suspend fun queue(
-        parsed: ParsedTransaction,
-        receivedAt: Long,
-        reason: String,
-    ): SmsIngestResult {
+    private suspend fun queue(parsed: ParsedTransaction, receivedAt: Long, reason: String): SmsIngestResult {
         val preview = parsed.rawBody
             .replace(WHITESPACE, " ")
             .trim()
@@ -217,8 +207,8 @@ class IngestParsedSmsUseCase @Inject constructor(
                 confidence = parsed.confidence,
                 receivedAt = receivedAt,
                 reason = reason,
-                bodyPreview = preview,
-            ),
+                bodyPreview = preview
+            )
         )
         return if (id == -1L) {
             SmsIngestResult.Duplicate(parsed.hash)

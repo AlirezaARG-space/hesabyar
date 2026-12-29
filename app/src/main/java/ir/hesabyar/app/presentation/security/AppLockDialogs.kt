@@ -1,6 +1,5 @@
 package ir.hesabyar.app.presentation.security
 
-import ir.hesabyar.app.presentation.theme.appTextFieldColors
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -44,6 +43,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import ir.hesabyar.app.domain.security.LockSecretHasher
+import ir.hesabyar.app.presentation.theme.appTextFieldColors
 
 /**
  * First-time setup for the app lock. The password is mandatory; fingerprint and pattern are
@@ -56,7 +56,7 @@ fun AppLockSetupDialog(
     submitLabel: String,
     biometricAvailable: Boolean,
     onDismiss: () -> Unit,
-    onSubmit: (password: String, biometric: Boolean, pattern: List<Int>?) -> Unit,
+    onSubmit: (password: String, biometric: Boolean, pattern: List<Int>?) -> Unit
 ) {
     var password by remember { mutableStateOf("") }
     var confirm by remember { mutableStateOf("") }
@@ -64,7 +64,7 @@ fun AppLockSetupDialog(
     var patternEnabled by remember { mutableStateOf(false) }
     var firstPattern by remember { mutableStateOf<List<Int>>(emptyList()) }
     var secondPattern by remember { mutableStateOf<List<Int>>(emptyList()) }
-    var patternStage by remember { mutableStateOf(0) }
+    var patternStage by remember { androidx.compose.runtime.mutableIntStateOf(0) }
     var selected by remember { mutableStateOf<List<Int>>(emptyList()) }
     var error by remember { mutableStateOf<String?>(null) }
 
@@ -77,11 +77,11 @@ fun AppLockSetupDialog(
 
     Dialog(
         onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false),
+        properties = DialogProperties(usePlatformDefaultWidth = false)
     ) {
         Surface(
             modifier = Modifier.fillMaxSize(),
-            color = MaterialTheme.colorScheme.background,
+            color = MaterialTheme.colorScheme.background
         ) {
             Column(
                 modifier = Modifier
@@ -90,32 +90,35 @@ fun AppLockSetupDialog(
                     .statusBarsPadding()
                     .imePadding()
                     .navigationBarsPadding()
-                    .padding(horizontal = 24.dp, vertical = 20.dp),
+                    .padding(horizontal = 24.dp, vertical = 20.dp)
             ) {
                 Icon(
                     imageVector = Icons.Outlined.Lock,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.height(44.dp),
+                    modifier = Modifier.height(44.dp)
                 )
                 Spacer(Modifier.height(12.dp))
                 Text(
                     text = title,
                     style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Bold,
+                    fontWeight = FontWeight.Bold
                 )
                 Spacer(Modifier.height(8.dp))
                 Text(
                     text = description,
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Spacer(Modifier.height(20.dp))
 
                 OutlinedTextField(
                     colors = appTextFieldColors(),
                     value = password,
-                    onValueChange = { password = it.take(LockSecretHasher.MAX_PASSWORD_LENGTH); error = null },
+                    onValueChange = {
+                        password = it.take(LockSecretHasher.MAX_PASSWORD_LENGTH)
+                        error = null
+                    },
                     label = { Text("رمز برنامه") },
                     supportingText = {
                         Text("حداقل ${LockSecretHasher.MIN_PASSWORD_LENGTH} کاراکتر؛ رمز فقط به‌صورت هش ذخیره می‌شود.")
@@ -123,18 +126,21 @@ fun AppLockSetupDialog(
                     singleLine = true,
                     visualTransformation = PasswordVisualTransformation(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth()
                 )
                 Spacer(Modifier.height(10.dp))
                 OutlinedTextField(
                     colors = appTextFieldColors(),
                     value = confirm,
-                    onValueChange = { confirm = it.take(LockSecretHasher.MAX_PASSWORD_LENGTH); error = null },
+                    onValueChange = {
+                        confirm = it.take(LockSecretHasher.MAX_PASSWORD_LENGTH)
+                        error = null
+                    },
                     label = { Text("تکرار رمز برنامه") },
                     singleLine = true,
                     visualTransformation = PasswordVisualTransformation(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth()
                 )
 
                 Spacer(Modifier.height(18.dp))
@@ -148,7 +154,7 @@ fun AppLockSetupDialog(
                     },
                     checked = biometricEnabled && biometricAvailable,
                     enabled = biometricAvailable,
-                    onCheckedChange = { biometricEnabled = it },
+                    onCheckedChange = { biometricEnabled = it }
                 )
 
                 Spacer(Modifier.height(8.dp))
@@ -162,7 +168,7 @@ fun AppLockSetupDialog(
                         patternEnabled = enabled
                         resetPattern()
                         error = null
-                    },
+                    }
                 )
 
                 if (patternEnabled) {
@@ -174,7 +180,7 @@ fun AppLockSetupDialog(
                             else -> "برای اطمینان، همان الگو را دوباره رسم کنید."
                         },
                         style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.SemiBold,
+                        fontWeight = FontWeight.SemiBold
                     )
                     Spacer(Modifier.height(8.dp))
                     PatternPad(
@@ -201,7 +207,7 @@ fun AppLockSetupDialog(
                                     selected = drawn
                                 }
                             }
-                        },
+                        }
                     )
                 }
 
@@ -210,7 +216,7 @@ fun AppLockSetupDialog(
                     Text(
                         text = it,
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.error,
+                        color = MaterialTheme.colorScheme.error
                     )
                 }
 
@@ -238,13 +244,13 @@ fun AppLockSetupDialog(
                             else -> onSubmit(
                                 password,
                                 biometricEnabled && biometricAvailable,
-                                if (patternEnabled) firstPattern else null,
+                                if (patternEnabled) firstPattern else null
                             )
                         }
                     },
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(52.dp),
+                        .height(52.dp)
                 ) {
                     Text(submitLabel, fontWeight = FontWeight.SemiBold)
                 }
@@ -253,7 +259,7 @@ fun AppLockSetupDialog(
                     onClick = onDismiss,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(52.dp),
+                        .height(52.dp)
                 ) {
                     Text("انصراف")
                 }
@@ -263,7 +269,7 @@ fun AppLockSetupDialog(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth()
                 )
             }
         }
@@ -277,32 +283,34 @@ private fun ShortcutRow(
     subtitle: String,
     checked: Boolean,
     enabled: Boolean,
-    onCheckedChange: (Boolean) -> Unit,
+    onCheckedChange: (Boolean) -> Unit
 ) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Icon(
             imageVector = icon,
             contentDescription = null,
-            tint = if (enabled) MaterialTheme.colorScheme.primary else {
+            tint = if (enabled) {
+                MaterialTheme.colorScheme.primary
+            } else {
                 MaterialTheme.colorScheme.onSurfaceVariant
-            },
+            }
         )
         Column(modifier = Modifier.weight(1f)) {
             Text(text = title, style = MaterialTheme.typography.titleSmall)
             Text(
                 text = subtitle,
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
         Switch(
             checked = checked,
             onCheckedChange = onCheckedChange,
-            enabled = enabled,
+            enabled = enabled
         )
     }
 }
@@ -319,7 +327,7 @@ fun PasswordPromptDialog(
     onDismiss: () -> Unit,
     onVerify: (String) -> Boolean,
     onSuccess: () -> Unit,
-    onForgot: (() -> Unit)? = null,
+    onForgot: (() -> Unit)? = null
 ) {
     var password by remember { mutableStateOf("") }
     var error by remember { mutableStateOf<String?>(null) }
@@ -328,37 +336,40 @@ fun PasswordPromptDialog(
         Surface(
             shape = MaterialTheme.shapes.large,
             color = MaterialTheme.colorScheme.surface,
-            tonalElevation = 4.dp,
+            tonalElevation = 4.dp
         ) {
             Column(modifier = Modifier.padding(20.dp)) {
                 Text(
                     text = title,
                     style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
+                    fontWeight = FontWeight.Bold
                 )
                 Spacer(Modifier.height(6.dp))
                 Text(
                     text = description,
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Spacer(Modifier.height(14.dp))
                 OutlinedTextField(
                     colors = appTextFieldColors(),
                     value = password,
-                    onValueChange = { password = it; error = null },
+                    onValueChange = {
+                        password = it
+                        error = null
+                    },
                     label = { Text("رمز برنامه") },
                     singleLine = true,
                     visualTransformation = PasswordVisualTransformation(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth()
                 )
                 error?.let {
                     Spacer(Modifier.height(8.dp))
                     Text(
                         text = it,
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.error,
+                        color = MaterialTheme.colorScheme.error
                     )
                 }
                 Spacer(Modifier.height(14.dp))
@@ -368,11 +379,13 @@ fun PasswordPromptDialog(
                     }
                     Button(
                         onClick = {
-                            if (onVerify(password)) onSuccess() else {
+                            if (onVerify(password)) {
+                                onSuccess()
+                            } else {
                                 error = "رمز درست نیست."
                             }
                         },
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier.weight(1f)
                     ) {
                         Text(confirmLabel)
                     }
@@ -390,14 +403,11 @@ fun PasswordPromptDialog(
 
 /** Sets a new pattern after the password was verified in Settings. */
 @Composable
-fun PatternSetupDialog(
-    onDismiss: () -> Unit,
-    onSubmit: (List<Int>) -> Unit,
-) {
+fun PatternSetupDialog(onDismiss: () -> Unit, onSubmit: (List<Int>) -> Unit) {
     var firstPattern by remember { mutableStateOf<List<Int>>(emptyList()) }
     var secondPattern by remember { mutableStateOf<List<Int>>(emptyList()) }
     var selected by remember { mutableStateOf<List<Int>>(emptyList()) }
-    var stage by remember { mutableStateOf(0) }
+    var stage by remember { androidx.compose.runtime.mutableIntStateOf(0) }
     var error by remember { mutableStateOf<String?>(null) }
 
     fun reset() {
@@ -411,13 +421,13 @@ fun PatternSetupDialog(
         Surface(
             shape = MaterialTheme.shapes.large,
             color = MaterialTheme.colorScheme.surface,
-            tonalElevation = 4.dp,
+            tonalElevation = 4.dp
         ) {
             Column(modifier = Modifier.padding(20.dp)) {
                 Text(
                     text = "تعیین الگوی ورود",
                     style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
+                    fontWeight = FontWeight.Bold
                 )
                 Spacer(Modifier.height(6.dp))
                 Text(
@@ -427,7 +437,7 @@ fun PatternSetupDialog(
                         else -> "برای اطمینان، همان الگو را دوباره رسم کنید."
                     },
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Spacer(Modifier.height(12.dp))
                 PatternPad(
@@ -452,14 +462,14 @@ fun PatternSetupDialog(
                             secondPattern = drawn
                             selected = drawn
                         }
-                    },
+                    }
                 )
                 error?.let {
                     Spacer(Modifier.height(8.dp))
                     Text(
                         text = it,
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.error,
+                        color = MaterialTheme.colorScheme.error
                     )
                 }
                 Spacer(Modifier.height(14.dp))
@@ -469,7 +479,7 @@ fun PatternSetupDialog(
                             reset()
                             onDismiss()
                         },
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier.weight(1f)
                     ) {
                         Text("انصراف")
                     }
@@ -481,7 +491,7 @@ fun PatternSetupDialog(
                                 onSubmit(secondPattern)
                             }
                         },
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier.weight(1f)
                     ) {
                         Text("ذخیره")
                     }
@@ -493,10 +503,7 @@ fun PatternSetupDialog(
 
 /** Sets a new password after the device credential proved ownership. */
 @Composable
-fun NewPasswordDialog(
-    onDismiss: () -> Unit,
-    onSubmit: (String) -> Unit,
-) {
+fun NewPasswordDialog(onDismiss: () -> Unit, onSubmit: (String) -> Unit) {
     var password by remember { mutableStateOf("") }
     var confirm by remember { mutableStateOf("") }
     var error by remember { mutableStateOf<String?>(null) }
@@ -505,48 +512,54 @@ fun NewPasswordDialog(
         Surface(
             shape = MaterialTheme.shapes.large,
             color = MaterialTheme.colorScheme.surface,
-            tonalElevation = 4.dp,
+            tonalElevation = 4.dp
         ) {
             Column(modifier = Modifier.padding(20.dp)) {
                 Text(
                     text = "تعیین رمز تازه",
                     style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
+                    fontWeight = FontWeight.Bold
                 )
                 Spacer(Modifier.height(6.dp))
                 Text(
                     text = "هویت شما تأیید شد. رمز تازهٔ برنامه را وارد کنید.",
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Spacer(Modifier.height(14.dp))
                 OutlinedTextField(
                     colors = appTextFieldColors(),
                     value = password,
-                    onValueChange = { password = it.take(LockSecretHasher.MAX_PASSWORD_LENGTH); error = null },
+                    onValueChange = {
+                        password = it.take(LockSecretHasher.MAX_PASSWORD_LENGTH)
+                        error = null
+                    },
                     label = { Text("رمز تازه") },
                     singleLine = true,
                     visualTransformation = PasswordVisualTransformation(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth()
                 )
                 Spacer(Modifier.height(8.dp))
                 OutlinedTextField(
                     colors = appTextFieldColors(),
                     value = confirm,
-                    onValueChange = { confirm = it.take(LockSecretHasher.MAX_PASSWORD_LENGTH); error = null },
+                    onValueChange = {
+                        confirm = it.take(LockSecretHasher.MAX_PASSWORD_LENGTH)
+                        error = null
+                    },
                     label = { Text("تکرار رمز تازه") },
                     singleLine = true,
                     visualTransformation = PasswordVisualTransformation(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth()
                 )
                 error?.let {
                     Spacer(Modifier.height(8.dp))
                     Text(
                         text = it,
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.error,
+                        color = MaterialTheme.colorScheme.error
                     )
                 }
                 Spacer(Modifier.height(14.dp))
@@ -561,10 +574,11 @@ fun NewPasswordDialog(
                                     error = "رمز باید حداقل ${LockSecretHasher.MIN_PASSWORD_LENGTH} کاراکتر باشد."
 
                                 password != confirm -> error = "رمز و تکرار آن یکسان نیستند."
+
                                 else -> onSubmit(password)
                             }
                         },
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier.weight(1f)
                     ) {
                         Text("ذخیره")
                     }

@@ -15,13 +15,13 @@ import androidx.room.PrimaryKey
             entity = AccountEntity::class,
             parentColumns = ["id"],
             childColumns = ["accountId"],
-            onDelete = ForeignKey.CASCADE,
-        ),
+            onDelete = ForeignKey.CASCADE
+        )
     ],
     indices = [
         Index("accountId"),
-        Index("transactionId"),
-    ],
+        Index("transactionId")
+    ]
 )
 data class ReconciliationEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0L,
@@ -32,5 +32,5 @@ data class ReconciliationEntity(
     val observedAt: Long,
     val resolvedAt: Long? = null,
     /** "APPLIED" or "DISMISSED"; null while pending. */
-    val resolution: String? = null,
+    val resolution: String? = null
 )

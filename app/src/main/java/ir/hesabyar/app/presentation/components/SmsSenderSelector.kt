@@ -83,7 +83,7 @@ fun SmsSenderSelector(
     candidatesLoaded: Boolean,
     isLoadingCandidates: Boolean,
     onLoadCandidates: () -> Unit,
-    modifier: Modifier = Modifier,
+    modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
     val selected = remember(selectedInput) { SmsSenderIds.parse(selectedInput) }
@@ -93,7 +93,7 @@ fun SmsSenderSelector(
     var manualInput by remember { mutableStateOf("") }
 
     val permissionLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.RequestMultiplePermissions(),
+        contract = ActivityResultContracts.RequestMultiplePermissions()
     ) {
         hasPermission = context.hasSmsPermissions()
         permissionDenied = !hasPermission
@@ -130,7 +130,7 @@ fun SmsSenderSelector(
             IconTile(
                 icon = Icons.Outlined.Sms,
                 accent = AppAccents.Teal,
-                size = 34.dp,
+                size = 34.dp
             )
             Spacer(Modifier.width(10.dp))
             Column(modifier = Modifier.weight(1f)) {
@@ -138,19 +138,19 @@ fun SmsSenderSelector(
                     Text(
                         text = "شناسهٔ فرستندهٔ پیامک",
                         style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.SemiBold,
+                        fontWeight = FontWeight.SemiBold
                     )
                     Spacer(Modifier.width(6.dp))
                     Surface(
                         shape = RoundedCornerShape(50),
-                        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.75f),
+                        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.75f)
                     ) {
                         Text(
                             text = "الزامی",
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.onPrimaryContainer,
-                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 1.dp),
+                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 1.dp)
                         )
                     }
                 }
@@ -165,7 +165,7 @@ fun SmsSenderSelector(
                         MaterialTheme.colorScheme.error
                     } else {
                         MaterialTheme.colorScheme.onSurfaceVariant
-                    },
+                    }
                 )
             }
         }
@@ -175,7 +175,7 @@ fun SmsSenderSelector(
             FlowRow(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 selected.forEach { sender ->
                     val candidate = candidates.firstOrNull { SmsSenderIds.matches(it.sender, sender) }
@@ -189,25 +189,25 @@ fun SmsSenderSelector(
                         tonalElevation = 1.dp,
                         border = BorderStroke(
                             1.dp,
-                            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f),
-                        ),
+                            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f)
+                        )
                     ) {
                         Row(
                             modifier = Modifier.padding(start = 6.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically,
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
                             if (bankName != null) {
                                 BankLogo(
                                     bankName = bankName,
                                     colorHex = colorHex,
-                                    size = 24.dp,
+                                    size = 24.dp
                                 )
                             } else {
                                 Icon(
                                     imageVector = Icons.Outlined.Sms,
                                     contentDescription = null,
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.size(18.dp),
+                                    modifier = Modifier.size(18.dp)
                                 )
                             }
                             Spacer(Modifier.width(6.dp))
@@ -215,7 +215,7 @@ fun SmsSenderSelector(
                                 text = BidiText.isolate(sender),
                                 style = MaterialTheme.typography.labelLarge,
                                 fontWeight = FontWeight.Medium,
-                                color = MaterialTheme.colorScheme.onSurface,
+                                color = MaterialTheme.colorScheme.onSurface
                             )
                             Spacer(Modifier.width(2.dp))
                             Box(
@@ -223,13 +223,13 @@ fun SmsSenderSelector(
                                     .size(24.dp)
                                     .clip(CircleShape)
                                     .clickable { setSelected(sender, false) },
-                                contentAlignment = Alignment.Center,
+                                contentAlignment = Alignment.Center
                             ) {
                                 Icon(
                                     imageVector = Icons.Outlined.Close,
                                     contentDescription = "حذف شناسه",
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.size(15.dp),
+                                    modifier = Modifier.size(15.dp)
                                 )
                             }
                         }
@@ -242,17 +242,17 @@ fun SmsSenderSelector(
         FilledTonalButton(
             onClick = { showPicker = true },
             shape = RoundedCornerShape(16.dp),
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth()
         ) {
             Icon(
                 imageVector = Icons.Outlined.Sms,
                 contentDescription = null,
-                modifier = Modifier.size(18.dp),
+                modifier = Modifier.size(18.dp)
             )
             Spacer(Modifier.width(8.dp))
             Text(
                 text = "انتخاب شناسه از پیامک‌های گوشی",
-                fontWeight = FontWeight.SemiBold,
+                fontWeight = FontWeight.SemiBold
             )
         }
         Spacer(Modifier.height(4.dp))
@@ -261,7 +261,7 @@ fun SmsSenderSelector(
                 "متن پیامک‌ها ذخیره یا نمایش داده نمی‌شود.",
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = 4.dp),
+            modifier = Modifier.padding(horizontal = 4.dp)
         )
     }
 
@@ -269,7 +269,7 @@ fun SmsSenderSelector(
         ModalBottomSheet(
             onDismissRequest = { showPicker = false },
             sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-            containerColor = MaterialTheme.colorScheme.surface,
+            containerColor = MaterialTheme.colorScheme.surface
         ) {
             Column(
                 modifier = Modifier
@@ -277,29 +277,29 @@ fun SmsSenderSelector(
                     .verticalScroll(rememberScrollState())
                     .imePadding()
                     .navigationBarsPadding()
-                    .padding(start = 20.dp, end = 20.dp, bottom = 20.dp),
+                    .padding(start = 20.dp, end = 20.dp, bottom = 20.dp)
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
                     IconTile(
                         icon = Icons.Outlined.Sms,
                         accent = AppAccents.Teal,
-                        size = 40.dp,
+                        size = 40.dp
                     )
                     Spacer(Modifier.width(10.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = "انتخاب شناسهٔ فرستنده",
                             style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.Bold,
+                            fontWeight = FontWeight.Bold
                         )
                         Text(
                             text = "شناسه‌هایی را که مربوط به این حساب‌اند تیک بزنید؛ فقط فرستنده‌های " +
                                 "بانکی با دست‌کم ۳ پیامک نمایش داده می‌شوند.",
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                     IconButton(onClick = { showPicker = false }) {
@@ -313,24 +313,25 @@ fun SmsSenderSelector(
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
                         shape = MaterialTheme.shapes.large,
-                        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f),
+                        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
                     ) {
                         Column(modifier = Modifier.padding(14.dp)) {
                             Text(
                                 text = "اجازهٔ خواندن پیامک",
                                 style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.SemiBold,
+                                fontWeight = FontWeight.SemiBold
                             )
                             Spacer(Modifier.height(3.dp))
                             Text(
                                 text = if (permissionDenied) {
                                     "اجازه داده نشد؛ می‌توانید شناسه را پایین دستی وارد کنید یا دوباره اجازه بدهید."
                                 } else {
-                                    "برای پیدا کردن شناسه‌های بانکی از روی پیامک‌های گوشی، اجازهٔ خواندن پیامک لازم است. " +
+                                    "برای پیدا کردن شناسه‌های بانکی از روی پیامک‌های گوشی، " +
+                                        "اجازهٔ خواندن پیامک لازم است. " +
                                         "پیامک‌ها فقط روی همین گوشی بررسی می‌شوند و متن آن‌ها جایی ذخیره نمی‌شود."
                                 },
                                 style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                             Spacer(Modifier.height(10.dp))
                             Button(
@@ -338,10 +339,10 @@ fun SmsSenderSelector(
                                     permissionLauncher.launch(
                                         arrayOf(
                                             Manifest.permission.RECEIVE_SMS,
-                                            Manifest.permission.READ_SMS,
-                                        ),
+                                            Manifest.permission.READ_SMS
+                                        )
                                     )
-                                },
+                                }
                             ) {
                                 Text("اجازه دادن و پیدا کردن شناسه‌ها")
                             }
@@ -351,21 +352,21 @@ fun SmsSenderSelector(
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween,
+                        horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Text(
                             text = "شناسه‌های بانکی با دست‌کم ۳ پیامک",
                             style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         IconButton(
                             onClick = onLoadCandidates,
-                            enabled = !isLoadingCandidates,
+                            enabled = !isLoadingCandidates
                         ) {
                             Icon(
                                 imageVector = Icons.Outlined.Refresh,
                                 contentDescription = "جست‌وجوی دوباره",
-                                modifier = Modifier.size(20.dp),
+                                modifier = Modifier.size(20.dp)
                             )
                         }
                     }
@@ -375,17 +376,17 @@ fun SmsSenderSelector(
                         isLoadingCandidates -> {
                             Row(
                                 modifier = Modifier.padding(vertical = 10.dp),
-                                verticalAlignment = Alignment.CenterVertically,
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
                                 CircularProgressIndicator(
                                     modifier = Modifier.size(18.dp),
-                                    strokeWidth = 2.dp,
+                                    strokeWidth = 2.dp
                                 )
                                 Spacer(Modifier.width(10.dp))
                                 Text(
                                     text = "در حال بررسی پیامک‌های گوشی…",
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
                         }
@@ -396,7 +397,7 @@ fun SmsSenderSelector(
                                     "می‌توانید شناسه را پایین دستی وارد کنید.",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(vertical = 8.dp),
+                                modifier = Modifier.padding(vertical = 8.dp)
                             )
                         }
 
@@ -406,7 +407,7 @@ fun SmsSenderSelector(
                                 SenderCandidateRow(
                                     candidate = candidate,
                                     checked = checked,
-                                    onToggle = { setSelected(candidate.sender, !checked) },
+                                    onToggle = { setSelected(candidate.sender, !checked) }
                                 )
                                 Spacer(Modifier.height(8.dp))
                             }
@@ -420,7 +421,7 @@ fun SmsSenderSelector(
                 Text(
                     text = "شناسه را پیدا نکردید؟ دستی وارد کنید",
                     style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
+                    fontWeight = FontWeight.SemiBold
                 )
                 Spacer(Modifier.height(6.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -432,13 +433,13 @@ fun SmsSenderSelector(
                         shape = MaterialTheme.shapes.medium,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text),
                         colors = appTextFieldColors(),
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier.weight(1f)
                     )
                     Spacer(Modifier.width(8.dp))
                     Button(
                         onClick = { addManual() },
                         enabled = SmsSenderIds.normalize(manualInput) != null,
-                        shape = MaterialTheme.shapes.medium,
+                        shape = MaterialTheme.shapes.medium
                     ) {
                         Text("افزودن")
                     }
@@ -448,7 +449,7 @@ fun SmsSenderSelector(
                     onClick = { showPicker = false },
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(50.dp),
+                        .height(50.dp)
                 ) {
                     Text(
                         text = if (selected.isEmpty()) {
@@ -456,7 +457,7 @@ fun SmsSenderSelector(
                         } else {
                             "تأیید (${PersianDigits.toPersian(selected.size)} شناسه)"
                         },
-                        fontWeight = FontWeight.SemiBold,
+                        fontWeight = FontWeight.SemiBold
                     )
                 }
             }
@@ -465,11 +466,7 @@ fun SmsSenderSelector(
 }
 
 @Composable
-private fun SenderCandidateRow(
-    candidate: SmsSenderCandidate,
-    checked: Boolean,
-    onToggle: () -> Unit,
-) {
+private fun SenderCandidateRow(candidate: SmsSenderCandidate, checked: Boolean, onToggle: () -> Unit) {
     val bankInfo = remember(candidate.bankName) {
         candidate.bankName?.let { IranianBanks.byName(it) }
     }
@@ -489,29 +486,29 @@ private fun SenderCandidateRow(
                 MaterialTheme.colorScheme.primary.copy(alpha = 0.40f)
             } else {
                 MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
-            },
-        ),
+            }
+        )
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
+            verticalAlignment = Alignment.CenterVertically
         ) {
             Checkbox(
                 checked = checked,
-                onCheckedChange = null,
+                onCheckedChange = null
             )
             Spacer(Modifier.width(4.dp))
             if (candidate.bankName != null) {
                 BankLogo(
                     bankName = candidate.bankName,
                     colorHex = bankInfo?.colorHex ?: "#607D8B",
-                    size = 36.dp,
+                    size = 36.dp
                 )
             } else {
                 IconTile(
                     icon = Icons.Outlined.Sms,
                     accent = AppAccents.Slate,
-                    size = 36.dp,
+                    size = 36.dp
                 )
             }
             Spacer(Modifier.width(10.dp))
@@ -520,19 +517,19 @@ private fun SenderCandidateRow(
                     text = candidate.bankName ?: "شناسهٔ بانکی",
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurface,
+                    color = MaterialTheme.colorScheme.onSurface
                 )
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         text = BidiText.isolate(candidate.sender),
                         style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     if (candidate.messageCount > 0) {
                         Text(
                             text = " • ${PersianDigits.toPersian(candidate.messageCount)} پیامک",
                             style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }

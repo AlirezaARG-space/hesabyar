@@ -4,13 +4,13 @@ import ir.hesabyar.app.domain.update.AppVersion
 import ir.hesabyar.app.domain.update.LatestReleaseSource
 import ir.hesabyar.app.domain.update.UpdateStatus
 import ir.hesabyar.app.domain.update.UpdateUiState
+import javax.inject.Inject
+import javax.inject.Singleton
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.Mutex
-import javax.inject.Inject
-import javax.inject.Singleton
 
 /**
  * Single shared update checker used both by the app-open auto check (RootViewModel) and by the
@@ -18,9 +18,7 @@ import javax.inject.Singleton
  * memory for the current process (nothing is persisted or sent anywhere).
  */
 @Singleton
-class AppUpdateChecker @Inject constructor(
-    private val source: LatestReleaseSource,
-) {
+class AppUpdateChecker @Inject constructor(private val source: LatestReleaseSource) {
     private val _state = MutableStateFlow(UpdateUiState())
     val state: StateFlow<UpdateUiState> = _state.asStateFlow()
 
@@ -31,7 +29,7 @@ class AppUpdateChecker @Inject constructor(
         return try {
             _state.value = UpdateUiState(
                 status = UpdateStatus.CHECKING,
-                currentVersionName = currentVersionName,
+                currentVersionName = currentVersionName
             )
             val result = source.fetchLatestRelease()
             val next = result.fold(
@@ -42,23 +40,23 @@ class AppUpdateChecker @Inject constructor(
                         currentVersionName = currentVersionName,
                         latestVersionName = release.versionName,
                         releaseUrl = release.releaseUrl,
-                        apkAssetUrl = release.apkAssetUrl,
+                        apkAssetUrl = release.apkAssetUrl
                     )
                 },
                 onFailure = { error ->
                     UpdateUiState(
                         status = UpdateStatus.FAILED,
                         currentVersionName = currentVersionName,
-                        errorMessage = error.message ?: "بررسی به‌روزرسانی ناموفق بود.",
+                        errorMessage = error.message ?: "بررسی به‌روزرسانی ناموفق بود."
                     )
-                },
+                }
             )
             _state.value = next
             next
         } catch (cancelled: CancellationException) {
             _state.value = UpdateUiState(
                 status = UpdateStatus.IDLE,
-                currentVersionName = currentVersionName,
+                currentVersionName = currentVersionName
             )
             throw cancelled
         } finally {

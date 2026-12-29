@@ -29,7 +29,7 @@ object CsvExporter {
         "توضیحات",
         "شماره پیگیری",
         "منبع",
-        "هش پیامک",
+        "هش پیامک"
     )
 
     fun build(transactions: List<Transaction>): String {
@@ -53,7 +53,7 @@ object CsvExporter {
                 transaction.description.orEmpty(),
                 transaction.trackingCode.orEmpty(),
                 if (transaction.isManual) "دستی" else "پیامک بانک",
-                transaction.rawSmsHash.orEmpty(),
+                transaction.rawSmsHash.orEmpty()
             )
             builder.append(row.joinToString(",") { escape(it) }).append("\r\n")
         }
@@ -76,6 +76,7 @@ object CsvExporter {
         val guarded = when {
             value.startsWith("=") || value.startsWith("+") ||
                 value.startsWith("-") || value.startsWith("@") -> "'$value"
+
             else -> value
         }
         val needsQuotes = guarded.any { it == ',' || it == '"' || it == '\n' || it == '\r' } ||

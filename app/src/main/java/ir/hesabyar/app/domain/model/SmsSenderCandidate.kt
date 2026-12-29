@@ -10,5 +10,5 @@ data class SmsSenderCandidate(
     val sender: String,
     val bankName: String? = null,
     val messageCount: Int = 0,
-    val lastSeenAt: Long = 0L,
+    val lastSeenAt: Long = 0L
 )

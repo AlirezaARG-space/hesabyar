@@ -11,6 +11,7 @@ import ir.hesabyar.app.domain.repository.PreferencesRepository
 import ir.hesabyar.app.domain.repository.SavingsGoalRepository
 import ir.hesabyar.app.util.AmountUnit
 import ir.hesabyar.app.util.JalaliDate
+import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -19,7 +20,6 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import javax.inject.Inject
 
 /** One savings goal, already reduced to what the list renders. */
 data class SavingsGoalRow(
@@ -35,7 +35,7 @@ data class SavingsGoalRow(
     val weeklySuggestionRials: Long?,
     val isComplete: Boolean,
     val isOverdue: Boolean,
-    val hasDeadline: Boolean,
+    val hasDeadline: Boolean
 )
 
 data class SavingsGoalsUiState(
@@ -43,7 +43,7 @@ data class SavingsGoalsUiState(
     val goals: List<SavingsGoalRow> = emptyList(),
     val summary: SavingsSummary = SavingsSummary(),
     val amountUnit: AmountUnit = AmountUnit.TOMAN,
-    val privacyMode: Boolean = false,
+    val privacyMode: Boolean = false
 )
 
 /**
@@ -56,7 +56,7 @@ data class SavingsGoalsUiState(
 @HiltViewModel
 class SavingsGoalsViewModel @Inject constructor(
     private val savingsGoalRepository: SavingsGoalRepository,
-    preferencesRepository: PreferencesRepository,
+    preferencesRepository: PreferencesRepository
 ) : ViewModel() {
 
     private val eventsFlow = MutableSharedFlow<String>(extraBufferCapacity = 4)
@@ -65,7 +65,7 @@ class SavingsGoalsViewModel @Inject constructor(
     val uiState: StateFlow<SavingsGoalsUiState> = combine(
         savingsGoalRepository.observeAll(),
         preferencesRepository.amountUnit,
-        preferencesRepository.privacyMode,
+        preferencesRepository.privacyMode
     ) { goals, amountUnit, privacyMode ->
         val today = JalaliDate.today()
         val rows = goals
@@ -76,36 +76,33 @@ class SavingsGoalsViewModel @Inject constructor(
             goals = rows,
             summary = SavingsGoalCalculator.summarize(goals),
             amountUnit = amountUnit,
-            privacyMode = privacyMode,
+            privacyMode = privacyMode
         )
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
-        initialValue = SavingsGoalsUiState(),
+        initialValue = SavingsGoalsUiState()
     )
 
     /** A zero [id] creates a goal; a positive id edits it. Deadline is optional. */
-    fun saveGoal(
-        id: Long,
-        title: String,
-        targetRials: Long,
-        currentRials: Long,
-        deadline: JalaliDate?,
-    ) {
+    fun saveGoal(id: Long, title: String, targetRials: Long, currentRials: Long, deadline: JalaliDate?) {
         val cleanTitle = title.trim()
         when {
             cleanTitle.isEmpty() -> {
                 viewModelScope.launch { eventsFlow.emit("نام قلک را وارد کنید.") }
                 return
             }
+
             targetRials <= 0L -> {
                 viewModelScope.launch { eventsFlow.emit("مبلغ هدف باید بیشتر از صفر باشد.") }
                 return
             }
+
             currentRials < 0L -> {
                 viewModelScope.launch { eventsFlow.emit("مبلغ پس‌انداز نمی‌تواند منفی باشد.") }
                 return
             }
+
             deadline != null && deadline < JalaliDate.today() -> {
                 viewModelScope.launch { eventsFlow.emit("مهلت نمی‌تواند قبل از امروز باشد.") }
                 return
@@ -119,8 +116,8 @@ class SavingsGoalsViewModel @Inject constructor(
                     title = cleanTitle,
                     targetAmountRials = targetRials,
                     currentAmountRials = currentRials,
-                    deadlineTimestamp = deadline?.startOfDayMillis(),
-                ),
+                    deadlineTimestamp = deadline?.startOfDayMillis()
+                )
             )
             eventsFlow.emit(if (id == 0L) "قلک ساخته شد." else "قلک به‌روزرسانی شد.")
         }
@@ -173,6 +170,6 @@ class SavingsGoalsViewModel @Inject constructor(
         weeklySuggestionRials = weeklySuggestionRials,
         isComplete = isComplete,
         isOverdue = isOverdue,
-        hasDeadline = goal.deadlineTimestamp != null,
+        hasDeadline = goal.deadlineTimestamp != null
     )
 }

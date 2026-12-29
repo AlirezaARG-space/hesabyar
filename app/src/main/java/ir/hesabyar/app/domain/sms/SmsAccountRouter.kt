@@ -58,10 +58,7 @@ object SmsAccountRouter {
      * Escape hatch for an unregistered/rotated sender: accept it only when the message is
      * bank-like **and** its `شماره حساب` last five digits identify exactly one account.
      */
-    private fun routeByAccountNumber(
-        parsed: ParsedTransaction,
-        active: List<Account>,
-    ): Result.Matched? {
+    private fun routeByAccountNumber(parsed: ParsedTransaction, active: List<Account>): Result.Matched? {
         val suffix = parsed.accountSuffix
         if (suffix.isNullOrBlank() || suffix.length < ACCOUNT_SUFFIX_DIGITS) return null
         if (!BankMessageHeuristics.isLikelyBankMessage(parsed)) return null

@@ -47,7 +47,7 @@ object SmsParser {
                 append(text)
                 append('|')
                 append(date.timestamp / HASH_WINDOW_MS)
-            },
+            }
         )
 
         var confidence = 0.45f
@@ -69,25 +69,15 @@ object SmsParser {
             hash = hash,
             confidence = confidence.coerceAtMost(1f),
             accountSuffix = accountSuffix,
-            signProvided = selected.sign != null,
+            signProvided = selected.sign != null
         )
     }
 
     // ---------------------------------------------------------------- amounts
 
-    private data class AmountMatch(
-        val valueRials: Long,
-        val currency: String,
-        val start: Int,
-        val end: Int,
-    )
+    private data class AmountMatch(val valueRials: Long, val currency: String, val start: Int, val end: Int)
 
-    private data class SelectedAmount(
-        val amount: AmountMatch,
-        val label: String?,
-        val sign: Char?,
-        val score: Int,
-    )
+    private data class SelectedAmount(val amount: AmountMatch, val label: String?, val sign: Char?, val score: Int)
 
     private fun findCurrencyAmounts(text: String): List<AmountMatch> =
         CURRENCY_AMOUNT.findAll(text).mapNotNull { match ->
@@ -171,7 +161,7 @@ object SmsParser {
                 amount = AmountMatch(value, "ریال", match.range.first, match.range.last + 1),
                 label = match.groupValues[1],
                 sign = signAfter(text, match.range.last + 1),
-                score = 0,
+                score = 0
             )
         }
         return null
@@ -197,7 +187,7 @@ object SmsParser {
                 amount = AmountMatch(value, "ریال", match.range.first, match.range.last + 1),
                 label = null,
                 sign = match.groupValues[2][0],
-                score = 0,
+                score = 0
             )
         }
         return null
@@ -368,7 +358,7 @@ object SmsParser {
         }
         return ParsedDate(
             timestamp = timestampAt(year, month, day, time),
-            fromMessage = true,
+            fromMessage = true
         )
     }
 
@@ -386,12 +376,7 @@ object SmsParser {
         return ParsedDate(timestampAt(year, month, day, time), fromMessage = true)
     }
 
-    private fun timestampAt(
-        year: Int,
-        month: Int,
-        day: Int,
-        time: Triple<String, String, String>?,
-    ): Long {
+    private fun timestampAt(year: Int, month: Int, day: Int, time: Triple<String, String, String>?): Long {
         val hour = time?.first?.toIntOrNull()?.coerceIn(0, 23) ?: 0
         val minute = time?.second?.toIntOrNull()?.coerceIn(0, 59) ?: 0
         val second = time?.third?.toIntOrNull()?.coerceIn(0, 59) ?: 0
@@ -437,23 +422,23 @@ object SmsParser {
         """(?:مانده|موجودی|باقیمانده)(?:\s*(?:حساب|کارت))?(?:\s*شما)?""" +
             """(?:\s*(?:قابل\s*برداشت|قابل\s*استفاده|در\s*دسترس))?""" +
             """\s*[:=]?\s*($MINUS_SIGN)?\s*(\d(?:[\d,.\s]*\d)?)\s*($MINUS_SIGN)?\s*""" +
-            """(ریال|تومان|تومن)(?:\s*($MINUS_SIGN))?""",
+            """(ریال|تومان|تومن)(?:\s*($MINUS_SIGN))?"""
     )
 
     private val BARE_BALANCE = Regex(
         """(?:مانده|موجودی|باقیمانده)(?:\s*(?:حساب|کارت))?(?:\s*شما)?""" +
             """(?:\s*(?:قابل\s*برداشت|قابل\s*استفاده|در\s*دسترس))?""" +
-            """\s*[:=]?\s*($MINUS_SIGN)?\s*(\d[\d,.]*)(?:\s*($MINUS_SIGN))?""",
+            """\s*[:=]?\s*($MINUS_SIGN)?\s*(\d[\d,.]*)(?:\s*($MINUS_SIGN))?"""
     )
 
     private val JALALI_DATE = Regex(
         """(\d{2,4})\s*[/\-.]\s*(\d{1,2})\s*[/\-.]\s*(\d{1,2})""" +
-            """(?:[\s\-–—]*(?:ساعت)?[\s\-–—]*(\d{1,2}):(\d{2})(?::(\d{2}))?)?""",
+            """(?:[\s\-–—]*(?:ساعت)?[\s\-–—]*(\d{1,2}):(\d{2})(?::(\d{2}))?)?"""
     )
 
     /** `MMDD-HH:MM`, e.g. `0916-22:33`; the year is implied by the receive time. */
     private val SHORT_MONTH_DAY_TIME = Regex(
-        """(?<![\d/.\-])(\d{2})(\d{2})-(\d{2}):(\d{2})(?::(\d{2}))?""",
+        """(?<![\d/.\-])(\d{2})(\d{2})-(\d{2}):(\d{2})(?::(\d{2}))?"""
     )
 
     private val TIME_ONLY = Regex("""(\d{1,2}):(\d{2})(?::(\d{2}))?""")
@@ -463,20 +448,20 @@ object SmsParser {
     private val MASKED_DIGITS = Regex("""(\d{2,8})[\s.\u2026*xX•\-]{2,}(\d{2,6})""")
 
     private val CARD_LABEL = Regex(
-        """کارت\s*(?:شماره)?\s*[:=]?\s*(\d{4,26})""",
+        """کارت\s*(?:شماره)?\s*[:=]?\s*(\d{4,26})"""
     )
 
     // Possessive quantifiers stop the engine backtracking a long account number down to
     // a short "amount" when the text after it turns out to be a currency word.
     private val ACCOUNT_LABEL = Regex(
         """(?:شماره\s*حساب|حساب)\s*(?:شماره)?\s*(?:شما)?\s*[:=]?\s*""" +
-            """((?:\d{4,26}+)|(?:\d{2,5}+(?:[\s\-]\d{2,5}+){1,5}+))""",
+            """((?:\d{4,26}+)|(?:\d{2,5}+(?:[\s\-]\d{2,5}+){1,5}+))"""
     )
 
     /** Fallback for SMS that say `مبلغ: 1,500,000` without a ریال/تومان suffix. */
     private val BARE_AMOUNT = Regex(
         """(حواله\s*پل|حواله|خرید\s*اینترنتی|خرید|انتقالی|انتقال|برداشت|پرداخت|واریز|کسر|افزایش|مبلغ)""" +
-            """\s*[:=]?\s*(\d[\d,.]*)""",
+            """\s*[:=]?\s*(\d[\d,.]*)"""
     )
 
     /**
@@ -511,12 +496,12 @@ object SmsParser {
         "سود",
         "دریافت",
         "بستانکار",
-        "بدهکار",
+        "بدهکار"
     )
 
     private val EXPENSE_LABELS = setOf(
         "برداشت", "خرید", "خرید اینترنتی", "خریداینترنتی", "پرداخت", "انتقال",
-        "انتقالی", "حواله", "حواله پل", "کسر", "بدهکار",
+        "انتقالی", "حواله", "حواله پل", "کسر", "بدهکار"
     )
     private val INCOME_LABELS = setOf("واریز", "افزایش", "سود", "دریافت", "بستانکار")
 
@@ -533,7 +518,7 @@ object SmsParser {
         "کاهش" to 1,
         "هزینه" to 1,
         "کارمزد" to 1,
-        "از حساب" to 1,
+        "از حساب" to 1
     )
 
     private val INCOME_KEYWORDS = mapOf(
@@ -550,7 +535,7 @@ object SmsParser {
         "بازگشت وجه" to 2,
         "حقوق" to 2,
         "یارانه" to 2,
-        "به حساب" to 1,
+        "به حساب" to 1
     )
 
     private val PROMO_KEYWORDS = listOf(
@@ -576,7 +561,7 @@ object SmsParser {
         "کلیک",
         "دانلود",
         "رمز پویا",
-        "رمز یکبار مصرف",
+        "رمز یکبار مصرف"
     )
 
     private val TRANSACTION_KEYWORDS = listOf(
@@ -593,8 +578,6 @@ object SmsParser {
         "پرداخت",
         "انتقال",
         "شارژ",
-        "قبض",
+        "قبض"
     )
-
-    private val POS_WORD = Regex("""\bpos\b""")
 }

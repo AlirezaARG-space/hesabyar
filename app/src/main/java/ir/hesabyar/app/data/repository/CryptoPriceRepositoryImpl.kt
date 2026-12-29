@@ -6,11 +6,11 @@ import ir.hesabyar.app.domain.crypto.CryptoCatalog
 import ir.hesabyar.app.domain.model.CoinPrice
 import ir.hesabyar.app.domain.repository.CryptoPriceRepository
 import ir.hesabyar.app.domain.repository.PriceRefreshResult
+import javax.inject.Inject
+import javax.inject.Singleton
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import javax.inject.Inject
-import javax.inject.Singleton
 
 /**
  * Caches the last successful price snapshot in `SharedPreferences` so the Finance screen
@@ -19,7 +19,7 @@ import javax.inject.Singleton
 @Singleton
 class CryptoPriceRepositoryImpl @Inject constructor(
     private val dataSource: NobitexPriceDataSource,
-    private val preferences: SharedPreferences,
+    private val preferences: SharedPreferences
 ) : CryptoPriceRepository {
 
     private val cached = loadCache()
@@ -49,17 +49,14 @@ class CryptoPriceRepositoryImpl @Inject constructor(
                 },
                 onFailure = { error ->
                     PriceRefreshResult.Failed(error.message ?: "network error")
-                },
+                }
             )
         } finally {
             _isRefreshing.value = false
         }
     }
 
-    private data class CachedPrices(
-        val prices: Map<String, CoinPrice>,
-        val updatedAt: Long?,
-    )
+    private data class CachedPrices(val prices: Map<String, CoinPrice>, val updatedAt: Long?)
 
     private fun loadCache(): CachedPrices {
         val raw = preferences.getString(KEY_PRICES, null) ?: return CachedPrices(emptyMap(), null)
@@ -86,7 +83,7 @@ class CryptoPriceRepositoryImpl @Inject constructor(
                 price.priceUsd.toPlainString(),
                 price.priceToman.toPlainString(),
                 price.changePercent?.toString() ?: "",
-                price.updatedAt.toString(),
+                price.updatedAt.toString()
             ).joinToString("|")
         }
         preferences.edit().putString(KEY_PRICES, text).apply()

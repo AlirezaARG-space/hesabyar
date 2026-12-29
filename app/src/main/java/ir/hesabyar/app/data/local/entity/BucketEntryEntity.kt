@@ -7,7 +7,7 @@ import ir.hesabyar.app.domain.model.SpendingBucket
 
 @Entity(
     tableName = "bucket_entries",
-    indices = [Index(value = ["year", "month"])],
+    indices = [Index(value = ["year", "month"])]
 )
 data class BucketEntryEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0L,
@@ -15,5 +15,5 @@ data class BucketEntryEntity(
     val month: Int,
     val bucket: SpendingBucket,
     val amountRials: Long,
-    val createdAt: Long,
+    val createdAt: Long
 )

@@ -16,7 +16,9 @@ object BalanceDeltas {
         val amount = transaction.amountRials
         return when (transaction.type) {
             TransactionType.INCOME -> listOf(AccountDelta(transaction.accountId, amount))
+
             TransactionType.EXPENSE -> listOf(AccountDelta(transaction.accountId, -amount))
+
             TransactionType.INTERNAL_TRANSFER -> buildList {
                 add(AccountDelta(transaction.accountId, -amount))
                 transaction.targetAccountId?.let { targetId ->

@@ -41,8 +41,8 @@ interface AccountBudgetDao {
                 accountId = accountId,
                 year = year,
                 month = month,
-                budgetRials = budgetRials,
-            ),
+                budgetRials = budgetRials
+            )
         )
     }
 

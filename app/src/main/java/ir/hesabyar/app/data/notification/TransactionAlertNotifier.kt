@@ -27,7 +27,7 @@ import javax.inject.Singleton
 @Singleton
 class TransactionAlertNotifier @Inject constructor(
     @ApplicationContext private val context: Context,
-    private val preferencesRepository: PreferencesRepository,
+    private val preferencesRepository: PreferencesRepository
 ) {
 
     /** Returns true only when the alert was handed to the notification manager. */
@@ -47,7 +47,7 @@ class TransactionAlertNotifier @Inject constructor(
                     Intent.FLAG_ACTIVITY_SINGLE_TOP
                 putExtra(MainActivity.EXTRA_OPEN_TRANSACTION_ID, transactionId)
             },
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
@@ -56,7 +56,7 @@ class TransactionAlertNotifier @Inject constructor(
             .setContentText(MESSAGE)
             .setStyle(
                 NotificationCompat.BigTextStyle()
-                    .bigText("$MESSAGE\n$HINT"),
+                    .bigText("$MESSAGE\n$HINT")
             )
             .setContentIntent(openTransaction)
             .setAutoCancel(true)
@@ -87,7 +87,7 @@ class TransactionAlertNotifier @Inject constructor(
             val channel = NotificationChannel(
                 CHANNEL_ID,
                 "تراکنش‌های جدید",
-                NotificationManager.IMPORTANCE_HIGH,
+                NotificationManager.IMPORTANCE_HIGH
             ).apply {
                 description = "یادآوری دسته‌بندی تراکنش‌های جدیدی که از پیامک بانکی ثبت می‌شوند"
                 enableVibration(false)

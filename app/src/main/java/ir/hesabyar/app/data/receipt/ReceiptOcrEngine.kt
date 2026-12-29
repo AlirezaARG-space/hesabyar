@@ -13,12 +13,12 @@ import com.googlecode.tesseract.android.TessBaseAPI
 import ir.hesabyar.app.data.debug.AppLogStore
 import ir.hesabyar.app.domain.ocr.ReceiptOcrParser
 import ir.hesabyar.app.domain.ocr.ReceiptOcrResult
+import java.io.File
+import java.io.FileOutputStream
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import java.io.File
-import java.io.FileOutputStream
 
 /**
  * 100% offline, on-device Persian + English OCR powered by Tesseract 5 (OpenMP).
@@ -55,7 +55,7 @@ object ReceiptOcrEngine {
                     val source = ReceiptStorage.loadBitmap(
                         context,
                         imageUri.toString(),
-                        maxSide = MAX_IMAGE_SIDE,
+                        maxSide = MAX_IMAGE_SIDE
                     ) ?: error("تصویر رسید خوانده نشد.")
 
                     AppLogStore.info(TAG, "Start ${source.width}x${source.height} uri=$imageUri")
@@ -73,7 +73,7 @@ object ReceiptOcrEngine {
                             oriented,
                             oriented.width * 2,
                             oriented.height * 2,
-                            true,
+                            true
                         )
                         if (s !== oriented && oriented !== rawGray) oriented.recycle()
                         s
@@ -153,7 +153,7 @@ object ReceiptOcrEngine {
                             TAG,
                             "Done in ${elapsedMs}ms | dark=$isDarkMode | ketab=${ketabHints.size} | " +
                                 "chars=${parsed.rawText.length} | amount=${parsed.amountRials} | " +
-                                "date=${parsed.date} | track=${parsed.trackingCode}",
+                                "date=${parsed.date} | track=${parsed.trackingCode}"
                         )
                         parsed
                     } finally {
@@ -211,8 +211,8 @@ object ReceiptOcrEngine {
                 contrast, 0f, 0f, 0f, translate,
                 0f, contrast, 0f, 0f, translate,
                 0f, 0f, contrast, 0f, translate,
-                0f, 0f, 0f, 1f, 0f,
-            ),
+                0f, 0f, 0f, 1f, 0f
+            )
         )
         val paint = Paint().apply {
             colorFilter = ColorMatrixColorFilter(matrix)
@@ -250,8 +250,8 @@ object ReceiptOcrEngine {
                 -1f, 0f, 0f, 0f, 255f,
                 0f, -1f, 0f, 0f, 255f,
                 0f, 0f, -1f, 0f, 255f,
-                0f, 0f, 0f, 1f, 0f,
-            ),
+                0f, 0f, 0f, 1f, 0f
+            )
         )
         val paint = Paint().apply {
             colorFilter = ColorMatrixColorFilter(invertMatrix)
@@ -265,7 +265,7 @@ object ReceiptOcrEngine {
         val out = Bitmap.createBitmap(
             source.width + border * 2,
             source.height + border * 2,
-            Bitmap.Config.ARGB_8888,
+            Bitmap.Config.ARGB_8888
         )
         val canvas = Canvas(out)
         canvas.drawColor(Color.WHITE)
@@ -316,8 +316,8 @@ object ReceiptOcrEngine {
                 -1f, 0f, 0f, 0f, 255f,
                 0f, -1f, 0f, 0f, 255f,
                 0f, 0f, -1f, 0f, 255f,
-                0f, 0f, 0f, 1f, 0f,
-            ),
+                0f, 0f, 0f, 1f, 0f
+            )
         )
         val paint = Paint().apply {
             colorFilter = ColorMatrixColorFilter(invertMatrix)

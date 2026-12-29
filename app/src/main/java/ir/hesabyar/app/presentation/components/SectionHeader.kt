@@ -28,14 +28,14 @@ fun SectionHeader(
     icon: ImageVector? = null,
     iconAccent: Color = MaterialTheme.colorScheme.primary,
     actionText: String? = null,
-    onAction: (() -> Unit)? = null,
+    onAction: (() -> Unit)? = null
 ) {
     Row(
         modifier = modifier
             .fillMaxWidth()
             .padding(top = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween,
+        horizontalArrangement = Arrangement.SpaceBetween
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             if (icon != null) {
@@ -46,7 +46,7 @@ fun SectionHeader(
                 text = title,
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onBackground,
+                color = MaterialTheme.colorScheme.onBackground
             )
         }
         if (actionText != null && onAction != null) {
@@ -54,14 +54,14 @@ fun SectionHeader(
                 Text(
                     text = actionText,
                     style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.SemiBold,
+                    fontWeight = FontWeight.SemiBold
                 )
                 Icon(
                     imageVector = Icons.Outlined.ChevronLeft,
                     contentDescription = null,
                     modifier = Modifier
                         .padding(start = 2.dp)
-                        .size(18.dp),
+                        .size(18.dp)
                 )
             }
         }

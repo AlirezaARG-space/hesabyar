@@ -52,19 +52,14 @@ import kotlin.math.hypot
  * Amounts go through [privateMoney], so privacy mode masks the total and the detail line.
  */
 @Composable
-fun BucketDonut(
-    splits: List<BucketSplit>,
-    incomeRials: Long,
-    unit: AmountUnit,
-    modifier: Modifier = Modifier,
-) {
+fun BucketDonut(splits: List<BucketSplit>, incomeRials: Long, unit: AmountUnit, modifier: Modifier = Modifier) {
     val slices = splits.filter { it.recordedRials > 0L }
     val totalRials = slices.sumOf { it.recordedRials }
     var selected by remember(slices.map { it.bucket }) { mutableStateOf<SpendingBucket?>(null) }
 
     Column(
         modifier = modifier.fillMaxWidth(),
-        horizontalAlignment = Alignment.CenterHorizontally,
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Box(contentAlignment = Alignment.Center) {
             Canvas(
@@ -89,7 +84,7 @@ fun BucketDonut(
                                 cursor += sweep
                             }
                         }
-                    },
+                    }
             ) {
                 val baseStroke = 22.dp.toPx()
                 val selectedStroke = 30.dp.toPx()
@@ -100,14 +95,14 @@ fun BucketDonut(
                     val inset = selectedStroke / 2f
                     drawArc(
                         color = bucketColor(slice.bucket).copy(
-                            alpha = if (selected == null || isSelected) 1f else 0.32f,
+                            alpha = if (selected == null || isSelected) 1f else 0.32f
                         ),
                         startAngle = startAngle,
                         sweepAngle = sweepOf(slice, totalRials),
                         useCenter = false,
                         topLeft = Offset(inset, inset),
                         size = Size(size.width - inset * 2f, size.height - inset * 2f),
-                        style = Stroke(width = stroke),
+                        style = Stroke(width = stroke)
                     )
                     startAngle += sweepOf(slice, totalRials)
                 }
@@ -116,19 +111,19 @@ fun BucketDonut(
                 Text(
                     text = "ثبت‌شده",
                     style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Text(
                     text = privateMoney(totalRials, unit, withUnit = false),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
+                    overflow = TextOverflow.Ellipsis
                 )
                 Text(
                     text = unit.labelFa,
                     style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }
@@ -138,7 +133,7 @@ fun BucketDonut(
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = 22.dp),
-            contentAlignment = Alignment.Center,
+            contentAlignment = Alignment.Center
         ) {
             val chosen = slices.firstOrNull { it.bucket == selected }
             if (chosen == null) {
@@ -146,14 +141,14 @@ fun BucketDonut(
                     text = "برای دیدن مبلغ و سهم هر بخش، روی نمودار بزنید.",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
+                    textAlign = TextAlign.Center
                 )
             } else {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(
                         modifier = Modifier
                             .size(9.dp)
-                            .background(bucketColor(chosen.bucket), RoundedCornerShape(50)),
+                            .background(bucketColor(chosen.bucket), RoundedCornerShape(50))
                     )
                     Spacer(Modifier.width(6.dp))
                     Text(
@@ -162,7 +157,7 @@ fun BucketDonut(
                             " — " + shareLabel(chosen, incomeRials),
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.SemiBold,
-                        textAlign = TextAlign.Center,
+                        textAlign = TextAlign.Center
                     )
                 }
             }
@@ -172,7 +167,7 @@ fun BucketDonut(
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
+            verticalAlignment = Alignment.CenterVertically
         ) {
             val ordered = slices
             ordered.forEach { slice ->
@@ -182,23 +177,23 @@ fun BucketDonut(
                     },
                     modifier = Modifier.weight(1f),
                     color = MaterialTheme.colorScheme.surface,
-                    shape = RoundedCornerShape(10.dp),
+                    shape = RoundedCornerShape(10.dp)
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = 6.dp, vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
                         Box(
                             modifier = Modifier
                                 .size(8.dp)
-                                .background(bucketColor(slice.bucket), RoundedCornerShape(50)),
+                                .background(bucketColor(slice.bucket), RoundedCornerShape(50))
                         )
                         Spacer(Modifier.width(5.dp))
                         Text(
                             text = slice.bucket.labelFa,
                             style = MaterialTheme.typography.labelSmall,
                             maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 }

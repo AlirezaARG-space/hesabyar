@@ -12,10 +12,10 @@ import androidx.room.PrimaryKey
             entity = CryptoAssetEntity::class,
             parentColumns = ["id"],
             childColumns = ["assetId"],
-            onDelete = ForeignKey.CASCADE,
-        ),
+            onDelete = ForeignKey.CASCADE
+        )
     ],
-    indices = [Index("assetId")],
+    indices = [Index("assetId")]
 )
 data class CryptoWalletEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0L,
@@ -26,5 +26,5 @@ data class CryptoWalletEntity(
     val valueRials: Long? = null,
     val address: String? = null,
     val isConnected: Boolean = false,
-    val updatedAt: Long = 0L,
+    val updatedAt: Long = 0L
 )

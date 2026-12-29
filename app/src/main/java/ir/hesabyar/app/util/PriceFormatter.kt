@@ -7,7 +7,7 @@ import java.math.RoundingMode
 /** Which currency the Finance screen uses to show coin prices. */
 enum class PriceUnit(val labelFa: String) {
     TOMAN("تومان"),
-    USD("دلار"),
+    USD("دلار")
 }
 
 /**

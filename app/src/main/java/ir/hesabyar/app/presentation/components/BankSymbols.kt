@@ -23,7 +23,7 @@ enum class BankSymbol {
     AYANDEH,
     REFAH,
     MIDDLE_EAST,
-    GENERIC,
+    GENERIC
 }
 
 object BankSymbols {

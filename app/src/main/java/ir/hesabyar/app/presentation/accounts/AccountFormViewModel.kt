@@ -21,12 +21,12 @@ import ir.hesabyar.app.util.AmountUnit
 import ir.hesabyar.app.util.MoneyFormatter
 import ir.hesabyar.app.util.PersianDigits
 import ir.hesabyar.app.util.UiMoney
+import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import javax.inject.Inject
 
 data class AccountFormUiState(
     val isLoading: Boolean = false,
@@ -55,7 +55,7 @@ data class AccountFormUiState(
     val error: String? = null,
     val saved: Boolean = false,
     val deleted: Boolean = false,
-    val amountUnit: AmountUnit = AmountUnit.TOMAN,
+    val amountUnit: AmountUnit = AmountUnit.TOMAN
 ) {
     /** Suggested overdraft ceiling from the saved income profile (0 when unknown). */
     val suggestedOverdraftLimitRials: Long
@@ -79,7 +79,7 @@ class AccountFormViewModel @Inject constructor(
     private val accountRepository: AccountRepository,
     preferencesRepository: PreferencesRepository,
     private val saveAccount: SaveAccountUseCase,
-    private val loadSmsSenderCandidates: LoadSmsSenderCandidatesUseCase,
+    private val loadSmsSenderCandidates: LoadSmsSenderCandidatesUseCase
 ) : ViewModel() {
 
     private val accountId: Long = savedStateHandle["accountId"] ?: -1L
@@ -92,8 +92,8 @@ class AccountFormViewModel @Inject constructor(
             isLoading = accountId > 0L,
             amountUnit = preferencesRepository.amountUnit.value,
             incomeType = preferencesRepository.incomeType.value,
-            profileMonthlyIncomeRials = preferencesRepository.monthlyIncomeRials.value,
-        ),
+            profileMonthlyIncomeRials = preferencesRepository.monthlyIncomeRials.value
+        )
     )
     val uiState = _uiState.asStateFlow()
 
@@ -108,7 +108,7 @@ class AccountFormViewModel @Inject constructor(
                             UiMoney.inputValue(balance, unit)
                         } else {
                             state.balanceInput
-                        },
+                        }
                     )
                 }
             }
@@ -155,7 +155,7 @@ class AccountFormViewModel @Inject constructor(
                 incomeType = previous.incomeType,
                 profileMonthlyIncomeRials = previous.profileMonthlyIncomeRials,
                 isActive = account.isActive,
-                amountUnit = previous.amountUnit,
+                amountUnit = previous.amountUnit
             )
         }
     }
@@ -168,7 +168,7 @@ class AccountFormViewModel @Inject constructor(
                 cardNumber = digits,
                 bankName = detected?.nameFa ?: state.bankName,
                 colorHex = detected?.colorHex ?: state.colorHex,
-                error = null,
+                error = null
             )
         }
     }
@@ -203,7 +203,7 @@ class AccountFormViewModel @Inject constructor(
                     else -> state.bankName
                 },
                 colorHex = if (switchingToCash) "#0F766E" else state.colorHex,
-                error = null,
+                error = null
             )
         }
     }
@@ -220,7 +220,7 @@ class AccountFormViewModel @Inject constructor(
             state.copy(
                 overdraftLimitInput = MoneyFormatter.toUnitValue(suggestion, state.amountUnit)
                     .takeIf { it > 0L }?.toString().orEmpty(),
-                error = null,
+                error = null
             )
         }
     }
@@ -261,7 +261,7 @@ class AccountFormViewModel @Inject constructor(
             } else {
                 state.copy(
                     smsSenderIdsInput = (current + sender).joinToString(", "),
-                    error = null,
+                    error = null
                 )
             }
         }
@@ -286,7 +286,7 @@ class AccountFormViewModel @Inject constructor(
                 it.copy(
                     senderCandidates = candidates,
                     candidatesLoaded = true,
-                    isLoadingCandidates = false,
+                    isLoadingCandidates = false
                 )
             }
         }
@@ -367,8 +367,8 @@ class AccountFormViewModel @Inject constructor(
                         isActive = state.isActive,
                         accountType = state.accountType,
                         overdraftLimitRials = if (isCurrent) state.parsedOverdraftLimitRials else 0L,
-                        overdraftRateBps = DEFAULT_OVERDRAFT_RATE_BPS,
-                    ),
+                        overdraftRateBps = DEFAULT_OVERDRAFT_RATE_BPS
+                    )
                 )
                 _uiState.update { it.copy(isSaving = false, saved = true) }
             } catch (cancellation: CancellationException) {
@@ -377,7 +377,7 @@ class AccountFormViewModel @Inject constructor(
                 _uiState.update {
                     it.copy(
                         isSaving = false,
-                        error = throwable.message ?: "ذخیره حساب ناموفق بود.",
+                        error = throwable.message ?: "ذخیره حساب ناموفق بود."
                     )
                 }
             }

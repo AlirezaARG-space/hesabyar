@@ -24,19 +24,19 @@ import ir.hesabyar.app.util.AmountUnit
 import ir.hesabyar.app.util.AppThemeMode
 import ir.hesabyar.app.util.MoneyFormatter
 import ir.hesabyar.app.util.PersianDigits
+import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import javax.inject.Inject
 
 enum class OnboardingStep {
     NAME,
     INCOME,
     SECURITY,
     ACCOUNT,
-    READY,
+    READY
 }
 
 data class OnboardingUiState(
@@ -67,7 +67,7 @@ data class OnboardingUiState(
     val savedAccount: Boolean = false,
     val skippedAccount: Boolean = false,
     val hasExistingAccounts: Boolean = false,
-    val error: String? = null,
+    val error: String? = null
 ) {
     /** Fixed salary or average flexible income as entered, in Rials. */
     val monthlyIncomeRials: Long
@@ -102,14 +102,14 @@ class OnboardingViewModel @Inject constructor(
     private val preferencesRepository: PreferencesRepository,
     private val saveAccount: SaveAccountUseCase,
     private val syncRunner: SmsSyncRunner,
-    private val loadSmsSenderCandidates: LoadSmsSenderCandidatesUseCase,
+    private val loadSmsSenderCandidates: LoadSmsSenderCandidatesUseCase
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(
         OnboardingUiState(
             lockEnabled = preferencesRepository.appLockEnabled.value,
-            amountUnit = preferencesRepository.amountUnit.value,
-        ),
+            amountUnit = preferencesRepository.amountUnit.value
+        )
     )
     val uiState = _uiState.asStateFlow()
 
@@ -279,7 +279,7 @@ class OnboardingViewModel @Inject constructor(
                 cardNumber = digits,
                 bankName = detected?.nameFa ?: state.bankName,
                 colorHex = detected?.colorHex ?: state.colorHex,
-                error = null,
+                error = null
             )
         }
     }
@@ -301,7 +301,7 @@ class OnboardingViewModel @Inject constructor(
                 it.copy(
                     senderCandidates = candidates,
                     candidatesLoaded = true,
-                    isLoadingCandidates = false,
+                    isLoadingCandidates = false
                 )
             }
         }
@@ -320,13 +320,15 @@ class OnboardingViewModel @Inject constructor(
                     colorHex = "#0F766E",
                     smsSenderIdsInput = "",
                     syncSms = false,
-                    error = null,
+                    error = null
                 )
+
                 switchingFromCash -> state.copy(
                     accountType = type,
                     bankName = null,
-                    error = null,
+                    error = null
                 )
+
                 else -> state.copy(accountType = type, error = null)
             }
         }
@@ -353,7 +355,7 @@ class OnboardingViewModel @Inject constructor(
             state.copy(
                 overdraftLimitInput = MoneyFormatter.toUnitValue(suggestion, state.amountUnit)
                     .takeIf { it > 0L }?.toString().orEmpty(),
-                error = null,
+                error = null
             )
         }
     }
@@ -460,14 +462,14 @@ class OnboardingViewModel @Inject constructor(
                         accountNumber = if (isCash) null else state.accountSuffix,
                         balanceRials = MoneyFormatter.parseToRials(
                             state.balanceInput,
-                            state.amountUnit,
+                            state.amountUnit
                         ) ?: 0L,
                         smsSenderIds = if (isCash) emptyList() else SmsSenderIds.parse(state.smsSenderIdsInput),
                         colorHex = accountColor,
                         accountType = state.accountType,
                         overdraftLimitRials = if (isCurrent) state.parsedOverdraftLimitRials else 0L,
-                        overdraftRateBps = DEFAULT_OVERDRAFT_RATE_BPS,
-                    ),
+                        overdraftRateBps = DEFAULT_OVERDRAFT_RATE_BPS
+                    )
                 )
                 if (shouldSyncSms) {
                     _uiState.update { it.copy(isSaving = false, savedAccount = true) }
@@ -481,7 +483,7 @@ class OnboardingViewModel @Inject constructor(
                 _uiState.update {
                     it.copy(
                         isSaving = false,
-                        error = throwable.message ?: "ثبت حساب ناموفق بود.",
+                        error = throwable.message ?: "ثبت حساب ناموفق بود."
                     )
                 }
             }
@@ -508,7 +510,7 @@ class OnboardingViewModel @Inject constructor(
             _uiState.update {
                 it.copy(
                     isSyncing = false,
-                    syncError = "همگام‌سازی ناموفق بود. بعداً از تنظیمات دوباره تلاش کنید.",
+                    syncError = "همگام‌سازی ناموفق بود. بعداً از تنظیمات دوباره تلاش کنید."
                 )
             }
         }

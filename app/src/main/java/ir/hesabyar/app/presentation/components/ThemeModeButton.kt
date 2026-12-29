@@ -26,10 +26,7 @@ import ir.hesabyar.app.util.AppThemeMode
  * and an outlined icon for the remaining modes.
  */
 @Composable
-fun ThemeModeButton(
-    mode: AppThemeMode,
-    onClick: () -> Unit,
-) {
+fun ThemeModeButton(mode: AppThemeMode, onClick: () -> Unit) {
     Surface(
         onClick = onClick,
         shape = RoundedCornerShape(14.dp),
@@ -37,8 +34,8 @@ fun ThemeModeButton(
         tonalElevation = 1.dp,
         border = BorderStroke(
             1.4.dp,
-            MaterialTheme.colorScheme.outline.copy(alpha = 0.85f),
-        ),
+            MaterialTheme.colorScheme.outline.copy(alpha = 0.85f)
+        )
     ) {
         Box(modifier = Modifier.size(44.dp), contentAlignment = Alignment.Center) {
             when (mode) {
@@ -48,21 +45,23 @@ fun ThemeModeButton(
                     fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold,
                     color = MaterialTheme.colorScheme.primary,
                     maxLines = 1,
-                    softWrap = false,
+                    softWrap = false
                 )
+
                 AppThemeMode.HIGH_CONTRAST -> androidx.compose.material3.Text(
                     text = "HC",
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold,
                     color = MaterialTheme.colorScheme.primary,
                     maxLines = 1,
-                    softWrap = false,
+                    softWrap = false
                 )
+
                 else -> Icon(
                     imageVector = mode.icon(),
                     contentDescription = "ظاهر برنامه: ${mode.labelFa}",
                     tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(22.dp),
+                    modifier = Modifier.size(22.dp)
                 )
             }
         }

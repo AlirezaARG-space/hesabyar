@@ -13,5 +13,5 @@ data class CoinPrice(
     val priceUsd: BigDecimal,
     val priceToman: BigDecimal,
     val changePercent: Double? = null,
-    val updatedAt: Long,
+    val updatedAt: Long
 )

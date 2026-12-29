@@ -33,15 +33,12 @@ interface AutoBackupEntryPoint {
  * Builds `hesabyar_auto_YYYY-MM.zip` (full DEFLATE-9 DB + current Jalali month's WebP receipts)
  * and atomically replaces the previous file for the same month in `Download/HesabYarBackups/`.
  */
-class AutoBackupWorker(
-    context: Context,
-    params: WorkerParameters,
-) : CoroutineWorker(context, params) {
+class AutoBackupWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
 
     override suspend fun doWork(): Result {
         val entryPoint = EntryPointAccessors.fromApplication(
             applicationContext,
-            AutoBackupEntryPoint::class.java,
+            AutoBackupEntryPoint::class.java
         )
         val preferences = entryPoint.preferencesRepository()
         if (!preferences.autoBackupEnabled.value) return Result.success()
@@ -57,7 +54,8 @@ class AutoBackupWorker(
                 ?: return Result.retry()
 
             val sizeText = formatSize(built.sizeBytes)
-            val status = "آخرین پشتیبان: ${today.formatShort()} • ${built.fileName} ($sizeText • ${built.receiptCount} رسید)"
+            val status = "آخرین پشتیبان: ${today.formatShort()} • " +
+                "${built.fileName} ($sizeText • ${built.receiptCount} رسید)"
             preferences.setAutoBackupStatus(status)
             AppLogStore.info("AutoBackup", "Saved $savedUri ($sizeText, ${built.receiptCount} receipts)")
             Result.success()
@@ -100,13 +98,13 @@ object AutoBackupScheduler {
         wm.enqueueUniquePeriodicWork(
             PERIODIC_WORK_NAME,
             ExistingPeriodicWorkPolicy.UPDATE,
-            periodic,
+            periodic
         )
         val immediate = OneTimeWorkRequestBuilder<AutoBackupWorker>().build()
         wm.enqueueUniqueWork(
             IMMEDIATE_WORK_NAME,
             ExistingWorkPolicy.REPLACE,
-            immediate,
+            immediate
         )
     }
 
@@ -119,7 +117,7 @@ object AutoBackupScheduler {
         WorkManager.getInstance(context).enqueueUniquePeriodicWork(
             PERIODIC_WORK_NAME,
             ExistingPeriodicWorkPolicy.KEEP,
-            periodic,
+            periodic
         )
     }
 

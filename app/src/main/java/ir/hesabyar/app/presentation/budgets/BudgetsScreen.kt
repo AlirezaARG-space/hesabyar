@@ -1,9 +1,5 @@
 package ir.hesabyar.app.presentation.budgets
 
-import ir.hesabyar.app.presentation.theme.appTextFieldColors
-import ir.hesabyar.app.presentation.theme.AppAccents
-import ir.hesabyar.app.presentation.components.AppTopBar
-import androidx.compose.material.icons.outlined.DonutLarge
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -22,6 +18,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.DonutLarge
 import androidx.compose.material.icons.outlined.Savings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
@@ -54,9 +51,12 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ir.hesabyar.app.presentation.components.AmountWordsPreview
+import ir.hesabyar.app.presentation.components.AppTopBar
 import ir.hesabyar.app.presentation.components.BankLogo
 import ir.hesabyar.app.presentation.components.BudgetProgressBar
 import ir.hesabyar.app.presentation.components.SectionHeader
+import ir.hesabyar.app.presentation.theme.AppAccents
+import ir.hesabyar.app.presentation.theme.appTextFieldColors
 import ir.hesabyar.app.presentation.theme.privateDigits
 import ir.hesabyar.app.presentation.theme.privateMoney
 import ir.hesabyar.app.util.AmountUnit
@@ -73,15 +73,12 @@ private data class BudgetEditTarget(
     val budgetRials: Long?,
     val tag: String?,
     val monthLabel: String,
-    val isNextMonth: Boolean,
+    val isNextMonth: Boolean
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun BudgetsScreen(
-    onBack: () -> Unit,
-    viewModel: BudgetsViewModel = hiltViewModel(),
-) {
+fun BudgetsScreen(onBack: () -> Unit, viewModel: BudgetsViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     var editing by remember { mutableStateOf<BudgetEditTarget?>(null) }
@@ -99,17 +96,17 @@ fun BudgetsScreen(
                 title = "بودجه ماهانه",
                 icon = Icons.Outlined.DonutLarge,
                 iconAccent = AppAccents.Amber,
-                onBack = onBack,
+                onBack = onBack
             )
         },
-        snackbarHost = { SnackbarHost(snackbarHostState) },
+        snackbarHost = { SnackbarHost(snackbarHostState) }
     ) { padding ->
         if (state.isLoading) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(padding),
-                contentAlignment = Alignment.Center,
+                contentAlignment = Alignment.Center
             ) {
                 CircularProgressIndicator()
             }
@@ -119,19 +116,19 @@ fun BudgetsScreen(
                     .fillMaxSize()
                     .padding(padding),
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 item {
                     MonthSelector(
                         state = state,
-                        onSelect = viewModel::selectMonth,
+                        onSelect = viewModel::selectMonth
                     )
                 }
 
                 item {
                     BudgetSummaryCard(
                         state = state,
-                        onPlanNextMonth = { viewModel.selectMonth(1) },
+                        onPlanNextMonth = { viewModel.selectMonth(1) }
                     )
                 }
 
@@ -151,9 +148,9 @@ fun BudgetsScreen(
                                     budgetRials = row.budgetRials,
                                     tag = row.tag,
                                     monthLabel = state.selectedMonthLabel,
-                                    isNextMonth = state.isNextMonth,
+                                    isNextMonth = state.isNextMonth
                                 )
-                            },
+                            }
                         )
                     }
                 }
@@ -166,10 +163,9 @@ fun BudgetsScreen(
                             "ماه بعد را از همین حالا می‌توانید برنامه‌ریزی کنید.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 8.dp),
+                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 8.dp)
                     )
                 }
-
             }
         }
     }
@@ -182,27 +178,24 @@ fun BudgetsScreen(
             onSave = { budgetRials, tag ->
                 viewModel.saveBudget(target.accountId, budgetRials, tag)
                 editing = null
-            },
+            }
         )
     }
 }
 
 @Composable
-private fun MonthSelector(
-    state: BudgetsUiState,
-    onSelect: (Int) -> Unit,
-) {
+private fun MonthSelector(state: BudgetsUiState, onSelect: (Int) -> Unit) {
     Column {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             FilterChip(
                 selected = !state.isNextMonth,
                 onClick = { onSelect(0) },
-                label = { Text("این ماه") },
+                label = { Text("این ماه") }
             )
             FilterChip(
                 selected = state.isNextMonth,
                 onClick = { onSelect(1) },
-                label = { Text("ماه بعد") },
+                label = { Text("ماه بعد") }
             )
         }
         Spacer(Modifier.height(4.dp))
@@ -214,39 +207,36 @@ private fun MonthSelector(
             },
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = 4.dp),
+            modifier = Modifier.padding(horizontal = 4.dp)
         )
     }
 }
 
 @Composable
-private fun BudgetSummaryCard(
-    state: BudgetsUiState,
-    onPlanNextMonth: () -> Unit,
-) {
+private fun BudgetSummaryCard(state: BudgetsUiState, onPlanNextMonth: () -> Unit) {
     val unit = state.amountUnit
     val summary = state.summary
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
         color = MaterialTheme.colorScheme.surface,
-        tonalElevation = 1.dp,
+        tonalElevation = 1.dp
     ) {
         Column(modifier = Modifier.padding(18.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
+                verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
                     text = if (state.isNextMonth) "بودجه ماه بعد" else "بودجه این ماه",
                     style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
+                    fontWeight = FontWeight.SemiBold
                 )
                 Text(
                     text = if (state.isNextMonth) state.nextMonthLabel else state.currentMonthLabel,
                     style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
 
@@ -257,7 +247,7 @@ private fun BudgetSummaryCard(
                         imageVector = Icons.Outlined.Savings,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(22.dp),
+                        modifier = Modifier.size(22.dp)
                     )
                     Spacer(Modifier.width(8.dp))
                     Text(
@@ -269,7 +259,7 @@ private fun BudgetSummaryCard(
                                 "ماهانه بگذارید تا پیش از تمام شدن پول خبردار شوید."
                         },
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
                 if (!state.isNextMonth && !state.hasNextMonthBudget) {
@@ -287,18 +277,18 @@ private fun BudgetSummaryCard(
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+                overflow = TextOverflow.Ellipsis
             )
             Spacer(Modifier.height(8.dp))
             BudgetProgressBar(
                 fraction = fractionOf(summary.totalSpentRials, summary.totalBudgetRials),
-                overBudget = summary.isOverBudget,
+                overBudget = summary.isOverBudget
             )
             Spacer(Modifier.height(8.dp))
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
+                verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
                     text = if (state.isNextMonth) {
@@ -313,7 +303,7 @@ private fun BudgetSummaryCard(
                         MaterialTheme.colorScheme.error
                     } else {
                         MaterialTheme.colorScheme.onSurfaceVariant
-                    },
+                    }
                 )
                 Text(
                     text = "${PersianDigits.toPersian(summary.usedPercent)}٪",
@@ -323,7 +313,7 @@ private fun BudgetSummaryCard(
                         MaterialTheme.colorScheme.error
                     } else {
                         MaterialTheme.colorScheme.primary
-                    },
+                    }
                 )
             }
 
@@ -342,29 +332,29 @@ private fun AccountBudgetRowCard(
     unit: AmountUnit,
     isNextMonth: Boolean,
     nextMonthLabel: String,
-    onClick: () -> Unit,
+    onClick: () -> Unit
 ) {
     Surface(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.medium,
         color = MaterialTheme.colorScheme.surface,
-        tonalElevation = 1.dp,
+        tonalElevation = 1.dp
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
+            verticalAlignment = Alignment.CenterVertically
         ) {
             BankLogo(
                 bankName = row.bankName,
                 colorHex = row.colorHex,
-                size = 40.dp,
+                size = 40.dp
             )
             Spacer(Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
@@ -372,7 +362,7 @@ private fun AccountBudgetRowCard(
                             style = MaterialTheme.typography.bodyMedium,
                             fontWeight = FontWeight.Medium,
                             maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
+                            overflow = TextOverflow.Ellipsis
                         )
                         TagLine(tag = row.tag)
                     }
@@ -386,7 +376,7 @@ private fun AccountBudgetRowCard(
                                 MaterialTheme.colorScheme.error
                             } else {
                                 MaterialTheme.colorScheme.primary
-                            },
+                            }
                         )
                     }
                 }
@@ -403,13 +393,13 @@ private fun AccountBudgetRowCard(
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
+                        overflow = TextOverflow.Ellipsis
                     )
                     if (!isNextMonth) {
                         Spacer(Modifier.height(6.dp))
                         BudgetProgressBar(
                             fraction = fractionOf(row.spentRials, row.budgetRials ?: 0L),
-                            overBudget = row.isOverBudget,
+                            overBudget = row.isOverBudget
                         )
                         Spacer(Modifier.height(4.dp))
                         Text(
@@ -423,14 +413,14 @@ private fun AccountBudgetRowCard(
                                 MaterialTheme.colorScheme.error
                             } else {
                                 MaterialTheme.colorScheme.onSurfaceVariant
-                            },
+                            }
                         )
                     } else {
                         Spacer(Modifier.height(4.dp))
                         Text(
                             text = "از ابتدای $nextMonthLabel محاسبه می‌شود.",
                             style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 } else {
@@ -443,13 +433,13 @@ private fun AccountBudgetRowCard(
                                 "این ماه: ${privateMoney(row.spentRials, unit)}"
                             },
                             style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         Spacer(Modifier.weight(1f))
                         Text(
                             text = "تعیین بودجه",
                             style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.primary,
+                            color = MaterialTheme.colorScheme.primary
                         )
                     }
                 }
@@ -466,16 +456,16 @@ private fun TagLine(tag: String?) {
             modifier = Modifier
                 .background(
                     color = MaterialTheme.colorScheme.primaryContainer,
-                    shape = RoundedCornerShape(50),
+                    shape = RoundedCornerShape(50)
                 )
-                .padding(horizontal = 8.dp, vertical = 2.dp),
+                .padding(horizontal = 8.dp, vertical = 2.dp)
         ) {
             Text(
                 text = tag,
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onPrimaryContainer,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+                overflow = TextOverflow.Ellipsis
             )
         }
     } else {
@@ -484,7 +474,7 @@ private fun TagLine(tag: String?) {
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
+            overflow = TextOverflow.Ellipsis
         )
     }
 }
@@ -497,7 +487,7 @@ private fun BudgetEditDialog(
     target: BudgetEditTarget,
     unit: AmountUnit,
     onDismiss: () -> Unit,
-    onSave: (Long?, String?) -> Unit,
+    onSave: (Long?, String?) -> Unit
 ) {
     var input by rememberSaveable(target.accountId, target.monthLabel) {
         mutableStateOf(target.budgetRials?.let { UiMoney.inputValue(it, unit) } ?: "")
@@ -517,7 +507,7 @@ private fun BudgetEditDialog(
                     text = "سقف هزینهٔ ماهانهٔ کل این حساب برای «${target.monthLabel}»؛ مستقل از " +
                         "دسته‌بندی و شامل همهٔ هزینه‌های حساب.",
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Spacer(Modifier.height(12.dp))
                 OutlinedTextField(
@@ -526,7 +516,7 @@ private fun BudgetEditDialog(
                     onValueChange = { tag = it.take(24) },
                     label = { Text("برچسب حساب") },
                     placeholder = { Text("مثلاً حساب پس‌انداز") },
-                    singleLine = true,
+                    singleLine = true
                 )
                 Spacer(Modifier.height(12.dp))
                 OutlinedTextField(
@@ -546,20 +536,22 @@ private fun BudgetEditDialog(
                     supportingText = {
                         when {
                             invalid -> Text("مبلغ معتبر نیست.")
+
                             parsed != null && parsed > 0L -> AmountWordsPreview(
                                 amountRials = parsed,
-                                unit = unit,
+                                unit = unit
                             )
+
                             else -> Text("خالی بگذارید تا این حساب در این ماه بودجه‌ای نداشته باشد.")
                         }
-                    },
+                    }
                 )
                 if (target.budgetRials != null) {
                     Spacer(Modifier.height(4.dp))
                     TextButton(onClick = { onSave(null, tag) }) {
                         Text(
                             text = "حذف بودجه",
-                            color = MaterialTheme.colorScheme.error,
+                            color = MaterialTheme.colorScheme.error
                         )
                     }
                 }
@@ -568,7 +560,7 @@ private fun BudgetEditDialog(
         confirmButton = {
             TextButton(
                 onClick = { onSave(parsed?.takeIf { it > 0L }, tag) },
-                enabled = !invalid,
+                enabled = !invalid
             ) {
                 Text("ذخیره")
             }
@@ -577,6 +569,6 @@ private fun BudgetEditDialog(
             TextButton(onClick = onDismiss) {
                 Text("انصراف")
             }
-        },
+        }
     )
 }

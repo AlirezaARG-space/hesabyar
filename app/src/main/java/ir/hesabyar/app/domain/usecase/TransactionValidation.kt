@@ -16,13 +16,13 @@ internal data class ResolvedDraft(
     val accountId: Long,
     val targetAccountId: Long?,
     val categoryId: Long?,
-    val description: String?,
+    val description: String?
 )
 
 internal suspend fun resolveDraft(
     draft: TransactionDraft,
     accountRepository: AccountRepository,
-    categoryRepository: CategoryRepository,
+    categoryRepository: CategoryRepository
 ): ResolvedDraft {
     if (draft.amountRials <= 0L) {
         throw TransactionValidationException("مبلغ تراکنش باید بزرگ‌تر از صفر باشد.")
@@ -52,7 +52,7 @@ internal suspend fun resolveDraft(
             accountId = draft.accountId,
             targetAccountId = targetId,
             categoryId = null,
-            description = draft.description?.trim()?.ifEmpty { null },
+            description = draft.description?.trim()?.ifEmpty { null }
         )
     }
 
@@ -68,6 +68,6 @@ internal suspend fun resolveDraft(
         accountId = draft.accountId,
         targetAccountId = null,
         categoryId = category?.id,
-        description = draft.description?.trim()?.ifEmpty { null },
+        description = draft.description?.trim()?.ifEmpty { null }
     )
 }

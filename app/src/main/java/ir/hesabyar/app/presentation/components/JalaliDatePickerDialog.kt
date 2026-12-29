@@ -51,7 +51,7 @@ fun JalaliDatePickerDialog(
     minDate: JalaliDate? = null,
     onDismiss: () -> Unit,
     onConfirm: (JalaliDate) -> Unit,
-    confirmLabel: String = "تأیید",
+    confirmLabel: String = "تأیید"
 ) {
     val startDate = when {
         minDate != null && initialDate < minDate -> minDate
@@ -83,13 +83,13 @@ fun JalaliDatePickerDialog(
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Text(text = "انتخاب تاریخ", style = MaterialTheme.typography.titleMedium)
                 Icon(
                     imageVector = Icons.Outlined.CalendarMonth,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
+                    tint = MaterialTheme.colorScheme.primary
                 )
             }
         },
@@ -98,7 +98,7 @@ fun JalaliDatePickerDialog(
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
+                    horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     IconButton(
                         onClick = {
@@ -109,14 +109,14 @@ fun JalaliDatePickerDialog(
                                 viewMonth -= 1
                             }
                         },
-                        enabled = canGoPreviousMonth,
+                        enabled = canGoPreviousMonth
                     ) {
                         Icon(Icons.Outlined.ChevronRight, contentDescription = "ماه قبل")
                     }
                     Text(
                         text = "${JalaliCalendar.MONTH_NAMES[viewMonth - 1]} ${PersianDigits.toPersian(viewYear)}",
                         style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold,
+                        fontWeight = FontWeight.SemiBold
                     )
                     IconButton(
                         onClick = {
@@ -127,7 +127,7 @@ fun JalaliDatePickerDialog(
                                 viewMonth += 1
                             }
                         },
-                        enabled = canGoNextMonth,
+                        enabled = canGoNextMonth
                     ) {
                         Icon(Icons.Outlined.ChevronLeft, contentDescription = "ماه بعد")
                     }
@@ -140,7 +140,7 @@ fun JalaliDatePickerDialog(
                             modifier = Modifier.weight(1f),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            textAlign = TextAlign.Center,
+                            textAlign = TextAlign.Center
                         )
                     }
                 }
@@ -157,14 +157,14 @@ fun JalaliDatePickerDialog(
                 cells.chunked(7).forEach { week ->
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(2.dp),
+                        horizontalArrangement = Arrangement.spacedBy(2.dp)
                     ) {
                         week.forEach { day ->
                             Box(
                                 modifier = Modifier
                                     .weight(1f)
                                     .height(42.dp),
-                                contentAlignment = Alignment.Center,
+                                contentAlignment = Alignment.Center
                             ) {
                                 if (day != null) {
                                     val date = JalaliDate(viewYear, viewMonth, day)
@@ -181,11 +181,11 @@ fun JalaliDatePickerDialog(
                                             MaterialTheme.colorScheme.primary
                                         } else {
                                             Color.Transparent
-                                        },
+                                        }
                                     ) {
                                         Box(
                                             modifier = Modifier.size(36.dp),
-                                            contentAlignment = Alignment.Center,
+                                            contentAlignment = Alignment.Center
                                         ) {
                                             Text(
                                                 text = PersianDigits.toPersian(day),
@@ -199,7 +199,7 @@ fun JalaliDatePickerDialog(
                                                     FontWeight.Bold
                                                 } else {
                                                     FontWeight.Normal
-                                                },
+                                                }
                                             )
                                         }
                                     }
@@ -210,6 +210,6 @@ fun JalaliDatePickerDialog(
                 }
             }
         },
-        containerColor = MaterialTheme.colorScheme.surface,
+        containerColor = MaterialTheme.colorScheme.surface
     )
 }

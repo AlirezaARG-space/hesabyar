@@ -22,14 +22,14 @@ data class TransactionDraft(
     /** Optional receipt photo content URI in `Pictures/HesabYar/` (v13). */
     val attachmentUri: String? = null,
     /** Optional tracking/reference code, normalized to ASCII Latin digits on save (v15). */
-    val trackingCode: String? = null,
+    val trackingCode: String? = null
 )
 
 @Singleton
 class AddTransactionUseCase @Inject constructor(
     private val transactionRepository: TransactionRepository,
     private val accountRepository: AccountRepository,
-    private val categoryRepository: CategoryRepository,
+    private val categoryRepository: CategoryRepository
 ) {
     suspend operator fun invoke(draft: TransactionDraft): Long {
         val resolved = resolveDraft(draft, accountRepository, categoryRepository)
@@ -55,8 +55,8 @@ class AddTransactionUseCase @Inject constructor(
                 attachmentUri = draft.attachmentUri?.takeIf { it.isNotBlank() },
                 trackingCode = draft.trackingCode
                     ?.let { ir.hesabyar.app.util.PersianDigits.normalize(it).trim() }
-                    ?.takeIf { it.isNotBlank() },
-            ),
+                    ?.takeIf { it.isNotBlank() }
+            )
         )
     }
 }

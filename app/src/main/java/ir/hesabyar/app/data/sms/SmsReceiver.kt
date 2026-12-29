@@ -5,16 +5,16 @@ import android.content.Context
 import android.content.Intent
 import android.provider.Telephony
 import dagger.hilt.android.AndroidEntryPoint
+import ir.hesabyar.app.data.notification.TransactionAlertNotifier
 import ir.hesabyar.app.domain.sms.SmsParser
 import ir.hesabyar.app.domain.sync.SmsSyncSource
 import ir.hesabyar.app.domain.usecase.IngestParsedSmsUseCase
 import ir.hesabyar.app.domain.usecase.SmsIngestResult
-import ir.hesabyar.app.data.notification.TransactionAlertNotifier
+import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
-import javax.inject.Inject
 
 /**
  * Receives live bank SMS and ingests them without waking any network component.
@@ -52,7 +52,7 @@ class SmsReceiver : BroadcastReceiver() {
                 smsSyncSource.emit(parsed)
                 val result = ingest(
                     parsed = parsed,
-                    receivedAt = System.currentTimeMillis(),
+                    receivedAt = System.currentTimeMillis()
                 )
                 // Only live, newly stored transactions prompt for a category; historical sync and
                 // duplicate messages never notify. Failures never break ingestion.

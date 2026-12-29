@@ -9,7 +9,7 @@ import ir.hesabyar.app.domain.model.DEFAULT_OVERDRAFT_RATE_BPS
 
 @Entity(
     tableName = "accounts",
-    indices = [Index(value = ["cardNumber"], unique = true)],
+    indices = [Index(value = ["cardNumber"], unique = true)]
 )
 data class AccountEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0L,
@@ -43,5 +43,5 @@ data class AccountEntity(
     val overdraftLimitRials: Long = 0L,
     /** Annual overdraft profit rate in basis points: 2400 = 24.00% (v11). */
     @ColumnInfo(defaultValue = "2400")
-    val overdraftRateBps: Int = DEFAULT_OVERDRAFT_RATE_BPS,
+    val overdraftRateBps: Int = DEFAULT_OVERDRAFT_RATE_BPS
 )

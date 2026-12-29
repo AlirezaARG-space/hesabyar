@@ -5,15 +5,14 @@ import ir.hesabyar.app.data.local.entity.AccountBudgetEntity
 import ir.hesabyar.app.domain.model.AccountBudget
 import ir.hesabyar.app.domain.repository.AccountBudgetRepository
 import ir.hesabyar.app.util.JalaliDate
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 
 @Singleton
-class AccountBudgetRepositoryImpl @Inject constructor(
-    private val accountBudgetDao: AccountBudgetDao,
-) : AccountBudgetRepository {
+class AccountBudgetRepositoryImpl @Inject constructor(private val accountBudgetDao: AccountBudgetDao) :
+    AccountBudgetRepository {
 
     override fun observeAll(): Flow<List<AccountBudget>> =
         accountBudgetDao.observeAll().map { rows -> rows.map { it.toDomain() } }
@@ -34,8 +33,7 @@ class AccountBudgetRepositoryImpl @Inject constructor(
         }
     }
 
-    override suspend fun hasBudget(month: JalaliDate): Boolean =
-        accountBudgetDao.hasAny(month.year, month.month)
+    override suspend fun hasBudget(month: JalaliDate): Boolean = accountBudgetDao.hasAny(month.year, month.month)
 
     override suspend fun insertAll(budgets: List<AccountBudget>) {
         accountBudgetDao.insertAll(budgets.map { it.toEntity() })
@@ -47,13 +45,13 @@ class AccountBudgetRepositoryImpl @Inject constructor(
         accountId = accountId,
         year = year,
         month = month,
-        budgetRials = budgetRials,
+        budgetRials = budgetRials
     )
 
     private fun AccountBudget.toEntity(): AccountBudgetEntity = AccountBudgetEntity(
         accountId = accountId,
         year = year,
         month = month,
-        budgetRials = budgetRials,
+        budgetRials = budgetRials
     )
 }

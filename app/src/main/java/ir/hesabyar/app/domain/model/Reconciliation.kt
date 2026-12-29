@@ -13,7 +13,7 @@ data class Reconciliation(
     val currentBalanceRials: Long,
     val observedAt: Long,
     val resolvedAt: Long? = null,
-    val resolution: String? = null,
+    val resolution: String? = null
 ) {
     val isPending: Boolean get() = resolvedAt == null
 }

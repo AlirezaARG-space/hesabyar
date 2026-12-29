@@ -16,17 +16,15 @@ import androidx.core.content.ContextCompat
 object AppNotifications {
 
     /** True when the runtime POST_NOTIFICATIONS permission still has to be requested. */
-    fun needsRuntimePermission(context: Context): Boolean =
-        Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-            ContextCompat.checkSelfPermission(
-                context,
-                Manifest.permission.POST_NOTIFICATIONS,
-            ) != PackageManager.PERMISSION_GRANTED
+    fun needsRuntimePermission(context: Context): Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+        ContextCompat.checkSelfPermission(
+            context,
+            Manifest.permission.POST_NOTIFICATIONS
+        ) != PackageManager.PERMISSION_GRANTED
 
     /** True only when both the runtime permission and the system notification switch allow it. */
-    fun areEnabled(context: Context): Boolean =
-        !needsRuntimePermission(context) &&
-            NotificationManagerCompat.from(context).areNotificationsEnabled()
+    fun areEnabled(context: Context): Boolean = !needsRuntimePermission(context) &&
+        NotificationManagerCompat.from(context).areNotificationsEnabled()
 
     /** Opens this app's notification page in system settings. */
     fun openSettings(context: Context) {

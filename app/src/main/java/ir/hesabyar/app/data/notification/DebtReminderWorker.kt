@@ -30,15 +30,12 @@ interface DebtReminderEntryPoint {
  * Keys are only remembered when the notifications actually went out, so enabling notifications
  * later still lets the next daily run report a still-due debt.
  */
-class DebtReminderWorker(
-    context: Context,
-    params: WorkerParameters,
-) : CoroutineWorker(context, params) {
+class DebtReminderWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
 
     override suspend fun doWork(): Result {
         val entryPoint = EntryPointAccessors.fromApplication(
             applicationContext,
-            DebtReminderEntryPoint::class.java,
+            DebtReminderEntryPoint::class.java
         )
         val debts = entryPoint.debtRepository().getAll()
         if (debts.isEmpty()) return Result.success()
@@ -47,7 +44,7 @@ class DebtReminderWorker(
         val evaluation = DebtReminderPlanner.evaluate(
             debts = debts,
             today = JalaliDate.today(),
-            notifiedKeys = preferences.debtReminderNotifiedKeys.value,
+            notifiedKeys = preferences.debtReminderNotifiedKeys.value
         )
         if (evaluation.alerts.isEmpty()) return Result.success()
 
@@ -72,7 +69,7 @@ object DebtReminderScheduler {
         WorkManager.getInstance(context).enqueueUniquePeriodicWork(
             WORK_NAME,
             ExistingPeriodicWorkPolicy.UPDATE,
-            request,
+            request
         )
     }
 }

@@ -12,13 +12,13 @@ import android.os.Environment
 import android.provider.MediaStore
 import androidx.core.content.FileProvider
 import ir.hesabyar.app.util.JalaliDate
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.FileOutputStream
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /**
  * Two-stage private receipt photo storage:
@@ -48,7 +48,7 @@ object ReceiptStorage {
         return FileProvider.getUriForFile(
             context,
             "${context.packageName}.fileprovider",
-            file,
+            file
         )
     }
 
@@ -68,80 +68,78 @@ object ReceiptStorage {
     }
 
     /** Copies, EXIF-rotates, strips metadata, and scales [sourceUri] into a temporary cache file. */
-    suspend fun stageToCache(context: Context, sourceUri: Uri): Uri? =
-        withContext(Dispatchers.IO) {
-            runCatching {
-                val bitmap = decodeScaledBitmap(context, sourceUri, MAX_IMAGE_SIDE)
-                    ?: return@withContext null
-                try {
-                    val dir = File(context.cacheDir, STAGING_DIR).apply { mkdirs() }
-                    val file = File(dir, "staged_${System.currentTimeMillis()}.jpg")
-                    FileOutputStream(file).use { out ->
-                        bitmap.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, out)
-                    }
-                    // If source was a camera temp file, clean it up once staged.
-                    deleteStaged(context, sourceUri.toString())
-                    FileProvider.getUriForFile(
-                        context,
-                        "${context.packageName}.fileprovider",
-                        file,
-                    )
-                } finally {
-                    bitmap.recycle()
+    suspend fun stageToCache(context: Context, sourceUri: Uri): Uri? = withContext(Dispatchers.IO) {
+        runCatching {
+            val bitmap = decodeScaledBitmap(context, sourceUri, MAX_IMAGE_SIDE)
+                ?: return@withContext null
+            try {
+                val dir = File(context.cacheDir, STAGING_DIR).apply { mkdirs() }
+                val file = File(dir, "staged_${System.currentTimeMillis()}.jpg")
+                FileOutputStream(file).use { out ->
+                    bitmap.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, out)
                 }
-            }.getOrNull()
-        }
+                // If source was a camera temp file, clean it up once staged.
+                deleteStaged(context, sourceUri.toString())
+                FileProvider.getUriForFile(
+                    context,
+                    "${context.packageName}.fileprovider",
+                    file
+                )
+            } finally {
+                bitmap.recycle()
+            }
+        }.getOrNull()
+    }
 
     /**
      * Commits a staged receipt URI into private `filesDir/receipts/` and deletes the cache copy.
      * Moves bytes directly without re-encoding since [stageToCache] already produced a clean,
      * metadata-free JPEG. Already-committed private or legacy MediaStore URIs are returned as-is.
      */
-    suspend fun commitToPrivate(context: Context, uriString: String?): String? =
-        withContext(Dispatchers.IO) {
-            if (uriString.isNullOrBlank()) return@withContext null
-            if (!isStagedUri(context, uriString)) return@withContext uriString
+    suspend fun commitToPrivate(context: Context, uriString: String?): String? = withContext(Dispatchers.IO) {
+        if (uriString.isNullOrBlank()) return@withContext null
+        if (!isStagedUri(context, uriString)) return@withContext uriString
 
-            runCatching {
-                val dir = File(context.filesDir, PRIVATE_DIR).apply { mkdirs() }
-                val destFile = File(dir, buildFileName())
-                val stagedFile = resolveCacheFile(context, uriString)
+        runCatching {
+            val dir = File(context.filesDir, PRIVATE_DIR).apply { mkdirs() }
+            val destFile = File(dir, buildFileName())
+            val stagedFile = resolveCacheFile(context, uriString)
 
-                if (stagedFile != null && stagedFile.exists()) {
-                    // Direct byte copy avoids double JPEG compression and RAM spikes.
-                    if (!stagedFile.renameTo(destFile)) {
-                        stagedFile.inputStream().use { input ->
-                            FileOutputStream(destFile).use { output ->
-                                input.copyTo(output)
-                            }
+            if (stagedFile != null && stagedFile.exists()) {
+                // Direct byte copy avoids double JPEG compression and RAM spikes.
+                if (!stagedFile.renameTo(destFile)) {
+                    stagedFile.inputStream().use { input ->
+                        FileOutputStream(destFile).use { output ->
+                            input.copyTo(output)
                         }
-                        stagedFile.delete()
                     }
-                } else {
-                    val bitmap = decodeScaledBitmap(context, Uri.parse(uriString), MAX_IMAGE_SIDE)
-                        ?: return@withContext null
-                    try {
-                        FileOutputStream(destFile).use { out ->
-                            bitmap.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, out)
-                        }
-                    } finally {
-                        bitmap.recycle()
+                    stagedFile.delete()
+                }
+            } else {
+                val bitmap = decodeScaledBitmap(context, Uri.parse(uriString), MAX_IMAGE_SIDE)
+                    ?: return@withContext null
+                try {
+                    FileOutputStream(destFile).use { out ->
+                        bitmap.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, out)
                     }
-                    deleteStaged(context, uriString)
+                } finally {
+                    bitmap.recycle()
                 }
+                deleteStaged(context, uriString)
+            }
 
-                if (!destFile.exists() || destFile.length() == 0L) {
-                    destFile.delete()
-                    return@withContext null
-                }
+            if (!destFile.exists() || destFile.length() == 0L) {
+                destFile.delete()
+                return@withContext null
+            }
 
-                FileProvider.getUriForFile(
-                    context,
-                    "${context.packageName}.fileprovider",
-                    destFile,
-                ).toString()
-            }.getOrNull()
-        }
+            FileProvider.getUriForFile(
+                context,
+                "${context.packageName}.fileprovider",
+                destFile
+            ).toString()
+        }.getOrNull()
+    }
 
     /**
      * Copies a receipt (private or legacy) into the user-visible `Pictures/HesabYar/` gallery folder.
@@ -188,52 +186,51 @@ object ReceiptStorage {
     }
 
     /** Decodes, rotates, and saves [sourceUri] as a metadata-free JPEG under `Pictures/HesabYar/`. */
-    suspend fun saveToPictures(context: Context, sourceUri: Uri): Uri? =
-        withContext(Dispatchers.IO) {
-            runCatching {
-                val bitmap = decodeScaledBitmap(context, sourceUri, MAX_IMAGE_SIDE)
-                    ?: return@withContext null
-                try {
-                    val fileName = buildFileName()
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                        val values = ContentValues().apply {
-                            put(MediaStore.Images.Media.DISPLAY_NAME, fileName)
-                            put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg")
-                            put(
-                                MediaStore.Images.Media.RELATIVE_PATH,
-                                "${Environment.DIRECTORY_PICTURES}/$FOLDER_NAME",
-                            )
-                            put(MediaStore.Images.Media.IS_PENDING, 1)
-                        }
-                        val resolver = context.contentResolver
-                        val target = resolver.insert(
-                            MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
-                            values,
-                        ) ?: return@withContext null
-                        resolver.openOutputStream(target)?.use { out ->
-                            bitmap.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, out)
-                        } ?: return@withContext null
-                        values.clear()
-                        values.put(MediaStore.Images.Media.IS_PENDING, 0)
-                        resolver.update(target, values, null, null)
-                        target
-                    } else {
-                        @Suppress("DEPRECATION")
-                        val dir = File(
-                            Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES),
-                            FOLDER_NAME,
-                        ).apply { mkdirs() }
-                        val file = File(dir, fileName)
-                        FileOutputStream(file).use { out ->
-                            bitmap.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, out)
-                        }
-                        Uri.fromFile(file)
+    suspend fun saveToPictures(context: Context, sourceUri: Uri): Uri? = withContext(Dispatchers.IO) {
+        runCatching {
+            val bitmap = decodeScaledBitmap(context, sourceUri, MAX_IMAGE_SIDE)
+                ?: return@withContext null
+            try {
+                val fileName = buildFileName()
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    val values = ContentValues().apply {
+                        put(MediaStore.Images.Media.DISPLAY_NAME, fileName)
+                        put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg")
+                        put(
+                            MediaStore.Images.Media.RELATIVE_PATH,
+                            "${Environment.DIRECTORY_PICTURES}/$FOLDER_NAME"
+                        )
+                        put(MediaStore.Images.Media.IS_PENDING, 1)
                     }
-                } finally {
-                    bitmap.recycle()
+                    val resolver = context.contentResolver
+                    val target = resolver.insert(
+                        MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
+                        values
+                    ) ?: return@withContext null
+                    resolver.openOutputStream(target)?.use { out ->
+                        bitmap.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, out)
+                    } ?: return@withContext null
+                    values.clear()
+                    values.put(MediaStore.Images.Media.IS_PENDING, 0)
+                    resolver.update(target, values, null, null)
+                    target
+                } else {
+                    @Suppress("DEPRECATION")
+                    val dir = File(
+                        Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES),
+                        FOLDER_NAME
+                    ).apply { mkdirs() }
+                    val file = File(dir, fileName)
+                    FileOutputStream(file).use { out ->
+                        bitmap.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, out)
+                    }
+                    Uri.fromFile(file)
                 }
-            }.getOrNull()
-        }
+            } finally {
+                bitmap.recycle()
+            }
+        }.getOrNull()
+    }
 
     /** Loads and downscales a receipt bitmap from [uriString] so its largest side is at most [maxSide] px. */
     suspend fun loadBitmap(context: Context, uriString: String, maxSide: Int = 640): Bitmap? =
@@ -264,14 +261,14 @@ object ReceiptStorage {
         val rotated = applyExifRotation(context, uri, decoded)
         val scale = minOf(
             1f,
-            maxSide.toFloat() / maxOf(rotated.width, rotated.height).toFloat(),
+            maxSide.toFloat() / maxOf(rotated.width, rotated.height).toFloat()
         )
         return if (scale < 1f) {
             val scaled = Bitmap.createScaledBitmap(
                 rotated,
                 (rotated.width * scale).toInt().coerceAtLeast(1),
                 (rotated.height * scale).toInt().coerceAtLeast(1),
-                true,
+                true
             )
             if (scaled !== rotated) rotated.recycle()
             scaled
@@ -285,7 +282,7 @@ object ReceiptStorage {
             context.contentResolver.openInputStream(uri)?.use { stream ->
                 ExifInterface(stream).getAttributeInt(
                     ExifInterface.TAG_ORIENTATION,
-                    ExifInterface.ORIENTATION_NORMAL,
+                    ExifInterface.ORIENTATION_NORMAL
                 )
             }
         }.getOrNull() ?: ExifInterface.ORIENTATION_NORMAL
@@ -307,6 +304,6 @@ object ReceiptStorage {
         val jalali = JalaliDate.today().formatNumericLatin().replace('/', '-')
         val clock = SimpleDateFormat("HHmmss", Locale.US).format(now)
         val millis = String.format(Locale.US, "%03d", now.time % 1000L)
-        return "receipt_${jalali}_${clock}_${millis}.jpg"
+        return "receipt_${jalali}_${clock}_$millis.jpg"
     }
 }

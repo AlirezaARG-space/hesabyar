@@ -19,7 +19,7 @@ interface ReconciliationDao {
     suspend fun insert(entity: ReconciliationEntity): Long
 
     @Query(
-        "UPDATE reconciliations SET resolvedAt = :resolvedAt, resolution = :resolution WHERE id = :id",
+        "UPDATE reconciliations SET resolvedAt = :resolvedAt, resolution = :resolution WHERE id = :id"
     )
     suspend fun resolve(id: Long, resolvedAt: Long, resolution: String)
 

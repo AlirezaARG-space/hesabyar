@@ -15,6 +15,6 @@ fun appTextFieldColors(): TextFieldColors {
     return OutlinedTextFieldDefaults.colors(
         focusedPlaceholderColor = placeholder,
         unfocusedPlaceholderColor = placeholder,
-        disabledPlaceholderColor = placeholder.copy(alpha = 0.35f),
+        disabledPlaceholderColor = placeholder.copy(alpha = 0.35f)
     )
 }

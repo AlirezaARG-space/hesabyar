@@ -35,5 +35,5 @@ data class Transaction(
     val accountLastFour: String? = null,
     val targetAccountLastFour: String? = null,
     val categoryName: String? = null,
-    val categoryIconName: String? = null,
+    val categoryIconName: String? = null
 )

@@ -1,6 +1,5 @@
 package ir.hesabyar.app.presentation.security
 
-import ir.hesabyar.app.presentation.theme.appTextFieldColors
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -8,8 +7,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
@@ -44,6 +43,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ir.hesabyar.app.domain.security.LockSecretHasher
+import ir.hesabyar.app.presentation.theme.appTextFieldColors
 
 private enum class LockMode { PASSWORD, PATTERN }
 
@@ -55,10 +55,7 @@ private enum class LockMode { PASSWORD, PATTERN }
  * or password) proves ownership; the database is never touched by the lock.
  */
 @Composable
-fun LockScreen(
-    onUnlocked: () -> Unit,
-    viewModel: LockViewModel = hiltViewModel(),
-) {
+fun LockScreen(onUnlocked: () -> Unit, viewModel: LockViewModel = hiltViewModel()) {
     val context = LocalContext.current
     val activity = remember(context) { context.findFragmentActivity() }
     val passwordConfigured by viewModel.passwordConfigured.collectAsStateWithLifecycle()
@@ -93,7 +90,7 @@ fun LockScreen(
             onError = { message ->
                 prompting = false
                 error = message
-            },
+            }
         )
     }
 
@@ -117,7 +114,7 @@ fun LockScreen(
             onError = { message ->
                 prompting = false
                 error = message
-            },
+            }
         )
     }
 
@@ -135,13 +132,13 @@ fun LockScreen(
                 viewModel.replacePassword(newPassword)
                 showRecoveryPassword = false
                 onUnlocked()
-            },
+            }
         )
     }
 
     Surface(
         modifier = Modifier.fillMaxSize(),
-        color = MaterialTheme.colorScheme.background,
+        color = MaterialTheme.colorScheme.background
     ) {
         Column(
             modifier = Modifier
@@ -151,19 +148,19 @@ fun LockScreen(
                 .imePadding()
                 .padding(32.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
+            verticalArrangement = Arrangement.Center
         ) {
             Icon(
                 imageVector = Icons.Outlined.Lock,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(64.dp),
+                modifier = Modifier.size(64.dp)
             )
             Spacer(Modifier.height(18.dp))
             Text(
                 text = "حساب‌یار قفل است",
                 style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold,
+                fontWeight = FontWeight.Bold
             )
             Spacer(Modifier.height(8.dp))
 
@@ -172,7 +169,7 @@ fun LockScreen(
                     deviceSecure = deviceSecure,
                     prompting = prompting,
                     onCreatePassword = { showRecoveryPassword = true },
-                    onProveDevice = ::startRecovery,
+                    onProveDevice = ::startRecovery
                 )
                 error?.let { ErrorText(it) }
                 if (prompting) {
@@ -189,7 +186,7 @@ fun LockScreen(
                 },
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
+                textAlign = TextAlign.Center
             )
             Spacer(Modifier.height(20.dp))
 
@@ -205,7 +202,7 @@ fun LockScreen(
                     singleLine = true,
                     visualTransformation = PasswordVisualTransformation(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth()
                 )
                 Spacer(Modifier.height(12.dp))
                 Button(
@@ -220,7 +217,7 @@ fun LockScreen(
                     enabled = password.isNotEmpty() && !prompting,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(52.dp),
+                        .height(52.dp)
                 ) {
                     Text("ورود", fontWeight = FontWeight.SemiBold)
                 }
@@ -236,7 +233,7 @@ fun LockScreen(
                             error = "الگو درست نیست."
                         }
                     },
-                    enabled = !prompting,
+                    enabled = !prompting
                 )
                 Spacer(Modifier.height(10.dp))
                 OutlinedButton(
@@ -245,7 +242,7 @@ fun LockScreen(
                         pattern = emptyList()
                         error = null
                     },
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth()
                 ) {
                     Text("ورود با رمز")
                 }
@@ -258,12 +255,12 @@ fun LockScreen(
                 OutlinedButton(
                     onClick = ::unlockBiometric,
                     enabled = !prompting,
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth()
                 ) {
                     Icon(
                         imageVector = Icons.Outlined.Fingerprint,
                         contentDescription = null,
-                        modifier = Modifier.size(20.dp),
+                        modifier = Modifier.size(20.dp)
                     )
                     Spacer(Modifier.size(8.dp))
                     Text(if (prompting) "در حال بررسی…" else "ورود با اثر انگشت یا چهره")
@@ -278,12 +275,12 @@ fun LockScreen(
                         error = null
                         password = ""
                     },
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth()
                 ) {
                     Icon(
                         imageVector = Icons.Outlined.Pattern,
                         contentDescription = null,
-                        modifier = Modifier.size(20.dp),
+                        modifier = Modifier.size(20.dp)
                     )
                     Spacer(Modifier.size(8.dp))
                     Text("ورود با الگو")
@@ -299,7 +296,7 @@ fun LockScreen(
                     text = "برای بازیابی رمز، روی دستگاه قفل صفحه تنظیم کنید.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
+                    textAlign = TextAlign.Center
                 )
             }
             if (prompting) {
@@ -315,21 +312,21 @@ private fun LegacyPasswordNotice(
     deviceSecure: Boolean,
     prompting: Boolean,
     onCreatePassword: () -> Unit,
-    onProveDevice: () -> Unit,
+    onProveDevice: () -> Unit
 ) {
     Text(
         text = "قفل این نسخه با گذرواژهٔ دستگاه کار می‌کرد. برای ادامه، یک رمز مخصوص " +
             "حساب‌یار تعیین کنید؛ از این به بعد رمز همیشه در دسترس است.",
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
-        textAlign = TextAlign.Center,
+        textAlign = TextAlign.Center
     )
     Spacer(Modifier.height(20.dp))
     if (deviceSecure) {
         Button(
             onClick = onProveDevice,
             enabled = !prompting,
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth()
         ) {
             Text("تأیید با قفل دستگاه")
         }
@@ -337,7 +334,7 @@ private fun LegacyPasswordNotice(
         Button(
             onClick = onCreatePassword,
             enabled = !prompting,
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth()
         ) {
             Text("تعیین رمز برنامه")
         }
@@ -351,6 +348,6 @@ private fun ErrorText(message: String) {
         text = message,
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.error,
-        textAlign = TextAlign.Center,
+        textAlign = TextAlign.Center
     )
 }

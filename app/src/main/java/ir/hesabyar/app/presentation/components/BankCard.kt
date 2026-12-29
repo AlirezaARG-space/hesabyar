@@ -53,11 +53,7 @@ import ir.hesabyar.app.util.CardFormatter
 import ir.hesabyar.app.util.PersianDigits
 
 @Composable
-fun BankCard(
-    account: Account,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
+fun BankCard(account: Account, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val base = remember(account.colorHex) {
         val raw = bankColor(account.colorHex)
         // Keep white text readable on light brand colours such as Sepah's amber.
@@ -68,10 +64,10 @@ fun BankCard(
             colors = listOf(
                 base.mix(Color.White, 0.24f),
                 base,
-                base.mix(Color.Black, 0.34f),
+                base.mix(Color.Black, 0.34f)
             ),
             start = Offset.Zero,
-            end = Offset(950f, 1400f),
+            end = Offset(950f, 1400f)
         )
     }
     val onCard = Color.White
@@ -85,19 +81,19 @@ fun BankCard(
             .clip(RoundedCornerShape(26.dp))
             .background(brush)
             .clickable(onClick = onClick)
-            .padding(18.dp),
+            .padding(18.dp)
     ) {
         // Soft ambient circles + embossed bank emblem behind the content.
         Canvas(modifier = Modifier.matchParentSize()) {
             drawCircle(
                 color = Color.White.copy(alpha = 0.08f),
                 radius = size.minDimension * 0.62f,
-                center = Offset(size.width * 0.08f, size.height * 0.02f),
+                center = Offset(size.width * 0.08f, size.height * 0.02f)
             )
             drawCircle(
                 color = Color.White.copy(alpha = 0.05f),
                 radius = size.minDimension * 0.9f,
-                center = Offset(size.width * 1.02f, size.height * 1.08f),
+                center = Offset(size.width * 1.02f, size.height * 1.08f)
             )
         }
         BankEmblem(
@@ -106,17 +102,17 @@ fun BankCard(
             modifier = Modifier
                 .align(Alignment.Center)
                 .offset(x = 36.dp, y = 4.dp)
-                .size(136.dp),
+                .size(136.dp)
         )
 
         Column(
             modifier = Modifier.fillMaxSize(),
-            verticalArrangement = Arrangement.SpaceBetween,
+            verticalArrangement = Arrangement.SpaceBetween
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     BankLogo(
@@ -124,7 +120,7 @@ fun BankCard(
                         colorHex = account.colorHex,
                         size = 36.dp,
                         containerColor = Color.White.copy(alpha = 0.18f),
-                        contentColor = onCard,
+                        contentColor = onCard
                     )
                     Spacer(Modifier.width(10.dp))
                     Column {
@@ -133,33 +129,35 @@ fun BankCard(
                             style = MaterialTheme.typography.titleSmall,
                             color = onCard,
                             fontWeight = FontWeight.SemiBold,
-                            maxLines = 1,
+                            maxLines = 1
                         )
                         bankInfo?.nameEn?.let { english ->
                             Text(
                                 text = english,
                                 style = MaterialTheme.typography.labelSmall,
                                 color = onCard.copy(alpha = 0.68f),
-                                maxLines = 1,
+                                maxLines = 1
                             )
                         }
                         Text(
                             text = when {
                                 account.accountType != AccountType.CURRENT ->
                                     "حساب ${account.accountType.labelFa}"
+
                                 account.balanceRials < 0L ->
                                     "حساب جاری — قابل استفاده: ${
                                         privateMoney(
                                             OverdraftPolicy.availableCreditRials(account),
-                                            amountUnit,
+                                            amountUnit
                                         )
                                     }"
+
                                 else ->
                                     "حساب جاری — اعتبار تا ${privateMoney(account.overdraftLimitRials, amountUnit)}"
                             },
                             style = MaterialTheme.typography.labelSmall,
                             color = onCard.copy(alpha = 0.82f),
-                            maxLines = 1,
+                            maxLines = 1
                         )
                     }
                 }
@@ -167,13 +165,13 @@ fun BankCard(
                     if (!account.isActive) {
                         Surface(
                             shape = RoundedCornerShape(50),
-                            color = Color.Black.copy(alpha = 0.24f),
+                            color = Color.Black.copy(alpha = 0.24f)
                         ) {
                             Text(
                                 text = "غیرفعال",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = onCard.copy(alpha = 0.9f),
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
                             )
                         }
                         Spacer(Modifier.width(6.dp))
@@ -191,30 +189,30 @@ fun BankCard(
                         style = MaterialTheme.typography.titleMedium,
                         color = onCard.copy(alpha = 0.95f),
                         letterSpacing = 1.1.sp,
-                        fontWeight = FontWeight.SemiBold,
+                        fontWeight = FontWeight.SemiBold
                     )
                 }
             } else {
                 Surface(
                     shape = RoundedCornerShape(14.dp),
-                    color = Color.White.copy(alpha = 0.16f),
+                    color = Color.White.copy(alpha = 0.16f)
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
-                        verticalAlignment = Alignment.CenterVertically,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
                         Icon(
                             imageVector = Icons.Outlined.AccountBalance,
                             contentDescription = null,
                             tint = onCard,
-                            modifier = Modifier.size(17.dp),
+                            modifier = Modifier.size(17.dp)
                         )
                         Spacer(Modifier.width(7.dp))
                         Text(
                             text = "حساب بانکی بدون کارت",
                             style = MaterialTheme.typography.titleSmall,
                             color = onCard.copy(alpha = 0.95f),
-                            fontWeight = FontWeight.SemiBold,
+                            fontWeight = FontWeight.SemiBold
                         )
                     }
                 }
@@ -223,31 +221,31 @@ fun BankCard(
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.Bottom,
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Column {
                     Text(
                         text = if (account.balanceRials < 0L) "بدهی اضافه برداشت" else "موجودی",
                         style = MaterialTheme.typography.labelSmall,
-                        color = onCard.copy(alpha = 0.72f),
+                        color = onCard.copy(alpha = 0.72f)
                     )
                     Text(
                         text = privateMoney(account.balanceRials, amountUnit),
                         style = MaterialTheme.typography.titleMedium,
                         color = onCard,
-                        fontWeight = FontWeight.Bold,
+                        fontWeight = FontWeight.Bold
                     )
                 }
                 account.accountNumber?.takeIf { it.isNotBlank() }?.let { number ->
                     Surface(
                         shape = RoundedCornerShape(50),
-                        color = Color.White.copy(alpha = 0.16f),
+                        color = Color.White.copy(alpha = 0.16f)
                     ) {
                         Text(
                             text = "حساب ${PersianDigits.toPersian(number.takeLast(4))}",
                             style = MaterialTheme.typography.labelSmall,
                             color = onCard.copy(alpha = 0.9f),
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
                         )
                     }
                 }
@@ -265,21 +263,31 @@ private fun CardChip(modifier: Modifier = Modifier) {
             .clip(RoundedCornerShape(7.dp))
             .background(
                 Brush.linearGradient(
-                    listOf(Color(0xFFFFE9A8), Color(0xFFE0B255), Color(0xFFC4922F)),
-                ),
-            ),
+                    listOf(Color(0xFFFFE9A8), Color(0xFFE0B255), Color(0xFFC4922F))
+                )
+            )
     ) {
         Canvas(modifier = Modifier.fillMaxSize()) {
             val line = Color(0x66704A0A)
             val stroke = 1.dp.toPx()
-            drawLine(line, Offset(size.width * 0.34f, 0f), Offset(size.width * 0.34f, size.height), strokeWidth = stroke)
-            drawLine(line, Offset(size.width * 0.66f, 0f), Offset(size.width * 0.66f, size.height), strokeWidth = stroke)
+            drawLine(
+                line,
+                Offset(size.width * 0.34f, 0f),
+                Offset(size.width * 0.34f, size.height),
+                strokeWidth = stroke
+            )
+            drawLine(
+                line,
+                Offset(size.width * 0.66f, 0f),
+                Offset(size.width * 0.66f, size.height),
+                strokeWidth = stroke
+            )
             drawLine(line, Offset(0f, size.height * 0.5f), Offset(size.width, size.height * 0.5f), strokeWidth = stroke)
             drawRoundRect(
                 color = Color.White.copy(alpha = 0.28f),
                 topLeft = Offset(size.width * 0.08f, size.height * 0.08f),
                 size = Size(size.width * 0.84f, size.height * 0.36f),
-                cornerRadius = CornerRadius(4.dp.toPx()),
+                cornerRadius = CornerRadius(4.dp.toPx())
             )
         }
     }
@@ -300,17 +308,14 @@ private fun ContactlessIcon(modifier: Modifier = Modifier) {
                 useCenter = false,
                 topLeft = Offset(origin.x - radius, origin.y - radius),
                 size = Size(radius * 2, radius * 2),
-                style = Stroke(width = stroke, cap = StrokeCap.Round),
+                style = Stroke(width = stroke, cap = StrokeCap.Round)
             )
         }
     }
 }
 
 @Composable
-fun AddAccountCard(
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
+fun AddAccountCard(onClick: () -> Unit, modifier: Modifier = Modifier) {
     val primary = MaterialTheme.colorScheme.primary
     Surface(
         onClick = onClick,
@@ -320,64 +325,60 @@ fun AddAccountCard(
         shape = RoundedCornerShape(26.dp),
         color = MaterialTheme.colorScheme.surface,
         tonalElevation = 1.dp,
-        border = BorderStroke(1.2.dp, primary.copy(alpha = 0.35f)),
+        border = BorderStroke(1.2.dp, primary.copy(alpha = 0.35f))
     ) {
         Column(
             modifier = Modifier.fillMaxSize().padding(14.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
+            verticalArrangement = Arrangement.Center
         ) {
             IconTile(
                 icon = Icons.Outlined.Add,
                 accent = primary,
-                size = 48.dp,
+                size = 48.dp
             )
             Spacer(Modifier.height(10.dp))
             Text(
                 text = "افزودن حساب",
                 style = MaterialTheme.typography.labelMedium,
                 fontWeight = FontWeight.SemiBold,
-                color = primary,
+                color = primary
             )
             Spacer(Modifier.height(2.dp))
             Text(
                 text = "کارت جدید",
                 style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
     }
 }
 
 @Composable
-fun BankBadge(
-    bankName: String,
-    colorHex: String,
-    modifier: Modifier = Modifier,
-) {
+fun BankBadge(bankName: String, colorHex: String, modifier: Modifier = Modifier) {
     val brand = remember(colorHex) { bankColor(colorHex) }
     val tone = accentTone(brand)
     Surface(
         modifier = modifier,
         shape = RoundedCornerShape(50),
         color = tone.container,
-        border = BorderStroke(1.dp, tone.content.copy(alpha = 0.22f)),
+        border = BorderStroke(1.dp, tone.content.copy(alpha = 0.22f))
     ) {
         Row(
             modifier = Modifier.padding(start = 10.dp, end = 6.dp, top = 4.dp, bottom = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             BankLogoSmall(
                 bankName = bankName,
                 colorHex = colorHex,
-                modifier = Modifier.size(24.dp),
+                modifier = Modifier.size(24.dp)
             )
             Text(
                 text = bankName,
                 style = MaterialTheme.typography.labelMedium,
                 color = tone.content,
-                fontWeight = FontWeight.SemiBold,
+                fontWeight = FontWeight.SemiBold
             )
         }
     }

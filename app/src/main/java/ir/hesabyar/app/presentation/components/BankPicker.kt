@@ -43,7 +43,7 @@ fun BankPickerField(
     enabled: Boolean,
     supportingText: String?,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier,
+    modifier: Modifier = Modifier
 ) {
     Column(modifier = modifier.fillMaxWidth()) {
         Surface(
@@ -59,26 +59,26 @@ fun BankPickerField(
                     MaterialTheme.colorScheme.outlineVariant
                 } else {
                     MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
-                },
-            ),
+                }
+            )
         ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 14.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically,
+                verticalAlignment = Alignment.CenterVertically
             ) {
                 if (bankName != null) {
                     BankLogo(
                         bankName = bankName,
                         colorHex = colorHex,
-                        size = 34.dp,
+                        size = 34.dp
                     )
                 } else {
                     IconTile(
                         icon = Icons.Outlined.AccountBalance,
                         accent = AppAccents.Blue,
-                        size = 34.dp,
+                        size = 34.dp
                     )
                 }
                 Spacer(Modifier.width(12.dp))
@@ -86,7 +86,7 @@ fun BankPickerField(
                     Text(
                         text = "بانک",
                         style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Text(
                         text = bankName ?: "انتخاب بانک",
@@ -96,14 +96,18 @@ fun BankPickerField(
                             MaterialTheme.colorScheme.onSurface
                         } else {
                             MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f)
-                        },
+                        }
                     )
                 }
                 Icon(
                     imageVector = if (enabled) Icons.Outlined.ArrowDropDown else Icons.Outlined.CheckCircle,
                     contentDescription = "انتخاب بانک",
-                    tint = if (!enabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(22.dp),
+                    tint = if (!enabled) {
+                        MaterialTheme.colorScheme.primary
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
+                    modifier = Modifier.size(22.dp)
                 )
             }
         }
@@ -112,7 +116,7 @@ fun BankPickerField(
                 text = supportingText,
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(top = 4.dp, start = 4.dp, end = 4.dp),
+                modifier = Modifier.padding(top = 4.dp, start = 4.dp, end = 4.dp)
             )
         }
     }
@@ -120,24 +124,20 @@ fun BankPickerField(
 
 /** Scrollable picker with every supported bank and its emblem. */
 @Composable
-fun BankPickerDialog(
-    selectedBankName: String?,
-    onDismiss: () -> Unit,
-    onSelect: (BankInfo) -> Unit,
-) {
+fun BankPickerDialog(selectedBankName: String?, onDismiss: () -> Unit, onSelect: (BankInfo) -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
         title = {
             Text(
                 text = "انتخاب بانک",
-                fontWeight = FontWeight.Bold,
+                fontWeight = FontWeight.Bold
             )
         },
         text = {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .verticalScroll(rememberScrollState()),
+                    .verticalScroll(rememberScrollState())
             ) {
                 IranianBanks.all.forEach { bank ->
                     val selected = bank.nameFa == selectedBankName
@@ -156,30 +156,30 @@ fun BankPickerDialog(
                             BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f))
                         } else {
                             null
-                        },
+                        }
                     ) {
                         Row(
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
-                            verticalAlignment = Alignment.CenterVertically,
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
                             BankLogo(
                                 bankName = bank.nameFa,
                                 colorHex = bank.colorHex,
-                                size = 36.dp,
+                                size = 36.dp
                             )
                             Spacer(Modifier.width(10.dp))
                             Text(
                                 text = bank.nameFa,
                                 style = MaterialTheme.typography.bodyMedium,
                                 fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-                                modifier = Modifier.weight(1f),
+                                modifier = Modifier.weight(1f)
                             )
                             if (selected) {
                                 Icon(
                                     imageVector = Icons.Outlined.Check,
                                     contentDescription = "انتخاب‌شده",
                                     tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(18.dp),
+                                    modifier = Modifier.size(18.dp)
                                 )
                             }
                         }
@@ -190,6 +190,6 @@ fun BankPickerDialog(
         confirmButton = {},
         dismissButton = {
             TextButton(onClick = onDismiss) { Text("انصراف") }
-        },
+        }
     )
 }

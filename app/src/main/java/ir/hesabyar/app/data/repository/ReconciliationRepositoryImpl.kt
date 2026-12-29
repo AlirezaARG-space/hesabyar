@@ -8,16 +8,16 @@ import ir.hesabyar.app.data.mapper.toDomain
 import ir.hesabyar.app.data.mapper.toEntity
 import ir.hesabyar.app.domain.model.Reconciliation
 import ir.hesabyar.app.domain.repository.ReconciliationRepository
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 
 @Singleton
 class ReconciliationRepositoryImpl @Inject constructor(
     private val database: AppDatabase,
     private val reconciliationDao: ReconciliationDao,
-    private val accountDao: AccountDao,
+    private val accountDao: AccountDao
 ) : ReconciliationRepository {
 
     override fun observePending(): Flow<List<Reconciliation>> =
@@ -40,7 +40,7 @@ class ReconciliationRepositoryImpl @Inject constructor(
             reconciliationDao.resolve(
                 id = id,
                 resolvedAt = System.currentTimeMillis(),
-                resolution = RESOLUTION_APPLIED,
+                resolution = RESOLUTION_APPLIED
             )
         }
     }
@@ -49,7 +49,7 @@ class ReconciliationRepositoryImpl @Inject constructor(
         reconciliationDao.resolve(
             id = id,
             resolvedAt = System.currentTimeMillis(),
-            resolution = RESOLUTION_DISMISSED,
+            resolution = RESOLUTION_DISMISSED
         )
     }
 

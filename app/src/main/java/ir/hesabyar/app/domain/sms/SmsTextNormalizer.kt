@@ -14,13 +14,22 @@ object SmsTextNormalizer {
         for (char in input) {
             when {
                 char in '\u06F0'..'\u06F9' -> out.append('0' + (char - '\u06F0'))
+
                 char in '\u0660'..'\u0669' -> out.append('0' + (char - '\u0660'))
-                char == '\u064A' -> out.append('\u06CC') // ي -> ی
-                char == '\u0643' -> out.append('\u06A9') // ك -> ک
+
+                char == '\u064A' -> out.append('\u06CC')
+
+                // ي -> ی
+                char == '\u0643' -> out.append('\u06A9')
+
+                // ك -> ک
                 char == '\u066C' || char == '\u060C' -> out.append(',')
+
                 char == '\u200C' || char == '\u200E' || char == '\u200F' ||
                     char == '\uFEFF' || char == '\u061C' -> Unit
+
                 char in '\u202A'..'\u202E' || char in '\u2066'..'\u2069' -> Unit
+
                 else -> out.append(char)
             }
         }

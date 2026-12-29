@@ -72,9 +72,7 @@ import ir.hesabyar.app.data.debug.AppLogStore
  * and timestamped live event logs. Respects display cutout / notch insets via safeDrawing.
  */
 @Composable
-fun AppLogOverlay(
-    modifier: Modifier = Modifier,
-) {
+fun AppLogOverlay(modifier: Modifier = Modifier) {
     var showSheet by remember { mutableStateOf(false) }
     val entries by AppLogStore.entries.collectAsStateWithLifecycle()
     val errorCount = remember(entries) { entries.count { it.level == AppLogLevel.ERROR } }
@@ -82,9 +80,9 @@ fun AppLogOverlay(
     Box(
         modifier = modifier
             .windowInsetsPadding(
-                WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
+                WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
             )
-            .padding(top = 6.dp, end = 52.dp),
+            .padding(top = 6.dp, end = 52.dp)
     ) {
         Surface(
             onClick = { showSheet = true },
@@ -101,9 +99,9 @@ fun AppLogOverlay(
                     MaterialTheme.colorScheme.error.copy(alpha = 0.55f)
                 } else {
                     MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
-                },
+                }
             ),
-            modifier = Modifier.size(36.dp),
+            modifier = Modifier.size(36.dp)
         ) {
             Box(contentAlignment = Alignment.Center) {
                 Icon(
@@ -114,7 +112,7 @@ fun AppLogOverlay(
                     } else {
                         MaterialTheme.colorScheme.onSurfaceVariant
                     },
-                    modifier = Modifier.size(18.dp),
+                    modifier = Modifier.size(18.dp)
                 )
             }
         }
@@ -136,29 +134,29 @@ private fun AppLogSheet(onDismiss: () -> Unit) {
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        sheetState = sheetState,
+        sheetState = sheetState
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp)
                 .padding(bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Text(
                     text = "لاگ و اطلاعات فنی",
                     style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
+                    fontWeight = FontWeight.Bold
                 )
                 Text(
                     text = "${entries.size} رویداد",
                     style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
 
@@ -166,12 +164,12 @@ private fun AppLogSheet(onDismiss: () -> Unit) {
                 Tab(
                     selected = selectedTab == 0,
                     onClick = { selectedTab = 0 },
-                    text = { Text("رویدادها") },
+                    text = { Text("رویدادها") }
                 )
                 Tab(
                     selected = selectedTab == 1,
                     onClick = { selectedTab = 1 },
-                    text = { Text("اطلاعات برنامه") },
+                    text = { Text("اطلاعات برنامه") }
                 )
             }
 
@@ -190,20 +188,20 @@ private fun AppLogSheet(onDismiss: () -> Unit) {
                     color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
                     border = BorderStroke(
                         1.dp,
-                        MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
-                    ),
+                        MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+                    )
                 ) {
                     if (entries.isEmpty()) {
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(24.dp),
-                            contentAlignment = Alignment.Center,
+                            contentAlignment = Alignment.Center
                         ) {
                             Text(
                                 text = "هنوز رویدادی ثبت نشده است.",
                                 style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                     } else {
@@ -213,7 +211,7 @@ private fun AppLogSheet(onDismiss: () -> Unit) {
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .padding(10.dp),
-                                verticalArrangement = Arrangement.spacedBy(4.dp),
+                                verticalArrangement = Arrangement.spacedBy(4.dp)
                             ) {
                                 items(entries) { entry ->
                                     val color = when (entry.level) {
@@ -235,13 +233,13 @@ private fun AppLogSheet(onDismiss: () -> Unit) {
                                                         .background(
                                                             MaterialTheme.colorScheme.errorContainer
                                                                 .copy(alpha = 0.35f),
-                                                            RoundedCornerShape(4.dp),
+                                                            RoundedCornerShape(4.dp)
                                                         )
                                                         .padding(horizontal = 4.dp, vertical = 2.dp)
                                                 } else {
                                                     Modifier
-                                                },
-                                            ),
+                                                }
+                                            )
                                     )
                                 }
                             }
@@ -250,7 +248,7 @@ private fun AppLogSheet(onDismiss: () -> Unit) {
                 }
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     FilledTonalButton(
                         onClick = {
@@ -260,12 +258,12 @@ private fun AppLogSheet(onDismiss: () -> Unit) {
                                     context,
                                     "HesabYar Logs",
                                     tail,
-                                    "${AppLogStore.DEFAULT_COPY_TAIL_LINES} خط آخر کپی شد.",
+                                    "${AppLogStore.DEFAULT_COPY_TAIL_LINES} خط آخر کپی شد."
                                 )
                             }
                         },
                         enabled = entries.isNotEmpty(),
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier.weight(1f)
                     ) {
                         Icon(Icons.Outlined.ContentCopy, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(6.dp))
@@ -273,7 +271,7 @@ private fun AppLogSheet(onDismiss: () -> Unit) {
                     }
                     OutlinedButton(
                         onClick = { AppLogStore.clear() },
-                        enabled = entries.isNotEmpty(),
+                        enabled = entries.isNotEmpty()
                     ) {
                         Icon(Icons.Outlined.DeleteOutline, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(4.dp))
@@ -286,43 +284,43 @@ private fun AppLogSheet(onDismiss: () -> Unit) {
                         .fillMaxWidth()
                         .heightIn(max = 360.dp)
                         .verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     techPairs.forEach { (label, value) ->
                         Surface(
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(10.dp),
-                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
+                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f)
                         ) {
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .padding(horizontal = 12.dp, vertical = 8.dp),
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween,
+                                horizontalArrangement = Arrangement.SpaceBetween
                             ) {
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
                                         text = label,
                                         style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                     Text(
                                         text = value,
                                         style = MaterialTheme.typography.bodySmall,
-                                        fontWeight = FontWeight.Medium,
+                                        fontWeight = FontWeight.Medium
                                     )
                                 }
                                 IconButton(
                                     onClick = {
                                         copyToClipboard(context, label, value, "$label کپی شد.")
                                     },
-                                    modifier = Modifier.size(32.dp),
+                                    modifier = Modifier.size(32.dp)
                                 ) {
                                     Icon(
                                         Icons.Outlined.ContentCopy,
                                         contentDescription = "کپی $label",
-                                        modifier = Modifier.size(16.dp),
+                                        modifier = Modifier.size(16.dp)
                                     )
                                 }
                             }
@@ -336,10 +334,10 @@ private fun AppLogSheet(onDismiss: () -> Unit) {
                             context,
                             "HesabYar Info",
                             AppLogStore.techInfoText(context),
-                            "اطلاعات برنامه کپی شد.",
+                            "اطلاعات برنامه کپی شد."
                         )
                     },
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth()
                 ) {
                     Icon(Icons.Outlined.ContentCopy, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(6.dp))

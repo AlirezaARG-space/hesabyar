@@ -36,8 +36,7 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 /** Parses a `#RRGGBB` bank colour, falling back to the app brand. */
-internal fun bankColor(hex: String): Color =
-    runCatching { Color(parseColor(hex)) }.getOrDefault(Color(0xFF00695C))
+internal fun bankColor(hex: String): Color = runCatching { Color(parseColor(hex)) }.getOrDefault(Color(0xFF00695C))
 
 /**
  * Original, licence-safe bank emblem drawn as simple geometry on a 24×24 grid: a rounded tile in
@@ -51,7 +50,7 @@ fun BankLogo(
     modifier: Modifier = Modifier,
     size: Dp = 40.dp,
     containerColor: Color? = null,
-    contentColor: Color = Color.White,
+    contentColor: Color = Color.White
 ) {
     val brand = remember(colorHex) { bankColor(colorHex) }
     val brush = remember(brand, containerColor) {
@@ -62,8 +61,8 @@ fun BankLogo(
                 listOf(
                     brand.mix(Color.White, 0.22f),
                     brand,
-                    brand.mix(Color.Black, 0.20f),
-                ),
+                    brand.mix(Color.Black, 0.20f)
+                )
             )
         }
     }
@@ -84,36 +83,28 @@ fun BankLogo(
             .size(size)
             .clip(shape)
             .background(brush),
-        contentAlignment = Alignment.Center,
+        contentAlignment = Alignment.Center
     ) {
         BankEmblem(
             bankName = bankName,
             tint = glyphColor,
-            modifier = Modifier.fillMaxSize(0.58f),
+            modifier = Modifier.fillMaxSize(0.58f)
         )
     }
 }
 
 /** Small bank emblem for dense rows (dropdown items, compact badges). */
 @Composable
-fun BankLogoSmall(
-    bankName: String,
-    colorHex: String,
-    modifier: Modifier = Modifier,
-) = BankLogo(
+fun BankLogoSmall(bankName: String, colorHex: String, modifier: Modifier = Modifier) = BankLogo(
     bankName = bankName,
     colorHex = colorHex,
     modifier = modifier,
-    size = 28.dp,
+    size = 28.dp
 )
 
 /** Draws just the bank symbol (no tile) in [tint]; used for cards' watermarks and badges. */
 @Composable
-fun BankEmblem(
-    bankName: String?,
-    modifier: Modifier = Modifier,
-    tint: Color = Color.White,
-) {
+fun BankEmblem(bankName: String?, modifier: Modifier = Modifier, tint: Color = Color.White) {
     val symbol = remember(bankName) { BankSymbols.symbolFor(bankName) }
     Canvas(modifier = modifier) {
         val pen = EmblemPen(this, size.minDimension / 24f, tint)
@@ -129,7 +120,7 @@ fun BankMonogram(
     modifier: Modifier = Modifier,
     size: Dp = 40.dp,
     containerColor: Color? = null,
-    contentColor: Color = Color.White,
+    contentColor: Color = Color.White
 ) {
     val brand = remember(colorHex) { bankColor(colorHex) }
     val label = remember(bankName) { IranianBanks.monogram(bankName) }
@@ -147,7 +138,7 @@ fun BankMonogram(
             .size(size)
             .clip(RoundedCornerShape(size * 0.30f))
             .background(containerColor ?: brand),
-        contentAlignment = Alignment.Center,
+        contentAlignment = Alignment.Center
     ) {
         Text(
             text = label,
@@ -156,23 +147,19 @@ fun BankMonogram(
             fontWeight = FontWeight.Bold,
             textAlign = TextAlign.Center,
             maxLines = 1,
-            softWrap = false,
+            softWrap = false
         )
     }
 }
 
-private class EmblemPen(
-    val scope: DrawScope,
-    val s: Float,
-    val tint: Color,
-) {
+private class EmblemPen(val scope: DrawScope, val s: Float, val tint: Color) {
     fun line(x1: Float, y1: Float, x2: Float, y2: Float, w: Float = 1.9f) {
         scope.drawLine(
             color = tint,
             start = Offset(x1 * s, y1 * s),
             end = Offset(x2 * s, y2 * s),
             strokeWidth = w * s,
-            cap = StrokeCap.Round,
+            cap = StrokeCap.Round
         )
     }
 
@@ -185,19 +172,11 @@ private class EmblemPen(
             color = tint,
             radius = r * s,
             center = Offset(cx * s, cy * s),
-            style = Stroke(width = w * s),
+            style = Stroke(width = w * s)
         )
     }
 
-    fun roundRect(
-        x: Float,
-        y: Float,
-        w: Float,
-        h: Float,
-        r: Float = 1f,
-        filled: Boolean = true,
-        stroke: Float = 1.9f,
-    ) {
+    fun roundRect(x: Float, y: Float, w: Float, h: Float, r: Float = 1f, filled: Boolean = true, stroke: Float = 1.9f) {
         val topLeft = Offset(x * s, y * s)
         val size = Size(w * s, h * s)
         val corner = CornerRadius(r * s, r * s)
@@ -209,7 +188,7 @@ private class EmblemPen(
                 topLeft = topLeft,
                 size = size,
                 cornerRadius = corner,
-                style = Stroke(width = stroke * s, cap = StrokeCap.Round, join = StrokeJoin.Round),
+                style = Stroke(width = stroke * s, cap = StrokeCap.Round, join = StrokeJoin.Round)
             )
         }
     }
@@ -223,7 +202,7 @@ private class EmblemPen(
             scope.drawPath(
                 path = path,
                 color = tint,
-                style = Stroke(width = w * s, cap = StrokeCap.Round, join = StrokeJoin.Round),
+                style = Stroke(width = w * s, cap = StrokeCap.Round, join = StrokeJoin.Round)
             )
         }
     }
@@ -232,8 +211,7 @@ private class EmblemPen(
 private class ScaledPath(val path: Path, val s: Float) {
     fun move(x: Float, y: Float) = path.moveTo(x * s, y * s)
     fun line(x: Float, y: Float) = path.lineTo(x * s, y * s)
-    fun quad(cx: Float, cy: Float, x: Float, y: Float) =
-        path.quadraticBezierTo(cx * s, cy * s, x * s, y * s)
+    fun quad(cx: Float, cy: Float, x: Float, y: Float) = path.quadraticBezierTo(cx * s, cy * s, x * s, y * s)
 
     fun cubic(c1x: Float, c1y: Float, c2x: Float, c2y: Float, x: Float, y: Float) =
         path.cubicTo(c1x * s, c1y * s, c2x * s, c2y * s, x * s, y * s)
@@ -245,11 +223,11 @@ private class ScaledPath(val path: Path, val s: Float) {
                 (cx - rx) * s,
                 (cy - ry) * s,
                 (cx + rx) * s,
-                (cy + ry) * s,
+                (cy + ry) * s
             ),
             startAngleDegrees = start,
             sweepAngleDegrees = sweep,
-            forceMoveTo = false,
+            forceMoveTo = false
         )
     }
 
@@ -261,11 +239,15 @@ private fun drawBankSymbol(symbol: BankSymbol, p: EmblemPen) {
         BankSymbol.MELLI -> {
             // Twin arch gate with a small sun between the arch tops.
             p.path(w = 1.9f) {
-                move(4f, 20.2f); line(4f, 9.2f); arc(7.5f, 9.2f, 3.5f, 3.5f, 180f, 180f)
+                move(4f, 20.2f)
+                line(4f, 9.2f)
+                arc(7.5f, 9.2f, 3.5f, 3.5f, 180f, 180f)
                 line(11f, 20.2f)
             }
             p.path(w = 1.9f) {
-                move(13f, 20.2f); line(13f, 9.2f); arc(16.5f, 9.2f, 3.5f, 3.5f, 180f, 180f)
+                move(13f, 20.2f)
+                line(13f, 9.2f)
+                arc(16.5f, 9.2f, 3.5f, 3.5f, 180f, 180f)
                 line(20f, 20.2f)
             }
             p.dot(12f, 4.5f, 1.2f)
@@ -285,13 +267,25 @@ private fun drawBankSymbol(symbol: BankSymbol, p: EmblemPen) {
         BankSymbol.SAMAN -> {
             // Two interlocking diamonds around a solid centre.
             p.path(w = 1.9f) {
-                move(12f, 3.4f); line(16.6f, 8.2f); line(12f, 13f); line(7.4f, 8.2f); close()
+                move(12f, 3.4f)
+                line(16.6f, 8.2f)
+                line(12f, 13f)
+                line(7.4f, 8.2f)
+                close()
             }
             p.path(w = 1.9f) {
-                move(12f, 11f); line(16.6f, 15.8f); line(12f, 20.6f); line(7.4f, 15.8f); close()
+                move(12f, 11f)
+                line(16.6f, 15.8f)
+                line(12f, 20.6f)
+                line(7.4f, 15.8f)
+                close()
             }
             p.path(filled = true) {
-                move(12f, 10.6f); line(13.6f, 12f); line(12f, 13.4f); line(10.4f, 12f); close()
+                move(12f, 10.6f)
+                line(13.6f, 12f)
+                line(12f, 13.4f)
+                line(10.4f, 12f)
+                close()
             }
         }
 
@@ -319,7 +313,8 @@ private fun drawBankSymbol(symbol: BankSymbol, p: EmblemPen) {
                 close()
             }
             p.path(w = 2f) {
-                move(12f, 20.6f); quad(11.4f, 17.2f, 12f, 13.4f)
+                move(12f, 20.6f)
+                quad(11.4f, 17.2f, 12f, 13.4f)
             }
         }
 
@@ -334,10 +329,14 @@ private fun drawBankSymbol(symbol: BankSymbol, p: EmblemPen) {
                 close()
             }
             p.path(w = 2.1f) {
-                move(8.4f, 11.6f); line(12f, 8.2f); line(15.6f, 11.6f)
+                move(8.4f, 11.6f)
+                line(12f, 8.2f)
+                line(15.6f, 11.6f)
             }
             p.path(w = 1.7f) {
-                move(9.2f, 15.3f); line(12f, 12.5f); line(14.8f, 15.3f)
+                move(9.2f, 15.3f)
+                line(12f, 12.5f)
+                line(14.8f, 15.3f)
             }
         }
 
@@ -360,7 +359,9 @@ private fun drawBankSymbol(symbol: BankSymbol, p: EmblemPen) {
             for (i in 0..2) {
                 val y = 4.8f + i * 4.6f
                 p.path(w = 2.2f) {
-                    move(5.4f, y + 3.6f); line(12f, y); line(18.6f, y + 3.6f)
+                    move(5.4f, y + 3.6f)
+                    line(12f, y)
+                    line(18.6f, y + 3.6f)
                 }
             }
             p.line(9f, 20.6f, 15f, 20.6f, w = 1.8f)
@@ -369,21 +370,36 @@ private fun drawBankSymbol(symbol: BankSymbol, p: EmblemPen) {
         BankSymbol.EN_BANK -> {
             // Hexagon with a lightning spark.
             p.path(w = 1.9f) {
-                move(12f, 3.2f); line(19f, 7.3f); line(19f, 16.7f)
-                line(12f, 20.8f); line(5f, 16.7f); line(5f, 7.3f); close()
+                move(12f, 3.2f)
+                line(19f, 7.3f)
+                line(19f, 16.7f)
+                line(12f, 20.8f)
+                line(5f, 16.7f)
+                line(5f, 7.3f)
+                close()
             }
             p.path(filled = true) {
-                move(13.2f, 6.6f); line(8.9f, 12.8f); line(11.7f, 12.8f)
-                line(10.8f, 17.4f); line(15.1f, 11f); line(12.3f, 11f); close()
+                move(13.2f, 6.6f)
+                line(8.9f, 12.8f)
+                line(11.7f, 12.8f)
+                line(10.8f, 17.4f)
+                line(15.1f, 11f)
+                line(12.3f, 11f)
+                close()
             }
         }
 
         BankSymbol.PARSIAN -> {
             // Three-peak crown with tip pearls and a base bar.
             p.path(filled = true) {
-                move(4.8f, 18.2f); line(3.8f, 8.6f); line(8.8f, 12.6f)
-                line(12f, 5.4f); line(15.2f, 12.6f); line(20.2f, 8.6f)
-                line(19.2f, 18.2f); close()
+                move(4.8f, 18.2f)
+                line(3.8f, 8.6f)
+                line(8.8f, 12.6f)
+                line(12f, 5.4f)
+                line(15.2f, 12.6f)
+                line(20.2f, 8.6f)
+                line(19.2f, 18.2f)
+                close()
             }
             p.roundRect(4.4f, 18.6f, 15.2f, 2f, r = 1f)
             p.dot(3.8f, 7.4f, 1.2f)
@@ -401,7 +417,9 @@ private fun drawBankSymbol(symbol: BankSymbol, p: EmblemPen) {
                 close()
             }
             p.path(w = 1.8f) {
-                move(7.6f, 15f); quad(9.8f, 12.8f, 12f, 15f); quad(14.2f, 17.2f, 16.4f, 15f)
+                move(7.6f, 15f)
+                quad(9.8f, 12.8f, 12f, 15f)
+                quad(14.2f, 17.2f, 16.4f, 15f)
             }
         }
 
@@ -417,7 +435,9 @@ private fun drawBankSymbol(symbol: BankSymbol, p: EmblemPen) {
         BankSymbol.AYANDEH -> {
             // Rising sun over the horizon with three rays and a reflection line.
             p.path(filled = true) {
-                move(6.4f, 16.8f); arc(12f, 16.8f, 5.6f, 5.6f, 180f, 180f); close()
+                move(6.4f, 16.8f)
+                arc(12f, 16.8f, 5.6f, 5.6f, 180f, 180f)
+                close()
             }
             p.line(12f, 4.6f, 12f, 8f, w = 1.8f)
             p.line(7.1f, 6.4f, 9.2f, 9f, w = 1.8f)
@@ -444,18 +464,32 @@ private fun drawBankSymbol(symbol: BankSymbol, p: EmblemPen) {
         BankSymbol.MIDDLE_EAST -> {
             // Compass star with a solid centre diamond, evoking the region's crossroads.
             p.path(w = 1.9f) {
-                move(12f, 3.2f); line(14.2f, 9.8f); line(20.8f, 12f); line(14.2f, 14.2f)
-                line(12f, 20.8f); line(9.8f, 14.2f); line(3.2f, 12f); line(9.8f, 9.8f); close()
+                move(12f, 3.2f)
+                line(14.2f, 9.8f)
+                line(20.8f, 12f)
+                line(14.2f, 14.2f)
+                line(12f, 20.8f)
+                line(9.8f, 14.2f)
+                line(3.2f, 12f)
+                line(9.8f, 9.8f)
+                close()
             }
             p.path(filled = true) {
-                move(12f, 9.4f); line(14.6f, 12f); line(12f, 14.6f); line(9.4f, 12f); close()
+                move(12f, 9.4f)
+                line(14.6f, 12f)
+                line(12f, 14.6f)
+                line(9.4f, 12f)
+                close()
             }
         }
 
         BankSymbol.GENERIC -> {
             // Generic bank building: pediment, three columns and a base.
             p.path(filled = true) {
-                move(12f, 3.8f); line(20.4f, 8.6f); line(3.6f, 8.6f); close()
+                move(12f, 3.8f)
+                line(20.4f, 8.6f)
+                line(3.6f, 8.6f)
+                close()
             }
             p.roundRect(5.2f, 10f, 2f, 8f, r = 0.6f)
             p.roundRect(11f, 10f, 2f, 8f, r = 0.6f)

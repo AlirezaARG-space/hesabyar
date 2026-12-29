@@ -8,18 +8,18 @@ import android.view.WindowManager
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.fragment.app.FragmentActivity
@@ -67,12 +67,12 @@ class MainActivity : FragmentActivity() {
         enableEdgeToEdge(
             statusBarStyle = androidx.activity.SystemBarStyle.auto(
                 android.graphics.Color.TRANSPARENT,
-                android.graphics.Color.TRANSPARENT,
+                android.graphics.Color.TRANSPARENT
             ),
             navigationBarStyle = androidx.activity.SystemBarStyle.auto(
                 android.graphics.Color.TRANSPARENT,
-                android.graphics.Color.TRANSPARENT,
-            ),
+                android.graphics.Color.TRANSPARENT
+            )
         )
         androidx.core.view.WindowCompat.setDecorFitsSystemWindows(window, false)
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
@@ -160,41 +160,41 @@ class MainActivity : FragmentActivity() {
                 palette = themePalette,
                 iconStyle = iconStyle,
                 fontScale = fontScale,
-                fontFamily = fontFamily,
+                fontFamily = fontFamily
             ) {
                 // The product is Persian-only for now; force RTL regardless of device locale.
                 CompositionLocalProvider(
                     LocalLayoutDirection provides LayoutDirection.Rtl,
                     LocalAmountUnit provides amountUnit,
-                    LocalPrivacyMode provides privacyMode,
+                    LocalPrivacyMode provides privacyMode
                 ) {
                     androidx.compose.foundation.layout.Box(
                         modifier = androidx.compose.ui.Modifier
                             .fillMaxSize()
-                            .imePadding(),
+                            .imePadding()
                     ) {
                         when {
                             // A previously enabled lock always wins, even mid-onboarding.
                             appLockEnabled && isLocked -> LockScreen(
-                                onUnlocked = { locked.value = false },
+                                onUnlocked = { locked.value = false }
                             )
 
                             // First launch: name, optional lock, first account, then home.
                             !onboardingCompleted -> OnboardingScreen(
-                                onFinished = { locked.value = false },
+                                onFinished = { locked.value = false }
                             )
 
                             else -> AppNavHost(
                                 openTransactionId = transactionToOpen,
-                                onOpenTransactionHandled = { openTransactionId.value = null },
+                                onOpenTransactionHandled = { openTransactionId.value = null }
                             )
                         }
 
                         if (debugLogsEnabled) {
                             ir.hesabyar.app.presentation.components.AppLogOverlay(
                                 modifier = androidx.compose.ui.Modifier.align(
-                                    androidx.compose.ui.Alignment.TopEnd,
-                                ),
+                                    androidx.compose.ui.Alignment.TopEnd
+                                )
                             )
                         }
                     }
@@ -213,7 +213,7 @@ class MainActivity : FragmentActivity() {
                                 Text(
                                     "نسخهٔ جدید حساب‌یار $latestVersion منتشر شده است " +
                                         "(نسخهٔ فعلی شما ${updateState.currentVersionName}). " +
-                                        "برای دریافت، صفحهٔ انتشار GitHub را باز کنید.",
+                                        "برای دریافت، صفحهٔ انتشار GitHub را باز کنید."
                                 )
                             },
                             confirmButton = {
@@ -221,18 +221,18 @@ class MainActivity : FragmentActivity() {
                                     onClick = {
                                         dismissedUpdateVersion = latestVersion
                                         openReleasePage(updateState.releaseUrl)
-                                    },
+                                    }
                                 ) {
                                     Text("دریافت نسخهٔ جدید")
                                 }
                             },
                             dismissButton = {
                                 TextButton(
-                                    onClick = { dismissedUpdateVersion = latestVersion },
+                                    onClick = { dismissedUpdateVersion = latestVersion }
                                 ) {
                                     Text("بعداً")
                                 }
-                            },
+                            }
                         )
                     }
                 }

@@ -18,5 +18,5 @@ data class UnassignedSms(
     val confidence: Float,
     val receivedAt: Long,
     val reason: String,
-    val bodyPreview: String,
+    val bodyPreview: String
 )

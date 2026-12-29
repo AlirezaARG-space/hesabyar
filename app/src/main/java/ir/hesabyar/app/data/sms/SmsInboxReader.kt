@@ -3,16 +3,12 @@ package ir.hesabyar.app.data.sms
 import android.content.Context
 import android.provider.Telephony
 import dagger.hilt.android.qualifiers.ApplicationContext
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
-data class InboxSms(
-    val address: String,
-    val body: String,
-    val date: Long,
-)
+data class InboxSms(val address: String, val body: String, val date: Long)
 
 /** Read access to the device inbox, injectable so historical sync can be unit-tested. */
 interface SmsInboxSource {
@@ -32,48 +28,45 @@ interface SmsInboxSource {
  * expects oldest-first so the newest `مانده` wins.
  */
 @Singleton
-class SmsInboxReader @Inject constructor(
-    @ApplicationContext private val context: Context,
-) : SmsInboxSource {
+class SmsInboxReader @Inject constructor(@ApplicationContext private val context: Context) : SmsInboxSource {
 
-    override suspend fun read(fromTimestamp: Long, toTimestamp: Long): List<InboxSms> =
-        withContext(Dispatchers.IO) {
-            val projection = arrayOf(
-                Telephony.Sms.ADDRESS,
-                Telephony.Sms.BODY,
-                Telephony.Sms.DATE,
-            )
-            val selection = "${Telephony.Sms.DATE} BETWEEN ? AND ?"
-            val selectionArgs = arrayOf(fromTimestamp.toString(), toTimestamp.toString())
-            val sortOrder = "${Telephony.Sms.DATE} DESC"
+    override suspend fun read(fromTimestamp: Long, toTimestamp: Long): List<InboxSms> = withContext(Dispatchers.IO) {
+        val projection = arrayOf(
+            Telephony.Sms.ADDRESS,
+            Telephony.Sms.BODY,
+            Telephony.Sms.DATE
+        )
+        val selection = "${Telephony.Sms.DATE} BETWEEN ? AND ?"
+        val selectionArgs = arrayOf(fromTimestamp.toString(), toTimestamp.toString())
+        val sortOrder = "${Telephony.Sms.DATE} DESC"
 
-            val messages = mutableListOf<InboxSms>()
-            try {
-                context.contentResolver.query(
-                    Telephony.Sms.Inbox.CONTENT_URI,
-                    projection,
-                    selection,
-                    selectionArgs,
-                    sortOrder,
-                )?.use { cursor ->
-                    val addressIndex = cursor.getColumnIndexOrThrow(Telephony.Sms.ADDRESS)
-                    val bodyIndex = cursor.getColumnIndexOrThrow(Telephony.Sms.BODY)
-                    val dateIndex = cursor.getColumnIndexOrThrow(Telephony.Sms.DATE)
+        val messages = mutableListOf<InboxSms>()
+        try {
+            context.contentResolver.query(
+                Telephony.Sms.Inbox.CONTENT_URI,
+                projection,
+                selection,
+                selectionArgs,
+                sortOrder
+            )?.use { cursor ->
+                val addressIndex = cursor.getColumnIndexOrThrow(Telephony.Sms.ADDRESS)
+                val bodyIndex = cursor.getColumnIndexOrThrow(Telephony.Sms.BODY)
+                val dateIndex = cursor.getColumnIndexOrThrow(Telephony.Sms.DATE)
 
-                    while (cursor.moveToNext()) {
-                        val address = cursor.getString(addressIndex) ?: continue
-                        val body = cursor.getString(bodyIndex) ?: continue
-                        val date = cursor.getLong(dateIndex)
-                        messages += InboxSms(address = address, body = body, date = date)
-                    }
+                while (cursor.moveToNext()) {
+                    val address = cursor.getString(addressIndex) ?: continue
+                    val body = cursor.getString(bodyIndex) ?: continue
+                    val date = cursor.getLong(dateIndex)
+                    messages += InboxSms(address = address, body = body, date = date)
                 }
-            } catch (_: SecurityException) {
-                // Permission revoked between the check and the query: return nothing.
-                return@withContext emptyList()
-            } catch (_: RuntimeException) {
-                return@withContext emptyList()
             }
-            // Ingest expects oldest-first so the newest `مانده` is applied last.
-            messages.asReversed()
+        } catch (_: SecurityException) {
+            // Permission revoked between the check and the query: return nothing.
+            return@withContext emptyList()
+        } catch (_: RuntimeException) {
+            return@withContext emptyList()
         }
+        // Ingest expects oldest-first so the newest `مانده` is applied last.
+        messages.asReversed()
+    }
 }

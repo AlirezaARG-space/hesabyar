@@ -12,11 +12,8 @@ const val PRIVACY_MASK = "••••••"
 
 /** Amount for read-only screens; masked while privacy mode is on. */
 @Composable
-fun privateMoney(
-    rials: Long,
-    unit: AmountUnit,
-    withUnit: Boolean = true,
-): String = if (LocalPrivacyMode.current) PRIVACY_MASK else UiMoney.display(rials, unit, withUnit)
+fun privateMoney(rials: Long, unit: AmountUnit, withUnit: Boolean = true): String =
+    if (LocalPrivacyMode.current) PRIVACY_MASK else UiMoney.display(rials, unit, withUnit)
 
 /** Digits only (no unit label) for compact rows; masked while privacy mode is on. */
 @Composable

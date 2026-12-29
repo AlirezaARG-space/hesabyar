@@ -3,14 +3,14 @@ package ir.hesabyar.app.data.remote
 import ir.hesabyar.app.domain.crypto.NobitexStat
 import ir.hesabyar.app.domain.crypto.NobitexStatsParser
 import ir.hesabyar.app.domain.model.CoinPrice
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import java.math.BigDecimal
 import java.math.RoundingMode
 import java.net.HttpURLConnection
 import java.net.URL
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /**
  * Fetches public market prices from Nobitex (`apiv2.nobitex.ir`). No authentication, no
@@ -25,40 +25,39 @@ import javax.inject.Singleton
 @Singleton
 class NobitexPriceDataSource @Inject constructor() {
 
-    suspend fun fetch(symbols: List<String>): Result<Map<String, CoinPrice>> =
-        withContext(Dispatchers.IO) {
-            runCatching {
-                val wanted = symbols.map { it.lowercase() }.distinct()
-                require(wanted.isNotEmpty()) { "no symbols" }
-                val stats = fetchStats(wanted)
-                val usdtToman = stats["usdt-rls"]?.latest
-                    ?.movePointLeft(1)
-                    ?.takeIf { it > BigDecimal.ZERO }
-                val now = System.currentTimeMillis()
-                val result = LinkedHashMap<String, CoinPrice>()
-                for (symbol in wanted) {
-                    val stat = stats["$symbol-rls"] ?: continue
-                    val priceToman = stat.latest.movePointLeft(1)
-                    if (priceToman <= BigDecimal.ZERO) continue
-                    val priceUsd = when {
-                        symbol == "usdt" -> BigDecimal.ONE
-                        usdtToman != null -> priceToman.divide(usdtToman, 6, RoundingMode.HALF_UP)
-                        else -> BigDecimal.ZERO
-                    }
-                    result[symbol.uppercase()] = CoinPrice(
-                        symbol = symbol.uppercase(),
-                        priceUsd = priceUsd,
-                        priceToman = priceToman,
-                        changePercent = stat.dayChangePercent,
-                        updatedAt = now,
-                    )
+    suspend fun fetch(symbols: List<String>): Result<Map<String, CoinPrice>> = withContext(Dispatchers.IO) {
+        runCatching {
+            val wanted = symbols.map { it.lowercase() }.distinct()
+            require(wanted.isNotEmpty()) { "no symbols" }
+            val stats = fetchStats(wanted)
+            val usdtToman = stats["usdt-rls"]?.latest
+                ?.movePointLeft(1)
+                ?.takeIf { it > BigDecimal.ZERO }
+            val now = System.currentTimeMillis()
+            val result = LinkedHashMap<String, CoinPrice>()
+            for (symbol in wanted) {
+                val stat = stats["$symbol-rls"] ?: continue
+                val priceToman = stat.latest.movePointLeft(1)
+                if (priceToman <= BigDecimal.ZERO) continue
+                val priceUsd = when {
+                    symbol == "usdt" -> BigDecimal.ONE
+                    usdtToman != null -> priceToman.divide(usdtToman, 6, RoundingMode.HALF_UP)
+                    else -> BigDecimal.ZERO
                 }
-                if (result.isEmpty()) {
-                    error("هیچ قیمتی از نوبیتکس دریافت نشد.")
-                }
-                result
+                result[symbol.uppercase()] = CoinPrice(
+                    symbol = symbol.uppercase(),
+                    priceUsd = priceUsd,
+                    priceToman = priceToman,
+                    changePercent = stat.dayChangePercent,
+                    updatedAt = now
+                )
             }
+            if (result.isEmpty()) {
+                error("هیچ قیمتی از نوبیتکس دریافت نشد.")
+            }
+            result
         }
+    }
 
     /**
      * Requests the stats for [symbols] in one call. If the exchange rejects the batch
