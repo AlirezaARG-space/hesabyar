@@ -1891,7 +1891,7 @@ private fun BackupCard(
                             fontWeight = FontWeight.SemiBold,
                         )
                         Text(
-                            text = "هر ماه فایل ZIP فشرده شامل کل دیتابیس و عکس‌های رسید همان ماه (WebP) در Download/HesabYarBackups",
+                            text = "هر ماه فایل ZIP فشرده بدون افت کیفیت شامل کل دیتابیس (DEFLATE-9) و عکس‌های رسید همان ماه با کیفیت اصلی در Download/HesabYarBackups",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )

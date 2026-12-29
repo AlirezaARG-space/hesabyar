@@ -191,8 +191,8 @@ class AddTransactionViewModel @Inject constructor(
     fun onTrackingCodeChange(value: String) {
         val normalized = PersianDigits.normalize(value)
             .filter { it.isLetterOrDigit() || it in ".-/_" }
-            .take(32)
-        _uiState.update { it.copy(trackingCode = normalized) }
+            .take(40)
+        _uiState.update { it.copy(trackingCode = normalized, error = null) }
     }
 
     fun applyOcrResult(result: ir.hesabyar.app.domain.ocr.ReceiptOcrResult) {
@@ -202,10 +202,13 @@ class AddTransactionViewModel @Inject constructor(
             } ?: state.amountInput
             val newDate = result.date?.takeIf { it.startOfDayMillis() <= JalaliDate.today().endOfDayMillis() }
                 ?: state.date
-            val newTracking = result.trackingCode
-                ?.let { PersianDigits.normalize(it).trim() }
-                ?.takeIf { it.isNotBlank() }
-                ?: state.trackingCode
+            val newTracking = if (state.trackingCode.isBlank() && !result.trackingCode.isNullOrBlank()) {
+                PersianDigits.normalize(result.trackingCode)
+                    .filter { it.isLetterOrDigit() || it in ".-/_" }
+                    .take(40)
+            } else {
+                state.trackingCode
+            }
             val newNote = if (state.note.isBlank() && !result.suggestedNote.isNullOrBlank()) {
                 result.suggestedNote.take(120)
             } else {
@@ -283,6 +286,8 @@ class AddTransactionViewModel @Inject constructor(
                 sessionCommittedUri = null
                 _uiState.update { it.copy(isSaving = false, attachmentUri = finalAttachmentUri) }
                 _events.emit(AddTransactionEvent.Saved)
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
             } catch (throwable: Throwable) {
                 ir.hesabyar.app.data.debug.AppLogStore.error("TxSave", "Add transaction failed", throwable)
                 _uiState.update {

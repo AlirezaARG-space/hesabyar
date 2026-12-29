@@ -38,8 +38,8 @@ object ReceiptStorage {
     private const val STAGING_DIR = "receipt_staging"
     private const val PRIVATE_DIR = "receipts"
     private const val PRIVATE_URI_SEGMENT = "receipt_private"
-    private const val MAX_IMAGE_SIDE = 1800
-    private const val JPEG_QUALITY = 85
+    private const val MAX_IMAGE_SIDE = 3000
+    private const val JPEG_QUALITY = 95
 
     /** Creates a FileProvider URI in app cache for capturing a temporary camera receipt photo. */
     fun createTempCameraUri(context: Context): Uri {

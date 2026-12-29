@@ -42,8 +42,6 @@ object AutoBackupArchive {
     private const val JSON_ENTRY = "backup.json"
     private const val RECEIPTS_DIR = "receipts"
     private const val PRIVATE_RECEIPTS_DIR = "receipts"
-    private const val WEBP_QUALITY = 78
-    private const val MAX_ARCHIVE_RECEIPT_SIDE = 1600
     private const val MAX_JSON_BYTES = 50L * 1024L * 1024L // 50 MB zip-bomb guard
     private const val MAX_RECEIPT_BYTES = 15L * 1024L * 1024L
 
@@ -75,10 +73,11 @@ object AutoBackupArchive {
             val rawUri = tx.attachmentUri
             val txMonth = monthKeyFor(JalaliDate.fromEpochMillis(tx.timestamp))
             if (txMonth == monthKey && !rawUri.isNullOrBlank()) {
-                val webpBytes = encodeReceiptToWebp(context, rawUri)
-                if (webpBytes != null && webpBytes.isNotEmpty()) {
-                    val entryName = "$RECEIPTS_DIR/tx_${tx.id}.webp"
-                    packedReceipts[entryName] = webpBytes
+                val rawReceipt = readReceiptBytesLossless(context, rawUri)
+                if (rawReceipt != null && rawReceipt.first.isNotEmpty()) {
+                    val (bytes, ext) = rawReceipt
+                    val entryName = "$RECEIPTS_DIR/tx_${tx.id}.$ext"
+                    packedReceipts[entryName] = bytes
                     tx.copy(attachmentUri = entryName)
                 } else {
                     tx
@@ -94,7 +93,7 @@ object AutoBackupArchive {
         ZipOutputStream(FileOutputStream(tempFile)).use { zos ->
             zos.setLevel(Deflater.BEST_COMPRESSION)
 
-            // 1. Complete database JSON at DEFLATE level 9 (typically ~85-92% reduction).
+            // 1. Complete database JSON at DEFLATE level 9 (lossless, typically ~85-92% reduction).
             val jsonEntry = ZipEntry(JSON_ENTRY).apply {
                 method = ZipEntry.DEFLATED
             }
@@ -102,7 +101,7 @@ object AutoBackupArchive {
             zos.write(jsonPayload)
             zos.closeEntry()
 
-            // 2. WebP receipt images stored without redundant DEFLATE pass.
+            // 2. Original receipt bytes stored losslessly without downscaling or re-compression.
             packedReceipts.forEach { (entryPath, bytes) ->
                 val crc = CRC32().apply { update(bytes) }.value
                 val receiptEntry = ZipEntry(entryPath).apply {
@@ -385,22 +384,30 @@ object AutoBackupArchive {
         return decoded to extractedReceipts
     }
 
-    private suspend fun encodeReceiptToWebp(context: Context, uriString: String): ByteArray? {
-        val bitmap = ReceiptStorage.loadBitmap(context, uriString, maxSide = MAX_ARCHIVE_RECEIPT_SIDE)
-            ?: return null
-        return try {
-            val out = ByteArrayOutputStream()
-            val format = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                Bitmap.CompressFormat.WEBP_LOSSY
-            } else {
-                @Suppress("DEPRECATION")
-                Bitmap.CompressFormat.WEBP
+    private fun readReceiptBytesLossless(context: Context, uriString: String): Pair<ByteArray, String>? =
+        runCatching {
+            val uri = Uri.parse(uriString)
+            val mime = context.contentResolver.getType(uri)?.lowercase(Locale.US).orEmpty()
+            val ext = when {
+                mime.contains("png") || uriString.endsWith(".png", ignoreCase = true) -> "png"
+                mime.contains("webp") || uriString.endsWith(".webp", ignoreCase = true) -> "webp"
+                else -> "jpg"
             }
-            if (bitmap.compress(format, WEBP_QUALITY, out)) out.toByteArray() else null
-        } finally {
-            bitmap.recycle()
-        }
-    }
+            val bytes = context.contentResolver.openInputStream(uri)?.use { input ->
+                val out = ByteArrayOutputStream()
+                val buf = ByteArray(8192)
+                var total = 0L
+                while (true) {
+                    val read = input.read(buf)
+                    if (read <= 0) break
+                    total += read
+                    if (total > MAX_RECEIPT_BYTES) return@runCatching null
+                    out.write(buf, 0, read)
+                }
+                out.toByteArray()
+            } ?: return@runCatching null
+            bytes to ext
+        }.getOrNull()
 
     private fun hasZipMagic(context: Context, uri: Uri): Boolean = runCatching {
         val header = ByteArray(4)
