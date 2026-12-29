@@ -314,24 +314,14 @@ class TransactionDetailViewModel @Inject constructor(
             val newAmount = result.amountRials?.let { rials ->
                 MoneyFormatter.toUnitValue(rials, state.amountUnit).takeIf { it > 0L }?.toString()
             } ?: state.amountInput
-            val newDate = result.date?.takeIf { it.startOfDayMillis() <= JalaliDate.today().endOfDayMillis() }
-                ?: state.date
-            val newNote = if (state.note.isBlank() && !result.suggestedNote.isNullOrBlank()) {
-                result.suggestedNote.take(120)
-            } else {
-                state.note
-            }
             val newTrackingCode = if (state.trackingCode.isBlank() && !result.trackingCode.isNullOrBlank()) {
-                PersianDigits.normalize(result.trackingCode)
-                    .filter { it.isLetterOrDigit() || it == '-' || it == '_' || it == '.' || it == '/' }
-                    .take(40)
+                sanitizeTrackingCode(result.trackingCode)
             } else {
                 state.trackingCode
             }
+            // Only inject amount and tracking code; leave note untouched for fast voice dictation.
             state.copy(
                 amountInput = newAmount,
-                date = newDate,
-                note = newNote,
                 trackingCode = newTrackingCode,
                 error = null
             )
@@ -347,9 +337,7 @@ class TransactionDetailViewModel @Inject constructor(
     }
 
     fun onTrackingCodeChange(value: String) {
-        val normalized = PersianDigits.normalize(value)
-            .filter { it.isLetterOrDigit() || it == '-' || it == '_' || it == '.' || it == '/' }
-            .take(40)
+        val normalized = sanitizeTrackingCode(value)
         _uiState.update { it.copy(trackingCode = normalized, error = null) }
     }
 

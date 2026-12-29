@@ -188,9 +188,7 @@ class AddTransactionViewModel @Inject constructor(
     }
 
     fun onTrackingCodeChange(value: String) {
-        val normalized = PersianDigits.normalize(value)
-            .filter { it.isLetterOrDigit() || it in ".-/_" }
-            .take(40)
+        val normalized = sanitizeTrackingCode(value)
         _uiState.update { it.copy(trackingCode = normalized, error = null) }
     }
 
@@ -199,25 +197,15 @@ class AddTransactionViewModel @Inject constructor(
             val newAmount = result.amountRials?.let { rials ->
                 MoneyFormatter.toUnitValue(rials, state.amountUnit).takeIf { it > 0L }?.toString()
             } ?: state.amountInput
-            val newDate = result.date?.takeIf { it.startOfDayMillis() <= JalaliDate.today().endOfDayMillis() }
-                ?: state.date
             val newTracking = if (state.trackingCode.isBlank() && !result.trackingCode.isNullOrBlank()) {
-                PersianDigits.normalize(result.trackingCode)
-                    .filter { it.isLetterOrDigit() || it in ".-/_" }
-                    .take(40)
+                sanitizeTrackingCode(result.trackingCode)
             } else {
                 state.trackingCode
             }
-            val newNote = if (state.note.isBlank() && !result.suggestedNote.isNullOrBlank()) {
-                result.suggestedNote.take(120)
-            } else {
-                state.note
-            }
+            // Only inject amount and tracking code; leave note empty for fast voice dictation.
             state.copy(
                 amountInput = newAmount,
-                date = newDate,
                 trackingCode = newTracking,
-                note = newNote,
                 error = null
             )
         }
@@ -315,3 +303,13 @@ class AddTransactionViewModel @Inject constructor(
         .toInstant()
         .toEpochMilli()
 }
+
+/**
+ * Normalizes Persian/Arabic digits to ASCII and strips all letters (Persian, Latin, etc.) and
+ * spaces while keeping safe tracking/reference symbols (`.-/_#`).
+ */
+internal fun sanitizeTrackingCode(value: String): String =
+    PersianDigits.normalize(value)
+        .filter { it in '0'..'9' || it in ".-/_#" }
+        .take(40)
+

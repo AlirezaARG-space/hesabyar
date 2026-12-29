@@ -299,7 +299,7 @@ fun ReceiptAttachmentSection(
                     ) {
                         Text(
                             text = if (extractedFields.isNotEmpty()) {
-                                "${extractedFields.size} مورد خودکار استخراج و در فرم قرار گرفت."
+                                "مبلغ/شماره پیگیری در فرم قرار گرفت؛ توضیحات خالی ماند."
                             } else {
                                 "مورد مشخصی پیدا نشد؛ می‌توانید دستی وارد کنید."
                             },
