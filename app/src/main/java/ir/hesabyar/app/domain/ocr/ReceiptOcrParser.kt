@@ -139,6 +139,25 @@ object ReceiptOcrParser {
         }
         tier2.maxOrNull()?.let { return it }
 
+        // Tier 2b: Bank SMS/receipt transaction-type label + comma-grouped amount (e.g. `برداشت250,000,000`,
+        // `واریز: 12,000,000+`, `پایا22,480,000+`, `خریداینترنتی:05,549,645-`, `کارت-1,250,000`,
+        // and single-line Saderat `پایا: 2,750,000+ حساب: 61204 مانده: 18,320,500`).
+        val tier2b = mutableListOf<Long>()
+        for (line in lines) {
+            for (segment in line.split(INLINE_FIELD_DELIMITER)) {
+                val seg = segment.trim()
+                if (seg.isEmpty()) continue
+                TX_TYPE_GROUPED_AMOUNT.findAll(seg).forEach { m ->
+                    val beforeMatch = seg.substring(0, m.range.first)
+                    // Block `مانده قابل برداشت: ...`, `سقف انتقال: ...`, `کارمزد انتقال: ...` preceding the match.
+                    if (NON_TRANSACTION_AMOUNT_LABEL.containsMatchIn(beforeMatch.takeLast(32))) return@forEach
+                    val raw = parseAmountValue(m.groupValues[1], cardNumbers) ?: return@forEach
+                    if (isReasonableAmountRials(raw)) tier2b.add(raw)
+                }
+            }
+        }
+        tier2b.maxOrNull()?.let { return it }
+
         // Tier 3a: Explicit currency amount immediately adjacent (i-1 or i+1) to a standalone amount label
         // (e.g. BluBank: `1,300,000 ریال` followed by `مبلغ انتقال`).
         val tier3Adjacent = mutableListOf<Long>()
@@ -177,6 +196,29 @@ object ReceiptOcrParser {
                     val rials = if (isToman) safeMul10(raw) else raw
                     if (rials != null && isReasonableAmountRials(rials)) return rials
                 }
+            }
+        }
+
+        // Tier 4b: Standalone signed comma-grouped amount line (Pasargad / Resalat / Middle East Bank SMS:
+        // `-15,000,000`, `+3,500,000`, `4,100,000-`). Never matches unsigned bare numbers or dates.
+        for (line in lines) {
+            val candidate = line.trim()
+            if (!STANDALONE_SIGNED_GROUPED_AMOUNT.matches(candidate)) continue
+            parseAmountValue(candidate, cardNumbers)?.let { raw ->
+                if (isReasonableAmountRials(raw)) return raw
+            }
+        }
+
+        // Tier 4c: Standalone fee-debit SMS fallback (ONLY when no other transaction amount exists
+        // AND the line explicitly contains fee word + debit verb `برداشت|کسر|پرداخت` + `مبلغ`-anchored figure).
+        // Ensures bare receipt traps like `کارمزد انتقال: 7,200 ریال` still safely return null.
+        for (line in lines) {
+            if (!FEE_ONLY_LINE.containsMatchIn(line) || !FEE_DEBIT_VERB.containsMatchIn(line)) continue
+            FEE_MABLAGH_AMOUNT.find(line)?.let { m ->
+                val raw = parseAmountValue(m.groupValues[1], cardNumbers) ?: return@let
+                val unit = m.groupValues[2]
+                val rials = if (unit.isNotEmpty()) toRials(raw, unit) else raw
+                if (rials != null && isReasonableAmountRials(rials)) return rials
             }
         }
 
@@ -225,8 +267,11 @@ object ReceiptOcrParser {
             val (match, pair) = matches[idx]
             val (numStr, unitStr) = pair
             val nextStart = if (idx + 1 < matches.size) matches[idx + 1].first.range.first else line.length
-            val prefix = line.substring(prevEnd, match.range.first)
-            val suffix = line.substring((match.range.last + 1).coerceAtMost(line.length), nextStart)
+            val rawPrefix = line.substring(prevEnd, match.range.first)
+            val rawSuffix = line.substring((match.range.last + 1).coerceAtMost(line.length), nextStart)
+            // Isolate fields separated by `؛`, `;`, or `|` so a neighboring `مانده:` never poisons a purchase amount.
+            val prefix = rawPrefix.substringAfterLast('؛').substringAfterLast(';').substringAfterLast('|')
+            val suffix = rawSuffix.substringBefore('؛').substringBefore(';').substringBefore('|')
             prevEnd = (match.range.last + 1).coerceAtMost(line.length)
 
             if (respectExclusions) {
@@ -235,7 +280,10 @@ object ReceiptOcrParser {
                 val excludedBefore = NON_TRANSACTION_AMOUNT_LABEL.containsMatchIn(cleanPrefix)
                 val excludedAfter = NON_TRANSACTION_AMOUNT_LABEL.containsMatchIn(cleanSuffix) &&
                     !ANY_AMOUNT_LABEL.containsMatchIn(cleanPrefix)
-                if (excludedBefore || excludedAfter || (singleCandidate && lineHasExclusion && !PRIMARY_AMOUNT_LABEL.containsMatchIn(cleanPrefix))) {
+                val lineWideBlocked = singleCandidate && lineHasExclusion &&
+                    !INLINE_FIELD_DELIMITER.containsMatchIn(line) &&
+                    !PRIMARY_AMOUNT_LABEL.containsMatchIn(cleanPrefix)
+                if (excludedBefore || excludedAfter || lineWideBlocked) {
                     continue
                 }
             }
@@ -465,7 +513,8 @@ object ReceiptOcrParser {
         for (i in lines.indices) {
             val line = lines[i]
             val match = labelPattern.find(line) ?: continue
-            val leftover = line.removeRange(match.range).trim(':', '-', '—', '/', ' ', '\t')
+            val leftover = TRACKING_QUALIFIERS.replace(line.removeRange(match.range), " ")
+                .trim(':', '-', '—', '/', '(', ')', ' ', '\t')
             if (leftover.any { it.isDigit() }) continue
             if (leftover.length > 8) continue
             for (neighbor in listOf(i + 1, i - 1)) {
@@ -593,26 +642,33 @@ object ReceiptOcrParser {
     private val MOBILE_PHONE_PATTERN = Regex("""^(?:0|98)9\d{9}$""")
     private val FULL_CARD_PATTERN = Regex("""(?<!\d)\d{4}[ \t\-]?\d{4}[ \t\-]?\d{4}[ \t\-]?\d{4}(?!\d)""")
     private val DATE_LIKE_TRACKING = Regex(
-        """^(?:(?:13|14)\d{2}[/\-](?:0?[1-9]|1[0-2])(?:[/\-](?:0?[1-9]|[12]\d|3[01]))?|(?:0\d|1\d)[/\-](?:0?[1-9]|1[0-2])[/\-](?:0?[1-9]|[12]\d|3[01]))$"""
+        """^(?:(?:13|14)\d{2}[/\-.](?:0?[1-9]|1[0-2])(?:[/\-.](?:0?[1-9]|[12]\d|3[01]))?|(?:0\d|1\d)[/\-.](?:0?[1-9]|1[0-2])[/\-.](?:0?[1-9]|[12]\d|3[01]))$"""
     )
 
+    private val INLINE_FIELD_DELIMITER = Regex("""[؛;|]""")
     private val FINAL_PAYABLE_LABEL = Regex(
-        """(مبلغ قابل [پیب]رداخت|قابل [پیب]رداخت|مبلغ [پیب]رداختی|grand[ \t]+total|total[ \t]+payable|payable[ \t]+amount)""",
+        """(مبلغ قابل [پیب]رداخت|قابل [پیب]رداخت|مبلغ [پیب]رداختی|مبلغ پرداخت شده|مبلغ قابل واریز|مبلغ نهایی|جمع نهایی|grand[ \t]+total|total[ \t]+payable|payable[ \t]+amount|final[ \t]+amount|net[ \t]+amount)""",
         RegexOption.IGNORE_CASE
     )
     private val PRIMARY_AMOUNT_LABEL = Regex(
-        """(مبلغ قابل [پیب]رداخت|قابل [پیب]رداخت|مبلغ انتقال|مبلغ تراکنش|مبلغ کل|جمع کل|مبلغ واریز|مبلغ [پیب]رداختی|مبلغ خرید|total payable|payable amount|transfer amount|transaction amount|total|amount)""",
+        """(مبلغ قابل [پیب]رداخت|قابل [پیب]رداخت|مبلغ نهایی|جمع نهایی|مبلغ انتقال|مبلغ تراکنش|مبلغ کل|جمع کل|مبلغ واریزی?|مبلغ برداشتی?|مبلغ حواله|مبلغ [پیب]رداختی?|مبلغ خرید|مبلغ قبض|مبلغ شارژ|total payable|payable amount|transfer amount|transaction amount|final amount|total|amount)""",
         RegexOption.IGNORE_CASE
     )
     private val ANY_AMOUNT_LABEL = Regex(
-        """(مبلغ قابل [پیب]رداخت|قابل [پیب]رداخت|مبلغ کل|جمع کل|مبلغ تراکنش|مبلغ انتقال|مبلغ واریز|مبلغ [پیب]رداختی|مبلغ خرید|مبلغ|وبلف|فپلغ|هبلغ|فتلغ|مبلع|ابلف|جمع|total|amount)""",
+        """(مبلغ قابل [پیب]رداخت|قابل [پیب]رداخت|مبلغ نهایی|جمع نهایی|مبلغ کل|جمع کل|مبلغ تراکنش|مبلغ انتقال|مبلغ واریزی?|مبلغ برداشتی?|مبلغ حواله|مبلغ [پیب]رداختی?|مبلغ خرید|مبلغ قبض|مبلغ شارژ|مبلغ|وبلف|فپلغ|هبلغ|فتلغ|مبلع|ابلف|جمع|total|amount)""",
         RegexOption.IGNORE_CASE
     )
     private val AMOUNT_MODIFIER_PHRASE = Regex(
         """(?:با|پس از|بعد از|بدون|شامل|کسر)[ \t]+(?:تخفیف|کارمزد|مالیات(?:[ \t]+بر[ \t]+ارزش[ \t]+افزوده)?|ارزش[ \t]+افزوده)"""
     )
     private val NON_TRANSACTION_AMOUNT_LABEL = Regex(
-        """(مانده حساب|مانده کارت|مانده قابل برداشت|مانده|موجودی قابل برداشت|موجودی فعلی|موجودی|کارمزد انتقال|کارمزد|کمیسیون|مالیات بر ارزش افزوده|مالیات|ارزش افزوده|تخفیف|سقف انتقال|سقف روزانه|سقف|بدهی|مبلغ قسط|قسط بعدی|جریمه|balance|available|fee|commission|vat|tax|discount|limit|cashback|remaining)""",
+        """(مانده حساب|مانده کارت|مانده قابل برداشت|مانده|موجودی قابل برداشت|موجودی فعلی|موجودی|کارمزد انتقال|کارمزد|کمیسیون|مالیات بر ارزش افزوده|مالیات|ارزش افزوده|تخفیف|معادل|سقف انتقال|سقف روزانه|سقف|بدهی|مبلغ قسط|قسط بعدی|جریمه|balance|available|fee|commission|vat|tax|discount|equivalent|limit|cashback|remaining)""",
+        RegexOption.IGNORE_CASE
+    )
+    private val FEE_ONLY_LINE = Regex("""(?:کارمزد|کمیسیون|fee|commission)""", RegexOption.IGNORE_CASE)
+    private val FEE_DEBIT_VERB = Regex("""(?:برداشت|کسر|پرداخت)""")
+    private val FEE_MABLAGH_AMOUNT = Regex(
+        """(?:به[ \t]+)?مبلغ[ \t]*[:\-=]?[ \t]*(\d{1,3}(?:[,.]\d{3})+|\d{4,12})(?:\.0{1,2})?[ \t]*(ریال|تومان|تومن|irr|irt|rial|toman)?""",
         RegexOption.IGNORE_CASE
     )
     private val CURRENCY_UNIT_TOKEN = Regex("""(ریال|تومان|تومن|irr|irt|rial|toman)""", RegexOption.IGNORE_CASE)
@@ -625,30 +681,41 @@ object ReceiptOcrParser {
         RegexOption.IGNORE_CASE
     )
     private val LABEL_ANCHORED_AMOUNT = Regex(
-        """^[ \t]*(?:\([ \t]*(?:ریال|تومان|تومن|irr|irt|rial|toman)[ \t]*\))?[ \t]*[:\-=]?[ \t]*(\d{1,3}(?:[,.]\d{3})+|\d{4,12})(?:\.0{1,2})?""",
+        """^[ \t]*(?:\(?[ \t]*(?:به[ \t]+)?(?:ریال|تومان|تومن|irr|irt|rial|toman)[ \t]*\)?)?[ \t]*[:\-=]?[ \t]*[+\-]?(\d{1,3}(?:[,.]\d{3})+|\d{4,12})(?:\.0{1,2})?""",
+        RegexOption.IGNORE_CASE
+    )
+    private val TX_TYPE_GROUPED_AMOUNT = Regex(
+        """(?:بازپرداخت[ \t]*/[ \t]*واریز|پایانه[ \t]+فروش|خرید[ \t]*(?:اینترنتی|شتابی)?|برداشت|واریز|پرداختی?|انتقال|پایا|ساتنا|پل|سود|کارت)[ \t]*[:\-+]?[ \t]*[+\-]?(\d{1,3}(?:,\d{3})+)(?:[+\-])?(?!\d)""",
         RegexOption.IGNORE_CASE
     )
     private val STANDALONE_GROUPED_AMOUNT = Regex("""^\d{1,3}(?:,\d{3})+$""")
+    private val STANDALONE_SIGNED_GROUPED_AMOUNT = Regex(
+        """^(?:[+\-]\d{1,3}(?:,\d{3})+|\d{1,3}(?:,\d{3})+[+\-])$"""
+    )
 
     // Accounts for verified ketab-ocr dot confusions (`پیگیری`->`ییگیری`/`بیکیری`, `شاپرک`->`شایرک`, `مرجع`->`مرجم`, `tracking`->`trackinq`).
     private val PRIMARY_TRACKING_LABEL = Regex(
-        """(?:کد [پیب]ی[گک]یری|شماره [پیب]ی[گک]یری شا[پی]رک|شماره [پیب]ی[گک]یری|شناسه [پیب]ی[گک]یری|[پیب]ی[گک]یری[ \t]*/[ \t]*مرج[عم]|کد ره[گک]یری|شماره ره[گک]یری|شماره ارجاع|کد ارجاع|[پیب]ی[گک]یری|ره[گک]یری|trackin[gq](?:[ \t]*(?:code|no|num|number|id))?|trace(?:[ \t]*(?:no|num|number))?)""",
+        """(?:کد [پیب]ی[گک]یری|شماره [پیب]ی[گک]یری شا[پی]رک|شماره [پیب]ی[گک]یری|شناسه [پیب]ی[گک]یری|[پیب]ی[گک]یری[ \t]*/[ \t]*مرج[عم]|کد ره[گک]یری|شماره ره[گک]یری|شماره ارجاع|کد ارجاع|شناسه ارجاع|شناسه یکتای[ \t]+تراکنش|شناسه یکتا|کد یکتای[ \t]+تراکنش|کد یکتا|[پیب]ی[گک]یری|ره[گک]یری|trackin[gq](?:[ \t]*(?:code|no|num|number|id))?|trace(?:[ \t]*(?:no|num|number))?)""",
         RegexOption.IGNORE_CASE
     )
     private val REFERENCE_LABEL = Regex(
-        """(?:شماره مرج[عم]|کد مرج[عم]|مرج[عم]|rrn|ref(?:erence)?(?:[ \t]*(?:code|no|num|number|id))?)""",
+        """(?:شماره مرج[عم]|کد مرج[عم]|شناسه مرج[عم]|مرج[عم]|rrn|ref(?:erence)?(?:[ \t]*(?:code|no|num|number|id))?)""",
         RegexOption.IGNORE_CASE
     )
     private val TX_ID_FALLBACK_LABEL = Regex(
         """(?:شماره تراکنش|کد تراکنش|شناسه تراکنش|transaction[ \t]*(?:id|no|num|number))""",
         RegexOption.IGNORE_CASE
     )
-    private val TRACKING_VALUE_PATTERN = Regex(
-        """(?<![\dA-Za-z])(\d{4,40}(?:[ \t]*[/.\-][ \t]*\d{1,6})?)(?![\d])"""
+    private val TRACKING_QUALIFIERS = Regex(
+        """(?:تراکنش|انتقال|وجه|واریز|پرداخت|بانکی|بین|شاپرک|پایا|ساتنا|پل|شتاب|بانک|مرکزی|مرجع|ارجاع|rrn|pos|code|no|number|id)""",
+        RegexOption.IGNORE_CASE
     )
-    private val STANDALONE_TRACKING_LINE = Regex("""^\d{4,40}(?:[ \t]*[/.\-][ \t]*\d{1,6})?$""")
+    private val TRACKING_VALUE_PATTERN = Regex(
+        """(?<![\dA-Za-z])(\d{4,40}(?:[ \t]*[/.\-][ \t]*\d{1,12})?)(?![\d])"""
+    )
+    private val STANDALONE_TRACKING_LINE = Regex("""^\d{4,40}(?:[ \t]*[/.\-][ \t]*\d{1,12})?$""")
 
-    private val JALALI_DATE_4 = Regex("""(14\d{2})[/\-](\d{1,2})[/\-](\d{1,2})""")
+    private val JALALI_DATE_4 = Regex("""(14\d{2})[/\-.](\d{1,2})[/\-.](\d{1,2})""")
     private val JALALI_DATE_2 = Regex("""(?<!\d)(0\d|1\d)[/\-](\d{1,2})[/\-](\d{1,2})(?!\d)""")
     private val TIME_FULL_PATTERN = Regex("""(?<!\d)([01]?\d|2[0-3]):([0-5]\d):([0-5]\d)(?!\d)""")
     private val TIME_SHORT_PATTERN = Regex("""(?<!\d)([01]?\d|2[0-3]):([0-5]\d)(?!\d)""")
