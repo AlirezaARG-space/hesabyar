@@ -509,4 +509,45 @@ class ReceiptOcrAccuracyTest {
         assertEquals("811189021916", result.trackingCode)
         assertNull(result.referenceCode)
     }
+
+    @Test
+    fun `extracts 30-digit tracking code from Mehr Iran text receipt`() {
+        val raw = """
+            رسید واریز وجه
+
+            مبلغ: 520,000 ریال
+            مبدأ:
+             IR120930000000000000000001
+            دارنده مبدأ:
+            مقصد:
+             5210********000001
+            تاریخ: چهار‌شنبه 1405/10/9  04:31
+            شماره پیگیری: 051008111160000000000000000802
+
+            ارسال شده توسط همراه‌بانک قرض‌الحسنه مهر ایران
+            https://qmehr724.com/
+        """.trimIndent()
+
+        val result = ReceiptOcrParser.parse(raw)
+
+        assertEquals(520_000L, result.amountRials)
+        assertEquals("051008111160000000000000000802", result.trackingCode)
+        assertEquals(1405, result.date?.year)
+        assertEquals(10, result.date?.month)
+        assertEquals(9, result.date?.day)
+        assertEquals("04:31", result.time)
+    }
+
+    @Test
+    fun `still rejects 24-digit bare Shaba number in Shaba context`() {
+        val raw = """
+            مبلغ: 520,000 ریال
+            شماره مرجع: شبا 120560081180001234567890
+        """.trimIndent()
+
+        val result = ReceiptOcrParser.parse(raw)
+
+        assertEquals(520_000L, result.amountRials)
+        assertNull(result.trackingCode)
+    }
 }

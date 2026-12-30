@@ -502,7 +502,7 @@ object ReceiptOcrParser {
         if (cleaned.any { it !in '0'..'9' && it !in "/.-_#" }) return null
 
         val digits = cleaned.filter { it.isDigit() }
-        if (digits.length !in 4..20) return null
+        if (digits.length !in 4..40) return null
 
         // Reject Jalali years (e.g. 1405).
         if (digits.length == 4 && digits.toLongOrNull() in 1390L..1450L) return null
@@ -525,9 +525,10 @@ object ReceiptOcrParser {
             return null
         }
 
-        // Reject IBAN / Shaba codes.
+        // Reject IBAN / Shaba codes (`IR` prefix or explicit Shaba/IBAN context) without blocking
+        // 22–40 digit labeled Iranian interbank/Paya/Mehr Iran tracking codes.
         if (Regex("""IR[ \t]*$""", RegexOption.IGNORE_CASE).containsMatchIn(before)) return null
-        if (digits.length >= 22) return null
+        if (digits.length == 24 && Regex("""(?:شبا|iban)""", RegexOption.IGNORE_CASE).containsMatchIn(before)) return null
 
         // Reject Iranian mobile phone numbers (`09xxxxxxxxx` / `989xxxxxxxxx`).
         if (MOBILE_PHONE_PATTERN.matches(digits)) return null
@@ -643,9 +644,9 @@ object ReceiptOcrParser {
         RegexOption.IGNORE_CASE
     )
     private val TRACKING_VALUE_PATTERN = Regex(
-        """(?<![\dA-Za-z])(\d{4,20}(?:[ \t]*[/.\-][ \t]*\d{1,6})?)(?![\d])"""
+        """(?<![\dA-Za-z])(\d{4,40}(?:[ \t]*[/.\-][ \t]*\d{1,6})?)(?![\d])"""
     )
-    private val STANDALONE_TRACKING_LINE = Regex("""^\d{4,20}(?:[ \t]*[/.\-][ \t]*\d{1,6})?$""")
+    private val STANDALONE_TRACKING_LINE = Regex("""^\d{4,40}(?:[ \t]*[/.\-][ \t]*\d{1,6})?$""")
 
     private val JALALI_DATE_4 = Regex("""(14\d{2})[/\-](\d{1,2})[/\-](\d{1,2})""")
     private val JALALI_DATE_2 = Regex("""(?<!\d)(0\d|1\d)[/\-](\d{1,2})[/\-](\d{1,2})(?!\d)""")
