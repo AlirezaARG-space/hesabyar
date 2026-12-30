@@ -26,7 +26,8 @@ import java.util.concurrent.atomic.AtomicBoolean
 object TinyAsrEngine {
 
     private const val SAMPLE_RATE_HZ = 16_000
-    private const val CHUNK_SAMPLES = 1_600 // 100 ms chunks
+    private const val CHUNK_SAMPLES = 5_120 // 320 ms chunks — matches tinyasr_chunk_ms(m)
+    private const val BEAM_WIDTH = 1        // Greedy decode: fastest on mid-range ARM CPUs
     private const val MAX_RECORDING_MS = 45_000L
     private const val LANG_FA = "fa"
     private const val MODEL_ASSET_DIR = "tinyasr"
@@ -37,7 +38,10 @@ object TinyAsrEngine {
 
     private val mainHandler = Handler(Looper.getMainLooper())
     private val worker = Executors.newSingleThreadExecutor { runnable ->
-        Thread(runnable, "tinyasr-worker").apply { isDaemon = true }
+        Thread({
+            android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_MORE_FAVORABLE)
+            runnable.run()
+        }, "tinyasr-worker").apply { isDaemon = true }
     }
 
     @Volatile
@@ -116,7 +120,7 @@ object TinyAsrEngine {
             val asrFile = copyAssetIfNeeded(context, "$MODEL_ASSET_DIR/$ASR_ASSET", File(dir, ASR_FILE))
             val vadFile = copyAssetIfNeeded(context, "$MODEL_ASSET_DIR/$VAD_ASSET", File(dir, VAD_FILE))
 
-            val threads = pinnedCores.coerceIn(1, 2)
+            val threads = pinnedCores.coerceIn(1, 4)
             val handle = TinyAsrNative.nativeLoad(asrFile.absolutePath, vadFile.absolutePath, threads)
             if (handle != 0L) {
                 modelHandle = handle
@@ -187,7 +191,7 @@ object TinyAsrEngine {
             return
         }
 
-        val sessionHandle = TinyAsrNative.nativeSessionNew(modelHandle, LANG_FA, beam = 4)
+        val sessionHandle = TinyAsrNative.nativeSessionNew(modelHandle, LANG_FA, beam = BEAM_WIDTH)
         if (sessionHandle == 0L) {
             audioRecord.release()
             mainHandler.post {
@@ -229,18 +233,19 @@ object TinyAsrEngine {
                     }
                 }
             }
+            val finishStart = System.currentTimeMillis()
             val finalBytes = TinyAsrNative.nativeSessionFinish(sessionHandle)
             val finalText = if (finalBytes != null && finalBytes.isNotEmpty()) {
                 accumulator.applyEventsJson(String(finalBytes, Charsets.UTF_8))
             } else {
                 accumulator.currentText()
             }
+            val finishMs = System.currentTimeMillis() - finishStart
             val cleaned = finalText.trim()
+            AppLogStore.info("TinyASR", "Finish in ${finishMs}ms (beam=$BEAM_WIDTH, chars=${cleaned.length})")
             mainHandler.post {
                 onStateChanged(false, false)
-                if (cleaned.isNotEmpty()) {
-                    onFinal(cleaned)
-                }
+                onFinal(cleaned)
             }
         } catch (error: Throwable) {
             AppLogStore.error("TinyASR", "Recording/inference error: ${error.message}")
