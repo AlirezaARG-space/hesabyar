@@ -593,6 +593,12 @@ private fun WalletEditorDialog(
                     value = label,
                     onValueChange = { label = it },
                     label = { Text("برچسب کیف پول") },
+                    trailingIcon = {
+                        ir.hesabyar.app.presentation.components.VoiceInputButton(
+                            currentValue = label,
+                            onTextResult = { label = it }
+                        )
+                    },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )

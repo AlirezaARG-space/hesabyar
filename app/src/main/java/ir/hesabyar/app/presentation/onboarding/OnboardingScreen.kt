@@ -316,6 +316,12 @@ private fun NameStep(name: String, error: String?, onNameChange: (String) -> Uni
             onValueChange = onNameChange,
             label = { Text("نام شما") },
             placeholder = { Text("مثلاً علی") },
+            trailingIcon = {
+                ir.hesabyar.app.presentation.components.VoiceInputButton(
+                    currentValue = name,
+                    onTextResult = onNameChange
+                )
+            },
             singleLine = true,
             modifier = Modifier.fillMaxWidth()
         )
@@ -683,6 +689,12 @@ private fun FirstAccountStep(
             label = { Text("نام صندوق یا کیف نقد") },
             placeholder = { Text("مثلاً صندوق مغازه، کیف پول") },
             leadingIcon = { Icon(Icons.Outlined.Payments, contentDescription = null) },
+            trailingIcon = {
+                ir.hesabyar.app.presentation.components.VoiceInputButton(
+                    currentValue = state.bankName.orEmpty(),
+                    onTextResult = onCashNameChange
+                )
+            },
             singleLine = true,
             supportingText = { Text("بدون نیاز به شماره کارت، شبا یا پیامک بانکی.") },
             modifier = Modifier.fillMaxWidth()

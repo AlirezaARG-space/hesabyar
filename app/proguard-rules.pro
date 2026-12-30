@@ -20,3 +20,6 @@
 
 # Keep debug log metadata and app version info readable in release crash/log reports.
 -keep class ir.hesabyar.app.BuildConfig { *; }
+
+# Keep JNI native bridge signatures for libtinyasr_jni.so.
+-keep class ir.hesabyar.app.data.voice.TinyAsrNative { *; }

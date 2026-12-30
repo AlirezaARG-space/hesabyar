@@ -22,18 +22,24 @@
     -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
+    <!-- Optional offline Persian speech-to-text (Telegram TinyASR) for non-numeric text fields. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+
     <!-- Optional receipt photo capture and Android 8-9 saving to Pictures/HesabYar/. -->
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-permission
         android:name="android.permission.WRITE_EXTERNAL_STORAGE"
         android:maxSdkVersion="28" />
 
-    <!-- SMS and camera are optional; devices without them stay fully usable manually. -->
+    <!-- SMS, camera, and microphone are optional; devices without them stay fully usable manually. -->
     <uses-feature
         android:name="android.hardware.telephony"
         android:required="false" />
     <uses-feature
         android:name="android.hardware.camera"
+        android:required="false" />
+    <uses-feature
+        android:name="android.hardware.microphone"
         android:required="false" />
 
     <application

@@ -203,6 +203,12 @@ fun AccountFormScreen(onBack: () -> Unit, viewModel: AccountFormViewModel = hilt
                         label = { Text("نام صندوق یا کیف نقد") },
                         placeholder = { Text("مثلاً صندوق مغازه، کیف پول") },
                         leadingIcon = { Icon(Icons.Outlined.Payments, contentDescription = null) },
+                        trailingIcon = {
+                            ir.hesabyar.app.presentation.components.VoiceInputButton(
+                                currentValue = state.bankName.orEmpty(),
+                                onTextResult = viewModel::onCashNameChange
+                            )
+                        },
                         singleLine = true,
                         supportingText = { Text("بدون نیاز به شماره کارت، شبا یا پیامک بانکی.") },
                         modifier = Modifier.fillMaxWidth()

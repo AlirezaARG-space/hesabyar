@@ -470,13 +470,19 @@ fun TransactionsScreen(
                                 )
                             },
                             trailingIcon = {
-                                if (state.searchQuery.isNotEmpty()) {
-                                    IconButton(onClick = { viewModel.setSearchQuery("") }) {
-                                        Icon(
-                                            imageVector = Icons.Outlined.Close,
-                                            contentDescription = "پاک کردن جستجو",
-                                            modifier = Modifier.size(18.dp)
-                                        )
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    ir.hesabyar.app.presentation.components.VoiceInputButton(
+                                        currentValue = state.searchQuery,
+                                        onTextResult = viewModel::setSearchQuery
+                                    )
+                                    if (state.searchQuery.isNotEmpty()) {
+                                        IconButton(onClick = { viewModel.setSearchQuery("") }) {
+                                            Icon(
+                                                imageVector = Icons.Outlined.Close,
+                                                contentDescription = "پاک کردن جستجو",
+                                                modifier = Modifier.size(18.dp)
+                                            )
+                                        }
                                     }
                                 }
                             },
@@ -989,16 +995,23 @@ private fun AdvancedCategoryFilterDrawer(
                         )
                     },
                     trailingIcon = {
-                        if (categoryQuery.isNotEmpty()) {
-                            IconButton(
-                                onClick = { categoryQuery = "" },
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            ir.hesabyar.app.presentation.components.VoiceInputButton(
+                                currentValue = categoryQuery,
+                                onTextResult = { categoryQuery = it.take(40) },
                                 modifier = Modifier.size(28.dp)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Outlined.Close,
-                                    contentDescription = "پاک کردن",
-                                    modifier = Modifier.size(15.dp)
-                                )
+                            )
+                            if (categoryQuery.isNotEmpty()) {
+                                IconButton(
+                                    onClick = { categoryQuery = "" },
+                                    modifier = Modifier.size(28.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Outlined.Close,
+                                        contentDescription = "پاک کردن",
+                                        modifier = Modifier.size(15.dp)
+                                    )
+                                }
                             }
                         }
                     },

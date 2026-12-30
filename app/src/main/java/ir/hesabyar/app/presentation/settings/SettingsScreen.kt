@@ -3037,6 +3037,12 @@ private fun ManageCategoriesDialog(
                             value = newName,
                             onValueChange = { newName = it.take(32) },
                             label = { Text("نام دسته جدید") },
+                            trailingIcon = {
+                                ir.hesabyar.app.presentation.components.VoiceInputButton(
+                                    currentValue = newName,
+                                    onTextResult = { newName = it.take(32) }
+                                )
+                            },
                             singleLine = true,
                             modifier = Modifier.weight(1f)
                         )
@@ -3062,6 +3068,12 @@ private fun ManageCategoriesDialog(
                         value = searchQuery,
                         onValueChange = { searchQuery = it.take(32) },
                         label = { Text("جستجو...") },
+                        trailingIcon = {
+                            ir.hesabyar.app.presentation.components.VoiceInputButton(
+                                currentValue = searchQuery,
+                                onTextResult = { searchQuery = it.take(32) }
+                            )
+                        },
                         singleLine = true,
                         modifier = Modifier.weight(1f)
                     )

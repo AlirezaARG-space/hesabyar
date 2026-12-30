@@ -542,6 +542,12 @@ private fun GoalEditDialog(
                     onValueChange = { title = it.take(40) },
                     label = { Text("نام قلک") },
                     placeholder = { Text("مثلاً سفر شمال") },
+                    trailingIcon = {
+                        ir.hesabyar.app.presentation.components.VoiceInputButton(
+                            currentValue = title,
+                            onTextResult = { title = it.take(40) }
+                        )
+                    },
                     singleLine = true
                 )
                 OutlinedTextField(

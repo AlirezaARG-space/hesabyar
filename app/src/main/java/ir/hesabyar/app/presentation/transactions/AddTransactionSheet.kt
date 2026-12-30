@@ -503,6 +503,12 @@ fun AddTransactionSheet(
                                 onValueChange = viewModel::onNoteChange,
                                 label = { Text("توضیحات (اختیاری)") },
                                 singleLine = true,
+                                trailingIcon = {
+                                    ir.hesabyar.app.presentation.components.VoiceInputButton(
+                                        currentValue = state.note,
+                                        onTextResult = viewModel::onNoteChange
+                                    )
+                                },
                                 shape = MaterialTheme.shapes.medium,
                                 modifier = Modifier.fillMaxWidth()
                             )

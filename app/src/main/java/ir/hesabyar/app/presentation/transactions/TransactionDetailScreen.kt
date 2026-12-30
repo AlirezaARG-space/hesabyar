@@ -776,6 +776,12 @@ private fun EditTransactionForm(
         onValueChange = viewModel::onNoteChange,
         label = { Text("توضیحات (اختیاری)") },
         singleLine = true,
+        trailingIcon = {
+            ir.hesabyar.app.presentation.components.VoiceInputButton(
+                currentValue = state.note,
+                onTextResult = viewModel::onNoteChange
+            )
+        },
         modifier = Modifier.fillMaxWidth()
     )
 

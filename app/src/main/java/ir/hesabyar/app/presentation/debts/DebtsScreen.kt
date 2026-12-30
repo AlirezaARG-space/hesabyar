@@ -723,6 +723,12 @@ private fun DebtEditDialog(
                     placeholder = {
                         Text(if (kind == DebtKind.BANK) "مثلاً وام مسکن" else "مثلاً قرض از دوست")
                     },
+                    trailingIcon = {
+                        ir.hesabyar.app.presentation.components.VoiceInputButton(
+                            currentValue = title,
+                            onTextResult = { title = it.take(40) }
+                        )
+                    },
                     singleLine = true
                 )
 
@@ -797,6 +803,12 @@ private fun DebtEditDialog(
                     },
                     placeholder = {
                         Text(if (kind == DebtKind.BANK) "مثلاً بانک ملی — وام مسکن" else "مثلاً علی")
+                    },
+                    trailingIcon = {
+                        ir.hesabyar.app.presentation.components.VoiceInputButton(
+                            currentValue = creditor,
+                            onTextResult = { creditor = it.take(40) }
+                        )
                     },
                     singleLine = true
                 )

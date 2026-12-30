@@ -519,6 +519,12 @@ private fun BudgetEditDialog(
                     onValueChange = { tag = it.take(24) },
                     label = { Text("برچسب حساب") },
                     placeholder = { Text("مثلاً حساب پس‌انداز") },
+                    trailingIcon = {
+                        ir.hesabyar.app.presentation.components.VoiceInputButton(
+                            currentValue = tag,
+                            onTextResult = { tag = it.take(24) }
+                        )
+                    },
                     singleLine = true
                 )
                 Spacer(Modifier.height(12.dp))
