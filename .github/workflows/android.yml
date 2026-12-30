@@ -5,6 +5,7 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -29,14 +30,48 @@ jobs:
         run: chmod +x gradlew
 
       - name: Unit tests
-        run: ./gradlew testDebugUnitTest --stacktrace
+        run: ./gradlew --max-workers="$(nproc)" testDebugUnitTest --stacktrace
 
       - name: Assemble debug APK
-        run: ./gradlew assembleDebug --stacktrace
+        run: ./gradlew --max-workers="$(nproc)" assembleDebug --stacktrace
+
+      - name: Assemble minified release APK
+        run: ./gradlew --max-workers="$(nproc)" assembleRelease -PsignReleaseWithDebug=true --stacktrace
+
+      - name: Verify TinyASR assets and R8 output
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile
+
+          expected = {
+              "assets/tinyasr/fa.tzf",
+              "assets/tinyasr/silero_vad.onnx",
+          }
+          for variant in ("debug", "release"):
+              apk = next(Path(f"app/build/outputs/apk/{variant}").glob("*.apk"))
+              with ZipFile(apk) as archive:
+                  names = set(archive.namelist())
+                  missing = expected - names
+              if missing:
+                  tinyasr_entries = sorted(
+                      name for name in names if "tinyasr" in name.lower() or "fa.tzf" in name.lower()
+                  )
+                  print(f"TinyASR-related entries in {apk}: {tinyasr_entries}")
+                  raise SystemExit(f"{apk} is missing TinyASR assets: {sorted(missing)}")
+              print(f"Verified TinyASR assets in {apk}")
+
+          mapping = Path("app/build/outputs/mapping/release/mapping.txt")
+          if not mapping.is_file():
+              raise SystemExit("R8 mapping file was not generated for the release APK")
+          print("Verified R8 mapping output")
+          PY
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: hesabyar-debug-apk
-          path: app/build/outputs/apk/debug/*.apk
+          name: hesabyar-debug-and-r8-release-apks
+          path: |
+            app/build/outputs/apk/debug/*.apk
+            app/build/outputs/apk/release/*.apk
           if-no-files-found: error

@@ -12,15 +12,14 @@ import java.io.File
 import java.io.FileOutputStream
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
-import java.util.zip.GZIPInputStream
 
 /**
  * Offline Persian speech-to-text manager backed by Telegram's `TinyASR` (`fa.tzf.gz` +
  * `silero_vad.onnx.gz`).
  *
  * Design choices:
- * - Lazy extraction: `.gz` models stay compressed inside `assets/tinyasr/` and are gunzipped once
- *   to `filesDir/tinyasr/` the first time the user activates voice input.
+ * - Lazy extraction: models are copied once from `assets/tinyasr/` to `filesDir/tinyasr/` the
+ *   first time the user activates voice input.
  * - Single dedicated worker thread pinned to big CPU cores (per `tinyasr.h`).
  * - Strictly one active recording session at a time; tapping a second mic stops the first.
  */
@@ -31,8 +30,8 @@ object TinyAsrEngine {
     private const val MAX_RECORDING_MS = 45_000L
     private const val LANG_FA = "fa"
     private const val MODEL_ASSET_DIR = "tinyasr"
-    private const val ASR_GZ = "fa.tzf.gz"
-    private const val VAD_GZ = "silero_vad.onnx.gz"
+    private const val ASR_ASSET = "fa.tzf"
+    private const val VAD_ASSET = "silero_vad.onnx"
     private const val ASR_FILE = "fa.tzf"
     private const val VAD_FILE = "silero_vad.onnx"
 
@@ -114,8 +113,8 @@ object TinyAsrEngine {
                 pinnedCores = TinyAsrNative.nativePinBigCores().coerceAtLeast(1)
             }
             val dir = File(context.filesDir, MODEL_ASSET_DIR).apply { mkdirs() }
-            val asrFile = extractAssetIfNeeded(context, "$MODEL_ASSET_DIR/$ASR_GZ", File(dir, ASR_FILE))
-            val vadFile = extractAssetIfNeeded(context, "$MODEL_ASSET_DIR/$VAD_GZ", File(dir, VAD_FILE))
+            val asrFile = copyAssetIfNeeded(context, "$MODEL_ASSET_DIR/$ASR_ASSET", File(dir, ASR_FILE))
+            val vadFile = copyAssetIfNeeded(context, "$MODEL_ASSET_DIR/$VAD_ASSET", File(dir, VAD_FILE))
 
             val threads = pinnedCores.coerceIn(1, 2)
             val handle = TinyAsrNative.nativeLoad(asrFile.absolutePath, vadFile.absolutePath, threads)
@@ -132,14 +131,12 @@ object TinyAsrEngine {
         }
     }
 
-    private fun extractAssetIfNeeded(context: Context, assetPath: String, target: File): File {
+    private fun copyAssetIfNeeded(context: Context, assetPath: String, target: File): File {
         if (target.exists() && target.length() > 1024L) return target
         val tmp = File(target.parentFile, "${target.name}.tmp")
-        context.assets.open(assetPath).use { raw ->
-            GZIPInputStream(raw).use { gz ->
-                FileOutputStream(tmp).use { out ->
-                    gz.copyTo(out, bufferSize = 64 * 1024)
-                }
+        context.assets.open(assetPath).use { input ->
+            FileOutputStream(tmp).use { out ->
+                input.copyTo(out, bufferSize = 64 * 1024)
             }
         }
         if (!tmp.renameTo(target)) {
