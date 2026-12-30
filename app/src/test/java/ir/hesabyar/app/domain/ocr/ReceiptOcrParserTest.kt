@@ -168,4 +168,46 @@ class ReceiptOcrParserTest {
 
         assertEquals("15:01:42", result.time)
     }
+
+    @Test
+    fun `does not concatenate card number on previous line with Rial amount on next line`() {
+        val raw = """
+            76 l456و. 03:01 3
+            رسید
+            پذیرنده نمونه
+            6104 3387 1234 5678
+            1,300,000 ریال
+            مبلغ انتقال
+            انتقال موفق
+            زمان 15:01 پنجشنبه, 3 دی 1405
+            روش انتقال کارت به کارت
+            کارت مبدا 6219 86******,2350
+            شماره مرجع 811189021916
+        """.trimIndent()
+
+        val result = ReceiptOcrParser.parse(raw)
+
+        assertEquals(1_300_000L, result.amountRials)
+        assertEquals(JalaliDate(1405, 10, 3), result.date)
+        assertEquals("15:01", result.time)
+        assertEquals("811189021916", result.trackingCode)
+    }
+
+    @Test
+    fun `does not merge same-line 16-digit card number into comma-formatted amount`() {
+        val raw = "6104 3387 1234 5678 1,300,000 ریال"
+
+        val result = ReceiptOcrParser.parse(raw)
+
+        assertEquals(1_300_000L, result.amountRials)
+    }
+
+    @Test
+    fun `parses space-grouped OCR amount with missing commas`() {
+        val raw = "مبلغ: 1 300 000 ریال"
+
+        val result = ReceiptOcrParser.parse(raw)
+
+        assertEquals(1_300_000L, result.amountRials)
+    }
 }
