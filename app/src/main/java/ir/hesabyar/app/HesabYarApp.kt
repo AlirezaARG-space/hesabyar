@@ -37,7 +37,12 @@ class HesabYarApp : Application() {
     override fun onCreate() {
         super.onCreate()
         ir.hesabyar.app.data.debug.AppLogStore.installCrashHandler(this)
-        ir.hesabyar.app.data.debug.AppLogStore.info(TAG, "HesabYar v${BuildConfig.VERSION_NAME} started")
+        ir.hesabyar.app.data.debug.AppLogStore.info(
+            TAG,
+            "HesabYar v${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE}, ${BuildConfig.BUILD_TYPE}) " +
+                "API ${android.os.Build.VERSION.SDK_INT} ${android.os.Build.MODEL} " +
+                "ASR=${ir.hesabyar.app.data.voice.TinyAsrNative.isAvailable} OCR=khatkhan+ketab"
+        )
         BudgetReminderNotifier.ensureChannel(this)
         BudgetThresholdNotifier.ensureChannel(this)
         DebtReminderNotifier.ensureChannel(this)

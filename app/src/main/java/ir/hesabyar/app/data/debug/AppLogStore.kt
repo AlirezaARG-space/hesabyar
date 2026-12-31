@@ -128,7 +128,11 @@ object AppLogStore {
             "صفحه‌نمایش" to "${dm.widthPixels}×${dm.heightPixels} (${dm.densityDpi} dpi)",
             "فریم‌ورک رابط" to "Kotlin + Jetpack Compose + Material 3",
             "پایگاه‌داده" to "Room SQLite (v13) + Hilt DI",
-            "موتور OCR" to "Tesseract 5 OpenMP (fas+eng, آفلاین)",
+            "موتور OCR" to "Khatkhan + Ketab v10 (ONNX Runtime, آفلاین)",
+            "موتور گفتار به متن" to buildString {
+                append("TinyASR (fa, CPU SIMD, آفلاین) — ")
+                append(if (ir.hesabyar.app.data.voice.TinyAsrNative.isAvailable) "فعال" else "غیرفعال")
+            },
             "اسکنر سند" to "ML Kit Document Scanner (Play Services)"
         )
     }
