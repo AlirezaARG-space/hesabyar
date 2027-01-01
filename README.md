@@ -31,16 +31,24 @@ works offline — no sign-up, no cloud sync, no ads or tracking.
 
 ## Download and install
 
-1. Download the latest fork APK: [`app-release.apk`](https://github.com/QuantumEchoSystem/hesabyar-fork/raw/apk-test/app-release.apk).
-   *(For the original upstream release, see [`AlirezaARG-space/hesabyar` releases](https://github.com/AlirezaARG-space/hesabyar/releases/latest).)*
+1. Choose the APK that matches your device architecture:
+
+| Architecture | Target devices | Size | Download |
+|---|---|---:|---|
+| **`arm64-v8a`** (recommended) | Most Android phones (2018+) | 74.40 MiB | [`app-arm64-v8a-release.apk`](https://github.com/QuantumEchoSystem/hesabyar-fork/raw/apk-test/app-arm64-v8a-release.apk) |
+| **`armeabi-v7a`** | Older 32-bit Android phones | 74.21 MiB | [`app-armeabi-v7a-release.apk`](https://github.com/QuantumEchoSystem/hesabyar-fork/raw/apk-test/app-armeabi-v7a-release.apk) |
+| **`x86_64`** | Desktop Android emulators | 75.72 MiB | [`app-x86_64-release.apk`](https://github.com/QuantumEchoSystem/hesabyar-fork/raw/apk-test/app-x86_64-release.apk) |
+
+   *(For the original upstream release, see [`AlirezaARG-space/hesabyar` releases](https://github.com/AlirezaARG-space/hesabyar/releases/latest). The default [`app-release.apk`](https://github.com/QuantumEchoSystem/hesabyar-fork/raw/apk-test/app-release.apk) points to `arm64-v8a`.)*
+
 2. Open the downloaded file on your phone and allow installs from your browser or file manager if Android asks.
    If Google Play Protect warns on a sideloaded test build (signed with a debug key), tap **More details → Install anyway**, or install via ADB:
 
    ```bash
-   adb install -r app-release.apk
+   adb install -r app-arm64-v8a-release.apk
    ```
 
-Requires **Android 8.0 (API 26)** or newer (`arm64-v8a`). Your data stays on your device, so uninstalling the app removes it — export a backup first if you want to keep it.
+Requires **Android 8.0 (API 26)** or newer (`arm64-v8a`, `armeabi-v7a`, or `x86_64`). Your data stays on your device, so uninstalling the app removes it — export a backup first if you want to keep it.
 
 ## APK size breakdown (`v1.12.9` R8 release)
 

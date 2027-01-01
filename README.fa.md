@@ -32,14 +32,23 @@
 
 ## دانلود و نصب
 
-۱. آخرین نسخهٔ این فورک را از [صفحهٔ Releases](https://github.com/QuantumEchoSystem/hesabyar-fork/releases/latest) یا به‌صورت مستقیم از [`app-release.apk`](https://github.com/QuantumEchoSystem/hesabyar-fork/raw/apk-test/app-release.apk) دانلود کنید.
+۱. فایل APK متناسب با معماری پردازنده دستگاه خود را دانلود کنید (یا از [صفحهٔ Releases](https://github.com/QuantumEchoSystem/hesabyar-fork/releases/latest)):
+
+| معماری | دستگاه‌های هدف | حجم | دانلود مستقیم |
+|---|---|---:|---|
+| **`arm64-v8a`** (پیشنهادی) | اکثر گوشی‌های اندرویدی جدید (۲۰۱۸ به بعد) | 74.40 MiB | [`app-arm64-v8a-release.apk`](https://github.com/QuantumEchoSystem/hesabyar-fork/raw/apk-test/app-arm64-v8a-release.apk) |
+| **`armeabi-v7a`** | گوشی‌های قدیمی ۳۲ بیتی | 74.21 MiB | [`app-armeabi-v7a-release.apk`](https://github.com/QuantumEchoSystem/hesabyar-fork/raw/apk-test/app-armeabi-v7a-release.apk) |
+| **`x86_64`** | شبیه‌سازهای اندروید روی کامپیوتر | 75.72 MiB | [`app-x86_64-release.apk`](https://github.com/QuantumEchoSystem/hesabyar-fork/raw/apk-test/app-x86_64-release.apk) |
+
+   *(فایل پیش‌فرض [`app-release.apk`](https://github.com/QuantumEchoSystem/hesabyar-fork/raw/apk-test/app-release.apk) معادل نسخهٔ `arm64-v8a` است.)*
+
 ۲. فایل دانلودشده را روی گوشی باز کنید و در صورت نیاز اجازهٔ نصب از مرورگر یا فایل‌منیجر را فعال کنید. اگر Google Play Protect برای بیلد امضاشده با کلید تستی هشدار داد، روی **جزئیات بیشتر ← در هر صورت نصب شود** (`More details → Install anyway`) بزنید یا با ADB نصب کنید:
 
    ```bash
-   adb install -r app-release.apk
+   adb install -r app-arm64-v8a-release.apk
    ```
 
-برنامه به **اندروید ۸.۰ (API 26)** یا بالاتر (`arm64-v8a`) نیاز دارد. تمام اطلاعات فقط روی گوشی ذخیره می‌شود و با حذف برنامه پاک می‌شود — پیش از حذف حتماً از داخل برنامه بکاپ بگیرید.
+برنامه به **اندروید ۸.۰ (API 26)** یا بالاتر (`arm64-v8a`، `armeabi-v7a` یا `x86_64`) نیاز دارد. تمام اطلاعات فقط روی گوشی ذخیره می‌شود و با حذف برنامه پاک می‌شود — پیش از حذف حتماً از داخل برنامه بکاپ بگیرید.
 
 ## تفکیک حجم APK (نسخهٔ `v1.12.9` R8)
 
