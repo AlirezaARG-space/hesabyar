@@ -726,18 +726,8 @@ fun SettingsScreen(onNavigateToSmsReview: () -> Unit, viewModel: SettingsViewMod
                                 title = "درباره حساب‌یار",
                                 subtitle =
                                     "نسخه ${BuildConfig.VERSION_NAME} — ساخته‌شده با Kotlin، Jetpack Compose و Room. " +
-                                        "آفلاین به‌صورت پیش‌فرض؛ اتصال‌های شبکه فقط قیمت ارز از نوبیتکس " +
-                                        "و بررسی به‌روزرسانی از GitHub است.",
+                                        "آفلاین به‌صورت پیش‌فرض؛ اتصال شبکه فقط برای قیمت ارز از نوبیتکس است.",
                                 accent = AppAccents.Slate,
-                                embedded = true
-                            )
-                            Spacer(Modifier.height(10.dp))
-                            HorizontalDivider(color = dividerColor)
-                            Spacer(Modifier.height(8.dp))
-                            UpdateCard(
-                                state = updateState,
-                                onCheck = viewModel::checkForUpdates,
-                                onOpenRelease = { url -> context.openReleasePage(url) },
                                 embedded = true
                             )
                         }

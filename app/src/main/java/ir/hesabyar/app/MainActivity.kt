@@ -242,8 +242,6 @@ class MainActivity : FragmentActivity() {
 
     override fun onStart() {
         super.onStart()
-        // Auto update check on every app open/foreground; one shared request at a time.
-        rootViewModel.checkForUpdates()
         if (!rootViewModel.appLockEnabled.value) {
             backgroundedAt = 0L
             return
